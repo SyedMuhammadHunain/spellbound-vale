@@ -17,7 +17,7 @@ const SHORTCUTS = {
 };
 
 const HOLD_TIME = 0.2; // a gesture must last this long before it counts
-const QUIET_TIME = 1; // after a pinch, an opening hand must not cast
+const QUIET_TIME = 1; // after a pinch, the opening hand must not cast
 
 export function createCaster({ cast, release }) {
   const names = Object.keys(SPELLS);
@@ -74,7 +74,8 @@ export function createCaster({ cast, release }) {
       }
       if (candidate !== gesture && now - candidateSince >= HOLD_TIME) {
         gesture = candidate;
-        blocked = endHold('hand', gesture !== null) || now - lastPinch < QUIET_TIME;
+        blocked = endHold('hand', gesture !== null) 
+          || (gesture === 'Open_Palm' && now - lastPinch < QUIET_TIME);
       }
       const gestureSpell = gesture === 'Open_Palm' ? selected : SHORTCUTS[gesture];
       if (gestureSpell && !blocked && candidate === gesture) tryCast(gestureSpell, 'hand', now);

@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { collapse, loosen, slide } from './debris.js';
 
+const PINCH_GAP = 0.35; // between thumb and index tips, compared with the palm
+const PINCH_GAP_PULLING = 0.55; // more forgiving once the pull has begun
+const REACH = 1.4; // the hand need not go to the very edge of the camera picture
 const SHORTEST_PULL = 0.2; // part of the screen
 const OPEN_TIME = 0.07; // fingers must be open this long, so a flicker does not end the pull
 const LOST_TIME = 0.25; // the camera may lose the hand this long
@@ -9,6 +12,22 @@ const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const DOWNHILL = 3; // extra speed when the cut is slanted
 const SLIDE_TIME = 0.5;
+
+// joints are MediaPipe's 21 hand points: 0 wrist, 4 thumb tip, 8 index tip, 9 middle knuckle.
+// gesture is what MediaPipe itself saw. It has no pinch, so a pinch is 'None' there.
+export function isPinching(joints, gesture, wasPinching) {
+  if (gesture !== 'None') return false;
+  const distance = (a, b) => Math.hypot(joints[a].x - joints[b].x, joints[a].y - joints[b].y, joints[a].z - joints[b].z);
+  const palm = distance(0, 9);
+  const isIndexOut = distance(0, 8) > palm * 0.85; // in a fist the fingertip is near the wrist
+  return isIndexOut && distance(4, 8) < palm * (wasPinching ? PINCH_GAP_PULLING : PINCH_GAP);
+}
+
+// From a place in the camera picture (0 to 1) to a place on the screen (-1 to 1).
+export function toScreen({ x, y }) {
+  const stretch = (value) => Math.max(-0.97, Math.min(0.97, (0.5 - value) * 2 * REACH));
+  return { x: stretch(x), y: stretch(y) };
+}
 
 // Follows a pull across the screen. Points go from -1 to 1 in x and y.
 // point is null when the hand cannot be seen.
@@ -29,10 +48,11 @@ export function createSlasher(onCut) {
     update(point, isHeld, now, mirrored = false) {
       if (point && isHeld) {
         heldAt = now;
-        line ??= { from: { ...point }, to: point, path: [] };
+        const isNew = !line || line.to.x !== point.x || line.to.y !== point.y;
+        line ??= { from: { ...point }, path: [] };
         line.to = { ...point };
         if (mirrored) line.from = { x: -point.x, y: -point.y };
-        line.path.push(line.to);
+        if (isNew) line.path.push(line.to);
         if (line.path.length > 40) line.path = line.path.filter((_, i) => i % 2 === 0 || i === 40);
         if (mirrored) line.path = [line.from, line.to];
       } else if (line && point && now - heldAt > OPEN_TIME) {

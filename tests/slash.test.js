@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createSlasher, cut } from '../src/slash.js';
+import { createSlasher, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse } from '../src/buildings.js';
 import { isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
@@ -135,4 +135,58 @@ test('losing the hand cancels, but a very short gap is forgiven', () => {
   for (let i = 0; i < 20; i++) slasher.update(null, false, (now += 0.05));
   assert.equal(slasher.line, null);
   assert.equal(cuts.length, 0);
+});
+
+// Only the joints the pinch looks at. Sizes are in metres, like MediaPipe's.
+function hand({ thumb, index }) {
+  const joints = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
+  joints[9] = { x: 0, y: -0.09, z: 0 };
+  joints[4] = { x: thumb[0], y: thumb[1], z: 0 };
+  joints[8] = { x: index[0], y: index[1], z: 0 };
+  return joints;
+}
+const PINCH = hand({ thumb: [0.04, -0.11], index: [0.045, -0.125] });
+const PALM = hand({ thumb: [0.09, -0.07], index: [0.03, -0.17] });
+const FIST = hand({ thumb: [0.02, -0.07], index: [0.025, -0.06] });
+const POINTING = hand({ thumb: [0.0, -0.08], index: [0.03, -0.17] });
+const HALF_OPEN = hand({ thumb: [0.04, -0.1], index: [0.045, -0.14] });
+
+const CURLED_PINCH = hand({ thumb: [0.045, -0.07], index: [0.05, -0.075] }); // seen from the side
+
+test('a pinch is touching fingertips, also with curled fingers', () => {
+  assert.equal(isPinching(PINCH, 'None', false), true);
+  assert.equal(isPinching(CURLED_PINCH, 'None', false), true);
+  for (const other of [PALM, FIST, POINTING]) assert.equal(isPinching(other, 'None', false), false);
+});
+
+test('a gesture that MediaPipe knows is never taken for a pinch', () => {
+  for (const gesture of ['Closed_Fist', 'Open_Palm', 'Victory', 'Pointing_Up', 'Thumb_Up']) {
+    assert.equal(isPinching(CURLED_PINCH, gesture, false), false);
+    assert.equal(isPinching(CURLED_PINCH, gesture, true), false);
+  }
+});
+
+test('a pinch that has begun may loosen a little during the pull', () => {
+  assert.equal(isPinching(HALF_OPEN, 'None', false), false);
+  assert.equal(isPinching(HALF_OPEN, 'None', true), true);
+  assert.equal(isPinching(PALM, 'None', true), false);
+});
+
+test('a hand in the middle of the picture points at the middle of the screen', () => {
+  const middle = toScreen({ x: 0.5, y: 0.5 });
+  assert.ok(Math.abs(middle.x) < 1e-9 && Math.abs(middle.y) < 1e-9);
+});
+
+test('the picture is mirrored, and a comfortable reach covers the whole screen', () => {
+  const upperLeftOfPicture = toScreen({ x: 0.15, y: 0.15 });
+  assert.ok(upperLeftOfPicture.x > 0.9 && upperLeftOfPicture.y > 0.9);
+  const outside = toScreen({ x: 1, y: 1 });
+  assert.ok(outside.x >= -1 && outside.y >= -1);
+});
+
+test('a hand that stands still adds nothing to the drawn line', () => {
+  const slasher = createSlasher(() => {});
+  for (let i = 0; i < 10; i++) slasher.update({ x: 0.1, y: 0.1 }, true, i * 0.02);
+  slasher.update({ x: 0.3, y: 0.1 }, true, 0.3);
+  assert.equal(slasher.line.path.length, 2);
 });

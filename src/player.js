@@ -98,6 +98,7 @@ function createHand(camera) {
 
   const target = new THREE.Vector3();
   const palmCenter = new THREE.Vector3();
+  const pinch = new THREE.Vector3();
   const elbow = new THREE.Vector3();
   const wrist = new THREE.Vector3();
   let kick = 0;
@@ -107,12 +108,6 @@ function createHand(camera) {
     setColor: (color) => glow.color.set(color),
     castMotion() { kick = 1; },
 
-    // Where the thumb and index finger meet, in the world.
-    pinchPoint() {
-      const point = joints[4].clone().add(joints[8]).multiplyScalar(0.5);
-      return group.localToWorld(point);
-    },
-
     update(dt, seen, isWalking, time) {
       kick = Math.max(0, kick - dt * 3);
       const follow = 1 - Math.exp(-dt * 18);
@@ -120,6 +115,12 @@ function createHand(camera) {
       // The webcam faces the player, so x and y are turned around.
       if (seen.wrist) target.set((0.5 - seen.wrist.x) * 2.1, (0.5 - seen.wrist.y) * 1.5 - 0.1, HAND_DISTANCE);
       else target.copy(REST_WRIST);
+      if (seen.gesture === 'Pinch') {
+        // The fingertips of the drawn hand go where the slash line is.
+        const halfHeight = Math.tan((camera.fov * Math.PI) / 360) * -HAND_DISTANCE;
+        target.set(seen.fingertips.x * halfHeight * camera.aspect, seen.fingertips.y * halfHeight, HAND_DISTANCE);
+        target.sub(pinch.addVectors(joints[4], joints[8]).multiplyScalar(0.5)).setZ(HAND_DISTANCE);
+      }
       if (isWalking) target.y += Math.sin(time * 9) * 0.015;
       target.z -= kick * 0.25;
       group.position.lerp(target, follow);

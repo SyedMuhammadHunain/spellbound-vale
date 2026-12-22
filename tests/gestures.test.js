@@ -111,3 +111,10 @@ test('slash has a cooldown like the other spells', () => {
   assert.equal(caster.spend('slash', 10.1), false);
   assert.equal(caster.spend('slash', 10 + SPELLS.slash.cooldown), true);
 });
+
+test('a fist right after a flicker of pinch still picks things up', () => {
+  const { log, show } = setup();
+  show('Pinch', 0.05);
+  show('Closed_Fist');
+  assert.deepEqual(log, ['telekinesis']);
+});

@@ -11,7 +11,7 @@ import { createMenu } from './menu.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#game');
-const NO_HAND = { gesture: null, wrist: null, joints: null };
+const NO_HAND = { gesture: null, wrist: null, fingertips: null, joints: null };
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -134,8 +134,12 @@ function updateSlash(seen, button, now, dt) {
     slasher.update(mouseLine, isDrawing, now, true);
     if (!isDrawing && !slasher.line) mouseLine = null;
   } else {
-    const point = seen.wrist && player.hand.pinchPoint().project(camera);
-    slasher.update(point && { x: point.x, y: point.y }, seen.gesture === 'Pinch', now);
+    slasher.update(seen.fingertips, seen.gesture === 'Pinch', now);
+  }
+  if (slasher.line && Math.random() < 0.5) {
+    const { x, y } = slasher.line.to;
+    const fingertips = new THREE.Vector3(x, y, 0.5).unproject(camera).sub(camera.position).setLength(1.3);
+    effects.burst(fingertips.add(camera.position), SPELLS.slash.color, 1, 0.6, 0.06, 0.4);
   }
   slashLine.update(dt, slasher.line);
   $('#edges').classList.toggle('charging', Boolean(slasher.line));

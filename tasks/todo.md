@@ -5,8 +5,8 @@
 - [x] **2. Phislna, phir bikharna.**
 - [x] **3. Mouse se slash.**
 ## Phase 2: Haath
-- [ ] **4. Chutki pehchanna.**
-- [ ] **5. Haath se slash.**
+- [x] **4. Chutki pehchanna.**
+- [x] **5. Haath se slash.**
 ## Phase 3: Glow
 - [ ] **6. Chamak.**
 - [ ] **7. Raftaar.**
