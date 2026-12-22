@@ -26,7 +26,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
   const direction = new THREE.Vector3();
   const step = new THREE.Vector3();
   const ballGeometry = new THREE.SphereGeometry(0.32, 14, 10);
-  const ballMaterial = new THREE.MeshBasicMaterial({ color: '#ffd257' });
+  const ballMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd257').multiplyScalar(3) });
 
   function pieceNear(point, reach, isAllowed = () => true) {
     for (const structure of structures) {

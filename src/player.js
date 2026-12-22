@@ -69,7 +69,23 @@ function createStaff() {
   orb.position.y = 0.83;
   staff.add(orb);
   staff.rotation.set(-0.35, 0, 0.12);
-  return { staff, orb, glow };
+
+  // A soft round shine, because the glow of the whole picture skips dark colours like orange.
+  const dot = document.createElement('canvas');
+  dot.width = dot.height = 64;
+  const pen = dot.getContext('2d');
+  const fade = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fade.addColorStop(0, '#fffc');
+  fade.addColorStop(0.4, '#fff4');
+  fade.addColorStop(1, '#fff0');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 64, 64);
+  const shine = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(dot), blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  shine.scale.setScalar(0.42);
+  orb.add(shine);
+  return { staff, orb, setColor(color) { glow.color.set(color).multiplyScalar(1.3); shine.material.color.set(color); } };
 }
 
 function createHand(camera) {
@@ -90,7 +106,7 @@ function createHand(camera) {
     new THREE.CylinderGeometry(0.108, 0.108, 0.045, 14),
     new THREE.MeshLambertMaterial({ color: '#e0ad3b' }),
   );
-  const { staff, orb, glow } = createStaff();
+  const { staff, orb, setColor } = createStaff();
   const group = new THREE.Group();
   group.add(...balls, ...bones, palm, staff);
   group.position.copy(REST_WRIST);
@@ -105,7 +121,7 @@ function createHand(camera) {
 
   return {
     orb,
-    setColor: (color) => glow.color.set(color),
+    setColor,
     castMotion() { kick = 1; },
 
     update(dt, seen, isWalking, time) {

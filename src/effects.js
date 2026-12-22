@@ -122,7 +122,7 @@ export function createEffects(scene) {
       for (let i = 0; i < 16; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
       const mesh = new THREE.Mesh(
         new THREE.TubeGeometry(path, 64, 0.28, 5),
-        new THREE.MeshBasicMaterial({ color, transparent: true, fog: false }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(3), transparent: true, fog: false }),
       );
       scene.add(mesh);
       bolts.push(mesh);
@@ -156,7 +156,7 @@ export function createSlashLine(camera, color) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(index);
   const material = new THREE.MeshBasicMaterial({
-    color, transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false,
+    color: new THREE.Color(color).multiplyScalar(2.5), transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;

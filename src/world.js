@@ -163,7 +163,7 @@ function createSky(scene) {
 
   const sun = new THREE.Mesh(
     new THREE.SphereGeometry(13, 24, 16),
-    new THREE.MeshBasicMaterial({ color: '#fff0a0', fog: false }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0a0').multiplyScalar(2), fog: false }),
   );
   sun.position.copy(SUN_DIRECTION).multiplyScalar(260);
   const halo = new THREE.Mesh(

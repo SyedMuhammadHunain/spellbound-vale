@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
+import { createPicture } from './glow.js';
 import { createEffects, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
@@ -13,12 +14,13 @@ const $ = (selector) => document.querySelector(selector);
 const canvas = $('#game');
 const NO_HAND = { gesture: null, wrist: null, fingertips: null, joints: null };
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({ canvas });
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
 scene.add(camera);
+const picture = createPicture(renderer, scene, camera);
+picture.setSharpness(Math.min(devicePixelRatio, 1.5));
 
 const world = createWorld(scene);
 const drawPieces = createPieceRenderer(scene);
@@ -57,6 +59,7 @@ const updateMenu = createMenu($('#menu'), (spell) => {
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
+  picture.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -164,7 +167,7 @@ renderer.setAnimationLoop(() => {
   world.update(dt, camera.position);
   effects.update(dt);
   updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
-  renderer.render(scene, camera);
+  picture.draw();
 });
 
 if (import.meta.env.DEV) {
