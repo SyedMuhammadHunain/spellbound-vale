@@ -1,6 +1,7 @@
 // The shape of the land. Everything asks groundHeight() where the floor is.
 
 export const WALK_RADIUS = 52;
+const EDGE_HILL = 11; // height of the hills around the garden
 export const WATER_DROP = 0.4; // water surface below the pond's edge
 
 export const TOWERS = [{ x: -9, z: -20, r: 5 }, { x: 13, z: -27, r: 5 }];
@@ -9,9 +10,10 @@ export const PONDS = [{ x: 3, z: -11, r: 4 }, { x: -15, z: 17, r: 5 }, { x: 19, 
 export const TREES = [{ x: -4, z: -31, r: 1 }, { x: 9, z: -3.5, r: 1 }, { x: -13, z: -7, r: 1 }];
 
 function hills(x, z) {
-  const edge = Math.max(0, Math.hypot(x, z) - 46);
+  const t = Math.min(1, Math.max(0, (Math.hypot(x, z) - 46) / 34));
+  const edge = t * t * (3 - 2 * t) * EDGE_HILL;
   return Math.sin(x * 0.09) * 1.5 + Math.cos(z * 0.08) * 1.5
-    + Math.sin((x + z) * 0.05) * 1.3 + edge * edge * 0.012;
+    + Math.sin((x + z) * 0.05) * 1.3 + edge;
 }
 
 const flatSites = [...TOWERS, ...HOUSES, ...PONDS].map((s) => ({ ...s, height: hills(s.x, s.z) }));

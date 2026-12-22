@@ -80,10 +80,10 @@ function flowerGeometry() {
   };
   const parts = [paint(new THREE.CylinderGeometry(0.02, 0.025, 0.9, 5).translate(0, 0.45, 0), '#3f8f35')];
   for (let i = 0; i < 6; i++) {
-    const petal = new THREE.SphereGeometry(0.1, 7, 5).scale(1.3, 0.35, 0.8).translate(0.14, 0.92, 0);
+    const petal = new THREE.SphereGeometry(0.13, 7, 5).scale(1.2, 0.4, 0.85).translate(0.17, 0.92, 0);
     parts.push(paint(petal.rotateY((i / 6) * Math.PI * 2), '#ffffff'));
   }
-  parts.push(paint(new THREE.SphereGeometry(0.08, 8, 6).translate(0, 0.95, 0), '#ffcf33'));
+  parts.push(paint(new THREE.SphereGeometry(0.1, 8, 6).translate(0, 0.95, 0), '#ffcf33'));
   return mergeGeometries(parts);
 }
 
