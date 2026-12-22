@@ -64,7 +64,7 @@ export function createCaster({ cast, release }) {
         blocked = endHold('hand', gesture !== null);
       }
       const gestureSpell = gesture === 'Open_Palm' ? selected : SHORTCUTS[gesture];
-      if (gestureSpell && !blocked) tryCast(gestureSpell, 'hand', now);
+      if (gestureSpell && !blocked && candidate === gesture) tryCast(gestureSpell, 'hand', now);
 
       if (buttonDown) tryCast(selected, 'button', now);
       else if (buttonWasDown) endHold('button', true);

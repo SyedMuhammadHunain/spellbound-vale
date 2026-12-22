@@ -43,6 +43,7 @@ pointer to click with.
 ### Casting
 
 - **Open palm, left click or `Space`** casts the selected spell.
+- Holding a gesture or button casts again each time the cooldown ends.
 - **A shortcut gesture** casts its own spell at once and leaves the selection
   unchanged, so the open palm always does what the menu shows.
 - **Telekinesis** holds the object while the palm, fist, click or `Space` is

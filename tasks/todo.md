@@ -10,6 +10,6 @@
 - [x] **6. Uthana aur phenkna.**
 - [x] **7. Magic menu.**
 ## Phase 3: Camera aur haath
-- [ ] **8. Camera chalu karna.**
-- [ ] **9. Asli haath.**
-- [ ] **10. Raftaar.**
+- [x] **8. Camera chalu karna.**
+- [ ] **9. Asli haath.** Sample tasveeron se paanchon ishare chale; aap ke apne haath se test baqi hai.
+- [x] **10. Raftaar.**

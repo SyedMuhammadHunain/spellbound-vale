@@ -1,6 +1,6 @@
 // Walking, looking around, and the hand with the staff.
 import * as THREE from 'three';
-import { groundHeight, WALK_RADIUS } from './ground.js';
+import { groundHeight, TOWERS, WALK_RADIUS } from './ground.js';
 
 const EYE_HEIGHT = 1.75;
 const WALK_SPEED = 6;
@@ -149,10 +149,11 @@ export function createPlayer(camera, structures) {
   const keys = new Set();
   const hand = createHand(camera);
   const move = new THREE.Vector3();
-  let yaw = 0;
-  let pitch = 0.08;
   camera.rotation.order = 'YXZ';
   camera.position.set(0, groundHeight(0, 8) + EYE_HEIGHT, 8);
+  // Start by looking at the first tower, so the first fireball hits something.
+  let yaw = Math.atan2(camera.position.x - TOWERS[0].x, camera.position.z - TOWERS[0].z);
+  let pitch = 0;
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));

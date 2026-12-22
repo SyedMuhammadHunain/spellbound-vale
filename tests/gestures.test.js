@@ -78,3 +78,10 @@ test('the wheel goes around in both directions', () => {
   caster.selectNext(1);
   assert.equal(caster.selected, 'fireball');
 });
+
+test('nothing more is cast once the gesture is gone', () => {
+  const { log, show } = setup();
+  show('Victory', 0.2 + SPELLS.lightning.cooldown - 0.04);
+  show(null, 1);
+  assert.deepEqual(log, ['lightning']);
+});

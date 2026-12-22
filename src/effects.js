@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
-function createParticles(scene, count, blending) {
+function createParticles(scene, count, blending, opacity = 1) {
   const geometry = new THREE.BufferGeometry();
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 4);
@@ -63,7 +63,7 @@ function createParticles(scene, count, blending) {
         positions[i * 3 + 1] += item.velocity.y * dt;
         positions[i * 3 + 2] += item.velocity.z * dt;
         item.color.toArray(colors, i * 4);
-        colors[i * 4 + 3] = left;
+        colors[i * 4 + 3] = left * opacity;
         sizes[i] = item.size * (1.6 - left * 0.6);
       });
       for (const name of ['position', 'tint', 'size']) geometry.attributes[name].needsUpdate = true;
@@ -73,7 +73,7 @@ function createParticles(scene, count, blending) {
 
 export function createEffects(scene) {
   const glow = createParticles(scene, 2500, THREE.AdditiveBlending);
-  const smoke = createParticles(scene, 2000, THREE.NormalBlending);
+  const smoke = createParticles(scene, 2000, THREE.NormalBlending, 0.6);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
   scene.add(flash);
   const bolts = [];
