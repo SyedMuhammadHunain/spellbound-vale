@@ -1,6 +1,7 @@
 # Spec: Wizard Hands — V1
 
-Status: approved, as changed by SPEC-green-garden.md and SPEC-spell-menu.md
+Status: approved. Details of the world are in [SPEC-green-garden.md](SPEC-green-garden.md),
+and of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md).
 
 ## Objective
 
@@ -16,7 +17,7 @@ ahead breaks into pieces.
 
 ### Assumptions
 
-1. "Real world" means a **realistic-looking** world, not a map of a real place.
+1. The world is a stylized green garden, not realistic and not a real place.
 2. The player sees only a hand, sleeve and staff, never a full body.
 3. One hand is enough for every spell. This keeps detection simple and reliable.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
@@ -24,13 +25,13 @@ ahead breaks into pieces.
 
 ### World
 
-One small island: grass, water, sky, sun with shadows, about 60 trees,
-6 houses and 3 towers. What breaks stays broken until it is healed or the
+A small green garden with 2 towers, 2 houses, 3 trees, 3 ponds, flowers, hills
+and a cartoon sun. What breaks stays broken until it is healed or the
 page is reloaded.
 
 ### Spells
 
-| Gesture | Spell | Effect | Test key |
+| Gesture | Spell | Effect | Key |
 |---|---|---|---|
 | Open palm | Fireball | Flies forward, explodes, breaks buildings, burns trees | `1` |
 | Victory sign | Lightning | Strikes the aimed point from the sky | `2` |
@@ -43,8 +44,9 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 
 ### Controls
 
-`WASD` to walk, mouse to look and aim, hand to cast. Every spell also has a
-keyboard key, so the game works without a camera.
+`WASD` to walk, `Shift` to run, mouse to look and aim, hand to cast. Keys `1` to
+`5` select a spell; left click or `Space` casts it, so the game works without a
+camera.
 
 ## Tech Stack
 
@@ -71,14 +73,18 @@ Preview: npm run preview
 ## Project Structure
 
 ```
-index.html        → canvas, start button, small spell list
+index.html        → canvas, start screen, spell menu
 src/main.js       → scene setup and game loop
-src/world.js      → island, sky, sun, trees, houses, towers
+src/ground.js     → shape of the land, where things stand
+src/world.js      → grass, flowers, ponds, sky, sun
+src/buildings.js  → towers, houses and trees, piece by piece
 src/player.js     → walking, looking, on-screen hand and staff
 src/hand.js       → webcam and MediaPipe → current gesture
 src/gestures.js   → pure logic: hold time, cooldown, gesture → spell
 src/spells.js     → the five spells and their effects
-src/debris.js     → breaking, falling pieces, rebuilding
+src/debris.js     → breaking, falling, burning, rebuilding
+src/effects.js    → particles, flashes, lightning lines
+src/menu.js       → spell buttons at the top left
 public/           → MediaPipe model and WASM files
 tests/            → unit tests for the pure logic
 ```
@@ -116,8 +122,8 @@ export function updatePiece(piece, dt) {
 
 - **Always:** keep video on the player's computer; keep every spell usable from
   the keyboard; run tests before calling a step done.
-- **Ask first:** adding a dependency; downloading third-party models; growing
-  the world beyond the one island.
+- **Ask first:** adding a dependency; downloading 3D models; growing
+  the world beyond the one garden.
 - **Never:** record, save or upload camera video; call paid APIs; use assets
   without a clear free license.
 
@@ -140,8 +146,3 @@ export function updatePiece(piece, dt) {
 - Large open world: the magic has to feel good first
 - Maps of real places: a separate game idea
 - Two-handed spells, sound, mobile, multiplayer, saved progress
-
-## Open Questions
-
-1. Does "real world" mean realistic-looking (assumed), or a real location?
-2. Are models built in code good enough for V1, or should free CC0 models be used?

@@ -1,7 +1,7 @@
 # Tasks
 
 ## Phase 1: Duniya aur pehla wow
-- [ ] **1. Specs saaf karna.**
+- [x] **1. Specs saaf karna.**
 - [ ] **2. Garden theek karna.**
 - [ ] **3. Fireball se tower girana.**
 ## Phase 2: Baqi magic aur menu
