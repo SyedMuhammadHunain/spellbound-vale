@@ -5,7 +5,7 @@
 - [x] **2. Garden theek karna.**
 - [x] **3. Fireball se tower girana.**
 ## Phase 2: Baqi magic aur menu
-- [ ] **4. Heal.**
+- [x] **4. Heal.**
 - [ ] **5. Bijli aur toofan.**
 - [ ] **6. Uthana aur phenkna.**
 - [ ] **7. Magic menu.**

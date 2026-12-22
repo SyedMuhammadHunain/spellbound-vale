@@ -9,6 +9,7 @@ const FRICTION = 0.75;
 const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
 const COLLAPSE_BELOW = 0.5; // a layer this empty cannot hold what is above it
+const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const CHARCOAL = new THREE.Color('#1d1a19');
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -158,6 +159,21 @@ function updateFire(piece, structure, dt) {
 
 export const isDamaged = (structure) =>
   structure.pieces.some((p) => (p.state !== 'solid' && p.state !== 'returning') || p.charred || p.burning > 0);
+
+// The broken building closest to the line from the player's eyes to the aimed point.
+export function findBroken(structures, eyes, point) {
+  const sight = new THREE.Line3(eyes.clone().setY(0), point.clone().setY(0));
+  const closest = new THREE.Vector3();
+  let best;
+  let bestDistance = HEAL_REACH;
+  for (const structure of structures) {
+    if (!isDamaged(structure)) continue;
+    const center = structure.center.clone().setY(0);
+    const distance = sight.closestPointToPoint(center, true, closest).distanceTo(center);
+    if (distance < bestDistance) [best, bestDistance] = [structure, distance];
+  }
+  return best;
+}
 
 export function rebuild(structure) {
   for (const piece of structure.pieces) {

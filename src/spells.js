@@ -1,7 +1,7 @@
 // The five spells.
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
-import { explode, collapse, isDamaged, loosen, rebuild } from './debris.js';
+import { explode, collapse, findBroken, loosen, rebuild } from './debris.js';
 import { createTree } from './buildings.js';
 import { SPELLS } from './gestures.js';
 
@@ -13,7 +13,6 @@ const HOLD_DISTANCE = 9;
 const THROW_SPEED = 32;
 const STORM_TIME = 7;
 const STORM_RADIUS = 13;
-const HEAL_REACH = 14;
 const MAX_TREES = 28;
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -119,10 +118,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
   function castHeal() {
     const { point } = aim();
     world.regrowPlants(point, 9);
-    const distance = (s) => Math.hypot(s.center.x - point.x, s.center.z - point.z);
-    // Aiming at one of its pieces also counts as aiming at the building.
-    const near = (s) => distance(s) < HEAL_REACH || s.pieces.some((p) => p.position.distanceTo(point) < 2);
-    const broken = structures.filter((s) => isDamaged(s) && near(s)).sort((a, b) => distance(a) - distance(b))[0];
+    const broken = findBroken(structures, camera.position, point);
     if (broken) {
       rebuild(broken);
       world.regrowPlants(broken.center, 11);

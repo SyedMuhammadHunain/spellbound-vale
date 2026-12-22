@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
-import { explode, ignite, isDamaged, loosen, rebuild, updateStructures } from '../src/debris.js';
+import { explode, findBroken, ignite, isDamaged, loosen, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, pondAt, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
 
 const run = (structures, seconds) => {
@@ -80,4 +80,18 @@ test('ponds hold water below their edge and above their floor', () => {
     assert.ok(groundHeight(pond.x, pond.z) < waterHeight(pond));
     assert.ok(groundHeight(pond.x + pond.r + 0.1, pond.z) > waterHeight(pond));
   }
+});
+
+test('heal finds rubble even when the player aims a little past it', () => {
+  const tower = hitTower();
+  const eyes = new THREE.Vector3(0, 4, 8);
+  const behind = tower.center.clone().sub(eyes).multiplyScalar(1.8).add(eyes);
+  assert.equal(findBroken([tower], eyes, behind), tower);
+});
+
+test('heal ignores whole buildings and rubble off to the side', () => {
+  const eyes = new THREE.Vector3(0, 4, 8);
+  const whole = createTower(TOWERS[1].x, TOWERS[1].z, '#3f6fd1');
+  assert.equal(findBroken([whole], eyes, whole.center), undefined);
+  assert.equal(findBroken([hitTower()], eyes, new THREE.Vector3(30, 0, 10)), undefined);
 });
