@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCaster, SPELLS } from '../src/gestures.js';
+
+function setup() {
+  const log = [];
+  const caster = createCaster({
+    cast: (spell) => log.push(spell),
+    release: (thrown) => log.push(thrown ? 'throw' : 'drop'),
+  });
+  let now = 10;
+  // Shows one gesture for a while, at 50 steps per second.
+  const show = (gesture, seconds = 0.4, button = false) => {
+    for (let t = 0; t < seconds; t += 0.02) caster.update(gesture, button, (now += 0.02));
+  };
+  return { log, caster, show };
+}
+
+test('open palm casts the selected spell', () => {
+  const { log, caster, show } = setup();
+  show('Open_Palm');
+  show('None');
+  caster.select('lightning');
+  show('Open_Palm');
+  assert.deepEqual(log, ['fireball', 'lightning']);
+});
+
+test('a very short gesture is ignored', () => {
+  const { log, show } = setup();
+  show('Open_Palm', 0.1);
+  show('None');
+  assert.deepEqual(log, []);
+});
+
+test('a shortcut casts its own spell and keeps the selection', () => {
+  const { log, caster, show } = setup();
+  show('Victory');
+  show('Pointing_Up');
+  show('Thumb_Up');
+  assert.deepEqual(log, ['lightning', 'storm', 'heal']);
+  assert.equal(caster.selected, 'fireball');
+});
+
+test('opening a fist throws and does not also cast', () => {
+  const { log, show } = setup();
+  show('Closed_Fist', 1);
+  show('Open_Palm', 1.5);
+  assert.deepEqual(log, ['telekinesis', 'throw']);
+});
+
+test('losing the hand drops gently', () => {
+  const { log, show } = setup();
+  show('Closed_Fist');
+  show(null);
+  assert.deepEqual(log, ['telekinesis', 'drop']);
+});
+
+test('the button casts, holds and throws without a camera', () => {
+  const { log, caster, show } = setup();
+  show(null, 0.1, true);
+  caster.select('telekinesis');
+  show(null, 1, false);
+  show(null, 1, true);
+  show(null, 0.1, false);
+  assert.deepEqual(log, ['fireball', 'telekinesis', 'throw']);
+});
+
+test('cooldown limits how often a held palm casts', () => {
+  const { log, show } = setup();
+  show('Open_Palm', 0.2 + SPELLS.fireball.cooldown * 2.5);
+  assert.equal(log.length, 3);
+});
+
+test('the wheel goes around in both directions', () => {
+  const { caster } = setup();
+  caster.selectNext(-1);
+  assert.equal(caster.selected, 'heal');
+  caster.selectNext(1);
+  assert.equal(caster.selected, 'fireball');
+});

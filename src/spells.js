@@ -1,0 +1,266 @@
+// The five spells.
+import * as THREE from 'three';
+import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
+import { explode, collapse, isDamaged, loosen, rebuild } from './debris.js';
+import { createTree } from './buildings.js';
+import { SPELLS } from './gestures.js';
+
+const AIM_RANGE = 80;
+const FIREBALL_SPEED = 38;
+const FIREBALL_RADIUS = 4.2;
+const LIGHTNING_RADIUS = 3.2;
+const HOLD_DISTANCE = 9;
+const THROW_SPEED = 32;
+const STORM_TIME = 7;
+const STORM_RADIUS = 13;
+const HEAL_REACH = 14;
+const MAX_TREES = 28;
+
+const random = (size) => (Math.random() - 0.5) * 2 * size;
+
+export function createSpells({ scene, camera, world, effects, orb }) {
+  const { structures } = world;
+  const fireballs = [];
+  let storm = null;
+  let held = null;
+  const direction = new THREE.Vector3();
+  const step = new THREE.Vector3();
+  const ballGeometry = new THREE.SphereGeometry(0.32, 14, 10);
+  const ballMaterial = new THREE.MeshBasicMaterial({ color: '#ffd257' });
+
+  function pieceNear(point, reach, isAllowed = () => true) {
+    for (const structure of structures) {
+      if (structure.center.distanceTo(point) > 45) continue;
+      const piece = structure.pieces.find((p) => isAllowed(p) && p.position.distanceTo(point) < reach + p.radius);
+      if (piece) return { structure, piece };
+    }
+    return null;
+  }
+
+  // Walks along the view until it meets a piece, water or the ground.
+  function aim() {
+    camera.getWorldDirection(direction);
+    const point = camera.position.clone();
+    for (let distance = 0; distance < AIM_RANGE; distance += 0.4) {
+      point.addScaledVector(direction, 0.4);
+      const hit = pieceNear(point, 0.45, (p) => p.scale.x > 0.01);
+      if (hit) return { point, ...hit };
+      if (point.y < groundHeight(point.x, point.z) || isUnderwater(point.x, point.y, point.z)) return { point };
+    }
+    point.y = groundHeight(point.x, point.z);
+    return { point };
+  }
+
+  function blast(point, radius, force, color) {
+    const pond = pondAt(point.x, point.z);
+    if (pond && point.y < waterHeight(pond) + 0.5) {
+      effects.burst(point, '#8fdcff', 160, 11, 0.4, 1.3, 14);
+      effects.puff(point, '#eefaff', 25, 1.5, 2);
+    } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
+      world.burnPlants(point, radius * 0.7);
+    }
+    explode(structures, point, radius, force, true);
+    effects.burst(point, color, 110, 13, 0.6);
+    effects.burst(point, '#fff3c4', 40, 6, 0.9, 0.4, 0);
+    effects.puff(point, '#5b5450', 22, 1.6, 2.2);
+    effects.light(point, color, 700);
+  }
+
+  function castFireball() {
+    const target = aim().point;
+    const mesh = new THREE.Mesh(ballGeometry, ballMaterial);
+    orb.getWorldPosition(mesh.position);
+    scene.add(mesh);
+    const velocity = target.sub(mesh.position).normalize().multiplyScalar(FIREBALL_SPEED);
+    fireballs.push({ mesh, velocity, life: 3 });
+  }
+
+  function castLightning() {
+    const { point } = aim();
+    const sky = point.clone().add(step.set(random(8), 55, random(8)));
+    effects.bolt(sky, point, '#d9f0ff');
+    effects.bolt(sky, point, '#7cc8ff');
+    blast(point, LIGHTNING_RADIUS, 11, '#7cc8ff');
+  }
+
+  function castTelekinesis() {
+    const { point, piece, structure } = aim();
+    if (!piece) return;
+    const isTree = structure.kind === 'tree';
+    const pieces = structure.pieces.filter((p) => isTree || p === piece || p.position.distanceTo(point) < 1.5);
+    const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
+    held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
+    for (const p of pieces) p.state = 'held';
+    if (!isTree) collapse(structure);
+  }
+
+  function release(isThrown) {
+    if (!held) return;
+    camera.getWorldDirection(direction);
+    const velocity = direction.clone().multiplyScalar(isThrown ? THROW_SPEED : 0);
+    if (isThrown) velocity.y += 3;
+    for (const { piece } of held.pieces) {
+      loosen(piece, velocity);
+      piece.spin.multiplyScalar(0.4);
+    }
+    if (isThrown) {
+      const owners = new Set(held.pieces.map((h) => h.piece));
+      fireballs.push({ thrown: held.pieces[0].piece, owners, velocity: held.pieces[0].piece.velocity, life: 2.5 });
+    }
+    held = null;
+  }
+
+  function castStorm() {
+    const { point } = aim();
+    camera.getWorldDirection(direction).setY(0).normalize();
+    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME };
+  }
+
+  function castHeal() {
+    const { point } = aim();
+    world.regrowPlants(point, 9);
+    const distance = (s) => Math.hypot(s.center.x - point.x, s.center.z - point.z);
+    // Aiming at one of its pieces also counts as aiming at the building.
+    const near = (s) => distance(s) < HEAL_REACH || s.pieces.some((p) => p.position.distanceTo(point) < 2);
+    const broken = structures.filter((s) => isDamaged(s) && near(s)).sort((a, b) => distance(a) - distance(b))[0];
+    if (broken) {
+      rebuild(broken);
+      world.regrowPlants(broken.center, 11);
+      for (const p of broken.pieces) if (Math.random() < 0.5) effects.burst(p.position, '#7dff9a', 2, 1.5, 0.35, 1.4, -1);
+    } else {
+      growTree(point);
+    }
+    effects.burst(point, '#7dff9a', 60, 4, 0.35, 1.5, -1);
+    effects.light(point, '#7dff9a', 250);
+  }
+
+  function growTree(point) {
+    const trees = structures.filter((s) => s.kind === 'tree');
+    const isTooClose = structures.some((s) => Math.hypot(s.center.x - point.x, s.center.z - point.z) < (s.kind === 'tree' ? 2 : 5));
+    if (trees.length >= MAX_TREES || isTooClose || pondAt(point.x, point.z) || Math.hypot(point.x, point.z) > WALK_RADIUS) return;
+    const tree = createTree(point.x, point.z);
+    for (const p of tree.pieces) {
+      p.position.copy(tree.center);
+      p.scale.setScalar(0.01);
+    }
+    rebuild(tree);
+    structures.push(tree);
+  }
+
+  // Fireballs, and also thrown things, which smash whatever they hit.
+  function updateFireballs(dt) {
+    for (const ball of [...fireballs]) {
+      ball.life -= dt;
+      const position = ball.thrown ? ball.thrown.position : ball.mesh.position;
+      let isDone = ball.life <= 0;
+      // Small steps, so a fast ball cannot jump through a wall.
+      const steps = ball.thrown ? 1 : 3;
+      for (let i = 0; i < steps && !isDone; i++) {
+        if (!ball.thrown) position.addScaledVector(ball.velocity, dt / steps);
+        const reach = ball.thrown ? 1.1 : 0.55;
+        const hitPiece = pieceNear(position, reach, (p) => p.state === 'solid' && !ball.owners?.has(p));
+        const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z);
+        if (ball.thrown && hitPiece) {
+          explode(structures, position.clone(), 3.2, 11, false);
+          effects.puff(position, '#a89f92', 20, 1.5, 1.8);
+          isDone = true;
+        } else if (ball.thrown && hitGround) {
+          effects.puff(position, '#a89f92', 10, 1, 1.4);
+          isDone = true;
+        } else if (hitPiece || hitGround) {
+          blast(position.clone(), FIREBALL_RADIUS, 15, '#ff7a1f');
+          isDone = true;
+        }
+      }
+      if (isDone) {
+        if (ball.mesh) scene.remove(ball.mesh);
+        fireballs.splice(fireballs.indexOf(ball), 1);
+      } else if (ball.mesh) {
+        for (let i = 0; i < 4; i++) effects.flame(position);
+        effects.light(position, '#ff8a2b', 60);
+      }
+    }
+  }
+
+  function updateHeld(dt, time) {
+    if (!held) return;
+    camera.getWorldDirection(direction);
+    const target = camera.position.clone().addScaledVector(direction, HOLD_DISTANCE);
+    target.y = Math.max(target.y, groundHeight(target.x, target.z) + 1.5) + Math.sin(time * 3) * 0.15;
+    held.center.lerp(target, 1 - Math.exp(-dt * 5));
+    for (const { piece, offset } of held.pieces) {
+      piece.position.copy(held.center).add(offset);
+      piece.changed = true;
+      if (Math.random() < dt * 3) effects.burst(piece.position, SPELLS.telekinesis.color, 1, 1, 0.3, 0.6, -1);
+    }
+  }
+
+  function updateStorm(dt, time) {
+    if (!storm) {
+      world.setStorm(camera.position, 0);
+      return;
+    }
+    storm.life -= dt;
+    const { position } = storm;
+    position.addScaledVector(storm.velocity, dt);
+    position.y = groundHeight(position.x, position.z);
+    world.setStorm(position, Math.min(1, storm.life));
+
+    for (let i = 0; i < 260 * dt; i++) {
+      const height = Math.random() * 16;
+      const radius = 0.7 + height * 0.3;
+      const angle = Math.random() * 6.28 + time * 6;
+      step.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).add(position);
+      direction.set(-Math.sin(angle) * 9, 2, Math.cos(angle) * 9);
+      effects.smoke.add(step, direction, Math.random() < 0.5 ? '#c5ccd1' : '#949ea6', 1.3, 0.5);
+    }
+
+    for (const structure of structures) {
+      let ripped = false;
+      for (const piece of structure.pieces) {
+        const dx = piece.position.x - position.x;
+        const dz = piece.position.z - position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance > STORM_RADIUS || piece.state === 'held' || piece.state === 'returning') continue;
+        if (piece.state === 'solid') {
+          if (distance > 4.5 || Math.random() > dt * 1.2) continue;
+          loosen(piece, step.set(0, 4, 0));
+          ripped = true;
+        }
+        if (piece.state === 'resting') loosen(piece, step.set(0, 3, 0));
+        const pull = 1 - distance / STORM_RADIUS;
+        const high = piece.position.y - position.y;
+        piece.velocity.x += ((-dz / (distance + 0.5)) * 42 - dx * 3.2) * pull * dt;
+        piece.velocity.z += ((dx / (distance + 0.5)) * 42 - dz * 3.2) * pull * dt;
+        piece.velocity.y += (high < 13 ? 42 : 5) * pull * dt;
+        piece.velocity.multiplyScalar(Math.exp(-dt * 0.9));
+      }
+      if (ripped) collapse(structure);
+    }
+    if (storm.life <= 0) storm = null;
+  }
+
+  const casts = {
+    fireball: castFireball,
+    lightning: castLightning,
+    telekinesis: castTelekinesis,
+    storm: castStorm,
+    heal: castHeal,
+  };
+
+  return {
+    cast: (spell) => casts[spell](),
+    release,
+
+    update(dt, time) {
+      updateFireballs(dt);
+      updateHeld(dt, time);
+      updateStorm(dt, time);
+      for (const structure of structures) {
+        for (const piece of structure.pieces) {
+          if (piece.burning > 0 && Math.random() < dt * 7) effects.flame(piece.position);
+        }
+      }
+    },
+  };
+}

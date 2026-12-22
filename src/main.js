@@ -1,0 +1,130 @@
+// Puts everything together and runs the game loop.
+import * as THREE from 'three';
+import { createWorld } from './world.js';
+import { createPlayer } from './player.js';
+import { createEffects } from './effects.js';
+import { createSpells } from './spells.js';
+import { createCaster, SPELLS } from './gestures.js';
+import { createPieceRenderer, updateStructures } from './debris.js';
+import { createMenu } from './menu.js';
+
+const $ = (selector) => document.querySelector(selector);
+const canvas = $('#game');
+const NO_HAND = { gesture: null, wrist: null, joints: null };
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
+scene.add(camera);
+
+const world = createWorld(scene);
+const drawPieces = createPieceRenderer(scene);
+const effects = createEffects(scene);
+const player = createPlayer(camera, world.structures);
+const spells = createSpells({ scene, camera, world, effects, orb: player.hand.orb });
+const caster = createCaster({
+  cast(spell) {
+    player.hand.castMotion();
+    spells.cast(spell);
+  },
+  release: spells.release,
+});
+
+let isPlaying = false;
+let lookAtHand = () => NO_HAND;
+let mouseDown = false;
+let spaceDown = false;
+
+const isLocked = () => document.pointerLockElement === canvas;
+const lockMouse = () => canvas.requestPointerLock()?.catch?.(() => {});
+const updateMenu = createMenu($('#menu'), (spell) => {
+  caster.select(spell);
+  if (isPlaying) lockMouse();
+});
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+addEventListener('keydown', (event) => {
+  if (!isPlaying) return;
+  if (event.code === 'Tab') {
+    event.preventDefault();
+    if (isLocked()) document.exitPointerLock();
+    else lockMouse();
+  }
+  if (event.code === 'Space') {
+    event.preventDefault();
+    spaceDown = true;
+  }
+  const spell = Object.keys(SPELLS).find((id) => event.code === `Digit${SPELLS[id].key}`);
+  if (spell) caster.select(spell);
+});
+addEventListener('keyup', (event) => { if (event.code === 'Space') spaceDown = false; });
+addEventListener('blur', () => { spaceDown = mouseDown = false; });
+canvas.addEventListener('mousedown', (event) => {
+  if (!isPlaying || event.button !== 0) return;
+  if (isLocked()) mouseDown = true;
+  else lockMouse(); // this click only takes the mouse back
+});
+addEventListener('mouseup', () => { mouseDown = false; });
+addEventListener('mousemove', (event) => { if (isLocked()) player.look(event.movementX, event.movementY); });
+addEventListener('wheel', (event) => { if (isPlaying) caster.selectNext(Math.sign(event.deltaY)); });
+document.addEventListener('pointerlockchange', () => {
+  mouseDown = false;
+  $('#menu').classList.toggle('open', !isLocked());
+});
+
+function start() {
+  isPlaying = true;
+  $('#start').classList.add('hidden');
+  document.activeElement?.blur();
+  lockMouse();
+}
+
+$('#without-camera').addEventListener('click', start);
+$('#with-camera').addEventListener('click', async () => {
+  start();
+  $('#status').textContent = 'Camera shuru ho raha hai...';
+  try {
+    const { startHand } = await import('./hand.js');
+    lookAtHand = await startHand($('#camera'));
+    $('#camera').style.display = 'block';
+    $('#status').textContent = 'Tayyar! Khuli hatheli camera ko dikhao.';
+  } catch (error) {
+    console.warn('Camera could not start:', error);
+    const isDenied = error.name === 'NotAllowedError';
+    $('#status').textContent = isDenied
+      ? 'Camera ki ijazat nahi mili. Click ya Space se magic chalao.'
+      : 'Camera nahi chal saka. Click ya Space se magic chalao.';
+  }
+  setTimeout(() => { $('#status').textContent = ''; }, 7000);
+});
+
+let lastTime = performance.now() / 1000;
+renderer.setAnimationLoop(() => {
+  const now = performance.now() / 1000;
+  const dt = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
+  lastTime = now;
+
+  const seen = lookAtHand(now);
+  if (isPlaying) caster.update(seen.gesture, mouseDown || spaceDown, now);
+  player.hand.setColor(SPELLS[caster.selected].color);
+  player.update(dt, seen, now);
+  camera.updateMatrixWorld();
+  spells.update(dt, now);
+  updateStructures(world.structures, dt);
+  drawPieces(world.structures);
+  world.update(dt, camera.position);
+  effects.update(dt);
+  updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
+  renderer.render(scene, camera);
+});
+
+if (import.meta.env.DEV) window.game = { camera, player, world, caster, spells, renderer };

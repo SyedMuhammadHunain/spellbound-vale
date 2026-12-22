@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createTower, createHouse, createTree } from '../src/buildings.js';
+import { explode, ignite, isDamaged, loosen, rebuild, updateStructures } from '../src/debris.js';
+import { groundHeight, pondAt, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
+
+const run = (structures, seconds) => {
+  for (let t = 0; t < seconds; t += 1 / 60) updateStructures(structures, 1 / 60);
+};
+const loose = (s) => s.pieces.filter((p) => p.state !== 'solid').length;
+
+function hitTower() {
+  const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
+  const point = tower.center.clone().add(new THREE.Vector3(0, 2, 2.4));
+  explode([tower], point, 4.2, 15, true);
+  return tower;
+}
+
+test('the garden has the promised number of things', () => {
+  assert.deepEqual([TOWERS, HOUSES, TREES, PONDS].map((l) => l.length), [2, 2, 3, 3]);
+});
+
+test('one fireball breaks a tower into at least 30 pieces', () => {
+  assert.ok(loose(hitTower()) >= 30);
+});
+
+test('hitting the bottom brings down the top', () => {
+  const tower = hitTower();
+  assert.ok(tower.pieces.filter((p) => p.layer >= 14).every((p) => p.state === 'loose'));
+});
+
+test('fallen pieces come to rest on the ground, not in it', () => {
+  const tower = hitTower();
+  run([tower], 15);
+  for (const p of tower.pieces.filter((q) => q.state !== 'solid')) {
+    const height = p.position.y - groundHeight(p.position.x, p.position.z);
+    assert.ok(height > 0 && height < 1, `height ${height}`);
+  }
+  assert.ok(tower.pieces.filter((p) => p.state === 'loose').length < 10);
+});
+
+test('heal puts every piece back exactly', () => {
+  for (const s of [hitTower(), createHouse(21, -5, '#d9743a'), createTree(9, 2)]) {
+    s.pieces.forEach(ignite);
+    s.pieces.slice(0, 20).forEach((p) => loosen(p, new THREE.Vector3(3, 5, 0)));
+    run([s], 6);
+    assert.ok(isDamaged(s));
+    rebuild(s);
+    run([s], 6);
+    assert.ok(!isDamaged(s));
+    for (const p of s.pieces) {
+      assert.equal(p.state, 'solid');
+      assert.ok(p.position.distanceTo(p.home.position) < 1e-6);
+      assert.ok(p.scale.distanceTo(p.home.scale) < 1e-6);
+      assert.equal(p.color.getHex(), p.home.color.getHex());
+    }
+  }
+});
+
+test('fire spreads through a tree and burns the leaves away', () => {
+  const tree = createTree(9, 2);
+  ignite(tree.pieces.find((p) => p.leaf));
+  run([tree], 30);
+  const leaves = tree.pieces.filter((p) => p.leaf);
+  assert.ok(leaves.filter((p) => p.scale.x < 0.01).length > leaves.length * 0.8);
+});
+
+test('ponds hold water below their edge and above their floor', () => {
+  for (const pond of PONDS) {
+    assert.equal(pondAt(pond.x, pond.z), pond);
+    assert.ok(groundHeight(pond.x, pond.z) < waterHeight(pond));
+    assert.ok(groundHeight(pond.x + pond.r + 0.1, pond.z) > waterHeight(pond));
+  }
+});

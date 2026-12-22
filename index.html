@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- connect-src 'self' guarantees that nothing leaves this computer. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:">
+  <title>Wizard Hands</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="crosshair"></div>
+  <div id="menu"></div>
+  <div id="status"></div>
+  <video id="camera" muted playsinline></video>
+
+  <div id="start">
+    <h1>Wizard Hands</h1>
+    <p>Khuli hatheli camera ko dikhao, aur magic chalao.</p>
+    <button id="with-camera">Camera ke saath khelo</button>
+    <button id="without-camera">Sirf keyboard aur mouse</button>
+    <p class="keys"><b>W A S D</b> chalna · <b>Shift</b> bhaagna · <b>1–5</b> ya wheel magic chunna · <b>Click / Space</b> magic chalana · <b>Tab</b> mouse se magic chunna</p>
+    <p class="keys">Camera ki video aap ke computer se bahar nahi jati.</p>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
