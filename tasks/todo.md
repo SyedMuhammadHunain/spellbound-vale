@@ -3,7 +3,7 @@
 ## Phase 1: Duniya aur pehla wow
 - [x] **1. Specs saaf karna.**
 - [x] **2. Garden theek karna.**
-- [ ] **3. Fireball se tower girana.**
+- [x] **3. Fireball se tower girana.**
 ## Phase 2: Baqi magic aur menu
 - [ ] **4. Heal.**
 - [ ] **5. Bijli aur toofan.**

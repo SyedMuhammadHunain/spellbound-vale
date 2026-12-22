@@ -40,6 +40,14 @@ test('fallen pieces come to rest on the ground, not in it', () => {
   assert.ok(tower.pieces.filter((p) => p.state === 'loose').length < 10);
 });
 
+test('a broken tower stays broken', () => {
+  const tower = hitTower();
+  run([tower], 5);
+  const before = loose(tower);
+  run([tower], 20);
+  assert.equal(loose(tower), before);
+});
+
 test('heal puts every piece back exactly', () => {
   for (const s of [hitTower(), createHouse(21, -5, '#d9743a'), createTree(9, 2)]) {
     s.pieces.forEach(ignite);
