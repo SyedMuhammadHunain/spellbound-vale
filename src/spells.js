@@ -52,7 +52,8 @@ export function createSpells({ scene, camera, world, effects, orb }) {
 
   function blast(point, radius, force, color) {
     const pond = pondAt(point.x, point.z);
-    if (pond && point.y < waterHeight(pond) + 0.5) {
+    const isWater = pond && point.y < waterHeight(pond) + 0.5;
+    if (isWater) {
       effects.burst(point, '#8fdcff', 160, 11, 0.4, 1.3, 14);
       effects.puff(point, '#eefaff', 25, 1.5, 2);
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
@@ -61,7 +62,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     explode(structures, point, radius, force, true);
     effects.burst(point, color, 110, 13, 0.6);
     effects.burst(point, '#fff3c4', 40, 6, 0.9, 0.4, 0);
-    effects.puff(point, '#5b5450', 22, 1.6, 2.2);
+    if (!isWater) effects.puff(point, '#5b5450', 22, 1.6, 2.2);
     effects.light(point, color, 700);
   }
 
@@ -104,7 +105,9 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     }
     if (isThrown) {
       const owners = new Set(held.pieces.map((h) => h.piece));
-      fireballs.push({ thrown: held.pieces[0].piece, owners, velocity: held.pieces[0].piece.velocity, life: 2.5 });
+      // The middle piece decides when the whole thing has hit something.
+      const middle = held.pieces.reduce((a, b) => (a.offset.length() < b.offset.length() ? a : b)).piece;
+      fireballs.push({ thrown: middle, owners, life: 2.5 });
     }
     held = null;
   }
@@ -202,13 +205,13 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     position.y = groundHeight(position.x, position.z);
     world.setStorm(position, Math.min(1, storm.life));
 
-    for (let i = 0; i < 260 * dt; i++) {
+    for (let i = 0; i < 1000 * dt; i++) {
       const height = Math.random() * 16;
       const radius = 0.7 + height * 0.3;
       const angle = Math.random() * 6.28 + time * 6;
       step.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).add(position);
       direction.set(-Math.sin(angle) * 9, 2, Math.cos(angle) * 9);
-      effects.smoke.add(step, direction, Math.random() < 0.5 ? '#c5ccd1' : '#949ea6', 1.3, 0.5);
+      effects.smoke.add(step, direction, Math.random() < 0.5 ? '#aeb8bf' : '#717c86', 1.1 + height * 0.09, 0.6);
     }
 
     for (const structure of structures) {

@@ -73,7 +73,7 @@ function createParticles(scene, count, blending) {
 
 export function createEffects(scene) {
   const glow = createParticles(scene, 2500, THREE.AdditiveBlending);
-  const smoke = createParticles(scene, 1200, THREE.NormalBlending);
+  const smoke = createParticles(scene, 2000, THREE.NormalBlending);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
   scene.add(flash);
   const bolts = [];
@@ -121,7 +121,7 @@ export function createEffects(scene) {
       const path = new THREE.CurvePath();
       for (let i = 0; i < 16; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
       const mesh = new THREE.Mesh(
-        new THREE.TubeGeometry(path, 64, 0.13, 5),
+        new THREE.TubeGeometry(path, 64, 0.28, 5),
         new THREE.MeshBasicMaterial({ color, transparent: true, fog: false }),
       );
       scene.add(mesh);

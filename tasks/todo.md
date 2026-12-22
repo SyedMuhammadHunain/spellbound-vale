@@ -6,8 +6,8 @@
 - [x] **3. Fireball se tower girana.**
 ## Phase 2: Baqi magic aur menu
 - [x] **4. Heal.**
-- [ ] **5. Bijli aur toofan.**
-- [ ] **6. Uthana aur phenkna.**
+- [x] **5. Bijli aur toofan.**
+- [x] **6. Uthana aur phenkna.**
 - [ ] **7. Magic menu.**
 ## Phase 3: Camera aur haath
 - [ ] **8. Camera chalu karna.**
