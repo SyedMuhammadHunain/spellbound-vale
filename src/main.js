@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
-import { createEffects } from './effects.js';
+import { createEffects, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
+import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, updateStructures } from './debris.js';
 import { createMenu } from './menu.js';
@@ -31,6 +32,16 @@ const caster = createCaster({
   },
   release: spells.release,
 });
+
+const slashLine = createSlashLine(camera, SPELLS.slash.color);
+const slasher = createSlasher((from, to) => {
+  if (!caster.spend('slash', performance.now() / 1000)) return;
+  const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
+  player.hand.castMotion();
+  spells.slash(inWorld(from), inWorld(to));
+  slashLine.flash(from, to);
+});
+let mouseLine = null; // where the mouse has drawn to, while slash is held
 
 let isPlaying = false;
 let lookAtHand = () => NO_HAND;
@@ -74,7 +85,16 @@ canvas.addEventListener('mousedown', (event) => {
   else lockMouse(); // this click only takes the mouse back
 });
 addEventListener('mouseup', () => { mouseDown = false; });
-addEventListener('mousemove', (event) => { if (isLocked()) player.look(event.movementX, event.movementY); });
+addEventListener('mousemove', (event) => {
+  if (!isLocked()) return;
+  if (!mouseLine) {
+    player.look(event.movementX, event.movementY);
+    return;
+  }
+  const clamp = (value) => THREE.MathUtils.clamp(value, -0.95, 0.95);
+  mouseLine.x = clamp(mouseLine.x + (event.movementX / innerWidth) * 2);
+  mouseLine.y = clamp(mouseLine.y - (event.movementY / innerHeight) * 2);
+});
 addEventListener('wheel', (event) => { if (isPlaying) caster.selectNext(Math.sign(event.deltaY)); });
 document.addEventListener('pointerlockchange', () => {
   mouseDown = false;
@@ -107,6 +127,20 @@ $('#with-camera').addEventListener('click', async () => {
   setTimeout(() => { $('#status').textContent = ''; }, 7000);
 });
 
+function updateSlash(seen, button, now, dt) {
+  const isDrawing = button && caster.selected === 'slash';
+  if (isDrawing) mouseLine ??= { x: 0, y: 0 };
+  if (mouseLine) {
+    slasher.update(mouseLine, isDrawing, now, true);
+    if (!isDrawing && !slasher.line) mouseLine = null;
+  } else {
+    const point = seen.wrist && player.hand.pinchPoint().project(camera);
+    slasher.update(point && { x: point.x, y: point.y }, seen.gesture === 'Pinch', now);
+  }
+  slashLine.update(dt, slasher.line);
+  $('#edges').classList.toggle('charging', Boolean(slasher.line));
+}
+
 let lastTime = performance.now() / 1000;
 renderer.setAnimationLoop(() => {
   const now = performance.now() / 1000;
@@ -114,10 +148,12 @@ renderer.setAnimationLoop(() => {
   lastTime = now;
 
   const seen = lookAtHand(now);
-  if (isPlaying) caster.update(seen.gesture, mouseDown || spaceDown, now);
+  const button = mouseDown || spaceDown;
+  if (isPlaying) caster.update(seen.gesture, button, now);
   player.hand.setColor(SPELLS[caster.selected].color);
   player.update(dt, seen, now);
   camera.updateMatrixWorld();
+  if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);
   updateStructures(world.structures, dt);
   drawPieces(world.structures);
@@ -127,4 +163,6 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-if (import.meta.env.DEV) window.game = { camera, player, world, caster, spells, renderer };
+if (import.meta.env.DEV) {
+  window.game = { camera, player, world, caster, spells, renderer, slasher, useHand(look) { lookAtHand = look; } };
+}

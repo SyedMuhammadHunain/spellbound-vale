@@ -6,6 +6,7 @@ export const SPELLS = {
   telekinesis: { key: '3', name: 'Uthao, phenko', icon: '🌀', color: '#b86bff', cooldown: 0.5, hint: 'Mutthi ✊' },
   storm: { key: '4', name: 'Toofan', icon: '🌪️', color: '#dfe7ee', cooldown: 8, hint: 'Ungli upar ☝️' },
   heal: { key: '5', name: 'Jorna, ugana', icon: '🌿', color: '#5fe37a', cooldown: 2.5, hint: 'Thumbs up 👍' },
+  slash: { key: '6', name: 'Slash', icon: '⚔️', color: '#ffd24a', cooldown: 1, hint: 'Chutki 🤏 + kheencho' },
 };
 
 const SHORTCUTS = {
@@ -16,6 +17,7 @@ const SHORTCUTS = {
 };
 
 const HOLD_TIME = 0.2; // a gesture must last this long before it counts
+const QUIET_TIME = 1; // after a pinch, an opening hand must not cast
 
 export function createCaster({ cast, release }) {
   const names = Object.keys(SPELLS);
@@ -26,11 +28,19 @@ export function createCaster({ cast, release }) {
   let candidateSince = 0;
   let blocked = false; // after a throw, the new gesture must not cast
   let buttonWasDown = false;
+  let lastPinch = -Infinity;
   let holding = null; // 'hand' or 'button' while telekinesis is active
 
-  function tryCast(spell, source, now) {
-    if (holding || now < readyAt[spell]) return;
+  // Starts the cooldown. Returns false if the spell is not ready yet.
+  function spend(spell, now) {
+    if (now < readyAt[spell]) return false;
     readyAt[spell] = now + SPELLS[spell].cooldown;
+    return true;
+  }
+
+  function tryCast(spell, source, now) {
+    if (spell === 'slash') return; // needs a drawn line, see slash.js
+    if (holding || !spend(spell, now)) return;
     if (spell === 'telekinesis') holding = source;
     cast(spell);
   }
@@ -45,6 +55,8 @@ export function createCaster({ cast, release }) {
   return {
     get selected() { return selected; },
 
+    spend,
+
     select(spell) { selected = spell; },
 
     selectNext(step) {
@@ -55,13 +67,14 @@ export function createCaster({ cast, release }) {
     cooldownLeft: (spell, now) => Math.max(0, readyAt[spell] - now) / SPELLS[spell].cooldown,
 
     update(seenGesture, buttonDown, now) {
+      if (seenGesture === 'Pinch') lastPinch = now;
       if (seenGesture !== candidate) {
         candidate = seenGesture;
         candidateSince = now;
       }
       if (candidate !== gesture && now - candidateSince >= HOLD_TIME) {
         gesture = candidate;
-        blocked = endHold('hand', gesture !== null);
+        blocked = endHold('hand', gesture !== null) || now - lastPinch < QUIET_TIME;
       }
       const gestureSpell = gesture === 'Open_Palm' ? selected : SHORTCUTS[gesture];
       if (gestureSpell && !blocked && candidate === gesture) tryCast(gestureSpell, 'hand', now);

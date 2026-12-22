@@ -3,7 +3,7 @@
 ## Phase 1: Kaatna
 - [x] **1. Tower ka cut.**
 - [x] **2. Phislna, phir bikharna.**
-- [ ] **3. Mouse se slash.**
+- [x] **3. Mouse se slash.**
 ## Phase 2: Haath
 - [ ] **4. Chutki pehchanna.**
 - [ ] **5. Haath se slash.**

@@ -103,15 +103,19 @@ function createField(geometry, material, spots) {
     mesh.setColorAt(i, color);
   }
   spots.forEach((spot, i) => place(i, 1, spot.color));
-  mesh.setBurnt = (point, radius, burnt) => {
+  mesh.change = (isHit, size, burnt) => {
     spots.forEach((spot, i) => {
-      if (Math.hypot(spot.x - point.x, spot.z - point.z) < radius) place(i, burnt ? 0.4 : 1, burnt ? BURNT : spot.color);
+      if (!isHit(spot)) return;
+      spot.burnt = burnt ?? spot.burnt;
+      place(i, size, spot.burnt ? BURNT : spot.color);
     });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
   };
   return mesh;
 }
+
+const isWithin = (point, radius) => (spot) => Math.hypot(spot.x - point.x, spot.z - point.z) < radius;
 
 function plantSpot(x, z, size, color) {
   return { x, z, y: groundHeight(x, z), angle: Math.random() * 6.28, size, color };
@@ -224,13 +228,17 @@ export function createWorld(scene) {
     structures,
 
     burnPlants(point, radius) {
-      grass.setBurnt(point, radius, true);
-      flowers.setBurnt(point, radius, true);
+      for (const field of [grass, flowers]) field.change(isWithin(point, radius), 0.4, true);
+    },
+
+    cutPlants(plane) {
+      const middle = new THREE.Vector3();
+      const isHit = (spot) => plane.isCrossed(middle.set(spot.x, spot.y + 0.35, spot.z), 0.45);
+      for (const field of [grass, flowers]) field.change(isHit, 0.35);
     },
 
     regrowPlants(point, radius) {
-      grass.setBurnt(point, radius, false);
-      flowers.setBurnt(point, radius, false);
+      for (const field of [grass, flowers]) field.change(isWithin(point, radius), 1, false);
     },
 
     setStorm(position, strength) {

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, loosen, rebuild } from './debris.js';
+import { createCutPlane, cut } from './slash.js';
 import { createTree } from './buildings.js';
 import { SPELLS } from './gestures.js';
 
@@ -239,6 +240,17 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     if (storm.life <= 0) storm = null;
   }
 
+  // from and to are points in the world, on the two ends of the drawn line.
+  function slash(from, to) {
+    world.cutPlants(createCutPlane(camera.position, from, to));
+    const touched = cut(structures, camera.position, from, to);
+    for (const piece of touched) {
+      effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);
+      if (Math.random() < 0.3) effects.puff(piece.position, '#b5aca0', 1, 0.5, 1.2);
+    }
+    if (touched.length > 0) effects.light(touched[0].position, SPELLS.slash.color, 250);
+  }
+
   const casts = {
     fireball: castFireball,
     lightning: castLightning,
@@ -250,6 +262,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
   return {
     cast: (spell) => casts[spell](),
     release,
+    slash,
 
     update(dt, time) {
       updateFireballs(dt);

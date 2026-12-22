@@ -2,10 +2,47 @@
 import * as THREE from 'three';
 import { collapse, loosen, slide } from './debris.js';
 
+const SHORTEST_PULL = 0.2; // part of the screen
+const OPEN_TIME = 0.07; // fingers must be open this long, so a flicker does not end the pull
+const LOST_TIME = 0.25; // the camera may lose the hand this long
 const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const DOWNHILL = 3; // extra speed when the cut is slanted
 const SLIDE_TIME = 0.5;
+
+// Follows a pull across the screen. Points go from -1 to 1 in x and y.
+// point is null when the hand cannot be seen.
+export function createSlasher(onCut) {
+  let line = null;
+  let heldAt = 0;
+
+  function finish() {
+    const { from, to } = line;
+    line = null;
+    if (Math.hypot(to.x - from.x, to.y - from.y) / 2 >= SHORTEST_PULL) onCut(from, to);
+  }
+
+  return {
+    get line() { return line; },
+
+    // mirrored: the line grows from the middle of the screen to both sides
+    update(point, isHeld, now, mirrored = false) {
+      if (point && isHeld) {
+        heldAt = now;
+        line ??= { from: { ...point }, to: point, path: [] };
+        line.to = { ...point };
+        if (mirrored) line.from = { x: -point.x, y: -point.y };
+        line.path.push(line.to);
+        if (line.path.length > 40) line.path = line.path.filter((_, i) => i % 2 === 0 || i === 40);
+        if (mirrored) line.path = [line.from, line.to];
+      } else if (line && point && now - heldAt > OPEN_TIME) {
+        finish();
+      } else if (line && !point && now - heldAt > LOST_TIME) {
+        line = null;
+      }
+    },
+  };
+}
 
 // The flat sheet from the player's eyes through both ends of the line.
 export function createCutPlane(eyes, from, to) {

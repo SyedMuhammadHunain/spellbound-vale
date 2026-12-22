@@ -107,6 +107,12 @@ function createHand(camera) {
     setColor: (color) => glow.color.set(color),
     castMotion() { kick = 1; },
 
+    // Where the thumb and index finger meet, in the world.
+    pinchPoint() {
+      const point = joints[4].clone().add(joints[8]).multiplyScalar(0.5);
+      return group.localToWorld(point);
+    },
+
     update(dt, seen, isWalking, time) {
       kick = Math.max(0, kick - dt * 3);
       const follow = 1 - Math.exp(-dt * 18);

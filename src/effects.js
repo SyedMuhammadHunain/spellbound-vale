@@ -144,3 +144,55 @@ export function createEffects(scene) {
   };
   return effects;
 }
+
+// The bright line that follows a slash, drawn just in front of the eyes.
+export function createSlashLine(camera, color) {
+  const STEPS = 40;
+  const FLASH_TIME = 0.35;
+  const positions = new Float32Array((STEPS + 1) * 6);
+  const index = [];
+  for (let i = 0; i < STEPS; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  const material = new THREE.MeshBasicMaterial({
+    color, transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 10;
+  mesh.visible = false;
+  camera.add(mesh);
+  let flash = 0;
+
+  function shape(path, width) {
+    const halfHeight = Math.tan((camera.fov * Math.PI) / 360);
+    const points = path.map((p) => [p.x * halfHeight * camera.aspect, p.y * halfHeight]);
+    for (let i = 0; i <= STEPS; i++) {
+      const place = (i / STEPS) * (points.length - 1);
+      const a = points[Math.floor(place)];
+      const b = points[Math.min(Math.floor(place) + 1, points.length - 1)];
+      const t = place % 1;
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const w = (width * Math.sin((i / STEPS) * Math.PI)) / length;
+      const x = a[0] + (b[0] - a[0]) * t;
+      const y = a[1] + (b[1] - a[1]) * t;
+      const side = [-(b[1] - a[1]) * w, (b[0] - a[0]) * w];
+      positions.set([x + side[0], y + side[1], -1, x - side[0], y - side[1], -1], i * 6);
+    }
+    geometry.attributes.position.needsUpdate = true;
+  }
+
+  return {
+    flash(from, to) {
+      flash = FLASH_TIME;
+      shape([from, to], 0.022);
+    },
+    update(dt, line) {
+      flash = Math.max(0, flash - dt);
+      if (line && line.path.length > 1) shape(line.path, 0.009);
+      mesh.visible = flash > 0 || (line?.path.length ?? 0) > 1;
+      material.opacity = line ? 1 : flash / FLASH_TIME;
+    },
+  };
+}

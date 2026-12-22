@@ -74,7 +74,7 @@ test('cooldown limits how often a held palm casts', () => {
 test('the wheel goes around in both directions', () => {
   const { caster } = setup();
   caster.selectNext(-1);
-  assert.equal(caster.selected, 'heal');
+  assert.equal(caster.selected, 'slash');
   caster.selectNext(1);
   assert.equal(caster.selected, 'fireball');
 });
@@ -84,4 +84,30 @@ test('nothing more is cast once the gesture is gone', () => {
   show('Victory', 0.2 + SPELLS.lightning.cooldown - 0.04);
   show(null, 1);
   assert.deepEqual(log, ['lightning']);
+});
+
+test('with slash selected, palm and button cast nothing by themselves', () => {
+  const { log, caster, show } = setup();
+  caster.select('slash');
+  show('Open_Palm', 1);
+  show('None', 1, true);
+  assert.deepEqual(log, []);
+});
+
+test('opening the fingers after a pinch does not cast a fireball', () => {
+  const { log, show } = setup();
+  show('Pinch');
+  show('None', 0.3);
+  show('Open_Palm', 1.5);
+  assert.deepEqual(log, []);
+  show('None', 0.3);
+  show('Open_Palm');
+  assert.deepEqual(log, ['fireball']);
+});
+
+test('slash has a cooldown like the other spells', () => {
+  const { caster } = setup();
+  assert.equal(caster.spend('slash', 10), true);
+  assert.equal(caster.spend('slash', 10.1), false);
+  assert.equal(caster.spend('slash', 10 + SPELLS.slash.cooldown), true);
 });

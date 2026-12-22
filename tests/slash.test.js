@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { cut } from '../src/slash.js';
+import { createSlasher, cut } from '../src/slash.js';
 import { createTower, createHouse } from '../src/buildings.js';
 import { isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
@@ -92,4 +92,47 @@ test('the cut part slides in one piece before it falls apart', () => {
   run([tower], 1.5);
   const later = spread();
   assert.ok(later.some((m) => m.distanceTo(later[0]) > 1), 'falls apart later');
+});
+
+// Draws a line from one point to another in half a second, then lets go.
+function draw(slasher, from, to, { mirrored = false, end = true } = {}) {
+  let now = 5;
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const point = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+    slasher.update(point, true, (now += 0.025), mirrored);
+  }
+  if (end) for (let i = 0; i < 10; i++) slasher.update(to, false, (now += 0.025), mirrored);
+  return now;
+}
+
+test('letting go after a long pull cuts once, from start to end', () => {
+  const cuts = [];
+  draw(createSlasher((a, b) => cuts.push([a, b])), { x: -0.5, y: 0 }, { x: 0.5, y: 0.2 });
+  assert.equal(cuts.length, 1);
+  assert.ok(Math.abs(cuts[0][0].x + 0.5) < 1e-6 && Math.abs(cuts[0][1].x - 0.5) < 1e-6);
+});
+
+test('a pull shorter than a fifth of the screen does nothing', () => {
+  const cuts = [];
+  draw(createSlasher((a, b) => cuts.push([a, b])), { x: 0, y: 0 }, { x: 0.35, y: 0 });
+  assert.equal(cuts.length, 0);
+});
+
+test('a mouse line grows from the middle to both sides', () => {
+  const cuts = [];
+  draw(createSlasher((a, b) => cuts.push([a, b])), { x: 0, y: 0 }, { x: 0.4, y: 0.1 }, { mirrored: true });
+  assert.deepEqual(cuts, [[{ x: -0.4, y: -0.1 }, { x: 0.4, y: 0.1 }]]);
+});
+
+test('losing the hand cancels, but a very short gap is forgiven', () => {
+  const cuts = [];
+  const slasher = createSlasher((a, b) => cuts.push([a, b]));
+  let now = draw(slasher, { x: -0.5, y: 0 }, { x: 0.3, y: 0 }, { end: false });
+  slasher.update(null, false, (now += 0.05));
+  slasher.update({ x: 0.5, y: 0 }, true, (now += 0.05));
+  assert.ok(slasher.line, 'still drawing after a short gap');
+  for (let i = 0; i < 20; i++) slasher.update(null, false, (now += 0.05));
+  assert.equal(slasher.line, null);
+  assert.equal(cuts.length, 0);
 });
