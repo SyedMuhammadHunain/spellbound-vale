@@ -8,7 +8,7 @@
 - [x] **4. Heal.**
 - [x] **5. Bijli aur toofan.**
 - [x] **6. Uthana aur phenkna.**
-- [ ] **7. Magic menu.**
+- [x] **7. Magic menu.**
 ## Phase 3: Camera aur haath
 - [ ] **8. Camera chalu karna.**
 - [ ] **9. Asli haath.**
