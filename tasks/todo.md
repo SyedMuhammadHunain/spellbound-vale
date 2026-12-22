@@ -9,7 +9,7 @@
 - [x] **5. Haath se slash.**
 ## Phase 3: Glow
 - [x] **6. Chamak.**
-- [ ] **7. Raftaar.**
+- [x] **7. Raftaar.**
 
 ## Sirf aap kar sakte hain
 - [ ] **Apne haath ka test (V1 ka Task 9 bhi yehi hai).** 10 mein se 8 slash chalein, aur purane paanch ishare bhi theek hon.

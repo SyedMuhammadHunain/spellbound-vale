@@ -20,7 +20,6 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
 scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
-picture.setSharpness(Math.min(devicePixelRatio, 1.5));
 
 const world = createWorld(scene);
 const drawPieces = createPieceRenderer(scene);
@@ -167,9 +166,9 @@ renderer.setAnimationLoop(() => {
   world.update(dt, camera.position);
   effects.update(dt);
   updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
-  picture.draw();
+  picture.draw(isPlaying ? dt : 0);
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, player, world, caster, spells, renderer, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, player, world, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }
