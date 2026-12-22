@@ -1,15 +1,15 @@
-# Tasks
+# Tasks: Slash aur Glow
 
-## Phase 1: Duniya aur pehla wow
-- [x] **1. Specs saaf karna.**
-- [x] **2. Garden theek karna.**
-- [x] **3. Fireball se tower girana.**
-## Phase 2: Baqi magic aur menu
-- [x] **4. Heal.**
-- [x] **5. Bijli aur toofan.**
-- [x] **6. Uthana aur phenkna.**
-- [x] **7. Magic menu.**
-## Phase 3: Camera aur haath
-- [x] **8. Camera chalu karna.**
-- [ ] **9. Asli haath.** Sample tasveeron se paanchon ishare chale; aap ke apne haath se test baqi hai.
-- [x] **10. Raftaar.**
+## Phase 1: Kaatna
+- [ ] **1. Tower ka cut.**
+- [ ] **2. Phislna, phir bikharna.**
+- [ ] **3. Mouse se slash.**
+## Phase 2: Haath
+- [ ] **4. Chutki pehchanna.**
+- [ ] **5. Haath se slash.**
+## Phase 3: Glow
+- [ ] **6. Chamak.**
+- [ ] **7. Raftaar.**
+
+## Sirf aap kar sakte hain
+- [ ] **Apne haath ka test (V1 ka Task 9 bhi yehi hai).** 10 mein se 8 slash chalein, aur purane paanch ishare bhi theek hon.
