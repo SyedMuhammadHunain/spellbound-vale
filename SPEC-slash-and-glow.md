@@ -1,6 +1,6 @@
 # Spec Delta: Slash and Glow
 
-Status: approved
+Status: implemented (the test with the owner's own hand is still open)
 
 Adds one spell and a better look to the game in [SPEC.md](SPEC.md). Spell
 selection stays as in [SPEC-spell-menu.md](SPEC-spell-menu.md). Everything not
@@ -59,25 +59,25 @@ videos the owner shared. The style stays our own; it is not a copy of that game.
 
 - MediaPipe has no pinch gesture. It is recognised from the distance between the
   thumb and index fingertips, compared with the size of the hand. A closed fist
-  must not count as a pinch.
+  must not count as a pinch, so whenever MediaPipe names a gesture, that wins.
 - The glow uses the bloom effect that comes with Three.js. No new dependency.
 - New file: `src/slash.js` for the pinch, the line and the cut. Pure logic is
   kept apart from drawing, so it can be tested without a browser.
 
 ## Success Criteria
 
-- [ ] A level slash across a tower drops everything above the line, and leaves
+- [x] A level slash across a tower drops everything above the line, and leaves
       the part below standing
-- [ ] A slanted slash cuts at a slant
-- [ ] One slash can cut two buildings if the line crosses both
-- [ ] A building the line does not cross is untouched
-- [ ] A fist, open palm, victory, pointing finger and thumbs up are never taken
+- [x] A slanted slash cuts at a slant
+- [x] One slash can cut two buildings if the line crosses both
+- [x] A building the line does not cross is untouched
+- [x] A fist, open palm, victory, pointing finger and thumbs up are never taken
       for a pinch, checked with the sample hand photos
-- [ ] A slash never also casts another spell
-- [ ] Slash works with the mouse and with the keyboard, without a camera
-- [ ] Heal restores every cut piece exactly
-- [ ] At least 30 FPS at 1080p with the camera and glow on
-- [ ] All 26 existing tests still pass, and the five old spells work as before
+- [x] A slash never also casts another spell
+- [x] Slash works with the mouse and with the keyboard, without a camera
+- [x] Heal restores every cut piece exactly
+- [x] At least 30 FPS at 1080p with the camera and glow on
+- [x] All 26 existing tests still pass, and the five old spells work as before
 - [ ] By hand, by the owner: 8 of 10 slashes are recognised
 
 ## Boundaries

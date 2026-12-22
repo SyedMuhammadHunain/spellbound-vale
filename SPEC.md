@@ -81,7 +81,9 @@ src/buildings.js  → towers, houses and trees, piece by piece
 src/player.js     → walking, looking, on-screen hand and staff
 src/hand.js       → webcam and MediaPipe → current gesture
 src/gestures.js   → pure logic: hold time, cooldown, gesture → spell
-src/spells.js     → the five spells and their effects
+src/spells.js     → the spells and their effects
+src/slash.js      → the pinch, the drawn line and the cut
+src/glow.js       → draws the picture with a glow, lighter on slow computers
 src/debris.js     → breaking, falling, burning, rebuilding
 src/effects.js    → particles, flashes, lightning lines
 src/menu.js       → spell buttons at the top left
@@ -113,7 +115,7 @@ export function updatePiece(piece, dt) {
 
 - **Unit (`npm test`):** gesture hold and cooldown, gesture → spell mapping,
   falling pieces, break and rebuild.
-- **Browser check:** load the game, cast all five spells by key, confirm no
+- **Browser check:** load the game, cast all six spells by key, confirm no
   console errors, and take screenshots.
 - **By hand, by the owner:** real webcam gestures. These cannot be verified
   automatically, because they need a real hand in front of the camera.
