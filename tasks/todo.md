@@ -1,7 +1,7 @@
 # Tasks: Slash aur Glow
 
 ## Phase 1: Kaatna
-- [ ] **1. Tower ka cut.**
+- [x] **1. Tower ka cut.**
 - [ ] **2. Phislna, phir bikharna.**
 - [ ] **3. Mouse se slash.**
 ## Phase 2: Haath
