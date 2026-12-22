@@ -38,7 +38,8 @@ export function createPiece(options) {
     radius: Math.min(home.scale.x, home.scale.y, home.scale.z) / 2,
     velocity: new THREE.Vector3(),
     spin: new THREE.Vector3(),
-    state: 'solid', // solid, loose, resting, held, returning
+    state: 'solid', // solid, sliding, loose, resting, held, returning
+    slideTime: 0,
     delay: 0,
     quietTime: 0,
     burning: 0,
@@ -53,6 +54,22 @@ export function loosen(piece, velocity, delay = 0) {
   piece.spin.set(random(6), random(6), random(6));
   piece.delay = delay;
   piece.quietTime = 0;
+}
+
+// Moves together with everything else that was cut off, and then falls.
+export function slide(piece, velocity, seconds) {
+  piece.state = 'sliding';
+  piece.velocity.copy(velocity);
+  piece.slideTime = seconds;
+}
+
+function updateSliding(piece, dt) {
+  piece.position.addScaledVector(piece.velocity, dt);
+  piece.changed = true;
+  piece.slideTime -= dt;
+  if (piece.slideTime > 0) return;
+  const wobble = new THREE.Vector3(random(1.2), random(0.5), random(1.2));
+  loosen(piece, wobble.add(piece.velocity));
 }
 
 export function updateLoosePiece(piece, dt, heightAt = groundHeight) {
@@ -210,6 +227,7 @@ export function updateStructures(structures, dt) {
         const { position } = piece;
         if (Math.hypot(position.x, position.z) > WALK_RADIUS + 30) piece.velocity.set(0, piece.velocity.y, 0);
       } else if (piece.state === 'returning') updateReturning(piece, dt);
+      else if (piece.state === 'sliding') updateSliding(piece, dt);
       if (piece.burning > 0) updateFire(piece, structure, dt);
     }
   }

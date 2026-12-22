@@ -77,3 +77,17 @@ test('heal restores a cut tower exactly', () => {
   run([tower], 6);
   assert.ok(tower.pieces.every((p) => isStanding(p) && p.position.distanceTo(p.home.position) < 1e-6));
 });
+
+test('the cut part slides in one piece before it falls apart', () => {
+  const tower = redTower();
+  slashAt([tower], tower, 4, 7);
+  const cutOff = tower.pieces.filter((p) => !isStanding(p));
+  const spread = () => cutOff.map((p) => p.position.clone().sub(p.home.position));
+  run([tower], 0.4);
+  const moved = spread();
+  assert.ok(moved[0].length() > 0.4, `moved ${moved[0].length()}`);
+  assert.ok(moved.every((m) => m.distanceTo(moved[0]) < 1e-6), 'moves as one');
+  run([tower], 1.5);
+  const later = spread();
+  assert.ok(later.some((m) => m.distanceTo(later[0]) > 1), 'falls apart later');
+});

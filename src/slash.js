@@ -1,9 +1,11 @@
 // The slash: cutting things along a line drawn across the view.
 import * as THREE from 'three';
-import { collapse, loosen } from './debris.js';
+import { collapse, loosen, slide } from './debris.js';
 
 const CUT_RANGE = 60;
-const PUSH = 2.5; // how fast the cut part moves in the direction of the pull
+const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
+const DOWNHILL = 3; // extra speed when the cut is slanted
+const SLIDE_TIME = 0.5;
 
 // The flat sheet from the player's eyes through both ends of the line.
 export function createCutPlane(eyes, from, to) {
@@ -32,7 +34,9 @@ export function createCutPlane(eyes, from, to) {
 // Returns the pieces the line went through, so sparks can fly there.
 export function cut(structures, eyes, from, to) {
   const plane = createCutPlane(eyes, from, to);
-  const push = to.clone().sub(from).normalize().multiplyScalar(PUSH);
+  // Straight down, but bent so that it runs along the sheet.
+  const downhill = new THREE.Vector3(0, -1, 0).addScaledVector(plane.normal, plane.normal.y);
+  const push = to.clone().sub(from).normalize().multiplyScalar(PUSH).addScaledVector(downhill, DOWNHILL);
   const touched = [];
 
   for (const structure of structures) {
@@ -45,8 +49,12 @@ export function cut(structures, eyes, from, to) {
 
     // A line that ends inside a building only knocks out what it touched.
     const isThrough = crossed.length > onSheet.length / 2;
-    const loose = isThrough ? solid.filter((p) => plane.height(p.position) > 0) : crossed;
-    for (const piece of loose) loosen(piece, push);
+    if (isThrough) {
+      const top = solid.filter((p) => plane.height(p.position) > 0);
+      for (const piece of top) slide(piece, push, SLIDE_TIME);
+    } else {
+      for (const piece of crossed) loosen(piece, push);
+    }
     collapse(structure, push);
   }
   return touched;
