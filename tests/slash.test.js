@@ -86,6 +86,8 @@ test('the cut part slides in one piece before it falls apart', () => {
   run([tower], 0.4);
   const moved = spread();
   assert.ok(moved[0].length() > 0.4, `moved ${moved[0].length()}`);
+  assert.ok(cutOff.every((p) => p.rotation.angleTo(p.home.rotation) < 1e-6), 'does not tumble yet');
+  assert.ok(moved[0].y < 0 && moved[0].y > -0.8, `slides down, ${moved[0].y}, but does not drop`);
   assert.ok(moved.every((m) => m.distanceTo(moved[0]) < 1e-6), 'moves as one');
   run([tower], 1.5);
   const later = spread();

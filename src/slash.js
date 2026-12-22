@@ -36,7 +36,9 @@ export function cut(structures, eyes, from, to) {
   const plane = createCutPlane(eyes, from, to);
   // Straight down, but bent so that it runs along the sheet.
   const downhill = new THREE.Vector3(0, -1, 0).addScaledVector(plane.normal, plane.normal.y);
-  const push = to.clone().sub(from).normalize().multiplyScalar(PUSH).addScaledVector(downhill, DOWNHILL);
+  const push = to.clone().sub(from).normalize().multiplyScalar(PUSH);
+  if (push.dot(downhill) < 0) push.negate(); // nothing slides uphill
+  push.addScaledVector(downhill, DOWNHILL);
   const touched = [];
 
   for (const structure of structures) {
