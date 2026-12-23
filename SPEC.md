@@ -84,7 +84,8 @@ src/buildings.js  → towers, houses and trees, piece by piece
 src/player.js     → walking and looking
 src/hand-model.js → the hand on screen: poses, wraps, sleeve, light at the fingertip
 src/hand-skin.js  → the smooth skin of the hand and its bones
-src/hand.js       → webcam and MediaPipe → current gesture
+src/hand.js       → webcam → current gesture; never holds up the picture
+src/hand-worker.js → MediaPipe on its own thread; may not send anything out
 src/gestures.js   → pure logic: hold time, cooldown, gesture → spell
 src/spells.js     → the spells and their effects
 src/slash.js      → the pinch, the drawn line, the moment before the cut, the cut
