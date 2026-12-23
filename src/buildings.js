@@ -351,4 +351,73 @@ export const KINDS = {
       b.add('log', [middle, top + 2.25, 0], [0.22, 0.6, 0.22], '#e0a92e', { layer: 14 });
     },
   },
+  ruinedTower: { // tall: rows of stone on its best side. ruin: the angle where it broke, and how many rows are gone there
+    width: 5.6, depth: 5.6, reach: 4, height: 10,
+    build(b, { tall, ruin: [side, gone], flag }) {
+      const count = 13;
+      const heightAt = (angle) => tall - (gone * (1 + Math.cos(angle - side))) / 2 + Math.sin(angle * 5) * 0.5;
+      for (let r = 0; r < tall + 1; r++) {
+        b.ring(2.5 - Math.min(r, 3) * 0.06, (r + 0.5) * 0.85, count, {
+          high: 0.84, deep: 0.62, layer: r, begin: (r % 2) / 2, color: COLORS.stone,
+          at: (angle, i) => {
+            const left = heightAt(angle) - r;
+            if (left <= 0 || (r < 3 && i === 0)) return null; // the way in has no door any more
+            if (r === 5 && i % 4 === 2 && left > 2) return { color: '#4a5260' };
+            return left < 1.2 && b.random() < 0.6 ? { color: COLORS.moss } : {};
+          },
+        });
+      }
+      b.add('box', [0, 0.85 * 3 - 0.12, 2.4], [1.7, 0.34, 0.75], COLORS.stone, { layer: 2 });
+      if (!flag) return;
+      // An old flag still hangs from the highest side
+      const [x, z] = [-Math.sin(side) * 2.3, -Math.cos(side) * 2.3];
+      const top = Math.floor(heightAt(side + Math.PI)) * 0.85;
+      b.post([x, z], top, top + 3, { shape: 'log', wide: 0.14, layer: Math.floor(tall), size: 1 });
+      for (let i = 0; i < 3; i++) b.add('box', [x + 0.38 + i * 0.52, top + 2.5 - i * 0.1, z], [0.52, 0.9 - i * 0.22, 0.05], flag, { layer: Math.floor(tall) + 2, burns: true });
+    },
+  },
+  gate: { // two square towers, and an arch between them
+    width: 8.6, depth: 2.6, reach: 5.2, height: 7.4,
+    build(b) {
+      const high = 0.85;
+      const [half, gap] = [1.1, 3];
+      for (const [way, tall] of [[-1, 8], [1, 5.6]]) {
+        const middle = way * (gap / 2 + half + 0.2);
+        for (let r = 0; r < tall; r++) {
+          const y = (r + 0.5) * high;
+          const options = { size: 1.25, high: high * 0.99, deep: 0.5, color: r + 1 >= tall ? COLORS.moss : COLORS.stone, layer: r };
+          for (const z of [-half, half]) b.row([middle - half - 0.2, y, z], [middle + half + 0.2, y, z], options);
+          for (const x of [-half, half]) b.row([middle + x, y, half - 0.25], [middle + x, y, 0.25 - half], { ...options, size: 1.8 });
+        }
+        if (way < 0) for (const x of [-1, 0, 1]) for (const z of [-half, half]) b.add('box', [middle + x, 8.25 * high, z], [0.55, 0.6, 0.55], COLORS.stone, { layer: 8 });
+      }
+      // The arch: three stones leaning against each other, and a wall on top
+      for (const way of [-1, 1]) b.add('box', [way * 1.02, 3.5, 0], [1.15, 0.6, 1.5], COLORS.stone, { turn: [0, 0, -way * 0.5], layer: 4 });
+      b.add('box', [0, 3.78, 0], [1.2, 0.62, 1.55], COLORS.stone, { layer: 4 });
+      b.row([-1.6, 4.45, 0], [1.6, 4.45, 0], { size: 1.05, high: 0.75, deep: 1.4, color: COLORS.stone, layer: 5 });
+      b.row([-1.6, 5.1, 0], [0.6, 5.1, 0], { size: 1.05, high: 0.55, deep: 1.2, color: COLORS.moss, layer: 6 });
+      // What is left of the iron and wood in it
+      for (const x of [-1.05, -0.35, 0.35]) b.post([x, 0], 2.1 + Math.abs(x) * 0.3, 3.5, { wide: 0.12, color: '#4a4f57', layer: 5, burns: false });
+      for (const x of [-1.05, 0.35]) b.post([x + (x > 0 ? 1.05 : 0), 0.95], 0, 2.4, { wide: 0.26, layer: 0 });
+    },
+  },
+  hall: { // where they ate; its roof is long gone
+    width: 10, depth: 6.4, reach: 7, height: 5,
+    build(b, { width, depth }) {
+      const [w, d] = [width / 2, depth / 2];
+      const windows = (share) => (Math.abs(((share * 4) % 1) - 0.5) < 0.17 ? -2.2 : 0);
+      b.ruin([-w, d], [w, d], { rows: 6, heightAt: (s) => 4.6 - s * 1.8 + windows(s) });
+      b.ruin([w, -d], [-w, -d], { rows: 6, heightAt: (s) => 3.2 + s * 1.8 + windows(s) });
+      b.ruin([-w, -d + 0.6], [-w, d - 0.6], { rows: 7, heightAt: (s) => 6.4 - Math.abs(s - 0.5) * 3 });
+      for (const way of [-1, 1]) b.ruin([w, way * (d - 0.6)], [w, way * 1.1], { rows: 4, heightAt: () => 2.4 });
+      for (const [x, z, high] of [[-2, -1.4, 3.6], [-2, 1.4, 4], [1.6, -1.4, 2.2], [1.6, 1.4, 3.1]]) {
+        b.add('box', [x, 0.15, z], [0.9, 0.3, 0.9], COLORS.stone, { layer: 0 });
+        b.post([x, z], 0.3, high, { shape: 'log', wide: 0.62, color: COLORS.stone, layer: 0, burns: false });
+      }
+      // A long table, and beams of the roof on the floor
+      b.row([-3.6, 0.72, 0], [0.6, 0.72, 0], { size: 1.05, high: 0.12, deep: 0.95, color: COLORS.boards, layer: 1, burns: true });
+      for (const x of [-3.3, -1.5, 0.3]) b.add('box', [x, 0.33, 0], [0.16, 0.66, 0.8], COLORS.beam, { layer: 0, burns: true });
+      b.row([2.5, 0.15, -2.2], [3.4, 2.1, 2.2], { size: 1.2, high: 0.26, deep: 0.26, color: COLORS.beam, layer: 0, burns: true });
+    },
+  },
 };

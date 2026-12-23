@@ -156,7 +156,7 @@ test('buildings leave room to walk between them, and stay in their village', () 
 });
 
 test('no two buildings are the same', () => {
-  const looks = buildings.map((s) => JSON.stringify([s.kind, s.width, s.depth, s.roof, s.plaster, s.rise, s.ruin]));
+  const looks = buildings.map((s) => JSON.stringify([s.kind, s.width, s.depth, s.roof, s.plaster, s.rise, s.ruin, s.tall]));
   assert.equal(new Set(looks).size, looks.length);
 });
 
@@ -348,4 +348,10 @@ test('smoke comes out of a chimney, asleep or awake, until it is broken', () => 
   explode([house], top.position, 1.5, 5, false);
   assert.equal(watch(3), 0);
   for (const s of villageSites().filter((v) => v.smokes)) assert.ok(s.create().pieces.some((p) => p.isChimneyTop), s.kind);
+});
+
+test('five places with 28 buildings of at least 12 kinds', () => {
+  const count = Object.keys(VILLAGES).map((name) => buildings.filter((s) => s.village === name).length);
+  assert.deepEqual(count, [7, 6, 5, 5, 5]);
+  assert.ok(new Set(buildings.map((s) => s.kind)).size >= 12);
 });

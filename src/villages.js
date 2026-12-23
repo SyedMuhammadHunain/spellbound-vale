@@ -70,6 +70,18 @@ const PLACES = {
     { kind: 'barrel', x: 7, z: 13.6 }, { kind: 'barrel', x: 7.4, z: 14.6 }, { kind: 'crate', x: 14.2, z: 6.8, turn: 0.4 },
     { kind: 'cart', x: 5, z: 9.5, turn: 2.6 }, { kind: 'fence', x: 12, z: 20, turn: -0.3, long: 6 }, { kind: 'woodPile', x: -9, z: 13, turn: 2.4 },
   ],
+  fort: [
+    { kind: 'gate', x: -16, z: 0, turn: -1.57 },
+    { kind: 'ruinedTower', x: -12, z: -16, turn: 0.6, tall: 11, height: 12, ruin: [2.4, 4], flag: '#b03a3a' },
+    { kind: 'ruinedTower', x: 15, z: -13, turn: -0.8, tall: 8, height: 7.4, ruin: [1, 5] },
+    { kind: 'ruinedTower', x: 13, z: 15.5, turn: -2.4, tall: 6, height: 5.6, ruin: [4, 3.5] },
+    { kind: 'hall', x: 3, z: 1, turn: 0.15 },
+    { kind: 'fallenWall', x: -15.6, z: -9.2, turn: 1.75, long: 6 }, { kind: 'fallenWall', x: -14.6, z: 9.8, turn: 1.4, long: 8 },
+    { kind: 'fallenWall', x: 1.5, z: -17, turn: -0.08, long: 10 }, { kind: 'fallenWall', x: 17, z: 2, turn: 1.6, long: 9 },
+    { kind: 'fallenWall', x: -1, z: 18, turn: 0.1, long: 10 },
+    { kind: 'crate', x: -9, z: -4.2, turn: 0.3 }, { kind: 'crate', x: -8.2, z: -5.2, turn: 0.9 }, { kind: 'crate', x: 9.5, z: -9, turn: 0.2 }, { kind: 'crate', x: 7.4, z: 12.4, turn: 1.2 },
+    { kind: 'barrel', x: -9.8, z: 5.4 }, { kind: 'barrel', x: 11, z: 9.6 }, { kind: 'cart', x: -7, z: 10.4, turn: 0.5 },
+  ],
 };
 
 export function villageSites() {

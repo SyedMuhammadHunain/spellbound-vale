@@ -181,4 +181,15 @@ export const THINGS = {
       }
     },
   },
+  fallenWall: { // of the old fort; some of its stones lie beside it
+    reach: 6, height: 2.6,
+    build(b, { long }) {
+      b.ruin([-long / 2, 0], [long / 2, 0], { rows: 3, heightAt: (share) => 1.9 + Math.sin(share * 9 + long) * 1.1 });
+      for (let i = 0; i < 5; i++) {
+        const size = 0.45 + b.random() * 0.45;
+        b.add('box', [(i / 4 - 0.5) * long * 0.9, size * 0.36, (i % 2 ? 1 : -1) * (1 + b.random() * 0.5)], [size * 1.3, size * 0.8, size],
+          i % 3 ? COLORS.stone : COLORS.moss, { turn: [0, b.random() * 3, 0], layer: 0 });
+      }
+    },
+  },
 };

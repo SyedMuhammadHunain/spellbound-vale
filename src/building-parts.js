@@ -7,7 +7,7 @@ import { chance, groundHeight } from './ground.js';
 export const COLORS = {
   plaster: ['#f7e8c8', '#f2dfb8', '#fbeed4'], stone: ['#b9b3a6', '#a9a498', '#c7c1b3', '#9f9a90'],
   boards: ['#a9744a', '#9c6a42', '#b47f54'], logs: ['#8f5d38', '#9b6840', '#84532f'], beam: '#6b4128',
-  window: '#ffd27a', door: '#7a4a28',
+  moss: ['#7f9a58', '#8fa565', '#74904f'], window: '#ffd27a', door: '#7a4a28',
 };
 const ROW = 0.9; // height of one row of a wall
 const BURNS_DOWN_TIME = 9; // seconds for one piece, so that a burning house can be watched
@@ -216,6 +216,18 @@ export function createBuilder(seed, groundAt = () => 0) {
     }
   }
 
+  // A wall that has fallen down in part. heightAt(share) says how many rows are left there.
+  function ruin(from, to, { rows, high = 0.8, deep = 0.7, size = 1.15, heightAt, ...extra }) {
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const count = Math.max(1, Math.round(long / size));
+    const tops = Array.from({ length: count }, (_, i) => Math.max(1, heightAt((i + 0.5) / count) + random() * 1.4 - 0.7));
+    for (let r = 0; r < rows; r++) {
+      const y = (r + 0.5) * high;
+      row([from[0], y, from[1]], [to[0], y, to[1]], { size, high: high * 0.99, deep, color: COLORS.stone, layer: r, ...extra,
+        at: (share, i) => (r < tops[i] ? (r + 1 >= tops[i] && random() < 0.6 ? { color: COLORS.moss } : {}) : null) });
+    }
+  }
+
   // A leg down to the bottom of a lake: one part under water, one above.
   function leg([x, z], to, options = {}) {
     const bottom = groundAt(x, z) - 0.15;
@@ -225,7 +237,7 @@ export function createBuilder(seed, groundAt = () => 0) {
     post([x, z], water, to, { ...own, layer: 1 });
   }
 
-  return { parts, add, leg, row, ring, post, walls, logWalls, timber, roof, chimney, random, pick };
+  return { parts, add, leg, row, ring, ruin, post, walls, logWalls, timber, roof, chimney, random, pick };
 }
 
 // Makes the pieces of something that stands at site.x, y, z, turned by site.turn. site.build(builder, site) adds its parts.
