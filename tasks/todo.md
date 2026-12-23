@@ -17,7 +17,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [x] **6. Pani.**
 - [x] **7. Darakht hawa se hilen.**
 - [x] **8. Tukron par chalna.**
-- [ ] **9. Aakhri naap aur docs.**
+- [ ] **9. Aakhri naap aur docs.** Docs, tests aur production build ho gaye. FPS ka naap baqi: 2026-12-23 ko computer par doosra Chrome tab bhaari chal raha tha (purana code bhi sirf 7-12 FPS), is liye naap ka aitbar nahi.
 - [ ] **Checkpoint C:** `SPEC-physics.md` ki saari shartein poori, aap ka apna test baqi. Phir hissa 2 (haath aur slash) ka spec.
 
 ## Hissa 2 (hand-slash) mein le jana hai

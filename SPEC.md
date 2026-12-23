@@ -1,7 +1,8 @@
 # Spec: Wizard Hands — V1
 
 Status: approved. Details of the world are in [SPEC-green-garden.md](SPEC-green-garden.md),
-and of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md).
+of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md), and of how things
+break and fall in [SPEC-physics.md](SPEC-physics.md).
 
 ## Objective
 
@@ -54,7 +55,7 @@ camera.
 - Vite 8: dev server and build
 - Three.js 0.188: 3D rendering
 - `@mediapipe/tasks-vision` 1.5: hand tracking and built-in gesture recognition
-- No physics library: pieces use simple gravity, bounce and friction code
+- `@dimforge/rapier3d-compat` 0.21: physics, bundled with the game
 - Node 26 and its built-in test runner
 
 The MediaPipe model and WASM files are served from `public/`, so nothing is
@@ -84,7 +85,8 @@ src/gestures.js   → pure logic: hold time, cooldown, gesture → spell
 src/spells.js     → the spells and their effects
 src/slash.js      → the pinch, the drawn line and the cut
 src/glow.js       → draws the picture with a glow, lighter on slow computers
-src/debris.js     → breaking, falling, burning, rebuilding
+src/debris.js     → breaking, burning, rebuilding, drawing the pieces
+src/physics.js    → falling, colliding, floating, walking; the only user of Rapier
 src/effects.js    → particles, flashes, lightning lines
 src/menu.js       → spell buttons at the top left
 public/           → MediaPipe model and WASM files
@@ -97,17 +99,13 @@ Small plain functions, clear names, few classes, comments only for the
 non-obvious. Tunable numbers sit at the top of each file.
 
 ```js
-const GRAVITY = -20;
-const BOUNCE = 0.3;
+const REBUILD_TIME = 0.9;
 
-export function updatePiece(piece, dt) {
-  piece.velocity.y += GRAVITY * dt;
-  piece.position.addScaledVector(piece.velocity, dt);
-
-  if (piece.position.y < piece.radius) {
-    piece.position.y = piece.radius;
-    piece.velocity.y *= -BOUNCE;
-  }
+function updateReturning(piece, dt) {
+  piece.progress += dt / REBUILD_TIME;
+  const t = THREE.MathUtils.smoothstep(piece.progress, 0, 1);
+  piece.position.lerpVectors(piece.from.position, piece.home.position, t);
+  if (piece.progress >= 1) piece.state = 'solid';
 }
 ```
 
