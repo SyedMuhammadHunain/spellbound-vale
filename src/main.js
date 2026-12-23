@@ -14,6 +14,8 @@ import { createFallingLeaves, createLeavesView, createPetals } from './falling-l
 import { createFruit, createFruitView } from './fruit.js';
 import { animate, createParrotView, readParrots } from './parrot-view.js';
 import { COUNT, createParrots } from './parrots.js';
+import { flowersAt } from './meadow.js';
+import { BLOSSOM_COLORS } from './plants.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
@@ -45,6 +47,7 @@ const effects = createEffects(scene, world.wind.storm, day.look.cloud);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const petals = createPetals(world.plantSites, effects.petals);
 const fallingLeaves = createFallingLeaves(world.plantSites);
+const petalColors = BLOSSOM_COLORS.map((color) => new THREE.Color(color).multiplyScalar(0.7)); // single ones are drawn lighter
 const leavesView = createLeavesView(scene, fallingLeaves);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
@@ -284,6 +287,7 @@ function pushPlayer(push) {
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
   fallingLeaves.blow(point, radius);
+  fallingLeaves.tearPetals(point, radius, flowersAt, petalColors);
   world.pressed.wave(point, radius);
   parrots.frighten(point, player.feet);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));

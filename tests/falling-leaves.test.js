@@ -112,3 +112,13 @@ test('there are never more than 200', () => {
   run(0.1);
   assert.equal(falling.leaves.length, 200);
 });
+
+test('an explosion tears petals from the flowers there, in their colour, and none where no flowers are', () => {
+  const { falling, feet } = setup();
+  const colors = [new THREE.Color('#ff0000')];
+  falling.tearPetals(feet, 4, () => ({ share: 0, kind: 0 }), colors);
+  assert.equal(falling.leaves.length, 0);
+  falling.tearPetals(feet, 4, () => ({ share: 1, kind: 0 }), colors);
+  assert.ok(falling.leaves.length > 20);
+  assert.ok(falling.leaves.every(({ color }) => color.r > 0.9 && color.g === 0));
+});

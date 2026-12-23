@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { createTexture, extend } from './ground-shader.js';
 import { MAP_SIZE } from './land.js';
 import { LAND_CELL, LAND_SIZE } from './ground.js';
-import { createMeadow, SCAR_SIZE } from './meadow.js';
-import { bushGeometry, cloverGeometry, fernGeometry, flowerGeometry, mushroomGeometry, pebbleGeometry, reedGeometry, tuftGeometry } from './plant-shapes.js';
+import { createMeadow, FLOWER_NAMES, PICTURED, SCAR_SIZE } from './meadow.js';
+import {
+  bellflowerGeometry, bushGeometry, cloverGeometry, daisyGeometry, earsGeometry, fernGeometry, flowerGeometry, lavenderGeometry,
+  mushroomGeometry, pebbleGeometry, reedGeometry, tuftGeometry, tulipGeometry,
+} from './plant-shapes.js';
 import { createPaint, weather } from './paint.js';
 import { createPressedGrass, PRESSED_SIZE } from './pressed-grass.js';
 import { landHeights } from './surface.js';
@@ -14,7 +17,8 @@ const AHEAD = 0.55; // of the reach
 
 // Where each kind of flower is in its picture: middle and half of its size
 const BLOSSOMS = [[0.236, 0.776, 0.235], [0.77, 0.768, 0.225], [0.518, 0.488, 0.19], [0.217, 0.218, 0.22], [0.822, 0.206, 0.21]];
-const BLOSSOM_COLORS = ['#ffd9ae', '#b58ce6', '#f79aa5', '#f0503a', '#ffdf3c'];
+// All flowers, in the order of FLOWER_NAMES
+export const BLOSSOM_COLORS = ['#ffd9ae', '#b58ce6', '#f79aa5', '#f0503a', '#ffdf3c', '#ffffff', '#ff6f7d', '#7d8cf0', '#a884e8'];
 
 // reach: metres from the middle of the field to its edge. The middle lies ahead of the player.
 // share: how large a plant is here because of the place, from 0 to 1. paint: its colour, painted.a
@@ -26,6 +30,13 @@ const GRASS_SHARE = 'smoothstep(0.06, 0.3, ground.a) * (0.4 + 0.6 * ground.a)';
 const GRASS_PAINT = `
   painted = vec4(ground.rgb * mix(0.84, 1.1, position.y) + vec3(0.05, 0.06, 0.0) * position.y * (0.35 + gust * 1.5), 0.0);
   painted.rgb = mix(painted.rgb, ground.rgb, smoothstep(0.45, 0.95, away)) * (1.0 - 0.22 * down); // pressed blades are darker`;
+// A flower that is built from parts: u is 0 on green, 1 on a petal, 2 in the middle.
+const ownFlower = (plant, height, geometry, petal) => ({
+  reach: 32, count: 2600, height, geometry, plant, share: `${LUCKY} * step(0.6, scar.r)`,
+  paint: `
+    vec3 petal = ${petal};
+    painted = vec4(uv.x < 0.5 ? ground.rgb * vec3(0.4, 0.74, 0.5) * (0.7 + position.y * 0.6) : uv.x > 1.5 ? vec3(1.0, 0.62, 0.06) * (0.85 + 0.3 * uv.y) : petal, 0.0);`,
+});
 export const FIELDS = [
   { reach: 15, count: 7000, height: 0.42, geometry: () => tuftGeometry({ blades: 5, width: 0.044 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
   { reach: 46, count: 20000, height: 0.42, geometry: () => tuftGeometry({ blades: 4, width: 0.074 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
@@ -37,6 +48,18 @@ export const FIELDS = [
       vec3 blossom = blossoms[int(growth.y * 255.0 + 0.5)];
       vMapUv = blossom.xy + (uv.x < -1.5 ? vec2(0.0) : uv * blossom.z);`,
   },
+  {
+    reach: 34, count: 4200, height: 0.98, geometry: earsGeometry, plant: 'ears', wide: BLADES, share: LUCKY,
+    paint: 'painted = vec4(uv.x > 0.5 ? mix(vec3(0.5, 0.4, 0.13), vec3(0.8, 0.66, 0.3), uv.y) : mix(ground.rgb * 0.75, vec3(0.5, 0.52, 0.16), position.y * 0.85), 0.0);',
+  },
+  {
+    reach: 22, count: 7000, height: 0.25, geometry: () => tuftGeometry({ blades: 5, width: 0.024 }), plant: 'fine', wide: BLADES, share: LUCKY,
+    paint: 'painted = vec4(mix(ground.rgb * mix(0.86, 1.22, position.y), ground.rgb, smoothstep(0.45, 0.95, away)) * (1.0 - 0.22 * down), 0.0);',
+  },
+  ownFlower('daisies', 0.56, daisyGeometry, 'mix(vec3(0.86, 0.88, 0.95), vec3(1.0), uv.y)'),
+  ownFlower('tulips', 0.66, tulipGeometry, `mix(vec3(0.95, 0.62, 0.2), luck < 0.2 ? vec3(0.95, 0.2, 0.18) : luck < 0.45 ? vec3(1.0, 0.42, 0.55) : luck < 0.7 ? vec3(1.0, 0.72, 0.16) : vec3(0.98, 0.9, 0.86), smoothstep(0.0, 0.5, uv.y))`),
+  ownFlower('bellflowers', 0.68, bellflowerGeometry, 'mix(vec3(0.2, 0.2, 0.66), vec3(0.48, 0.52, 1.0), uv.y)'),
+  ownFlower('lavender', 0.72, lavenderGeometry, 'mix(vec3(0.26, 0.16, 0.56), vec3(0.66, 0.48, 0.98), uv.y)'),
   {
     reach: 48, count: 5200, height: 0.8, geometry: fernGeometry, picture: 'fern', plant: 'ferns', share: LUCKY,
     paint: 'painted = vec4(mix(vec3(0.5, 0.75, 0.6), vec3(1.15, 1.35, 0.9), position.y * uv.y), 1.0);',
@@ -192,7 +215,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   const blossomColors = BLOSSOM_COLORS.map((c) => new THREE.Color(c)); // seen from afar
   const color = new THREE.Color();
   for (let n = 0; n < grass.length; n++) {
-    color.fromArray(colors, n * 3).lerp(blossomColors[flowerKinds[n]], flowers[n] * 0.13).convertLinearToSRGB();
+    color.fromArray(colors, n * 3).lerp(blossomColors[flowerKinds[n]], (flowerKinds[n] < PICTURED ? flowers : others[FLOWER_NAMES[flowerKinds[n]]])[n] * 0.13).convertLinearToSRGB();
     paints.set([color.r * 255, color.g * 255, color.b * 255, grass[n] * 255], n * 4);
   }
   const scarMap = { value: null };

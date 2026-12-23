@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { bushesAt, createMeadow, fernsAt, FLOWER_KINDS, flowersAt, grassAt, reedsAt } from '../src/meadow.js';
+import { bushesAt, createMeadow, fernsAt, FLOWER_NAMES, flowersAt, grassAt, reedsAt } from '../src/meadow.js';
 import { groundHeight, HOUSES, pondAt, PONDS, regionAt, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 import { createCutPlane } from '../src/slash.js';
 
@@ -53,7 +53,7 @@ test('only the changed part is sent to the graphics chip', () => {
   assert.ok(sent > 0 && sent < 600, `${sent} numbers`); // the burnt place, and the snow round it
 });
 
-test('flowers stand in large patches of one kind, and all five kinds are found', () => {
+test('flowers stand in large patches of one kind, and all nine kinds are found', () => {
   const kinds = new Map();
   let [seen, flowery] = [0, 0];
   for (let x = -WALK_RADIUS; x < WALK_RADIUS; x += 3) {
@@ -67,7 +67,7 @@ test('flowers stand in large patches of one kind, and all five kinds are found',
       kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
     }
   }
-  assert.equal(kinds.size, FLOWER_KINDS);
+  assert.equal(kinds.size, FLOWER_NAMES.length);
   assert.ok([...kinds.values()].every((n) => n > 60), `${[...kinds.values()]}`);
   assert.ok(flowery / seen > 0.04 && flowery / seen < 0.3, `${flowery / seen} of the land`);
 });

@@ -26,6 +26,7 @@ const CLOUD = 3; // leaves for each bunch that is torn off
 const CLOUD_MOST = 45; // for one tree at once
 const FEW = { pine: 0.12, palm: 0.05, blossom: 0 }; // how often these lose one, compared with others
 const LIGHTER = 1.45; // a single leaf, compared with its bunch
+const PETALS_TORN = 40;
 const PETALS_EVERY = 0.3;
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -140,6 +141,18 @@ export function createFallingLeaves(sites) {
   return {
     leaves,
     add,
+
+    // An explosion tears petals off the flowers around it. flowersAt(x, z) says how many stand there, and of which kind.
+    tearPetals(point, radius, flowersAt, colors) {
+      for (let i = 0; i < PETALS_TORN; i++) {
+        const [angle, far] = [Math.random() * 6.28, Math.sqrt(Math.random()) * radius * 1.4];
+        const [x, z] = [point.x + Math.cos(angle) * far, point.z + Math.sin(angle) * far];
+        const { share, kind } = flowersAt(x, z);
+        if (Math.random() > share || Math.abs(groundHeight(x, z) - point.y) > radius) continue;
+        const velocity = new THREE.Vector3(Math.cos(angle) * 4, 3 + Math.random() * 4, Math.sin(angle) * 4);
+        add(new THREE.Vector3(x, groundHeight(x, z) + 0.5, z), colors[kind], { velocity, size: 0.55 });
+      }
+    },
 
     // An explosion blows leaves away, those that lie and those that fall.
     blow(point, radius) {

@@ -199,3 +199,108 @@ export function reedGeometry() {
   }
   return toGeometry(points, uvs, index);
 }
+
+// Puts a plant together from simple flat parts. u tells the paint which part a corner belongs to: 0 is green, 1 a petal, 2 the middle.
+// v goes from the inside of a petal to its tip.
+function builder() {
+  const [points, uvs, index] = [[], [], []];
+  const add = (corners, triangles) => {
+    const first = points.length / 3;
+    for (const [x, y, z, u, v = 0] of corners) { points.push(x, y, z); uvs.push(u, v); }
+    index.push(...triangles.map((n) => first + n));
+  };
+  return {
+    stem(x, z, high, foot = 0.35) {
+      const [fx, fz] = [x * foot, z * foot];
+      add([[fx - 0.014, 0, fz, 0], [fx + 0.014, 0, fz, 0], [x, high, z, 0], [fx, 0, fz - 0.014, 0], [fx, 0, fz + 0.014, 0]], [0, 1, 2, 3, 4, 2]);
+    },
+    blade(angle, far, high, wide, from = 0) {
+      const at = (out, up, side) => [Math.cos(angle) * out - Math.sin(angle) * side, up, Math.sin(angle) * out + Math.cos(angle) * side, 0];
+      add([at(0.01, from, 0), at(far * 0.5, from + high * 0.75, -wide), at(far * 0.5, from + high * 0.75, wide), at(far, from + high, 0)], [0, 1, 2, 1, 3, 2]);
+    },
+    // A cup or bell: rings of [radius, y, v], around a place
+    cup(x, y, z, rings, sides, u = 1) {
+      const corners = rings.flatMap(([radius, up, v]) => Array.from({ length: sides }, (_, i) => {
+        const turn = (i / sides) * Math.PI * 2;
+        return [x + Math.cos(turn) * radius, y + up, z + Math.sin(turn) * radius, u, v];
+      }));
+      const triangles = [];
+      for (let r = 0; r + 1 < rings.length; r++) {
+        for (let i = 0; i < sides; i++) {
+          const [a, b] = [r * sides + i, r * sides + ((i + 1) % sides)];
+          triangles.push(a, b, a + sides, b, b + sides, a + sides);
+        }
+      }
+      add(corners, triangles);
+    },
+    // Petals around a yellow middle, a little tilted to one side
+    star(x, y, z, count, radius, middle) {
+      const at = (out, turn, up, u, v) => [x + Math.cos(turn) * out, y + up + Math.sin(turn) * out * 0.45, z - Math.sin(turn) * out * 0.9, u, v];
+      for (let i = 0; i < count; i++) {
+        const turn = (i / count) * Math.PI * 2;
+        const wide = (Math.PI / count) * 0.8;
+        add([at(middle * 0.6, turn, 0, 1, 0), at(radius * 0.75, turn - wide, 0.01, 1, 0.7), at(radius * 0.75, turn + wide, 0.01, 1, 0.7), at(radius, turn, -0.01, 1, 1)], [0, 1, 2, 1, 3, 2]);
+      }
+      add([at(0, 0, 0.03, 2, 0), ...Array.from({ length: 6 }, (_, i) => at(middle, i * 1.047, 0.015, 2, 1))], [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 1]);
+    },
+    done: () => toGeometry(points, uvs, index),
+  };
+}
+
+export function daisyGeometry() {
+  const plant = builder();
+  for (const [x, z, high, size] of [[0.08, 0.05, 0.96, 0.17], [-0.24, 0.12, 0.76, 0.15], [0.1, -0.28, 0.84, 0.15], [0.32, 0.22, 0.62, 0.13]]) {
+    plant.stem(x, z, high);
+    plant.star(x, high, z, 8, size, size * 0.36);
+  }
+  for (let i = 0; i < 4; i++) plant.blade(i * 1.6 + 0.4, 0.3, 0.2, 0.05);
+  return plant.done();
+}
+
+export function tulipGeometry() {
+  const plant = builder();
+  for (const [x, z, high, size] of [[0.05, 0.04, 0.72, 1], [-0.24, 0.16, 0.56, 0.88], [0.2, -0.24, 0.62, 0.92]]) {
+    plant.stem(x, z, high);
+    plant.cup(x, high, z, [[0.03, 0, 0], [0.1 * size, 0.1, 0.5], [0.075 * size, 0.26, 1]], 6);
+  }
+  for (let i = 0; i < 5; i++) plant.blade(i * 1.3 + 0.2, 0.26, 0.44 + (i % 2) * 0.12, 0.055);
+  return plant.done();
+}
+
+// Stems that lean over, with bells hanging from them
+export function bellflowerGeometry() {
+  const plant = builder();
+  for (const [x, z, high] of [[0.16, 0.06, 1], [-0.2, 0.14, 0.84], [0.02, -0.24, 0.72]]) {
+    plant.stem(x, z, high);
+    for (let i = 0; i < 3; i++) {
+      const up = high - 0.02 - i * 0.17;
+      const [bx, bz] = [x * (up / high) + Math.cos(i * 2.4 + x * 9) * 0.09, z * (up / high) + Math.sin(i * 2.4 + x * 9) * 0.09];
+      plant.cup(bx, up - 0.15, bz, [[0.085, 0, 1], [0.05, 0.07, 0.5], [0.005, 0.15, 0]], 5);
+    }
+  }
+  for (let i = 0; i < 4; i++) plant.blade(i * 1.7 + 0.9, 0.25, 0.3, 0.045);
+  return plant.done();
+}
+
+export function lavenderGeometry() {
+  const plant = builder();
+  for (let i = 0; i < 7; i++) {
+    const [angle, far, high] = [i * 2.4, 0.06 + 0.055 * i, 1 - 0.045 * i];
+    const [x, z] = [Math.cos(angle) * far, Math.sin(angle) * far];
+    plant.stem(x, z, high - 0.1);
+    plant.cup(x, high - 0.42, z, [[0.012, 0, 0], [0.045, 0.1, 0.35], [0.026, 0.2, 0.55], [0.04, 0.27, 0.75], [0, 0.42, 1]], 3);
+  }
+  for (let i = 0; i < 5; i++) plant.blade(i * 1.3, 0.2, 0.34, 0.025);
+  return plant.done();
+}
+
+// Long grass with an ear on some of its stems (u = 1)
+export function earsGeometry() {
+  const plant = builder();
+  for (let i = 0; i < 5; i++) plant.blade(i * 1.27 + 0.5, 0.32 + 0.04 * (i % 3), 0.5 + 0.09 * (i % 3), 0.03);
+  for (const [x, z, high] of [[0.12, 0.05, 0.98], [-0.18, 0.1, 0.88], [0.02, -0.2, 0.8]]) {
+    plant.stem(x, z, high - 0.1);
+    plant.cup(x, high - 0.24, z, [[0.005, 0, 0], [0.034, 0.09, 0.5], [0, 0.28, 1]], 3);
+  }
+  return plant.done();
+}
