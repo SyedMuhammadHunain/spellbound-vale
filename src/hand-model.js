@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { createSkin, handTurn, makePose, placeBones } from './hand-skin.js';
+import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP, GRIP_TURN, MOVE_TIME, MOVES } from './wand.js';
 import { SPELLS } from './gestures.js';
 import { ROBE_COLOR } from './girl-clothes.js';
@@ -10,10 +11,9 @@ const HAND_SIZE = 2.1;
 const HAND_DISTANCE = -1.25;
 const REST_WRIST = new THREE.Vector3(0.5, -0.62, HAND_DISTANCE);
 const RAISED_TIME = 0.8; // seconds the girl keeps her arm up after a spell
+const GLOW_SCALE = 1.9;
 const WAND_TIME = 0.2; // seconds the wand takes to dissolve, and to come back
 const BARE_FOR = 0.35; // seconds the hand stays bare after a pinch
-const LIGHT_SIZE = 0.13;
-const PINCH_LIGHT_SIZE = 0.34;
 const ELBOW = new THREE.Vector3(0.18, -0.75, 0.55); // seen from the wrist
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -91,14 +91,13 @@ export function createHand(camera) {
   skin.scale.setScalar(HAND_SIZE);
   const { sleeve, wraps } = createSleeve();
   const fingertip = new THREE.Object3D();
-  const light = createLight();
-  fingertip.add(light);
+  const glow = createTipGlow(createLight(), GLOW_SCALE);
   const wand = createWand();
   wand.object.scale.setScalar(HAND_SIZE);
   const group = new THREE.Group();
   group.add(skin, wand.object, fingertip);
   group.position.copy(REST_WRIST);
-  camera.add(group, sleeve, wraps);
+  camera.add(group, sleeve, wraps, glow.group);
 
   const target = new THREE.Vector3();
   const pinch = new THREE.Vector3();
@@ -110,9 +109,11 @@ export function createHand(camera) {
   let isRaised = false;
   let move = POSES.rest;
   let isHolding = false;
-  let color = SPELLS.fireball.color;
+  let magic = { spell: 'fireball', color: SPELLS.fireball.color };
+  const tipNow = new THREE.Vector3();
   let isBare = false; // the wand is away, or on its way
   let sincePinch = Infinity;
+  let isPinching = false;
   let casting = null; // how the wand moves with the spell, see wand.js
   let castAge = 0;
   const base = REST_WRIST.clone(); // where the wrist is, without the move of a spell
@@ -125,15 +126,18 @@ export function createHand(camera) {
     wand,
     isSlash: false, // the slash is chosen: it wants a bare hand
     fingertip,
-    light,
+    glow,
+    light: glow.light,
     joints,
     wrist: group.position,
     get isBare() { return isBare; },
     get wandShare() { return wand.share; }, // how much of the wand is there
     // Is the hand doing something? Otherwise it just hangs at her side in the other view.
     get isRaised() { return isRaised; },
-    set isVisible(value) { for (const part of [group, sleeve, wraps]) part.visible = value; },
-    setColor(spellColor) { color = spellColor; },
+    set isVisible(value) { for (const part of [group, sleeve, wraps, glow.group]) part.visible = value; },
+    // { spell, color, left, charge, night }: what the glow shows, see tip-glow.js
+    setMagic(now) { magic = now; },
+    get magic() { return isPinching ? { ...magic, spell: 'slash', color: SPELLS.slash.color, left: 0, isPinching } : magic; },
 
     // spell is what was cast; 'release' opens the hand again after holding something
     castMotion(spell) {
@@ -147,6 +151,7 @@ export function createHand(camera) {
 
     update(dt, seen, isWalking, time) {
       kick = Math.max(0, kick - dt * 3);
+      isPinching = seen.gesture === 'Pinch';
       sincePinch = seen.gesture === 'Pinch' ? 0 : sincePinch + dt;
       isBare = this.isSlash || sincePinch < BARE_FOR;
       wand.share = THREE.MathUtils.clamp(wand.share + (isBare ? -dt : dt) / WAND_TIME, 0, 1);
@@ -197,15 +202,13 @@ export function createHand(camera) {
       placeBones(skin, small, smallElbow);
       if (!isBare) wand.layIn(joints.slice(5, 9), joints.slice(17, 21));
 
-      const isPinching = seen.gesture === 'Pinch';
       target.copy(joints[8]);
       if (isPinching) target.add(joints[4]).multiplyScalar(0.5);
       if (isBare) fingertip.position.lerp(target, isPinching || wand.share > 0 ? follow : 1);
       else wand.findTip(fingertip.position);
-      light.material.color.set(isPinching ? SPELLS.slash.color : color);
-      wand.setColor(color);
-      const size = (isPinching ? PINCH_LIGHT_SIZE : LIGHT_SIZE + kick * 0.2) * (1 + 0.06 * Math.sin(time * 11));
-      light.scale.setScalar(THREE.MathUtils.lerp(light.scale.x, size, follow));
+      wand.setColor(magic.color);
+      const { charge = 0 } = this.magic;
+      glow.update(dt, { ...this.magic, at: tipNow.copy(fingertip.position).add(group.position), charge: Math.max(charge, kick) });
 
       elbow.copy(group.position).add(ELBOW);
       wraps.position.copy(group.position);

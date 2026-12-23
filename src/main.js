@@ -79,7 +79,7 @@ const weather = createWeather(scene, world.groundUniforms, physics.isUnderRoof);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
-  scene.add(girl.root, girl.clothes, girl.wand.object, girl.fingertip);
+  scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying);
@@ -349,12 +349,11 @@ function updateView(dt, now) {
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;
-    for (const part of [girl.root, girl.clothes, girl.fingertip]) part.visible = isVisible;
-    girl.setColor(player.hand.light.material.color);
+    for (const part of [girl.root, girl.clothes, girl.glow]) part.visible = isVisible;
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
-      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around });
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
     }
     girl.wand.object.visible = isVisible && player.hand.wandShare > 0;
   }
@@ -418,8 +417,12 @@ renderer.setAnimationLoop(() => {
     button = false;
   }
   if (isPlaying) caster.update(seen.gesture, button, now);
-  player.hand.setColor(SPELLS[caster.selected].color);
-  player.hand.isSlash = caster.selected === 'slash';
+  const { selected } = caster;
+  player.hand.setMagic({
+    spell: selected, color: SPELLS[selected].color, night: day.look.stars,
+    left: caster.cooldownLeft(selected, now), charge: caster.charge(now),
+  });
+  player.hand.isSlash = selected === 'slash';
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
   player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
   updateView(dt, now);

@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { addSmile, createFace } from './face.js';
+import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP as HOLD } from './wand.js';
 import { createMoves } from './girl-moves.js';
-import { createClothes, createDamp, ROBE_COLOR, stormAt } from './girl-clothes.js';
+import { createClothes, createDamp, ROBE_COLOR, stormAt, windAt } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
 
@@ -24,7 +25,7 @@ const RUSH = [11.5, 14]; // metres per second: from a run to a fast run
 const RUN_STRIDE = 6.4;
 const MOST_TURN = 1.2; // how far the legs turn towards a sideways step
 const ELBOW_SIDE = new THREE.Vector3(0.55, -1, 0.25); // the elbow points down and outwards
-const LIGHT_SIZE = 0.13;
+const GLOW_SCALE = 1.6; // bigger than it would be, because the camera is far from her
 
 // In the air. Angles in radians, speeds in metres per second.
 const HIPS = 0.95; // she leans around this height
@@ -136,9 +137,9 @@ export function createGirl({ scene: root, animations }) {
   const gripTurn = new THREE.Matrix4();
   const inHand = new THREE.Matrix4(); // the wand as seen from her hand
   const fingertip = new THREE.Object3D();
-  const light = createLight();
-  light.scale.setScalar(LIGHT_SIZE);
-  fingertip.add(light);
+  const glow = createTipGlow(createLight(), GLOW_SCALE);
+  const air0 = new THREE.Vector3();
+  const tipNow = new THREE.Vector3();
 
   const spine = [bone.spine_01, bone.spine_02, bone.spine_03];
   const fingerBones = FINGERS.map((finger) => [1, 2, 3].map((i) => bone[`${finger}_0${i}_r`]));
@@ -606,16 +607,13 @@ export function createGirl({ scene: root, animations }) {
     limbs,
     wand,
     fingertip,
-    setColor(color) {
-      light.material.color.set(color);
-      wand.setColor(color);
-    },
+    glow: glow.group,
 
     // mode: how she moves, see flight.js
     // fall: null while she is up, else { body, rise }, see player.js
     // around: { rain, snow, depth: of the water, isBehindFall, sees: a place she looks at, or null }
-    // feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
-    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false, around = {} }) {
+    // eyes: where the camera is. feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false, around = {}, eyes = null }) {
       const isInAir = mode !== 'walk' && !fall;
       const { sees = null } = around;
       moves.update(dt, {
@@ -651,8 +649,16 @@ export function createGirl({ scene: root, animations }) {
       wand.share = hand.wandShare ?? 1;
       holdWand(hand.isBare, Boolean(fall?.body));
       clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)));
+      wand.setColor(hand.magic?.color ?? '#ffffff');
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
       else wand.findTip(fingertip.position);
+      // The glow hangs in the air beside her, so that it goes along when she runs.
+      glow.group.position.copy(feet);
+      if (hand.magic) {
+        windAt(feet, wind, air0);
+        air0.multiplyScalar(0.12);
+        glow.update(dt, { ...hand.magic, at: tipNow.copy(fingertip.position).sub(feet), wind: air0, eyes: elbow.copy(eyes ?? feet).sub(feet) });
+      }
     },
   };
 }

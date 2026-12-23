@@ -90,6 +90,14 @@ export function createCaster({ cast, release, refuse = () => {} }) {
 
     cooldownLeft: (spell, now) => Math.max(0, readyAt[spell] - now) / SPELLS[spell].cooldown,
 
+    // How far a gesture is on its way to a cast, from 0 to 1. What is held stays at 1.
+    charge(now) {
+      if (holding) return 1;
+      const spell = candidate === 'Open_Palm' ? selected : SHORTCUTS[candidate];
+      if (candidate === gesture || !spell || spell === 'slash' || now < readyAt[spell]) return 0;
+      return Math.min(1, (now - candidateSince) / HOLD_TIME);
+    },
+
     update(seenGesture, buttonDown, now) {
       if (seenGesture === 'Pinch') lastPinch = now;
       if (seenGesture !== candidate) {

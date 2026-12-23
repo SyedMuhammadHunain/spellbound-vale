@@ -76,7 +76,7 @@ test('spells start in front of her, at the lower right', () => {
 test('the light sits on the index fingertip, and between the tips in a pinch', () => {
   const hand = createHand(new THREE.PerspectiveCamera());
   const play = (seen) => { for (let i = 0; i < 90; i++) hand.update(1 / 60, seen, false, i / 60); };
-  hand.setColor('#59b8ff');
+  hand.setMagic({ spell: 'lightning', color: '#59b8ff' });
   hand.isSlash = true;
   play(NO_HAND);
   assert.ok(hand.fingertip.position.distanceTo(hand.joints[8]) < 0.03);
