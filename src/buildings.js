@@ -205,4 +205,67 @@ export const KINDS = {
       b.chimney([0, 0], 5, 6.3, { layer: 8, wide: 0.5 });
     },
   },
+  cabin: { // of round logs, under a roof with moss
+    width: 6, depth: 4.8, reach: 5.6, height: 5.6, burnsDown: true,
+    build(b, { roof, width, depth, logs = COLORS.logs, rise = 2.5, porch = false }) {
+      const ends = Math.round((width + 0.7) / 1.2) - 1;
+      const wall = 6 * 0.423 + 0.2;
+      b.logWalls({ width, depth, rows: 6, color: logs, doors: [{ side: 0, at: Math.floor(ends / 2) }],
+        windows: [{ side: 0, at: ends - 1 }, { side: 2, at: 1 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
+      b.roof({ width, depth, from: wall, rise, rows: 4, over: 0.7, end: 0.6, color: roof, layer: 6, gable: logs, thick: 0.28, sag: 0.16, size: 1.15 });
+      b.chimney([-width / 2 + 1.2, -0.8], wall + 0.5, wall + rise + 0.6, { layer: 7, wide: 0.75 });
+      if (!porch) return;
+      const out = depth / 2 + 1.6;
+      for (const x of [-width / 2, -1, 1, width / 2]) b.post([x, out], 0, 2.1, { shape: 'log', wide: 0.22, color: logs, size: 1.1 });
+      b.row([-width / 2 - 0.3, 2.15, out], [width / 2 + 0.3, 2.15, out], { size: 1.6, high: 0.2, deep: 0.2, color: COLORS.beam, layer: 2, burns: true });
+      const slope = Math.atan2(0.5, 1.7);
+      for (const share of [0, 1]) {
+        b.row([-width / 2 - 0.5, 2.36 + share * 0.27, out + 0.1 - share * 0.9], [width / 2 + 0.5, 2.36 + share * 0.27, out + 0.1 - share * 0.9],
+          { size: 1.15, high: 0.14, deep: 1, color: roof, layer: 3 + share, burns: true, at: () => ({ turn: [slope, 0, 0] }) });
+      }
+      for (const way of [-1, 1]) b.row([way * width / 2, 0.85, out], [way, 0.85, out], { size: 2, high: 0.12, deep: 0.12, color: COLORS.beam, layer: 0, burns: true });
+    },
+  },
+  lookout: { // high above the trees, on four legs
+    width: 3.6, depth: 3.6, reach: 4, height: 13, burnsDown: true, tips: true,
+    build(b, { roof, width, tall = 8.4 }) {
+      const w = width / 2 - 0.3;
+      const steps = 7;
+      const lean = 0.09;
+      const outAt = (y) => w + (tall - y) * lean;
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        b.post([x * w, z * w], 0, tall, { shape: 'log', wide: 0.34, color: COLORS.logs, size: tall / steps, lean: [x * lean, z * lean] });
+      }
+      // Crossed beams on all four sides
+      const braces = 3;
+      for (let r = 0; r < braces; r++) {
+        const [y0, y1] = [0.4 + (r * (tall - 0.8)) / braces, 0.4 + ((r + 1) * (tall - 0.8)) / braces];
+        const layer = Math.floor((y0 / tall) * steps) + 1;
+        for (const side of [-1, 1]) for (const way of [-1, 1]) {
+          const [a, c] = [outAt(y0), outAt(y1)];
+          const options = { size: 1.6, high: 0.15, deep: 0.12, color: COLORS.beam, layer, burns: true };
+          b.row([-way * a, y0, side * a], [way * c, y1, side * c], options);
+          b.row([side * a, y0, -way * a], [side * c, y1, way * c], options);
+        }
+      }
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        b.add('box', [(i - 1) * 1.3, tall + 0.08, (j - 1) * 1.3], [1.29, 0.18, 1.29], COLORS.boards, { layer: steps, burns: true });
+      }
+      const edge = 1.85;
+      for (const x of [-1, 1]) for (const z of [-1, 1]) b.post([x * edge, z * edge], tall + 0.17, tall + 2.4, { wide: 0.2, layer: steps + 1, size: 1.1 });
+      for (const y of [0.55, 1]) for (const side of [-1, 1]) {
+        const rail = { size: 1.9, high: 0.12, deep: 0.1, color: COLORS.beam, layer: steps + 1, burns: true };
+        b.row([side * edge, tall + 0.17 + y, edge], [side * edge, tall + 0.17 + y, -edge], rail);
+        b.row([-edge, tall + 0.17 + y, side * edge], [edge, tall + 0.17 + y, side * edge], rail);
+      }
+      b.roof({ width: 3.7, depth: 3.7, from: tall + 2.4, rise: 1.9, rows: 3, over: 0.5, end: 0.5, color: roof, layer: steps + 3, gable: COLORS.boards, sag: 0.06 });
+      // The ladder leans on the front
+      const foot = outAt(0) + 0.75;
+      for (const x of [-0.32, 0.32]) b.row([x, 0, foot], [x, tall + 0.3, w + 0.42], { size: 1.4, high: 0.1, deep: 0.1, color: COLORS.beam, layer: 1, burns: true });
+      for (let i = 1; i < 14; i++) {
+        const share = i / 14;
+        b.add('box', [0, share * (tall + 0.3), foot + share * (w + 0.42 - foot)], [0.62, 0.07, 0.07], COLORS.boards, { layer: 1 + Math.floor(share * 6), burns: true });
+      }
+    },
+  },
 };

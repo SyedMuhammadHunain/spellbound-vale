@@ -104,6 +104,41 @@ export function createBuilder(seed, groundAt = () => 0) {
     });
   }
 
+  // Four walls of round logs, which cross at the corners. doors and windows as in walls.
+  function logWalls({ width, depth, from = 0, rows, color = COLORS.logs, layer = 0, doors = [], windows = [], frame = COLORS.beam }) {
+    const thick = 0.46;
+    for (let side = 0; side < 4; side++) {
+      const isLong = side % 2 === 0;
+      const long = (isLong ? width : depth) + 0.7;
+      const pieces = Math.round(long / 1.2);
+      const step = long / pieces;
+      const way = side === 0 || side === 3 ? 1 : -1; // from left to right, seen from outside
+      const wall = side < 2 ? 1 : -1; // which side of the middle it stands on
+      const at = (i, y, out = 0) => {
+        const along = way * ((i + 0.5) * step - long / 2);
+        return isLong ? [along, y, wall * (depth / 2 + out)] : [wall * (width / 2 + out), y, along];
+      };
+      const box = (wide, high, deep) => (isLong ? [wide, high, deep] : [deep, high, wide]);
+      const has = (list, i) => list.some((o) => o.side === side && o.at === i);
+      for (let r = 0; r < rows; r++) for (let i = 0; i < pieces; i++) {
+        if ((r < 4 && has(doors, i)) || ((r === 2 || r === 3) && has(windows, i))) continue;
+        const y = from + (r + 0.5 + (isLong ? 0 : 0.5)) * thick * 0.92;
+        add('log', at(i, y), [thick, step * 0.99, thick], color, { turn: isLong ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], layer: layer + r, burns: true });
+      }
+      const wood = { burns: true, layer };
+      for (const { at: i } of doors.filter((d) => d.side === side)) {
+        for (const y of [0.45, 1.35]) add('box', at(i, from + y), box(step * 0.98, 0.89, 0.24), COLORS.door, wood);
+        add('box', at(i, from + 1.85, 0.12), box(step * 1.2, 0.18, 0.3), frame, { ...wood, layer: layer + 3 });
+      }
+      for (const { at: i } of windows.filter((w) => w.side === side)) {
+        const y = from + (isLong ? 1.27 : 1.48);
+        add('box', at(i, y), box(step * 0.98, 0.84, 0.2), COLORS.window, { layer: layer + 2, burns: true, isWindow: true });
+        for (const up of [-0.44, 0.44]) add('box', at(i, y + up, 0.14), box(step * 1.1, 0.12, 0.3), frame, { ...wood, layer: layer + 2 });
+        add('box', at(i, y, 0.12), box(0.08, 0.8, 0.08), frame, { ...wood, layer: layer + 2 });
+      }
+    }
+  }
+
   // Dark beams on the outside: posts at the corners and every few metres, and one along the top.
   function timber({ width, depth, from = 0, rows, layer = 0, color = COLORS.beam, every = 2, wide = 0.22 }) {
     const out = 0.09;
@@ -179,7 +214,7 @@ export function createBuilder(seed, groundAt = () => 0) {
     post([x, z], water, to, { ...own, layer: 1 });
   }
 
-  return { parts, add, leg, row, post, walls, timber, roof, chimney, random, pick };
+  return { parts, add, leg, row, post, walls, logWalls, timber, roof, chimney, random, pick };
 }
 
 // Makes the pieces of something that stands at site.x, y, z, turned by site.turn. site.build(builder, site) adds its parts.

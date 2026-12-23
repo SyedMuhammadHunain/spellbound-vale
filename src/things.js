@@ -148,4 +148,16 @@ export const THINGS = {
       for (let i = 0; i < 7; i++) b.add('box', [(i - 3) * 0.38, 1.42, 0], [0.09, 0.46, 0.2], ['#9fb8c4', '#b5c8cf', '#d8a06a'], { layer: 1, burns: true });
     },
   },
+  woodPile: { // split logs, and a stump to chop on
+    reach: 1.9, height: 1.4, burnsDown: true,
+    build(b) {
+      for (const x of [-1.05, 1.05]) b.add('box', [x, 0.62, 0], [0.12, 1.24, 0.12], COLORS.beam, { layer: 0, burns: true });
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - (r % 2); i++) {
+        b.add('log', [(i - 2 + (r % 2) / 2) * 0.38, 0.2 + r * 0.33, 0], [0.38, 1.1 + b.random() * 0.15, 0.38], COLORS.logs, { turn: [Math.PI / 2, 0, 0], layer: r, burns: true });
+      }
+      b.add('log', [0.2, 0.25, 1.35], [0.7, 0.5, 0.7], COLORS.logs, { layer: 0, burns: true });
+      b.add('box', [0.2, 0.78, 1.35], [0.06, 0.75, 0.06], COLORS.beam, { turn: [0, 0, 0.5], layer: 1, burns: true });
+      b.add('box', [0.36, 0.54, 1.35], [0.3, 0.2, 0.08], IRON, { turn: [0, 0, 0.5], layer: 1 });
+    },
+  },
 };

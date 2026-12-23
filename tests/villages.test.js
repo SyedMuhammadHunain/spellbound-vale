@@ -292,3 +292,21 @@ test('she can walk from the shore to the end of the long jetty', () => {
   assert.ok(walker.feet.x < x - 30, `she came to ${walker.feet.x - x}`);
   assert.ok(walker.feet.y > waterHeight(VILLAGES.lake.shore) + 0.6, 'she is on the planks');
 });
+
+test('the lookout stands high, and falls over whole when its legs are cut', () => {
+  const site = buildings.find((s) => s.kind === 'lookout');
+  const lookout = site.create();
+  const top = lookout.pieces.reduce((a, b) => (a.position.y > b.position.y ? a : b));
+  assert.ok(top.position.y - site.y > 11, `${top.position.y - site.y} m`);
+  const physics = createPhysics([lookout]);
+  const eyes = new THREE.Vector3(site.x, site.y + 1.5, site.z + 9);
+  physics.update(1 / 60);
+  assert.ok(cut([lookout], eyes, new THREE.Vector3(site.x - 5, site.y + 1.5, site.z), new THREE.Vector3(site.x + 5, site.y + 1.5, site.z)).length > 3);
+  let leaned = 0;
+  for (let t = 0; t < 12; t += 1 / 60) {
+    physics.update(1 / 60);
+    if (top.state === 'joined') leaned = Math.max(leaned, top.rotation.angleTo(top.home.rotation));
+  }
+  assert.ok(leaned > 0.6, `it leaned ${leaned}`);
+  assert.ok(top.position.y < site.y + 4, `its top is ${top.position.y - site.y} m high`);
+});

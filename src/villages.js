@@ -43,6 +43,19 @@ const PLACES = {
     { kind: 'lantern', x: -9.4, z: 1 }, { kind: 'lantern', x: -9.2, z: -7.6 }, { kind: 'well', x: 5, z: 1, turn: 1, roof: '#5f8f96' },
     { kind: 'cart', x: 3, z: 7, turn: 2.4 },
   ],
+  forest: [
+    { kind: 'cabin', x: -14, z: -7, turn: 1.05, roof: '#5f7f3f', porch: true },
+    { kind: 'cabin', x: 10, z: -13, turn: -0.65, roof: '#6d5a3c', width: 5, depth: 4.4, rise: 2.9, logs: ['#7a4a30', '#6f432b', '#855336'] },
+    { kind: 'cabin', x: 15.5, z: 7, turn: -1.95, roof: '#7a9448', width: 7, depth: 5, porch: true, logs: ['#a8784a', '#9c6e43', '#b38352'] },
+    { kind: 'cabin', x: -9, z: 14.5, turn: 2.6, roof: '#4f6f45', width: 5.4, rise: 2.2 },
+    { kind: 'lookout', x: -3, z: -18, turn: 0.15, roof: '#5f7f3f' },
+    { kind: 'well', x: 1.5, z: 1, turn: 0.7, roof: '#5f7f3f' },
+    { kind: 'woodPile', x: -13, z: 1.8, turn: 1.4 }, { kind: 'woodPile', x: 4.5, z: -9, turn: -0.7 }, { kind: 'woodPile', x: 9.3, z: 14, turn: -2.6 },
+    { kind: 'lantern', x: -6, z: -4, turn: 0.4 }, { kind: 'lantern', x: 6, z: 7.5, turn: 2.6 }, { kind: 'lantern', x: 6, z: -4, turn: 1.8 }, { kind: 'lantern', x: -5, z: 8.5, turn: 5 },
+    { kind: 'barrel', x: -9.2, z: -11.6 }, { kind: 'barrel', x: 16.8, z: 1 }, { kind: 'crate', x: -4, z: 12, turn: 0.5 }, { kind: 'crate', x: 14, z: -9.4, turn: 0.2 },
+    { kind: 'cart', x: 3.5, z: 12.5, turn: 0.6 },
+    { kind: 'fence', x: 21, z: -4, turn: 1.3, long: 6 }, { kind: 'fence', x: -20.5, z: 5, turn: 1.7, long: 6 },
+  ],
 };
 
 export function villageSites() {
