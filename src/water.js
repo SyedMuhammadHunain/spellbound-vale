@@ -1,0 +1,126 @@
+// The surface of the ponds and lakes, and the rings on it after a splash.
+import * as THREE from 'three';
+import { pondAt, pondRadius, PONDS, waterHeight, waveHeight } from './ground.js';
+import { extend } from './ground-shader.js';
+import { createPaint } from './paint.js';
+import { SUN_DIRECTION } from './sky.js';
+
+const RING_COUNT = 12;
+const RING_TIME = 2.2;
+
+// Up to the uneven shore, and a little further below the land
+function waterGeometry(pond) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= 96; i++) {
+    const angle = (i / 96) * Math.PI * 2;
+    const radius = pondRadius(pond, angle);
+    shape.lineTo(Math.cos(angle) * radius, -Math.sin(angle) * radius);
+  }
+  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+}
+
+// Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
+// glints of the sun. groundUniforms tell how deep it is.
+function createWaterMaterial(groundUniforms) {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: SUN_DIRECTION } }, {
+    vertexHead: 'varying vec3 spot;',
+    replaceInVertex: { begin_vertex: 'vec3 transformed = position; spot = (modelMatrix * vec4(position, 1.0)).xyz;' },
+    fragmentHead: `
+      varying vec3 spot;
+      uniform vec3 sun;
+      vec2 cellPoint(vec2 cell) {
+        vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+        return 0.5 + 0.38 * sin(time * 0.9 + 6.2831 * h);
+      }
+      // Bright lines between wandering cells, as on the painted water of a cartoon
+      float netAt(vec2 at) {
+        vec2 cell = floor(at);
+        vec2 inside = fract(at);
+        float first = 9.0;
+        float second = 9.0;
+        for (int j = -1; j <= 1; j++) {
+          for (int i = -1; i <= 1; i++) {
+            vec2 side = vec2(float(i), float(j));
+            float far = length(side + cellPoint(cell + side) - inside);
+            if (far < first) { second = first; first = far; } else if (far < second) { second = far; }
+          }
+        }
+        return 1.0 - smoothstep(0.02, 0.11, second - first);
+      }`,
+    replaceInFragment: {
+      color_fragment: `
+        float deep = max(spot.y - texture2D(heightMap, onMap(spot.xz)).r, 0.0);
+        vec3 toEye = normalize(cameraPosition - spot);
+        float away = length(cameraPosition - spot);
+        float flatness = pow(1.0 - max(toEye.y, 0.0), 3.0);
+        vec3 water = mix(vec3(0.16, 0.72, 0.66), vec3(0.03, 0.38, 0.62), smoothstep(0.1, 1.5, deep));
+        water = mix(water, vec3(0.36, 0.7, 0.93), flatness * 0.55);
+        float near = 1.0 - smoothstep(25.0, 90.0, away);
+        float net = near > 0.0 ? netAt(spot.xz * 0.55 + sin(spot.zx * 0.4 + time * 0.3) * 0.25) * near : 0.0;
+        water += vec3(0.12, 0.2, 0.18) * net * (1.0 - 0.6 * smoothstep(0.4, 1.6, deep));
+        float lap = 0.1 + 0.05 * sin(time * 1.1 + spot.x * 0.35 + spot.z * 0.27);
+        float foam = 1.0 - smoothstep(lap, lap + 0.05, deep);
+        diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.85);
+        diffuseColor.a = max(mix(0.62, 0.93, smoothstep(0.0, 1.3, deep)), max(foam * 0.8, flatness));`,
+      emissivemap_fragment: `
+        vec2 ripple = vec2(sin(spot.x * 2.1 + time * 1.7) + sin(spot.z * 3.3 - time * 1.3 + spot.x), sin(spot.z * 2.6 + time * 1.5) + sin(spot.x * 2.9 + time * 1.1 - spot.z));
+        vec3 face = normalize(vec3(ripple.x * 0.07, 1.0, ripple.y * 0.07));
+        float glint = pow(max(dot(reflect(-toEye, face), sun), 0.0), 160.0);
+        totalEmissiveRadiance += vec3(1.6, 1.5, 1.2) * smoothstep(0.35, 0.6, glint);`,
+    },
+  });
+}
+
+// Rings that spread after a splash. Only a picture; they push nothing.
+function createRings(scene) {
+  const geometry = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
+  const rings = Array.from({ length: RING_COUNT }, () => {
+    const material = new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.visible = false;
+    mesh.age = Infinity;
+    scene.add(mesh);
+    return mesh;
+  });
+  let next = 0;
+  return {
+    add(point, strength) {
+      for (let i = 0; i < 3; i++) {
+        const ring = rings[next++ % RING_COUNT];
+        ring.position.copy(point);
+        ring.age = -i * 0.3;
+        ring.strength = Math.min(1, strength / 8);
+      }
+    },
+    update(dt, time) {
+      for (const ring of rings) {
+        ring.age += dt;
+        const pond = pondAt(ring.position.x, ring.position.z);
+        ring.visible = Boolean(pond) && ring.age > 0 && ring.age < RING_TIME;
+        if (!ring.visible) continue;
+        ring.position.y = waveHeight(pond, time) + 0.03;
+        ring.scale.setScalar(0.3 + ring.age * (1 + ring.strength));
+        ring.material.opacity = 0.6 * (1 - ring.age / RING_TIME) * (0.4 + ring.strength);
+      }
+    },
+  };
+}
+
+export function createWater(scene, groundUniforms) {
+  const material = createWaterMaterial(groundUniforms);
+  const rings = createRings(scene);
+  const surfaces = PONDS.map((pond) => {
+    const surface = new THREE.Mesh(waterGeometry(pond), material);
+    surface.position.set(pond.x, waterHeight(pond), pond.z);
+    surface.receiveShadow = true;
+    scene.add(surface);
+    return surface;
+  });
+  return {
+    addRings: rings.add,
+    update(dt, time) {
+      surfaces.forEach((surface, i) => { surface.position.y = waveHeight(PONDS[i], time); });
+      rings.update(dt, time);
+    },
+  };
+}

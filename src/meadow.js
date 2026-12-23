@@ -55,6 +55,17 @@ export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, re
   return smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
 }
 
+// Reeds at the edge of the lakes. The small ponds of the garden stay clear.
+export function reedsAt(x, z) {
+  for (const pond of PONDS) {
+    if (!pond.wobble) continue;
+    const shore = shoreDistance(pond, x, z); // more than 0 is in the water
+    if (shore < -0.8 || shore > 3) continue;
+    return smooth(noise(x / 11, z / 11, 52) * 5 - 1.7) * smooth((3 - shore) / 1.5);
+  }
+  return 0;
+}
+
 // Remembers for every metre how high the plants stand and whether they are burnt.
 // scars holds 4 numbers for each place: height (255 is unhurt), life (0 is burnt), and two spare ones.
 // onChange(start, count) is called for every changed part of a row.

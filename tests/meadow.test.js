@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { bushesAt, createMeadow, fernsAt, FLOWER_KINDS, flowersAt, grassAt } from '../src/meadow.js';
-import { groundHeight, HOUSES, pondAt, regionAt, TOWERS, WALK_RADIUS } from '../src/ground.js';
+import { bushesAt, createMeadow, fernsAt, FLOWER_KINDS, flowersAt, grassAt, reedsAt } from '../src/meadow.js';
+import { groundHeight, HOUSES, pondAt, PONDS, regionAt, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 import { createCutPlane } from '../src/slash.js';
 
 test('grass is thick in the meadow, thin in the forest and between stones, and nowhere in water or buildings', () => {
@@ -85,4 +85,21 @@ test('ferns grow in the forest, bushes in the wood, and neither in water', () =>
   }
   assert.ok(sum.ferns.forest > sum.ferns.other * 2, JSON.stringify(sum));
   assert.ok(sum.bushes.wood > sum.bushes.stones * 3, JSON.stringify(sum));
+});
+
+test('reeds stand in the shallow edge of the lakes, not in the middle and not in the garden', () => {
+  for (const lake of PONDS.filter((p) => p.wobble)) {
+    let reeds = 0;
+    for (let x = lake.x - 90; x < lake.x + 90; x += 2) {
+      for (let z = lake.z - 90; z < lake.z + 90; z += 2) {
+        const share = reedsAt(x, z);
+        if (!share) continue;
+        reeds++;
+        const depth = waterHeight(lake) - groundHeight(x, z);
+        assert.ok(depth > -0.6 && depth < 1.4, `${depth} m deep at ${x}, ${z}`);
+      }
+    }
+    assert.ok(reeds > 30, `${reeds} places with reeds`);
+  }
+  for (let x = -30; x < 30; x += 1) for (let z = -30; z < 30; z += 1) assert.equal(reedsAt(x, z), 0);
 });

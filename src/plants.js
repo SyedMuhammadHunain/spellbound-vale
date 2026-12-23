@@ -1,40 +1,12 @@
 // Draws the plants that go along with the player. The graphics chip does the work: every plant
 // keeps its place in the world, and one that is left behind stands up again ahead.
 import * as THREE from 'three';
-import { LAND_CELL, LAND_SIZE } from './ground.js';
+import { createTexture, extend } from './ground-shader.js';
 import { MAP_SIZE } from './land.js';
 import { createMeadow, SCAR_SIZE } from './meadow.js';
 import { createPaint } from './paint.js';
 
 const AHEAD = 0.55; // of the reach
-
-// What both the ground and the plants need to know
-const COMMON = `
-  uniform sampler2D heightMap;
-  uniform sampler2D colorMap; // how much grass there is stands in its alpha
-  uniform sampler2D scarMap; // x: height that is left, y: 0 is burnt
-  uniform float time;
-  vec2 onMap(vec2 place) { return (place / ${LAND_CELL.toFixed(1)} + ${((MAP_SIZE - 1) / 2).toFixed(1)} + 0.5) / ${MAP_SIZE.toFixed(1)}; }
-  vec2 onScars(vec2 place) { return place / ${LAND_SIZE.toFixed(1)} + 0.5; }
-  // Waves of wind that run over the grass, from 0 to 1
-  float gustAt(vec2 place) {
-    float bend = sin(place.x * 0.021 + place.y * 0.047) * 2.2 + sin(place.y * 0.11 - time * 0.3) * 0.5;
-    return smoothstep(0.25, 1.0, sin(dot(place, vec2(0.085, 0.05)) - time * 1.25 + bend));
-  }
-  const vec3 BURNT = vec3(0.021, 0.016, 0.012);`;
-
-// Lets a painted material take part in this file's own shader code.
-function extend(material, uniforms, { vertexHead = '', replaceInVertex = {}, fragmentHead = '', replaceInFragment = {} }) {
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    const swap = (code, changes) => Object.entries(changes).reduce((text, [part, own]) => text.replace(`#include <${part}>`, own), code);
-    shader.vertexShader = `${COMMON}\n${vertexHead}\n` + swap(shader.vertexShader, replaceInVertex);
-    shader.fragmentShader = `${COMMON}\n${fragmentHead}\n` + swap(shader.fragmentShader, replaceInFragment);
-  };
-  // three.js would otherwise take all of these for one and the same shader
-  material.customProgramCacheKey = () => JSON.stringify([vertexHead, replaceInVertex, fragmentHead, replaceInFragment]);
-  return material;
-}
 
 // A few bent blades. y goes from 0 at the root to 1 at the tip.
 function tuftGeometry({ blades, width }) {
@@ -123,6 +95,27 @@ function bushGeometry() {
   return toGeometry(points, uvs, index, leaf);
 }
 
+// Tall blades, and between them three stems with brown heads (these have u = 1)
+function reedGeometry() {
+  const blades = tuftGeometry({ blades: 6, width: 0.035 });
+  const points = [...blades.attributes.position.array].map((v, i) => (i % 3 === 1 ? v : v * 1.3));
+  const uvs = [...blades.attributes.uv.array];
+  const index = [...blades.index.array];
+  for (const [x, z, high] of [[0.1, 0.05, 1.05], [-0.18, 0.12, 0.95], [0.05, -0.2, 0.88]]) {
+    for (const [from, to, wide, u] of [[0, high, 0.01, 0], [high - 0.2, high - 0.04, 0.035, 1]]) {
+      for (const [dx, dz] of [[1, 0], [0, 1]]) {
+        const first = points.length / 3;
+        for (const [side, y] of [[-1, from], [1, from], [-1, to], [1, to]]) {
+          points.push(x + dx * side * wide, y, z + dz * side * wide);
+          uvs.push(u, 0);
+        }
+        index.push(first, first + 1, first + 2, first + 1, first + 3, first + 2);
+      }
+    }
+  }
+  return toGeometry(points, uvs, index);
+}
+
 // Where each kind of flower is in its picture: middle and half of its size
 const BLOSSOMS = [[0.236, 0.776, 0.235], [0.77, 0.768, 0.225], [0.518, 0.488, 0.19], [0.217, 0.218, 0.22], [0.822, 0.206, 0.21]];
 const BLOSSOM_COLORS = ['#ffd9ae', '#b58ce6', '#f79aa5', '#f0503a', '#ffdf3c'];
@@ -153,6 +146,10 @@ const FIELDS = [
   {
     reach: 85, count: 2600, height: 1.05, geometry: bushGeometry, picture: 'leaves', plant: 'bushes', share: LUCKY,
     paint: 'painted = vec4(mix(vec3(0.025, 0.12, 0.04), vec3(0.11, 0.27, 0.035), luck * 1.5) * (0.85 + 1.0 * uv.y) * (0.7 + position.y * 0.7), 2.0);',
+  },
+  {
+    reach: 46, count: 7000, height: 1.75, geometry: reedGeometry, plant: 'reeds', share: LUCKY,
+    paint: 'painted = vec4(uv.x > 0.5 ? vec3(0.2, 0.09, 0.03) : mix(vec3(0.06, 0.2, 0.05), vec3(0.36, 0.5, 0.12), position.y), 0.0);',
   },
 ];
 // The first half of every plant's vertex shader: where it stands and how big it is there.
@@ -235,14 +232,6 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
   return field;
 }
 
-function createTexture(data, size, format, type, colorSpace = THREE.NoColorSpace) {
-  const texture = new THREE.DataTexture(data, size, size, format, type);
-  texture.minFilter = texture.magFilter = THREE.LinearFilter;
-  texture.colorSpace = colorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 // How much of a plant grows at each point, and of which kind. Kinds must not be blended, so no filter.
 function createGrowthTexture(shares, kinds) {
   const data = Uint8Array.from({ length: shares.length * 2 }, (_, i) => (i % 2 ? kinds[i >> 1] : shares[i >> 1] * 255));
@@ -252,7 +241,7 @@ function createGrowthTexture(shares, kinds) {
   return texture;
 }
 
-export function createPlants(scene, { heights, colors, grass, flowers, flowerKinds, ferns, bushes }, wind, pictures) {
+export function createPlants(scene, { heights, colors, grass, flowers, flowerKinds, ferns, bushes, reeds }, wind, pictures) {
   const paints = new Uint8Array(MAP_SIZE * MAP_SIZE * 4);
   const blossomColors = BLOSSOM_COLORS.map((c) => new THREE.Color(c)); // seen from afar
   const color = new THREE.Color();
@@ -273,7 +262,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
     time: wind.time,
   };
 
-  const plants = { flowers, ferns, bushes };
+  const plants = { flowers, ferns, bushes, reeds };
   const fields = FIELDS.map((look) => {
     const growth = look.plant && createGrowthTexture(plants[look.plant], flowerKinds);
     return createField(look, growth, pictures[look.picture], uniforms, wind.storm);
@@ -283,6 +272,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
 
   return {
     meadow,
+    groundUniforms: uniforms,
 
     // The ground between the plants: the same colour, the same wind, the same scars
     landMaterial: extend(createPaint({}), uniforms, {
