@@ -20,9 +20,10 @@ export const PONDS = [
   { x: -150, z: 215, r: 44, wobble: 0.2, edge: 50 },
   { x: -95, z: -335, r: 36, wobble: 0.24, edge: 45 },
 ];
-// Level places for the villages. What stands there is in villages.js.
+// Level places for the villages. What stands there is in villages.js. shore: it is as high as the land around this lake.
 export const VILLAGES = {
   farm: { x: -100, z: 120, r: 27, edge: 26 },
+  lake: { x: 161, z: -124, r: 19, edge: 24, shore: PONDS[3] },
 };
 const HILLS = [{ x: -260, z: -265, r: 175, height: 38 }, { x: 320, z: 235, r: 155, height: 32 }, { x: 60, z: -405, r: 105, height: 20 }];
 const REGIONS = {
@@ -66,7 +67,7 @@ function hills(x, z) {
 }
 
 const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES)].map((s) => (
-  { ...s, r: s.r * (1 + (s.wobble ?? 0)), edge: s.edge ?? SITE_EDGE, height: hills(s.x, s.z) }));
+  { ...s, r: s.r * (1 + (s.wobble ?? 0)), edge: s.edge ?? SITE_EDGE, height: hills((s.shore ?? s).x, (s.shore ?? s).z) }));
 PONDS.forEach((pond) => { pond.height = hills(pond.x, pond.z) - WATER_DROP; });
 
 export function groundHeight(x, z) {

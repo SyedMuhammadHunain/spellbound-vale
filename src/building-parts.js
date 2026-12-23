@@ -2,7 +2,7 @@
 // Everything is about one metre big, because spells find a piece by its middle.
 import * as THREE from 'three';
 import { createPiece } from './debris.js';
-import { chance } from './ground.js';
+import { chance, groundHeight } from './ground.js';
 
 export const COLORS = {
   plaster: ['#f7e8c8', '#f2dfb8', '#fbeed4'], stone: ['#b9b3a6', '#a9a498', '#c7c1b3', '#9f9a90'],
@@ -23,7 +23,8 @@ export const ROOF_LINES = {
 };
 
 // Collects parts: { shape, position, rotation, scale, color, layer, ... }. The same seed always gives the same building.
-export function createBuilder(seed) {
+// groundAt(x, z) is the height of the land there.
+export function createBuilder(seed, groundAt = () => 0) {
   const parts = [];
   let count = 0;
   const random = () => chance(seed, count++, 77);
@@ -98,7 +99,7 @@ export function createBuilder(seed) {
         if (s !== side) continue;
         const along = (Math.floor(at) + 0.5) * step;
         for (const way of [-1, 1]) on(along + way * step * 0.55, from + ROW, [0.16, ROW * 2, 0.14], frame, { layer });
-        on(along, from + ROW * 2 + 0.06, [step * 1.4, 0.18, 0.3], frame, { layer: layer + 1 });
+        on(along, from + ROW * 2 - 0.08, [step * 1.35, 0.16, 0.2], frame, { layer: layer + 1 });
       }
     });
   }
@@ -169,16 +170,30 @@ export function createBuilder(seed) {
     add('box', [x, to + 0.07, z], [wide * 1.3, 0.18, wide * 1.3], color, { layer: layer + 1, isChimneyTop: true });
   }
 
-  return { parts, add, row, post, walls, timber, roof, chimney, random, pick };
+  // A leg down to the bottom of a lake: one part under water, one above.
+  function leg([x, z], to, options = {}) {
+    const bottom = groundAt(x, z) - 0.15;
+    const water = Math.max(-0.6, bottom + 0.1);
+    const own = { wide: 0.3, shape: 'log', color: COLORS.logs, size: 9, ...options };
+    post([x, z], bottom, water, { ...own, layer: 0 });
+    post([x, z], water, to, { ...own, layer: 1 });
+  }
+
+  return { parts, add, leg, row, post, walls, timber, roof, chimney, random, pick };
 }
 
 // Makes the pieces of something that stands at site.x, y, z, turned by site.turn. site.build(builder, site) adds its parts.
 export function putTogether(site) {
   const { x, y, z, turn, seed, build, isBuilding, burnsDown } = site;
-  const builder = createBuilder(seed + Math.round(x * 7 + z * 13));
-  build(builder, site);
   const center = new THREE.Vector3(x, y, z);
   const rotation = new THREE.Quaternion().setFromAxisAngle(UP, turn);
+  const spot = new THREE.Vector3();
+  const groundAt = (dx, dz) => {
+    spot.set(dx, 0, dz).applyQuaternion(rotation).add(center);
+    return groundHeight(spot.x, spot.z) - y;
+  };
+  const builder = createBuilder(seed + Math.round(x * 7 + z * 13), groundAt);
+  build(builder, site);
   const pieces = builder.parts.map((part) => {
     const piece = createPiece({ ...(burnsDown && !part.dry && { burnTime: BURNS_DOWN_TIME }), ...part, position: part.position.applyQuaternion(rotation).add(center) });
     piece.rotation.premultiply(rotation);

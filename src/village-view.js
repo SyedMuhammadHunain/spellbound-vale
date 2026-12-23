@@ -1,6 +1,7 @@
 // Draws the buildings and things of the villages that sleep: each is one shape, made of the same pieces that it wakes up with.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { motionOf } from './motion.js';
 import { createShapeGeometry, materialOf } from './shapes.js';
 
 const THINGS_SEEN = 190; // metres; barrels and fences are too small to be seen from further away
@@ -32,24 +33,33 @@ function joinPieces(pieces, middle) {
 export function createVillageView(scene, sites, materials) {
   const buildings = sites.map((site) => {
     const { pieces, center } = site.create();
-    const byMaterial = Object.groupBy(pieces, (p) => materialOf(p.shape));
-    const meshes = Object.entries(byMaterial).map(([name, list]) => {
+    const place = new THREE.Matrix4().makeTranslation(center);
+    const parts = Object.values(Object.groupBy(pieces, (p) => `${materialOf(p.shape)} ${p.moves}`));
+    const meshes = parts.map((list) => {
+      const name = materialOf(list[0].shape);
       const mesh = new THREE.InstancedMesh(joinPieces(list, center), materials[name], 1);
-      mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(center));
+      mesh.setMatrixAt(0, place);
+      mesh.userData.moves = list[0].moves;
+      if (list[0].moves) mesh.frustumCulled = false;
       mesh.customDepthMaterial = materials[name].shadow;
       mesh.castShadow = true;
       mesh.receiveShadow = name !== 'leaves';
       scene.add(mesh);
       return mesh;
     });
-    return { site, meshes };
+    return { site, meshes, place };
   });
 
   return {
     draw({ position }) {
-      for (const { site, meshes } of buildings) {
+      for (const { site, meshes, place } of buildings) {
         const isSeen = !site.isAwake && (site.isBuilding || Math.hypot(site.x - position.x, site.z - position.z) < THINGS_SEEN);
-        for (const mesh of meshes) mesh.visible = isSeen;
+        for (const mesh of meshes) {
+          mesh.visible = isSeen;
+          if (!isSeen || !mesh.userData.moves) continue;
+          mesh.setMatrixAt(0, motionOf(site).multiply(place));
+          mesh.instanceMatrix.needsUpdate = true;
+        }
       }
     },
   };

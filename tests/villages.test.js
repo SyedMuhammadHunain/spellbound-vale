@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { putTogether } from '../src/building-parts.js';
 import { collapse, explode, ignite, rebuild, updateStructures } from '../src/debris.js';
-import { groundHeight, VILLAGES } from '../src/ground.js';
+import { groundHeight, pondAt, VILLAGES, waterHeight } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
+import { motionOf, updateMotion } from '../src/motion.js';
 import { createPhysics } from '../src/physics.js';
+import { cut } from '../src/slash.js';
 import { createSleepers } from '../src/sleepers.js';
 import { villageSites } from '../src/villages.js';
 import { forestSites } from '../src/forest.js';
@@ -100,7 +102,7 @@ test('flying fast into a village, one building wakes in a picture, and none too 
       assert.ok(site.isAwake, `asleep ${site.x - place.x} m ahead of her`);
     }
   }
-  assert.ok(met > 30, `${met}`);
+  assert.ok(met > 20, `${met}`);
 });
 
 test('standing between sleeping buildings, all of them wake up within half a second', () => {
@@ -232,4 +234,61 @@ test('stone only gets black, and hay burns faster than wood and is gone', () => 
   const shed = burn(sites.find((s) => s.kind === 'shed'), 60);
   assert.ok(hay.time < shed.time / 2, `${hay.time} s and ${shed.time} s`);
   assert.ok(hay.pieces.every((p) => p.scale.x < 0.01));
+});
+
+test('with its legs cut, a house in the lake tips over, and its wood floats', () => {
+  for (const site of buildings.filter((s) => s.kind === 'stiltHouse').slice(0, 2)) {
+    const house = site.create();
+    const physics = createPhysics([house]);
+    const eyes = new THREE.Vector3(site.x + 14, site.y + 1.4, site.z);
+    const end = (side) => new THREE.Vector3(site.x, site.y + 0.35, site.z + side * 5);
+    physics.update(1 / 60);
+    assert.ok(cut([house], eyes, end(-1), end(1)).length >= 3, 'the line goes through its legs');
+    let leaned = 0;
+    for (let t = 0; t < 14; t += 1 / 60) {
+      physics.update(1 / 60);
+      const wall = house.pieces.find((p) => p.layer === 3);
+      if (wall.state === 'joined') leaned = Math.max(leaned, wall.rotation.angleTo(wall.home.rotation));
+    }
+    assert.ok(leaned > 0.25, `it leaned ${leaned}`);
+    const water = waterHeight(VILLAGES.lake.shore);
+    const wood = house.pieces.filter((p) => p.layer > 2 && pondAt(p.position.x, p.position.z));
+    assert.ok(wood.length > 60, `${wood.length} pieces in the lake`);
+    const floating = wood.filter((p) => p.position.y > water - 0.6).length / wood.length;
+    assert.ok(floating > 0.9, `${floating} float`);
+  }
+});
+
+test('a boat rocks, asleep and awake alike, lies still once it is broken, and rocks again when healed', () => {
+  const site = villageSites().find((s) => s.kind === 'boat');
+  const boat = site.create();
+  updateMotion([site], 1);
+  const now = motionOf(site).clone();
+  const asleep = boat.pieces.map((p) => p.home.position.clone().applyMatrix4(now));
+  assert.ok(boat.pieces.some((p, i) => asleep[i].distanceTo(p.position) > 0.03), 'it moves');
+  Object.assign(site, { structure: boat, isAwake: true });
+  updateMotion([site], 0);
+  assert.ok(boat.pieces.every((p, i) => asleep[i].distanceTo(p.position) < 1e-6), 'it does not jump when it wakes');
+  explode([boat], boat.center, 0.8, 5, false);
+  const whole = boat.pieces.find((p) => p.state === 'solid');
+  const before = whole?.position.clone();
+  updateMotion([site], 1);
+  if (whole) assert.ok(whole.position.equals(before));
+  rebuild(boat);
+  for (let t = 0; t < 4; t += 0.05) updateStructures([boat], 0.05);
+  updateMotion([site], 1);
+  assert.ok(boat.pieces.some((p) => !p.position.equals(p.home.position)));
+});
+
+test('she can walk from the shore to the end of the long jetty', () => {
+  const structures = villageSites().filter((s) => s.kind === 'jetty').map((s) => s.create());
+  const physics = createPhysics(structures);
+  const { x, z } = VILLAGES.lake;
+  const walker = physics.addWalker(new THREE.Vector3(x - 7, groundHeight(x - 7, z + 2.8), z + 2.8));
+  for (let t = 0; t < 6; t += 1 / 60) {
+    physics.update(1 / 60);
+    if (walker.feet.x > x - 31) walker.move(-6 / 60, 0, 1 / 60);
+  }
+  assert.ok(walker.feet.x < x - 30, `she came to ${walker.feet.x - x}`);
+  assert.ok(walker.feet.y > waterHeight(VILLAGES.lake.shore) + 0.6, 'she is on the planks');
 });

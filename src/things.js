@@ -5,6 +5,7 @@ const HAY = ['#e6c14f', '#dcb342', '#efcf66'];
 const IRON = '#4a4f57';
 
 // Like KINDS in buildings.js. width and depth: no grass grows there. isLight: it can be lifted whole.
+// motion: see motion.js.
 export const THINGS = {
   well: {
     width: 2.2, depth: 2.2, reach: 1.4, height: 3,
@@ -95,6 +96,56 @@ export const THINGS = {
       b.add('box', [0.22, 2.2, 0], [0.55, 0.08, 0.08], COLORS.beam, { layer: 2, burns: true });
       b.add('box', [0.42, 1.92, 0], [0.24, 0.32, 0.24], '#ffd98a', { layer: 2 });
       b.add('log', [0.42, 2.12, 0], [0.34, 0.1, 0.34], IRON, { layer: 2 });
+    },
+  },
+  jetty: { // long planks on legs, from the shore (+x) into the water
+    reach: 4.4, height: 1.6, isOnWater: true, burnsDown: true, tips: true,
+    build(b, { long, wide = 1.7 }) {
+      const legs = Math.max(1, Math.round(long / 2.6));
+      for (let i = 0; i < legs; i++) for (const z of [-wide / 2, wide / 2]) {
+        const x = (i / legs - 0.5) * long + 0.2;
+        b.leg([x, z], i % 2 ? 0.45 : 0.95, { wide: 0.22 });
+      }
+      for (let i = 0, count = Math.round(long / 0.62); i < count; i++) {
+        b.add('box', [((i + 0.5) / count - 0.5) * long, 0.45, (b.random() - 0.5) * 0.1], [long / count - 0.03, 0.12, wide], COLORS.boards, { layer: 2, burns: true });
+      }
+    },
+  },
+  boat: {
+    reach: 2.4, height: 0.9, motion: 'rocking', floats: true, isLight: true, burnsDown: true,
+    build(b, { paint = '#c9553f', sail }) {
+      const add = (at, size, color, extra) => b.add('box', at, size, color, { layer: 0, burns: true, moves: true, ...extra });
+      for (const x of [-1.05, 0, 1.05]) {
+        add([x, -0.12, 0], [1.05, 0.12, 0.9], COLORS.boards);
+        for (const way of [-1, 1]) {
+          add([x, 0.06, way * 0.56], [1.05, 0.36, 0.09], COLORS.boards, { turn: [way * 0.4, 0, 0], layer: 1 });
+          add([x, 0.34, way * 0.68], [1.08, 0.26, 0.1], paint, { turn: [way * 0.25, 0, 0], layer: 2 });
+        }
+      }
+      for (const way of [-1, 1]) { // the pointed front
+        add([1.95, 0.08, way * 0.29], [0.98, 0.36, 0.09], COLORS.boards, { turn: [0, way * 0.6, 0.12], layer: 1 });
+        add([2, 0.38, way * 0.35], [1.06, 0.26, 0.1], paint, { turn: [0, way * 0.64, 0.12], layer: 2 });
+      }
+      add([-1.6, 0.16, 0], [0.1, 0.6, 1.2], paint, { layer: 1 });
+      for (const x of [-0.9, 0.35]) add([x, 0.26, 0], [0.32, 0.07, 1.22], COLORS.beam, { layer: 2 });
+      if (sail) {
+        for (let i = 0; i < 3; i++) add([0.75, 0.45 + i, 0], [0.12, 1, 0.12], COLORS.beam, { layer: 3 + i });
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) {
+          add([0.55 - (i + 0.5) * 0.62, 1.15 + r * 0.66, 0.05], [0.61, 0.65, 0.05], r % 2 ? '#fbf3e2' : sail, { layer: 4 + r });
+        }
+      } else {
+        for (const way of [-1, 1]) add([-0.2, 0.5, way * 0.5], [2.1, 0.07, 0.09], COLORS.logs, { turn: [0, way * 0.12, 0], layer: 2 });
+      }
+    },
+  },
+  fishRack: {
+    reach: 1.8, height: 1.9,
+    build(b) {
+      for (const x of [-1.4, 1.4]) for (const way of [-1, 1]) {
+        b.add('log', [x, 0.9, way * 0.3], [0.12, 1.9, 0.12], COLORS.logs, { turn: [way * -0.32, 0, 0], layer: 0, burns: true });
+      }
+      b.row([-1.6, 1.72, 0], [1.6, 1.72, 0], { size: 1.6, high: 0.1, deep: 0.1, color: COLORS.beam, layer: 1, burns: true });
+      for (let i = 0; i < 7; i++) b.add('box', [(i - 3) * 0.38, 1.42, 0], [0.09, 0.46, 0.2], ['#9fb8c4', '#b5c8cf', '#d8a06a'], { layer: 1, burns: true });
     },
   },
 };

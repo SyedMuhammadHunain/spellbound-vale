@@ -1,7 +1,7 @@
 // The villages: what stands where, and which way it is turned. Places are metres from the middle of the village.
 import { putTogether } from './building-parts.js';
 import { KINDS } from './buildings.js';
-import { groundHeight, VILLAGES } from './ground.js';
+import { groundHeight, VILLAGES, WATER_DROP, waterHeight } from './ground.js';
 import { THINGS } from './things.js';
 
 const PLACES = {
@@ -25,6 +25,24 @@ const PLACES = {
     { kind: 'fence', x: 19, z: -4, turn: 1.4, long: 6 }, { kind: 'fence', x: -17, z: -7, turn: 1.1, long: 6 },
     { kind: 'lantern', x: -3, z: -5 }, { kind: 'lantern', x: 8, z: 1 },
   ],
+  lake: [
+    { kind: 'stiltHouse', x: -21, z: -5.5, turn: 1.57, roof: '#d8a24a' },
+    { kind: 'stiltHouse', x: -27, z: 11.5, turn: 1.2, roof: '#4f8f8a', shutters: '#d9743a', boards: ['#8fa9ad', '#84a0a5', '#9ab3b6'] },
+    { kind: 'stiltHouse', x: -23, z: -20, turn: 1.9, roof: '#b5533f', shutters: '#f0e2c0', rise: 2.7 },
+    { kind: 'stiltHouse', x: -35, z: -30, turn: 2.2, roof: '#7a8f4a', shutters: '#c9553f', boards: ['#c9a06a', '#bf9660', '#d3aa75'] },
+    { kind: 'smokehouse', x: -2, z: -11, turn: -0.9, roof: '#4a4f5c' },
+    { kind: 'shed', x: -4, z: 12, turn: 2.3, roof: '#5f8f96', boards: ['#6f97a0', '#668d96', '#7aa3ab'] },
+    { kind: 'jetty', x: -14.5, z: 2.8, long: 7.4 }, { kind: 'jetty', x: -21.9, z: 2.8, long: 7.4 }, { kind: 'jetty', x: -29.3, z: 2.8, long: 7.4 },
+    { kind: 'jetty', x: -14.4, z: -5.5, long: 6 }, { kind: 'jetty', x: -20, z: 14.2, turn: 1.2 - 1.57, long: 6 },
+    { kind: 'jetty', x: -16.4, z: -22.3, turn: 0.33, long: 6 }, { kind: 'jetty', x: -29.4, z: -34, turn: 0.63, long: 6 },
+    { kind: 'boat', x: -26, z: 5.3, turn: 0.1, paint: '#c9553f' }, { kind: 'boat', x: -32, z: 0.4, turn: 2.9, paint: '#3f7fc4', sail: '#e2622f' },
+    { kind: 'boat', x: -20.5, z: 5.2, turn: -0.15, paint: '#f0b429' }, { kind: 'boat', x: -31.5, z: -16, turn: 1.9, paint: '#5f9f6a' },
+    { kind: 'fishRack', x: -6, z: -3.5, turn: 1.4 }, { kind: 'fishRack', x: -2.5, z: -4.2, turn: 1.4 }, { kind: 'fishRack', x: -8, z: -14, turn: 0.5 },
+    { kind: 'barrel', x: -8.5, z: 5.2 }, { kind: 'barrel', x: -7.7, z: 5.9 }, { kind: 'barrel', x: -0.3, z: 9.2 },
+    { kind: 'crate', x: -8.8, z: 6.6, turn: 0.4 }, { kind: 'crate', x: -4.6, z: -8.2, turn: 0.9 }, { kind: 'crate', x: -7.2, z: 7.6, turn: 0.1 },
+    { kind: 'lantern', x: -9.4, z: 1 }, { kind: 'lantern', x: -9.2, z: -7.6 }, { kind: 'well', x: 5, z: 1, turn: 1, roof: '#5f8f96' },
+    { kind: 'cart', x: 3, z: 7, turn: 2.4 },
+  ],
 };
 
 export function villageSites() {
@@ -32,6 +50,8 @@ export function villageSites() {
     const [x, z] = [VILLAGES[village].x + item.x, VILLAGES[village].z + item.z];
     const isBuilding = item.kind in KINDS;
     const site = { turn: 0, isBuilding, ...(isBuilding ? KINDS : THINGS)[item.kind], ...item, village, seed, x, z, y: groundHeight(x, z) };
+    if (site.motion) site.clock = 0;
+    if (site.floats || site.isOnWater) site.y = waterHeight(VILLAGES[village].shore) + (site.floats ? 0 : WATER_DROP);
     site.create = () => putTogether(site);
     return site;
   }));

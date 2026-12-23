@@ -18,7 +18,8 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // How far a blast throws each material
 const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
-// options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime
+// options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
+// moves (while it is whole, see motion.js)
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -32,6 +33,7 @@ export function createPiece(options) {
     burns: options.burns ?? false,
     leaf: options.leaf ?? false,
     dry: options.dry ?? false,
+    moves: options.moves ?? false,
     burnTime: options.burnTime ?? (options.dry ? 1.6 : BURN_TIME),
     home,
     position: home.position.clone(),

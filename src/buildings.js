@@ -143,12 +143,12 @@ export const KINDS = {
   },
   shed: { // the roof leans to one side
     width: 4, depth: 3, reach: 3.4, height: 4, burnsDown: true,
-    build(b, { roof, width, depth }) {
-      b.walls({ width, depth, rows: 2, color: COLORS.boards, burns: true, doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 3 }, { side: 1, at: 1 }] });
+    build(b, { roof, width, depth, boards = COLORS.boards }) {
+      b.walls({ width, depth, rows: 2, color: boards, burns: true, doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 3 }, { side: 1, at: 1 }] });
       b.timber({ width, depth, rows: 2, every: 4 });
-      for (let i = 0; i < width; i++) b.add('box', [i + 0.5 - width / 2, 2.35, depth / 2], [0.99, 1.1, 0.3], COLORS.boards, { layer: 2, burns: true });
+      for (let i = 0; i < width; i++) b.add('box', [i + 0.5 - width / 2, 2.35, depth / 2], [0.99, 1.1, 0.3], boards, { layer: 2, burns: true });
       for (const x of [-width / 2, width / 2]) for (let i = 0; i < 3; i++) {
-        b.add('box', [x, 1.8 + 0.18 * (i + 0.5), i + 0.5 - depth / 2], [0.3, 0.36 * (i + 0.5), 0.99], COLORS.boards, { layer: 2, burns: true });
+        b.add('box', [x, 1.8 + 0.18 * (i + 0.5), i + 0.5 - depth / 2], [0.3, 0.36 * (i + 0.5), 0.99], boards, { layer: 2, burns: true });
       }
       const slope = Math.atan2(1.15, depth);
       for (let r = 0; r < 4; r++) for (let i = 0; i < width + 1; i++) {
@@ -176,6 +176,33 @@ export const KINDS = {
         b.add('box', [(i - 3) * 0.5, 2.42 - z * 0.27 + 0.1, z], [0.5, 0.07, 1.02], i % 2 ? '#fbf3e2' : roof, { turn: [slope, 0, 0], layer: 3, burns: true });
       }
       for (let i = 0; i < 7; i++) b.add('box', [(i - 3) * 0.5, 1.92, 1.6], [0.48, 0.34, 0.05], i % 2 ? '#fbf3e2' : roof, { layer: 3, burns: true });
+    },
+  },
+  stiltHouse: { // on legs in the water, with a porch in front
+    width: 5, depth: 4, reach: 5, height: 5.4, isOnWater: true, burnsDown: true, tips: true,
+    build(b, { roof, width, depth, boards = COLORS.boards, shutters = '#3f8f9a', rise = 2.2 }) {
+      const floor = 0.8;
+      for (const x of [-width / 2, 0, width / 2]) for (const z of [-depth / 2 + 0.2, depth / 2 + 1.1]) b.leg([x, z], floor);
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+        b.add('box', [(i - 2) * 1.16, floor, (j - 2) * 1.16 + 0.55], [1.15, 0.16, 1.14], COLORS.boards, { layer: 2, burns: true });
+      }
+      b.walls({ width, depth, from: floor + 0.08, rows: 2, color: boards, layer: 3, burns: true, shutters,
+        doors: [{ side: 0, at: 2 }], windows: [{ side: 0, at: 0 }, { side: 0, at: 4 }, { side: 2, at: 2 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.roof({ width, depth, from: floor + 1.88, rise, over: 0.75, color: roof, layer: 6, gable: boards, thick: 0.26, sag: 0.18 });
+      // The porch has a rail, open in the middle and at the right end
+      const [out, high] = [depth / 2 + 1.35, floor + 0.85];
+      for (const x of [-2.7, -0.8, 0.8, 2.7]) b.post([x, out], floor, high, { wide: 0.12, layer: 3 });
+      for (const way of [-1, 1]) b.row([way * 2.7, high, out], [way * 0.8, high, out], { size: 2, high: 0.1, deep: 0.12, color: COLORS.beam, layer: 3, burns: true });
+      b.row([-2.7, high, out], [-2.7, high, depth / 2], { size: 2, high: 0.1, deep: 0.12, color: COLORS.beam, layer: 3, burns: true });
+    },
+  },
+  smokehouse: { // narrow and high; fish is smoked in it
+    width: 3, depth: 3, reach: 3, height: 6.4, burnsDown: true,
+    build(b, { roof, width, depth, boards = ['#6f4a35', '#64422f', '#7a523b'] }) {
+      b.walls({ width, depth, rows: 3, color: boards, burns: true, doors: [{ side: 0, at: 1 }], windows: [{ side: 1, at: 1 }], windowRow: 2 });
+      b.timber({ width, depth, rows: 3, every: 3 });
+      b.roof({ width, depth, from: 2.7, rise: 3, rows: 5, over: 0.4, end: 0.35, color: roof, layer: 4, gable: boards, sag: 0 });
+      b.chimney([0, 0], 5, 6.3, { layer: 8, wide: 0.5 });
     },
   },
 };

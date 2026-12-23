@@ -95,6 +95,7 @@ function createCollider(piece, shrink) {
 // fixed: stands still. moving: falls and rolls. carried: goes where the game puts it.
 function wantedBody(piece) {
   if (piece.state === 'returning' || piece.scale.x < 0.01) return 'none';
+  if (piece.state === 'solid' && piece.moves) return 'carried';
   if (piece.state === 'solid' || piece.delay > 0) return 'fixed';
   if (piece.state === 'held') return 'carried';
   if (piece.state === 'joined') return 'joined';

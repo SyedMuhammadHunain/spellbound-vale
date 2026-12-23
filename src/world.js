@@ -10,6 +10,7 @@ import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
 import { forestSites } from './forest.js';
 import { createForestView } from './forest-view.js';
+import { updateMotion } from './motion.js';
 import { createSleepers } from './sleepers.js';
 import { villageSites } from './villages.js';
 import { createVillageView } from './village-view.js';
@@ -47,6 +48,7 @@ export function createWorld(scene) {
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false);
   const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
+  const movingSites = buildingSites.filter((site) => site.motion);
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
   return {
@@ -77,6 +79,7 @@ export function createWorld(scene) {
     update(dt, playerPosition, playerVelocity) {
       wind.time.value += dt;
       sleepers.update(dt, playerPosition, playerVelocity);
+      updateMotion(movingSites, dt);
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);

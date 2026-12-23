@@ -226,7 +226,7 @@ export function cut(structures, eyes, from, to, nearest) {
     const isThrough = crossed.length > onSheet.length * THROUGH;
     if (isThrough) {
       const top = solid.filter((p) => plane.height(p.position) > 0);
-      if (structure.kind !== 'stone' && isWide(top)) fold(top, lean);
+      if (structure.kind !== 'stone' && !structure.site?.tips && isWide(top)) fold(top, lean);
       else if (top.length > 0) join(top, { direction: lean });
     } else {
       for (const piece of crossed) loosen(piece, push);
