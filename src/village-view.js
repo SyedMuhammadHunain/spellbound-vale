@@ -40,7 +40,6 @@ export function createVillageView(scene, sites, materials) {
       const mesh = new THREE.InstancedMesh(joinPieces(list, center), materials[name], 1);
       mesh.setMatrixAt(0, place);
       mesh.userData.moves = list[0].moves;
-      if (list[0].moves) mesh.frustumCulled = false;
       mesh.customDepthMaterial = materials[name].shadow;
       mesh.castShadow = true;
       mesh.receiveShadow = name !== 'leaves';
@@ -50,17 +49,22 @@ export function createVillageView(scene, sites, materials) {
     return { site, meshes, place };
   });
 
+  // The first picture, behind the menu, draws everything once. Otherwise the game
+  // stops for a moment when a village is seen for the first time.
+  let isFirst = true;
   return {
     draw({ position }) {
       for (const { site, meshes, place } of buildings) {
-        const isSeen = !site.isAwake && (site.isBuilding || Math.hypot(site.x - position.x, site.z - position.z) < THINGS_SEEN);
+        const isSeen = isFirst || !site.isAwake && (site.isBuilding || Math.hypot(site.x - position.x, site.z - position.z) < THINGS_SEEN);
         for (const mesh of meshes) {
           mesh.visible = isSeen;
+          mesh.frustumCulled = !isFirst && !mesh.userData.moves;
           if (!isSeen || !mesh.userData.moves) continue;
           mesh.setMatrixAt(0, motionOf(site).multiply(place));
           mesh.instanceMatrix.needsUpdate = true;
         }
       }
+      isFirst = false;
     },
   };
 }

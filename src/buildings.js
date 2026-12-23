@@ -228,8 +228,8 @@ export const KINDS = {
     },
   },
   lookout: { // high above the trees, on four legs
-    width: 3.6, depth: 3.6, reach: 4.4, height: 17.6, burnsDown: true, tips: true,
-    build(b, { roof, width, tall = 13 }) {
+    width: 3.6, depth: 3.6, reach: 4.6, height: 20.1, burnsDown: true, tips: true,
+    build(b, { roof, width, tall = 15.5 }) {
       const w = width / 2 - 0.3;
       const steps = 10;
       const lean = 0.07;
@@ -263,8 +263,8 @@ export const KINDS = {
       // The ladder leans on the front
       const foot = outAt(0) + 0.75;
       for (const x of [-0.32, 0.32]) b.row([x, 0, foot], [x, tall + 0.3, w + 0.42], { size: 1.4, high: 0.1, deep: 0.1, color: COLORS.beam, layer: 1, burns: true });
-      for (let i = 1; i < 18; i++) {
-        const share = i / 18;
+      for (let i = 1; i < 16; i++) {
+        const share = i / 16;
         b.add('box', [0, share * (tall + 0.3), foot + share * (w + 0.42 - foot)], [0.62, 0.07, 0.07], COLORS.boards, { layer: 1 + Math.floor(share * 9), burns: true });
       }
     },

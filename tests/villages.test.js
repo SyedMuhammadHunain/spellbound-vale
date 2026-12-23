@@ -10,6 +10,7 @@ import { createPhysics } from '../src/physics.js';
 import { createChimneySmoke } from '../src/chimney-smoke.js';
 import { cut } from '../src/slash.js';
 import { createSleepers } from '../src/sleepers.js';
+import { createVillageView } from '../src/village-view.js';
 import { villageSites } from '../src/villages.js';
 import { forestSites } from '../src/forest.js';
 
@@ -354,4 +355,37 @@ test('five places with 28 buildings of at least 12 kinds', () => {
   const count = Object.keys(VILLAGES).map((name) => buildings.filter((s) => s.village === name).length);
   assert.deepEqual(count, [7, 6, 5, 5, 5]);
   assert.ok(new Set(buildings.map((s) => s.kind)).size >= 12);
+});
+
+test('the first picture draws every village; later only what is asleep and near enough', () => {
+  const sites = villageSites();
+  const scene = new THREE.Scene();
+  const paint = () => new THREE.MeshBasicMaterial();
+  const view = createVillageView(scene, sites, { solid: paint(), leaves: paint(), fir: paint() });
+  const shown = () => scene.children.filter((mesh) => mesh.visible).length;
+  view.draw({ position: new THREE.Vector3(0, 0, 0) });
+  assert.equal(shown(), scene.children.length);
+  view.draw({ position: new THREE.Vector3(0, 0, 0) });
+  const asleep = shown();
+  assert.ok(asleep >= 28 && asleep < scene.children.length, `${asleep} of ${scene.children.length}`);
+  sites.find((s) => s.kind === 'cabin').isAwake = true;
+  view.draw({ position: new THREE.Vector3(0, 0, 0) });
+  assert.equal(shown(), asleep - 1);
+});
+
+test('everything in a village can be cut and blasted, and healed again', () => {
+  const kinds = new Map(sites.map((site) => [site.kind, site]));
+  for (const [kind, site] of kinds) {
+    const middle = new THREE.Vector3(site.x, site.y + Math.min(0.5, site.height / 2), site.z);
+    const eyes = middle.clone().add(new THREE.Vector3(0, 0.6, site.reach + 6));
+    const side = (way) => middle.clone().add(new THREE.Vector3(way * (site.reach + 1), 0, 0));
+    for (const magic of [(s) => cut([s], eyes, side(-1), side(1)), (s) => explode([s], middle, 4, 9, false)]) {
+      const structure = site.create();
+      magic(structure);
+      assert.ok(structure.pieces.some((p) => p.state !== 'solid'), `${kind} is not hurt`);
+      rebuild(structure);
+      for (let t = 0; t < 8; t += 0.05) updateStructures([structure], 0.05);
+      assert.ok(structure.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6), `${kind} is not healed`);
+    }
+  }
 });

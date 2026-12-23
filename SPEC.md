@@ -6,8 +6,9 @@ Status: approved. The details are in their own files: the land in
 [SPEC-spell-menu.md](SPEC-spell-menu.md), how things break and fall in
 [SPEC-physics.md](SPEC-physics.md), the bare hand and the slash in
 [SPEC-hand-slash.md](SPEC-hand-slash.md), and the girl seen from behind in
-[SPEC-wizard-girl.md](SPEC-wizard-girl.md), and flying in
-[SPEC-flight.md](SPEC-flight.md).
+[SPEC-wizard-girl.md](SPEC-wizard-girl.md), flying in
+[SPEC-flight.md](SPEC-flight.md), and the villages in
+[SPEC-villages.md](SPEC-villages.md).
 
 ## Objective
 
@@ -36,8 +37,10 @@ ahead breaks into pieces.
 
 An open land 1 km wide with mountains around it: meadows, dense forest, a light
 wood, a field of stones, hills and 4 lakes, with about 2,500 trees and 1,500
-stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Every
-tree and stone can be cut, burnt or broken. What breaks stays broken until it is healed or the
+stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Trodden
+paths lead from it to 5 small places with 28 buildings: a farm, houses on legs in
+a lake, log cabins in the forest, a hill with a windmill and a chapel, and the
+ruins of a fort. Everything can be cut or broken, and wood burns. What breaks stays broken until it is healed or the
 page is reloaded. In third person a blast close by, also her own, or a big fast
 stone throws her over; she gets up within about 3 s. In first person it only
 shakes the view. She has no health.
@@ -109,10 +112,18 @@ src/paint.js      → the two-tone anime light
 src/foliage.js    → materials of leaves and branches
 src/shapes.js     → the shapes that pieces are made of
 src/trees.js      → kinds of trees and stones, piece by piece
-src/forest.js     → sleeping trees and stones; wakes them when magic comes near
+src/forest.js     → where the trees and stones stand
 src/forest-view.js → draws the sleeping ones
+src/sleepers.js   → trees, stones and buildings sleep until she or magic comes near
 src/world.js      → puts the world together and lights it
-src/buildings.js  → towers and houses, piece by piece
+src/villages.js   → where the villages are and what stands in them
+src/buildings.js  → towers, houses and all other kinds of buildings
+src/building-parts.js → what they are made of: walls, beams, roofs, legs, chimneys
+src/things.js     → wells, fences, hay, carts, boats, jetties, lanterns
+src/village-view.js → draws the sleeping villages
+src/motion.js     → boats rock, the sails of the windmill turn
+src/chimney-smoke.js → smoke from the chimneys
+src/paths.js      → the paths to the villages and to the doors
 src/player.js     → walking, flying and looking; where she faces; lying and getting up
 src/flight.js     → pure logic: flying, the broom, landing, how high she can go
 src/broom.js      → the broom and its trail of lights

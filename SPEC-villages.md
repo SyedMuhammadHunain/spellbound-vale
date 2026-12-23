@@ -1,6 +1,6 @@
 # Spec Delta: Villages
 
-Status: approved
+Status: implemented
 
 Module 6 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Puts small villages into the
 land of [SPEC-open-world.md](SPEC-open-world.md). Everything not mentioned is
@@ -110,10 +110,14 @@ src/building-parts.js → new: walls, beams, roofs, legs, chimneys, piece by pie
 src/buildings.js     → the kinds of buildings, made of parts
 src/things.js        → new: wells, fences, boats, jetty, carts, hay, lanterns
 src/sleepers.js      → new: sleeping and waking, taken out of forest.js
+src/village-view.js  → new: draws the sleeping villages
+src/motion.js        → new: sails and boats
+src/chimney-smoke.js → new: smoke, until the chimney is broken
+src/paths.js         → new: paths
 src/forest.js        → only where trees and stones stand
-src/ground.js        → level places, paths
+src/ground.js        → level places
 src/land.js          → draws the paths
-src/debris.js        → sails, boats; hay burns faster
+src/debris.js        → hay burns faster; wooden houses burn down
 ```
 
 ## Code Style
@@ -141,19 +145,25 @@ As in SPEC.md. A place reads like a list:
 
 ## Success Criteria
 
-- [ ] 5 places, 28 buildings, at least 12 kinds, and no two the same
+- [x] 5 places, 28 buildings, at least 12 kinds, and no two the same
 - [ ] Each place can be told apart from the others by its outline from 150 m
-- [ ] Every building and every thing around it can be cut, blasted, lifted and
+- [x] Every building and every thing around it can be cut, blasted, lifted and
       healed; whatever is of wood burns
-- [ ] With its legs cut, a house in the lake tips over, and its wood floats
-- [ ] At 40 m/s she never flies through a building, and no picture takes more than
+- [x] With its legs cut, a house in the lake tips over, and its wood floats
+- [x] At 40 m/s she never flies through a building, and no picture takes more than
       35 ms because a village wakes up
-- [ ] About 60 FPS at 1080p with the camera on in each village while nothing
+- [x] About 60 FPS at 1080p with the camera on in each village while nothing
       falls; outside the villages no slower than before
 - [ ] Breaking a tower or three houses in a village is no slower than breaking a
       tower and a house in the garden, measured together
-- [ ] Nothing is fetched from another site
+- [x] Nothing is fetched from another site
 - [ ] By the owner: the places are beautiful, and each one is different
+
+Measured with the camera at 1080p, while no other program was busy: 57 to 61 FPS in
+every village. While they fall: garden tower and house 59 to 60, three stone houses
+58, three farmhouses 53. The farmhouses have almost twice as many pieces, so that
+criterion stays open. From 150 m the forest village shows only the red roof of its
+lookout above the trees, so that one is for the owner to judge.
 
 ## Boundaries
 

@@ -48,7 +48,7 @@ const PLACES = {
     { kind: 'cabin', x: 10, z: -13, turn: -0.65, roof: '#6d5a3c', width: 5, depth: 4.4, rise: 2.9, logs: ['#7a4a30', '#6f432b', '#855336'] },
     { kind: 'cabin', smokes: true, x: 15.5, z: 7, turn: -1.95, roof: '#7a9448', width: 7, depth: 5, porch: true, logs: ['#a8784a', '#9c6e43', '#b38352'] },
     { kind: 'cabin', x: -9, z: 14.5, turn: 2.6, roof: '#4f6f45', width: 5.4, rise: 2.2 },
-    { kind: 'lookout', x: -3, z: -18, turn: 0.15, roof: '#5f7f3f' },
+    { kind: 'lookout', x: -3, z: -18, turn: 0.15, roof: '#c9483a' },
     { kind: 'well', x: 1.5, z: 1, turn: 0.7, roof: '#5f7f3f' },
     { kind: 'woodPile', x: -13, z: 1.8, turn: 1.4 }, { kind: 'woodPile', x: 4.5, z: -9, turn: -0.7 }, { kind: 'woodPile', x: 9.3, z: 14, turn: -2.6 },
     { kind: 'lantern', x: -6, z: -4, turn: 0.4 }, { kind: 'lantern', x: 6, z: 7.5, turn: 2.6 }, { kind: 'lantern', x: 6, z: -4, turn: 1.8 }, { kind: 'lantern', x: -5, z: 8.5, turn: 5 },
