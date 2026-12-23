@@ -25,7 +25,7 @@ Source spec: `SPEC-living-girl.md`.
 
 ## Phase 4: Roshni, icons aur aakhir
 - [x] **10. Zinda roshni.** Nok par ya ungli par: sholay, bijli, ghere, hawa, pattay, sunehri zarre; haath hilane par lakeer; jadoo tayyar na ho to madham, raat ko tez. Files: `tip-glow.js` (nayi), `hand-model.js`, `girl.js`, tests. Pehle: 9
-- [ ] **11. Chhe naye icons.** Roshni aur saaye ke saath; chuna hua hilta hai, tayyar hone par chamak. Check: 40 pixel par aasman, barf aur raat ke upar pehchane jayen. Files: `icons.js`, `style.css`, `menu.js`, tests. Pehle: koi nahi
+- [x] **11. Chhe naye icons.** Roshni aur saaye ke saath; chuna hua hilta hai, tayyar hone par chamak. Check: 40 pixel par aasman, barf aur raat ke upar pehchane jayen. Files: `icons.js`, `style.css`, `menu.js`, tests. Pehle: koi nahi
 - [ ] **12. Raftaar aur docs.** 1080p, camera ke saath, third person: bagh aur jungle 45+; 1 MB tak izafa; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: kapre theek hain? Chari aur slash asli webcam se aaram se chalte hain? Larki zinda lagti hai?

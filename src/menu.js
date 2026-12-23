@@ -25,6 +25,15 @@ export function createMenu(element, onPick) {
   }
   let shown = null;
 
+  function flash(button) {
+    const { boxShadow } = getComputedStyle(button);
+    button.animate([
+      { filter: 'brightness(1)', boxShadow },
+      { filter: 'brightness(1.8)', boxShadow: '0 0 0 1px #3b230a, 0 0 18px 6px var(--color)', offset: 0.25 },
+      { filter: 'brightness(1)', boxShadow },
+    ], 450);
+  }
+
   return {
     update(selected, cooldownLeft) {
       if (selected !== shown) {
@@ -36,6 +45,7 @@ export function createMenu(element, onPick) {
       for (const [id, spell] of Object.entries(buttons)) {
         const left = cooldownLeft(id);
         if (left === spell.left) continue;
+        if (left === 0) flash(spell.button); // ready again
         spell.left = left;
         spell.button.style.setProperty('--left', left);
       }
