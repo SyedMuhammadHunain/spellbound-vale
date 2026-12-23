@@ -4,13 +4,20 @@ import * as THREE from 'three';
 import { createSlasher, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse } from '../src/buildings.js';
 import { isDamaged, rebuild, updateStructures } from '../src/debris.js';
+import { createPhysics } from '../src/physics.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
 
 const eyes = new THREE.Vector3(0, groundHeight(0, 8) + 1.75, 8);
 const redTower = () => createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
 const isStanding = (p) => p.state === 'solid';
+const engines = new Map(); // one for each building under test
 const run = (structures, seconds) => {
-  for (let t = 0; t < seconds - 1e-6; t += 1 / 60) updateStructures(structures, 1 / 60);
+  const physics = engines.get(structures[0]) ?? createPhysics(structures);
+  engines.set(structures[0], physics);
+  for (let t = 0; t < seconds - 1e-6; t += 1 / 60) {
+    updateStructures(structures, 1 / 60);
+    physics.update(1 / 60);
+  }
 };
 
 // Cuts along a line that passes left and right of a building, at these heights.

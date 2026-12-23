@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createSpells } from '../src/spells.js';
 import { createTower, createTree } from '../src/buildings.js';
 import { updateStructures } from '../src/debris.js';
+import { createPhysics } from '../src/physics.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
 
 const nothing = () => {};
@@ -20,6 +21,7 @@ function setup() {
   const structures = [tower, tree];
   const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing };
   const spells = createSpells({ scene: new THREE.Scene(), camera, world, effects, orb: camera });
+  const physics = createPhysics(structures);
   let time = 0;
   return {
     tower,
@@ -33,6 +35,7 @@ function setup() {
       for (let t = 0; t < seconds; t += 1 / 60) {
         spells.update(1 / 60, (time += 1 / 60));
         updateStructures(structures, 1 / 60);
+        physics.update(1 / 60);
       }
     },
   };

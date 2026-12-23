@@ -3,7 +3,7 @@
 Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 1: Buniyad
-- [ ] **1. Tukre asli tarah giren.**
+- [x] **1. Tukre asli tarah giren.**
 - [ ] **2. Uthana, phenkna aur toofan.**
 - [ ] **3. Raftaar ka pehla naap.**
 - [ ] **Checkpoint A:** purane jadoo sab chalen, tests pass, build theek. Aap tower tor kar dekhen.

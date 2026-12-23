@@ -1,11 +1,7 @@
 // Every building and tree is a list of pieces. This file makes them
-// break, fall, burn and go back home.
+// break, burn and go back home. physics.js moves what is broken.
 import * as THREE from 'three';
-import { groundHeight, WALK_RADIUS } from './ground.js';
 
-const GRAVITY = -20;
-const BOUNCE = 0.3;
-const FRICTION = 0.75;
 const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
 const COLLAPSE_BELOW = 0.5; // a layer this empty cannot hold what is above it
@@ -13,9 +9,8 @@ const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const CHARCOAL = new THREE.Color('#1d1a19');
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
-const spinStep = new THREE.Quaternion();
-const spinAxis = new THREE.Vector3();
-const normal = new THREE.Vector3();
+// How far a blast throws each material
+const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf
 export function createPiece(options) {
@@ -41,10 +36,10 @@ export function createPiece(options) {
     state: 'solid', // solid, sliding, loose, resting, held, returning
     slideTime: 0,
     delay: 0,
-    quietTime: 0,
     burning: 0,
     charred: false,
     changed: true,
+    body: null, // belongs to physics.js
   };
 }
 
@@ -53,7 +48,6 @@ export function loosen(piece, velocity, delay = 0) {
   piece.velocity.copy(velocity);
   piece.spin.set(random(6), random(6), random(6));
   piece.delay = delay;
-  piece.quietTime = 0;
 }
 
 // Moves together with everything else that was cut off, and then falls.
@@ -70,40 +64,6 @@ function updateSliding(piece, dt) {
   if (piece.slideTime > 0) return;
   const wobble = new THREE.Vector3(random(1.2), random(0.5), random(1.2));
   loosen(piece, wobble.add(piece.velocity));
-}
-
-export function updateLoosePiece(piece, dt, heightAt = groundHeight) {
-  if (piece.delay > 0) {
-    piece.delay -= dt;
-    return;
-  }
-  const { position, velocity, spin } = piece;
-  velocity.y += GRAVITY * dt;
-  position.addScaledVector(velocity, dt);
-
-  const angle = spin.length() * dt;
-  if (angle > 0) {
-    spinStep.setFromAxisAngle(spinAxis.copy(spin).normalize(), angle);
-    piece.rotation.premultiply(spinStep);
-  }
-
-  const floor = heightAt(position.x, position.z) + piece.radius;
-  if (position.y < floor) {
-    position.y = floor;
-    normal.set(
-      heightAt(position.x - 0.3, position.z) - heightAt(position.x + 0.3, position.z),
-      0.6,
-      heightAt(position.x, position.z - 0.3) - heightAt(position.x, position.z + 0.3),
-    ).normalize();
-    const into = velocity.dot(normal);
-    if (into < 0) velocity.addScaledVector(normal, -into * (1 + BOUNCE));
-    const slow = Math.exp(-FRICTION * 4 * dt);
-    velocity.multiplyScalar(slow);
-    spin.multiplyScalar(slow);
-    piece.quietTime = velocity.length() < 0.7 ? piece.quietTime + dt : 0;
-    if (piece.quietTime > 0.4) piece.state = 'resting';
-  }
-  piece.changed = true;
 }
 
 // Drops every layer that has lost too much of the layer below it.
@@ -138,6 +98,7 @@ export function explode(structures, point, radius, force, fire) {
       const strength = 1 - distance / radius;
       away.copy(piece.position).sub(point).normalize().multiplyScalar(force * (0.35 + strength));
       away.y += force * 0.35 * Math.random();
+      away.multiplyScalar(lightness(piece));
       loosen(piece, away);
       if (fire) ignite(piece);
     }
@@ -222,11 +183,7 @@ function updateReturning(piece, dt) {
 export function updateStructures(structures, dt) {
   for (const structure of structures) {
     for (const piece of structure.pieces) {
-      if (piece.state === 'loose') {
-        updateLoosePiece(piece, dt);
-        const { position } = piece;
-        if (Math.hypot(position.x, position.z) > WALK_RADIUS + 30) piece.velocity.set(0, piece.velocity.y, 0);
-      } else if (piece.state === 'returning') updateReturning(piece, dt);
+      if (piece.state === 'returning') updateReturning(piece, dt);
       else if (piece.state === 'sliding') updateSliding(piece, dt);
       if (piece.burning > 0) updateFire(piece, structure, dt);
     }

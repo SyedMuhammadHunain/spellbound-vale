@@ -8,6 +8,7 @@ import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, updateStructures } from './debris.js';
+import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -22,6 +23,7 @@ scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
 
 const world = createWorld(scene);
+const physics = createPhysics(world.structures);
 const drawPieces = createPieceRenderer(scene);
 const effects = createEffects(scene);
 const player = createPlayer(camera, world.structures);
@@ -162,6 +164,7 @@ renderer.setAnimationLoop(() => {
   if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);
   updateStructures(world.structures, dt);
+  physics.update(dt);
   drawPieces(world.structures);
   world.update(dt, camera.position);
   effects.update(dt);
@@ -170,5 +173,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, player, world, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }
