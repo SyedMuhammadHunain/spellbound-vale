@@ -8,6 +8,8 @@ const NIGHT_FROM = DAY_LENGTH - TIMES.night;
 const NOON = NIGHT_FROM / 2;
 const CHANGE_TIME = 4; // seconds after the key
 const WEATHERS = ['clear', 'rain', 'snow'];
+const LASTS = { clear: [180, 360], rain: [90, 180], snow: [90, 180] }; // seconds, by itself
+const CHOSEN_LASTS = 180; // at least, after the key
 const SOAK_TIME = 12; // seconds until everything is wet
 const DRY_TIME = 30;
 const SNOW_TIME = 30; // until everything is white
@@ -125,6 +127,14 @@ export function createDay() {
   // rain, snow: how much of it falls. wet, white: how much of it lies on the land. cover: clouds. All from 0 to 1.
   Object.assign(look, { rain: 0, snow: 0, wet: 0, white: 0, cover: 0 });
   let weather = 'clear';
+  let weatherLeft = 0; // seconds until it changes by itself
+  function setWeather(name, atLeast = 0) {
+    const [least, most] = LASTS[name];
+    weather = name;
+    weatherLeft = Math.max(atLeast, least + Math.random() * (most - least));
+    return name;
+  }
+  setWeather('clear');
   const falls = { rain: 0, snow: 0 }; // at a steady pace; look has the soft curve of it
 
   function show() {
@@ -143,6 +153,8 @@ export function createDay() {
     }
   }
   function updateWeather(dt) {
+    weatherLeft -= dt;
+    if (weatherLeft <= 0) setWeather(weather !== 'clear' ? 'clear' : Math.random() < 0.5 ? 'rain' : 'snow');
     for (const name of ['rain', 'snow']) {
       falls[name] = approach(falls[name], weather === name ? 1 : 0, dt / CHANGE_TIME);
       look[name] = THREE.MathUtils.smoothstep(falls[name], 0, 1);
@@ -157,7 +169,8 @@ export function createDay() {
     get time() { return timeAt(clock); },
     get weather() { return weather; },
 
-    nextWeather() { weather = WEATHERS[(WEATHERS.indexOf(weather) + 1) % WEATHERS.length]; },
+    // Both return the name of what comes now.
+    nextWeather: () => setWeather(WEATHERS[(WEATHERS.indexOf(weather) + 1) % WEATHERS.length], CHOSEN_LASTS),
 
     // Hurries on to the next time of day.
     nextTime() {
@@ -167,6 +180,7 @@ export function createDay() {
       const name = names[at % names.length];
       const to = today + (at === names.length ? DAY_LENGTH : 0) + starts[name] + TIMES[name] * FULLEST;
       change = { from: clock, to, age: 0 };
+      return name;
     },
 
     update(dt) {

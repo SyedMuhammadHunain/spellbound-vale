@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPELLS } from '../src/gestures.js';
-import { createHint } from '../src/hint.js';
+import { TIMES } from '../src/day.js';
+import { createHint, SKY_NAMES } from '../src/hint.js';
 
 const calm = { selected: 'fireball', isHolding: false, isDrawing: false, isMouseFree: false, hasCamera: false, seesHand: false };
 function setup(start = {}) {
@@ -79,4 +80,9 @@ test('a missing hand is asked for once, and again only after it was there', () =
   at(42, { seesHand: false });
   assert.equal(at(45), '');
   assert.match(at(46.2), /camera ke saamne/);
+});
+
+test('every time and every weather has a name to show', () => {
+  for (const name of [...Object.keys(TIMES), 'clear', 'rain', 'snow']) assert.match(SKY_NAMES[name], /^[A-Z][a-z ]+$/);
+  assert.deepEqual([SKY_NAMES.night, SKY_NAMES.snow], ['Raat', 'Barf']);
 });

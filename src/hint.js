@@ -10,6 +10,12 @@ const HOLDING = { camera: 'Haath kholo to cheez phenki jayegi', keys: 'Nishana l
 const MOUSE_FREE = 'Mouse azad hai. Khelne ke liye click karo.';
 const NO_HAND = 'Haath camera ke saamne lao';
 
+// What the line says after the keys for time and weather
+export const SKY_NAMES = {
+  morning: 'Subah', day: 'Din', evening: 'Shaam', night: 'Raat',
+  clear: 'Saaf mausam', rain: 'Baarish', snow: 'Barf',
+};
+
 export function createHint() {
   let message = null; // what the game has to say: { text, seconds, until }
   let shownFor = null; // the spell and the way of playing the hint was last shown for

@@ -165,3 +165,51 @@ test('in every mix one can still see: neither too dark nor too misty', () => {
     run(day, 4.1);
   }
 });
+
+test('by itself, clear weather lasts 3 to 6 minutes, rain or snow 1.5 to 3', () => {
+  const day = createDay();
+  const lasted = [];
+  let [since, before] = [0, day.weather];
+  for (let t = 0; t < 40 * DAY_LENGTH; t++) {
+    day.update(1);
+    since++;
+    if (day.weather === before) continue;
+    lasted.push([before, since]);
+    if (before !== 'clear') assert.equal(day.weather, 'clear', 'the sky clears between two of them');
+    [since, before] = [0, day.weather];
+  }
+  for (const [name, seconds] of lasted) {
+    const [least, most] = name === 'clear' ? [180, 360] : [90, 180];
+    assert.ok(seconds >= least - 1 && seconds <= most + 1, `${name} ${seconds}`);
+  }
+  for (const name of ['rain', 'snow']) assert.ok(lasted.filter(([own]) => own === name).length > 10, name);
+});
+
+test('every mix of time and weather comes by itself and with the keys', () => {
+  const day = createDay();
+  const seen = new Set();
+  for (let t = 0; t < 60 * DAY_LENGTH; t++) { day.update(1); seen.add(`${day.time} ${day.weather}`); }
+  assert.equal(seen.size, 12);
+  seen.clear();
+  for (let time = 0; time < 4; time++) {
+    for (let weather = 0; weather < 3; weather++) { day.nextWeather(); run(day, 4.1); seen.add(`${day.time} ${day.weather}`); }
+    day.nextTime();
+    run(day, 4.1);
+  }
+  assert.equal(seen.size, 12);
+});
+
+test('weather chosen with the key stays for at least 3 minutes', () => {
+  for (let i = 0; i < 20; i++) {
+    const day = createDay();
+    for (let t = 0; t < i * 17; t++) day.update(1);
+    const name = day.nextWeather();
+    assert.equal(name, day.weather);
+    for (let t = 0; t < 179; t++) { day.update(1); assert.equal(day.weather, name); }
+  }
+});
+
+test('the keys say where they lead', () => {
+  const day = createDay();
+  assert.deepEqual([day.nextTime(), day.nextTime(), day.nextTime()], ['evening', 'night', 'morning']);
+});

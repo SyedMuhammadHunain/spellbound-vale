@@ -17,7 +17,7 @@ import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
-import { createHint } from './hint.js';
+import { createHint, SKY_NAMES } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
@@ -150,8 +150,8 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
-  if (event.code === 'KeyT' && !event.repeat) day.nextTime();
-  if (event.code === 'KeyG' && !event.repeat) day.nextWeather();
+  if (event.code === 'KeyT' && !event.repeat) hint.say(SKY_NAMES[day.nextTime()], 3);
+  if (event.code === 'KeyG' && !event.repeat) hint.say(SKY_NAMES[day.nextWeather()], 3);
   if (event.code === 'Space') {
     event.preventDefault();
     spaceDown = true;
