@@ -1,6 +1,6 @@
 // Draws the land: 100 big tiles, coarser the further away they are.
 import * as THREE from 'three';
-import { grassAt } from './meadow.js';
+import { bushesAt, fernsAt, flowersAt, grassAt } from './meadow.js';
 import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
@@ -36,7 +36,8 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
 export function createLandMap() {
   const heights = new Float32Array(MAP_SIZE * MAP_SIZE);
   const colors = new Float32Array(heights.length * 3);
-  const grass = new Float32Array(heights.length);
+  const [grass, flowers, ferns, bushes] = Array.from({ length: 4 }, () => new Float32Array(heights.length));
+  const flowerKinds = new Uint8Array(heights.length);
   const color = new THREE.Color();
   for (let j = 0, n = 0; j < MAP_SIZE; j++) {
     for (let i = 0; i < MAP_SIZE; i++, n++) {
@@ -46,9 +47,15 @@ export function createLandMap() {
       const region = regionAt(x, z);
       groundColor(x, z, heights[n], color, region).toArray(colors, n * 3);
       grass[n] = grassAt(x, z, region);
+      if (grass[n] === 0) continue;
+      const { share, kind } = flowersAt(x, z, region, grass[n]);
+      flowers[n] = share;
+      flowerKinds[n] = kind;
+      ferns[n] = fernsAt(x, z, region, grass[n]);
+      bushes[n] = bushesAt(x, z, region, grass[n]);
     }
   }
-  return { heights, colors, grass };
+  return { heights, colors, grass, flowers, flowerKinds, ferns, bushes };
 }
 
 // The triangles of a tile, with a skirt hanging down along its four sides.

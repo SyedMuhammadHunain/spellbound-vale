@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createMeadow, grassAt } from '../src/meadow.js';
+import { bushesAt, createMeadow, fernsAt, FLOWER_KINDS, flowersAt, grassAt } from '../src/meadow.js';
 import { groundHeight, HOUSES, pondAt, regionAt, TOWERS, WALK_RADIUS } from '../src/ground.js';
 import { createCutPlane } from '../src/slash.js';
 
@@ -51,4 +51,38 @@ test('only the changed part is sent to the graphics chip', () => {
   const meadow = createMeadow((start, count) => { sent += count; });
   meadow.burn({ x: 0, z: 0 }, 3);
   assert.ok(sent > 0 && sent < 400, `${sent} numbers`);
+});
+
+test('flowers stand in large patches of one kind, and all five kinds are found', () => {
+  const kinds = new Map();
+  let [seen, flowery] = [0, 0];
+  for (let x = -WALK_RADIUS; x < WALK_RADIUS; x += 3) {
+    for (let z = -WALK_RADIUS; z < WALK_RADIUS; z += 3) {
+      if (Math.hypot(x, z) > WALK_RADIUS) continue;
+      const { share, kind } = flowersAt(x, z);
+      seen++;
+      if (pondAt(x, z)) assert.equal(share, 0);
+      if (share < 0.5) continue;
+      flowery++;
+      kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    }
+  }
+  assert.equal(kinds.size, FLOWER_KINDS);
+  assert.ok([...kinds.values()].every((n) => n > 60), `${[...kinds.values()]}`);
+  assert.ok(flowery / seen > 0.04 && flowery / seen < 0.3, `${flowery / seen} of the land`);
+});
+
+test('ferns grow in the forest, bushes in the wood, and neither in water', () => {
+  const sum = { ferns: { forest: 0, other: 0 }, bushes: { wood: 0, stones: 0 } };
+  for (let x = -WALK_RADIUS; x < WALK_RADIUS; x += 5) {
+    for (let z = -WALK_RADIUS; z < WALK_RADIUS; z += 5) {
+      if (pondAt(x, z)) { assert.equal(fernsAt(x, z) + bushesAt(x, z), 0); continue; }
+      const region = regionAt(x, z);
+      sum.ferns[region.forest > 0.5 ? 'forest' : 'other'] += fernsAt(x, z);
+      if (region.wood > 0.9) sum.bushes.wood += bushesAt(x, z);
+      if (region.stones > 0.9) sum.bushes.stones += bushesAt(x, z);
+    }
+  }
+  assert.ok(sum.ferns.forest > sum.ferns.other * 2, JSON.stringify(sum));
+  assert.ok(sum.bushes.wood > sum.bushes.stones * 3, JSON.stringify(sum));
 });

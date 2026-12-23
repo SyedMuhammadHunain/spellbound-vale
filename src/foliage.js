@@ -47,6 +47,8 @@ function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
         diffuseColor.rgb *= ${isLeaf ? '0.62 + 1.5 * picture.r' : 'mix(0.62, 1.25, vMapUv.y)'};`)
       .replace('#include <normal_fragment_begin>', `vec3 normal = ${normal}; vec3 nonPerturbedNormal = normal;`);
   };
+  // three.js would otherwise take all of these for one and the same shader
+  material.customProgramCacheKey = () => `foliage ${Boolean(map)} ${Boolean(isLeaf)} ${isSwaying}`;
   return material;
 }
 
@@ -67,8 +69,9 @@ export function createFoliage(pictures, wind, isSwaying) {
 
 export function loadPictures() {
   const loader = new THREE.TextureLoader();
-  return Object.fromEntries(['leaves', 'needles'].map((name) => {
+  return Object.fromEntries(['leaves', 'needles', 'flowers', 'fern'].map((name) => {
     const map = loader.load(`/nature/${name}.png`);
+    if (name === 'flowers' || name === 'fern') map.colorSpace = THREE.SRGBColorSpace; // the others only make a colour lighter or darker
     map.anisotropy = 4;
     return [name, map];
   }));

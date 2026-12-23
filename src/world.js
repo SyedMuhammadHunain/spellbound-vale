@@ -108,7 +108,8 @@ export function createWorld(scene) {
   scene.add(sunlight, sunlight.target);
 
   const landMap = createLandMap();
-  const plants = createPlants(scene, landMap, wind);
+  const pictures = loadPictures();
+  const plants = createPlants(scene, landMap, wind, pictures);
   const land = createLand(landMap, plants.landMaterial);
   scene.add(land);
 
@@ -131,7 +132,6 @@ export function createWorld(scene) {
 
   let forget = () => {};
   const forest = createForest(structures, forestSites(), { onSleep: (structure) => forget(structure) });
-  const pictures = loadPictures();
   const forestView = createForestView(scene, forest.sites, createFoliage(pictures, wind, true));
 
   return {

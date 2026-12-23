@@ -1,12 +1,16 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
-import { groundHeight, HOUSES, LAND_SIZE, noise, PONDS, regionAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
+import { chance, groundHeight, HOUSES, LAND_SIZE, noise, PONDS, regionAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
 
 export const SCAR_SIZE = LAND_SIZE; // points along each side; one for every metre
 const CUT_TO = 0.3; // what is left of the height of cut grass
 const BURNT_TO = 0.35;
 const CUT_REACH = 62; // metres from the eyes
 const CUT_WIDTH = 0.75;
+export const FLOWER_KINDS = 5; // peach, violet, pink, red, yellow
+const PATCH = 29; // metres from one patch of flowers to the next
+const LONELY = 0.05; // flowers between the patches
+const FLOWERS = { meadow: [0, 2, 3, 4, 1], hills: [3, 4], wood: [2, 0, 1], forest: [1, 0], stones: [4] };
 const GRASS = { meadow: 1, hills: 0.62, wood: 0.75, forest: 0.4, stones: 0.22 };
 
 // How thick and high the grass is here, from 0 to 1.
@@ -21,6 +25,34 @@ export function grassAt(x, z, region = regionAt(x, z)) {
   for (const s of TOWERS) grass *= smooth(Math.hypot(x - s.x, z - s.z) - 2.4);
   for (const s of HOUSES) grass *= smooth(Math.max(Math.abs(x - s.x) - 3.4, Math.abs(z - s.z) - 2.5));
   return grass * smooth((WALK_RADIUS + 60 - Math.hypot(x, z)) / 50);
+}
+
+// How many flowers stand here, from 0 to 1, and of which kind.
+export function flowersAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  const place = Object.entries(region).find(([, share]) => share > 0.5)?.[0] ?? 'meadow';
+  const [ci, cj] = [Math.round(x / PATCH), Math.round(z / PATCH)];
+  const best = { near: -Infinity, kind: 0 };
+  for (let i = ci - 1; i <= ci + 1; i++) {
+    for (let j = cj - 1; j <= cj + 1; j++) {
+      if (chance(i, j, 40) > 0.75) continue;
+      const away = Math.hypot(x - (i + (chance(i, j, 41) - 0.5) * 0.8) * PATCH, z - (j + (chance(i, j, 42) - 0.5) * 0.8) * PATCH);
+      const radius = 6 + chance(i, j, 43) * 9 + (noise(x / 5, z / 5, 44) - 0.5) * 6;
+      const near = radius - away;
+      if (near > best.near) Object.assign(best, { near, kind: Math.floor(chance(i, j, 45) * 5) });
+    }
+  }
+  const kinds = FLOWERS[place];
+  return { share: Math.max(LONELY, smooth(best.near / 4)) * smooth(grass * 6 - 0.3), kind: kinds[best.kind % kinds.length] };
+}
+
+export function fernsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  return smooth(grass * 5) * smooth(noise(x / 9, z / 9, 50) * 2.4 - 0.7) * (region.forest * 0.9 + region.wood * 0.35);
+}
+
+export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  const edge = 4 * region.forest * (1 - region.forest);
+  const wild = 0.12 * (1 - region.stones) + 0.7 * region.wood + 0.7 * edge;
+  return smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
 }
 
 // Remembers for every metre how high the plants stand and whether they are burnt.
