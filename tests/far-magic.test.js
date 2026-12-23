@@ -8,7 +8,7 @@ import { forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight } from '../src/ground.js';
-import { looks } from '../src/trees.js';
+import { createTree, looks } from '../src/trees.js';
 
 const nothing = () => {};
 const effects = { burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, sparks: nothing, grip: nothing, heal: nothing, leaves: nothing, mark: () => [], healMarks: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing };
@@ -114,3 +114,12 @@ test('the slash cuts a big stone in two: the lower part stays', () => {
   assert.ok(stays >= 2 && stays < 11, `${stays} of 12 stay`);
 });
 
+
+test('a tree that heal has grown is no sleeper, and aiming at it is no mistake', () => {
+  const structures = [];
+  const forest = createSleepers(structures, [], { onSleep: nothing });
+  const grown = createTree(4, 0);
+  structures.push(grown);
+  assert.doesNotThrow(() => forest.wake(grown));
+  assert.deepEqual([forest.awake, structures.length], [0, 1]);
+});

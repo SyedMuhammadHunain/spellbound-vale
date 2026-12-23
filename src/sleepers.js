@@ -100,7 +100,8 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
     // The pieces of the sleepers here, to look at. They stay asleep.
     asleepNear: (point, reach) => sleepersNear(point, reach).map(structureOf),
     wakeNear(point, reach) { sleepersNear(point, reach).forEach(wake); },
-    wake({ site }) { if (site) wake(site); },
+    // A tree that heal has grown has a site too, but was never asleep.
+    wake({ site }) { if (site?.create) wake(site); },
     // isHit(middle, radius) says whether something reaches into this ball.
     wakeWhere(isHit) {
       const middle = new THREE.Vector3();
