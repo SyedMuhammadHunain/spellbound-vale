@@ -1,0 +1,88 @@
+// The near waterfall: it leaps from the ledge, falls free, and leaves room to stand behind it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { explode, join, loosen } from '../src/debris.js';
+import { forestSites } from '../src/forest.js';
+import { courses, groundHeight, pondAt, PONDS } from '../src/ground.js';
+import { BIG, FALL } from '../src/mountains.js';
+import { looks } from '../src/trees.js';
+import { fallAt, FALL_TIME, sheetGeometry } from '../src/waterfall.js';
+
+const pool = PONDS.at(-1);
+const awayOf = ({ x, z }) => (x - BIG.x) * (FALL.x(1) - BIG.x) + (z - BIG.z) * (FALL.z(1) - BIG.z);
+
+test('the water leaves where the stream ends and lands in the pool, about 45 m below', () => {
+  const [top, bottom] = [fallAt(0, 0), fallAt(FALL_TIME, 0)];
+  const end = courses[0].at(-1);
+  assert.ok(Math.hypot(top.x - end.x, top.z - end.z) < 0.5 && Math.abs(top.y - end.level) < 0.1);
+  assert.equal(pondAt(bottom.x, bottom.z), pool);
+  assert.ok(Math.abs(bottom.y - pool.height) < 0.05);
+  assert.ok(top.y - bottom.y > 42 && top.y - bottom.y < 48);
+});
+
+test('it falls faster and faster', () => {
+  const drops = [0, 1, 2].map((i) => fallAt((i * FALL_TIME) / 3, 0).y - fallAt(((i + 1) * FALL_TIME) / 3, 0).y);
+  assert.ok(drops[1] > drops[0] * 2 && drops[2] > drops[1] * 1.4, drops.join(', '));
+});
+
+test('it falls free: it touches no rock on its way', () => {
+  for (let age = 0.5; age < FALL_TIME; age += 0.05) {
+    for (const side of [-3.5, 0, 3.5]) {
+      const { x, y, z } = fallAt(age, side);
+      assert.ok(y > groundHeight(x, z) + 0.3, `${age} s, side ${side}`);
+    }
+  }
+});
+
+test('there is a dry place behind the water, and one below it in the pool', () => {
+  const landing = awayOf(fallAt(FALL_TIME, 0));
+  for (const side of [-3, 0, 3]) {
+    const [x, z] = [FALL.x(landing - 5.5, side), FALL.z(landing - 5.5, side)];
+    assert.ok(!pondAt(x, z), 'dry');
+    assert.ok(groundHeight(x, z) > pool.height && groundHeight(x, z) < pool.height + 1.6, `${groundHeight(x, z)} m`);
+  }
+  const { x, z } = fallAt(FALL_TIME, 0);
+  assert.ok(pool.height - groundHeight(x, z) < 2, 'she can stand below it');
+});
+
+test('a sheet of water is about 8 m wide and knows how long each part has been falling', () => {
+  const geometry = sheetGeometry(0);
+  const { position, fall } = geometry.attributes;
+  let [least, most] = [Infinity, -Infinity];
+  for (let i = 0; i < position.count; i++) {
+    assert.ok(Number.isFinite(position.getX(i) + position.getY(i) + position.getZ(i)));
+    least = Math.min(least, fall.getX(i));
+    most = Math.max(most, fall.getX(i));
+    if (i > 0 && fall.getY(i) > fall.getY(i - 1)) assert.ok(position.getY(i) <= position.getY(i - 1) + 1e-6);
+  }
+  assert.ok(most - least > 7 && most - least < 10, `${most - least} m`);
+  assert.ok(geometry.index.count / 3 < 1500);
+});
+
+test('the rocks that carry the waterfall reach out over the edge, and nothing breaks them', () => {
+  const rocks = forestSites().filter((site) => site.isFixed);
+  assert.ok(rocks.length >= 3);
+  assert.ok(rocks.some(({ x, y, z, size }) => {
+    const front = { x: x + (FALL.x(1) - BIG.x) * size * 0.45, z: z + (FALL.z(1) - BIG.z) * size * 0.45 };
+    return groundHeight(front.x, front.z) < y - 4;
+  }), 'they hang over the pool');
+  for (const site of rocks) {
+    const rock = site.create();
+    assert.equal(rock.pieces.length, looks[site.look].parts.length);
+    for (let i = 0; i < 5; i++) explode([rock], rock.pieces[i].position.clone(), 9, 20, true);
+    loosen(rock.pieces[0], new THREE.Vector3());
+    join(rock.pieces, { velocity: new THREE.Vector3() });
+    assert.ok(rock.pieces.every((p) => p.state === 'solid' && !p.charred));
+  }
+});
+
+test('the water runs free between the rocks', () => {
+  for (const site of forestSites().filter((s) => s.isFixed)) {
+    for (const { position, scale } of site.create().pieces) {
+      for (let age = 0.15; age < 1.2; age += 0.05) {
+        for (const side of [-3, 0, 3]) assert.ok(fallAt(age, side).distanceTo(position) > Math.min(scale.x, scale.y, scale.z) * 0.4, `${age} s, side ${side}`);
+      }
+    }
+  }
+});

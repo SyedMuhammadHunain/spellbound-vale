@@ -129,7 +129,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function castTelekinesis() {
     const { point, piece, structure } = aim();
-    if (!piece) return;
+    if (!piece || piece.isFixed) return;
     const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < SMALL_STONE) || structure.site?.isLight;
     const pieces = structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);

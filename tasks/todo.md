@@ -18,7 +18,7 @@
 - [x] **Checkpoint B:** pahar se nadi ke saath jheel tak chal kar tasveerein aur raftaar. Kaam nahi rukega.
 
 ## Phase 4: Abshar
-- [ ] **8. Qareeb wala abshar.** 45 m uncha, 8 m chaura, bagh ki taraf; upar chhoti nadi, chattani kinara, peeche khokhli jagah, neeche talaab. Upar mota neela pani, girte hue safed dhaage. Check: samne, neeche aur peeche khari ho sake; pani ki tasveer dohrati na dikhe; door se bhi nazar aaye. Files: `waterfall.js` (nayi), `mountains.js`, `rocks.js`, `main.js`, tests. Pehle: 1, 6
+- [x] **8. Qareeb wala abshar.** 45 m uncha, 8 m chaura, bagh ki taraf; upar chhoti nadi, chattani kinara, peeche khokhli jagah, neeche talaab. Upar mota neela pani, girte hue safed dhaage. Check: samne, neeche aur peeche khari ho sake; pani ki tasveer dohrati na dikhe; door se bhi nazar aaye. Files: `waterfall.js` (nayi), `mountains.js`, `rocks.js`, `main.js`, tests. Pehle: 1, 6
 - [ ] **9. Jhaag, dhuwan aur roshni.** Ubalti jhaag, bahar jate ghere, uchhalti boondein, hawa ke saath urta dhuwan; dhoop mein halki qaus-e-quzah, chaand mein chamak. Check: din, shaam, raat, baarish aur barf ki tasveerein. Files: `waterfall.js`, `day.js`, tests. Pehle: 8
 - [ ] **10. Abshar jawab de.** Larki, pathar ya tane ke gird pani phate aur phir jur jaye; giri cheez nadi mein jaye; dhamake aur bijli se boondon ki deewar; aag bhaap ban kar bujhe; toofan pani ko morhe. Check: har asar ke baad pani khud theek ho. Files: `waterfall.js`, `physics.js`, `spells.js`, tests. Pehle: 7, 9
 - [ ] **11. Door wala abshar.** Kinare ki do chotiyon ke beech, 100 m, patla; neeche dhuwen ka baadal, jungle ke peeche gum. Check: hawa aur unchi zameen se nazar aaye. Files: `waterfall.js`, `mountains.js`, tests. Pehle: 5, 9

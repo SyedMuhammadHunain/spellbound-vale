@@ -71,6 +71,7 @@ export function putOut(piece) {
 }
 
 export function loosen(piece, velocity, delay = 0) {
+  if (piece.isFixed) return;
   putOut(piece);
   piece.state = 'loose';
   piece.isBursting = piece.leaf && Math.random() < BURSTS; // a full crown would be too much for the physics
@@ -82,8 +83,8 @@ export function loosen(piece, velocity, delay = 0) {
 // These pieces move as one body from now on, until something hits it hard.
 // It either leans over in a direction, or flies off with a velocity.
 export function join(pieces, { direction = null, velocity = null }) {
-  const part = { pieces, direction, velocity: new THREE.Vector3().copy(velocity ?? { x: 0, y: 0, z: 0 }) };
-  for (const piece of pieces) {
+  const part = { pieces: pieces.filter((piece) => !piece.isFixed), direction, velocity: new THREE.Vector3().copy(velocity ?? { x: 0, y: 0, z: 0 }) };
+  for (const piece of part.pieces) {
     piece.state = 'joined';
     putOut(piece);
     piece.part = part;
@@ -144,7 +145,7 @@ export function explode(structures, point, radius, force, fire) {
 }
 
 export function ignite(piece) {
-  if (piece.charred || piece.burning > 0) return;
+  if (piece.charred || piece.burning > 0 || piece.isFixed) return;
   if (piece.burns) piece.burning = piece.burnTime * (0.7 + Math.random() * 0.6);
   else {
     piece.color.lerp(CHARCOAL, 0.55); // stone only gets sooty

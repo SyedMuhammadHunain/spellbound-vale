@@ -10,6 +10,7 @@ import { createMountainClouds } from './mountain-clouds.js';
 import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
+import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
 import { forestSites } from './forest.js';
@@ -43,6 +44,7 @@ export function createWorld(scene, look) {
   const mountainClouds = createMountainClouds(scene, look);
 
   const water = createWater(scene, plants.groundUniforms, look);
+  createWaterfall(scene, plants.groundUniforms);
 
   const structures = [
     createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f'),

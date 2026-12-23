@@ -50,7 +50,7 @@ test('the banks are higher than the water', () => {
 test('it keeps away from villages, and nothing grows in it', () => {
   for (const { x, z } of river) for (const v of Object.values(VILLAGES)) assert.ok(Math.hypot(v.x - x, v.z - z) > v.r + v.edge);
   for (const { x, z } of courses.flat()) assert.ok(grassAt(x, z) < 0.05);
-  const beside = forestSites().filter(({ x, z, isStep }) => riverAt(x, z) && !isStep);
+  const beside = forestSites().filter(({ x, z, isStep, isFixed }) => riverAt(x, z) && !isStep && !isFixed);
   for (const { x, z, look } of beside) assert.ok(riverAt(x, z).off > riverAt(x, z).half + 1, `${look} at ${x}, ${z}`);
   assert.ok(beside.filter((s) => s.look === 'willow').length > 8, 'willows stand beside it');
 });

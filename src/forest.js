@@ -78,7 +78,7 @@ function isOpen(x, z, room) {
   if (Math.hypot(x - BIG.x, z - BIG.z) < 9) return false; // the view from the top
   const river = riverAt(x, z);
   if (river && river.off - river.half < 1.5 + room) return false;
-  if (Math.hypot(x - FALL.x(FALL.pool), z - FALL.z(FALL.pool)) < 19 + room) return false; // the waterfall is seen from all sides
+  if (Math.hypot(x - FALL.x(FALL.pool), z - FALL.z(FALL.pool)) < 27 + room) return false; // the waterfall is seen from all sides
   return !PONDS.some((p) => shoreDistance(p, x, z) > -2.5 - room);
 }
 
@@ -117,6 +117,15 @@ export function steppingStones() {
   });
 }
 
+// The great rocks on both sides of the water where it leaps. The waterfall hangs on them, so they hold for ever.
+const LEDGE = [
+  { away: 91.5, side: -9.6, y: 48.9, size: 13, turn: 0.12 },
+  { away: 90.5, side: 10, y: 48.6, size: 14, turn: 3.3 },
+  { away: 91, side: 0, y: 49.4, size: 7.2, turn: 1.6 }, // under it
+];
+const ledgeSites = () => LEDGE.map(({ away, side, y, size, turn }) => (
+  { look: 'great0', x: FALL.x(away, side), y, z: FALL.z(away, side), size, angle: Math.atan2(FALL.x(1) - FALL.x(0), FALL.z(1) - FALL.z(0)) + turn, tint: new THREE.Color(0.92, 0.94, 1), stretch: new THREE.Vector3(1, 1, 1), isFixed: true }));
+
 // Where everything stands. The same on every start.
 export function forestSites() {
   const sites = TREES.map(({ x, z }) => ({ look: 'oak', x, y: groundHeight(x, z), z, size: 1, angle: 0, tint: new THREE.Color(1, 1, 1) }));
@@ -146,7 +155,7 @@ export function forestSites() {
     }
   }
   sites.push(...small.filter((own) => !sites.some((s) => Math.abs(s.x - own.x) < 2 && Math.hypot(s.x - own.x, s.z - own.z) < 2)));
-  sites.push(...steppingStones());
+  sites.push(...steppingStones(), ...ledgeSites());
   for (const site of sites) {
     const { reach, height, isStone } = looks[site.look];
     site.reach = reach * site.size * (isStone ? 1.3 : 1);

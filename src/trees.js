@@ -49,6 +49,7 @@ export function createPlant(site) {
       rotation: new THREE.Euler().setFromQuaternion(own),
       scale: part.scale.clone().multiply(stretch).multiplyScalar(size),
     });
+    piece.isFixed = Boolean(site.isFixed); // nothing can break or move it
     if (tint) {
       piece.home.color.multiply(tint);
       piece.color.copy(piece.home.color);
