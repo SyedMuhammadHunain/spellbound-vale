@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createDay, DAY_LENGTH, lightDirection, TIMES } from '../src/day.js';
+import { GROUND_LIGHT, SKY_LIGHT } from '../src/paint.js';
+
+const STEP = 1 / 60;
+const run = (day, seconds, seen = () => {}) => { for (let t = 0; t < seconds; t += STEP) { day.update(STEP); seen(); } };
+
+// Every number of a look, one after the other
+const numbersOf = (look) => Object.values(look).flatMap((value) => (typeof value === 'number' ? value : value.toArray()));
+
+test('the four times follow each other and take 12 minutes', () => {
+  assert.equal(DAY_LENGTH, 720);
+  assert.deepEqual(Object.keys(TIMES), ['morning', 'day', 'evening', 'night']);
+  const day = createDay();
+  const spent = {};
+  const order = [];
+  for (let t = 0; t < DAY_LENGTH; t++) {
+    day.update(1);
+    spent[day.time] = (spent[day.time] ?? 0) + 1;
+    if (order.at(-1) !== day.time) order.push(day.time);
+  }
+  assert.deepEqual(order, ['day', 'evening', 'night', 'morning', 'day']);
+  for (const [name, seconds] of Object.entries({ morning: 90, day: 300, evening: 120, night: 210 })) {
+    assert.ok(Math.abs(spent[name] - seconds) <= 2, `${name} ${spent[name]}`);
+  }
+});
+
+test('the game starts by day, and looks as it always did', () => {
+  const day = createDay();
+  const { look } = day;
+  assert.equal(day.time, 'day');
+  assert.ok(lightDirection.distanceTo(new THREE.Vector3(-0.35, 0.55, -0.75).normalize()) < 0.01);
+  assert.equal(look.light.getHexString(), 'fff1d0');
+  assert.deepEqual([look.power, look.ambient, look.haze, look.windows], [2.4, 1.9, 1, 0]);
+  assert.equal(look.above.getHexString(), SKY_LIGHT.slice(1));
+  assert.equal(look.below.getHexString(), GROUND_LIGHT.slice(1));
+  assert.equal(look.low.getHexString(), 'c4e8f4');
+  assert.equal(look.cloud.getHexString(), 'ffffff');
+});
+
+test('nothing jumps, neither by itself nor after the key', () => {
+  for (const isHurried of [false, true]) {
+    const day = createDay();
+    let before = numbersOf(day.look);
+    let lightBefore = lightDirection.clone();
+    const seen = () => {
+      const now = numbersOf(day.look);
+      now.forEach((value, i) => {
+        assert.ok(Number.isFinite(value) && Math.abs(value - before[i]) < 0.09, `${day.time}: ${before[i]} to ${value}`);
+      });
+      // The one light turns from the sun into the moon while it is out
+      if (lightBefore.distanceTo(lightDirection) > 0.08) assert.ok(day.look.power < 0.05, `light jumps with power ${day.look.power}`);
+      before = now;
+      lightBefore = lightDirection.clone();
+    };
+    if (!isHurried) run(day, DAY_LENGTH, seen);
+    else for (let i = 0; i < 8; i++) { day.nextTime(); run(day, 5, seen); }
+  }
+});
+
+test('the key leads to the next time within 4 seconds, also when it is pressed twice', () => {
+  const day = createDay();
+  for (const name of ['evening', 'night', 'morning', 'day']) {
+    day.nextTime();
+    run(day, 4.1);
+    assert.equal(day.time, name);
+  }
+  day.nextTime();
+  run(day, 1);
+  day.nextTime();
+  run(day, 4.1);
+  assert.equal(day.time, 'night');
+});
+
+test('the light never comes from below, and goes on in small steps, so that shadows do not tremble', () => {
+  const day = createDay();
+  let changes = 0;
+  let before = lightDirection.clone();
+  run(day, 60, () => {
+    if (!before.equals(lightDirection)) changes++;
+    before = lightDirection.clone();
+  });
+  assert.ok(changes > 30 && changes < 180, `${changes} steps in a minute`);
+  run(day, DAY_LENGTH, () => assert.ok(lightDirection.y > 0.2 && Math.abs(lightDirection.length() - 1) < 1e-6));
+});
+
+test('the sun is up by day and low in the evening, the moon is up at night', () => {
+  const day = createDay();
+  day.nextTime();
+  run(day, 4.1);
+  assert.ok(day.look.sun.y > 0.05 && day.look.sun.y < 0.4);
+  day.nextTime();
+  run(day, 4.1);
+  assert.ok(day.look.sun.y < 0 && day.look.moon.y > 0.3);
+});

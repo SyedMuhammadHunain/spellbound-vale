@@ -2,7 +2,7 @@
 // whose outline jumps 12 times a second, as in drawn animation.
 // The graphics card moves them: a stroke is written down once and then left alone.
 import * as THREE from 'three';
-import { SUN_DIRECTION } from './sky.js';
+import { lightDirection } from './day.js';
 
 const WIND = new THREE.Vector3(0.5, 0, 0.2); // metres per second, for smoke
 
@@ -206,7 +206,7 @@ function createKind(scene, kind, order, shared) {
     uniforms: {
       ...shared, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
-      drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: SUN_DIRECTION },
+      drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: lightDirection },
       leans: { value: leans }, near: { value: near },
     },
   });

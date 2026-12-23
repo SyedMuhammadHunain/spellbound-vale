@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createDay } from './day.js';
 import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
 import { createBroom } from './broom.js';
@@ -32,7 +33,8 @@ const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
 scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
 
-const world = createWorld(scene);
+const day = createDay();
+const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
@@ -146,6 +148,7 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
+  if (event.code === 'KeyT' && !event.repeat) day.nextTime();
   if (event.code === 'Space') {
     event.preventDefault();
     spaceDown = true;
@@ -302,6 +305,7 @@ renderer.setAnimationLoop(() => {
   spells.update(dt, now);
   updateStructures(world.structures, dt);
   physics.update(dt);
+  if (isPlaying) day.update(dt);
   world.update(dt, player.feet, player.velocity);
   chimneySmoke.update(dt, player.feet);
   pieceRenderer.draw(world.structures, world.wind);
@@ -312,5 +316,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, day, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

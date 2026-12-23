@@ -1,9 +1,9 @@
 // The sky: its colours, the sun, painted clouds that drift, and the haze over the land.
+// Which colours it has at this time of the day comes from day.js.
 import * as THREE from 'three';
+import { lightDirection } from './day.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
 
-export const SUN_DIRECTION = new THREE.Vector3(-0.35, 0.55, -0.75).normalize();
-const HAZE_COLOR = '#c4e8f4';
 const HAZE = 0.00135;
 const FAR = 1900; // metres to the clouds
 const CLOUD_KINDS = 4;
@@ -56,12 +56,13 @@ export function paintCloud(kind, wide = WIDE, high = HIGH) {
   return data;
 }
 
-function createDome() {
+// look is changed in place, so the sky always has the colours of this moment.
+function createDome(look) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: { sun: { value: SUN_DIRECTION }, haze: { value: new THREE.Color(HAZE_COLOR) } },
+    uniforms: Object.fromEntries(['sun', 'low', 'middle', 'high', 'glow'].map((name) => [name, { value: look[name] }])),
     vertexShader: `
       varying vec3 way;
       void main() {
@@ -70,15 +71,18 @@ function createDome() {
       }`,
     fragmentShader: `
       uniform vec3 sun;
-      uniform vec3 haze;
+      uniform vec3 low;
+      uniform vec3 middle;
+      uniform vec3 high;
+      uniform vec3 glow;
       varying vec3 way;
       void main() {
         vec3 to = normalize(way);
         float up = max(to.y, 0.0);
-        vec3 color = mix(haze, vec3(0.27, 0.65, 0.93), smoothstep(0.0, 0.3, up));
-        color = mix(color, vec3(0.075, 0.33, 0.8), smoothstep(0.2, 0.95, up));
+        vec3 color = mix(low, middle, smoothstep(0.0, 0.3, up));
+        color = mix(color, high, smoothstep(0.2, 0.95, up));
         float near = max(dot(to, sun), 0.0);
-        color += vec3(1.0, 0.72, 0.36) * (0.22 * pow(near, 7.0) + 0.45 * pow(near, 90.0));
+        color += glow * (0.22 * pow(near, 7.0) + 0.45 * pow(near, 90.0));
         color = mix(color, vec3(2.6, 2.3, 1.7), smoothstep(0.99905, 0.9993, near));
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
@@ -105,28 +109,30 @@ function createClouds() {
     cloud.position.setFromSphericalCoords(FAR, Math.PI / 2 - up, angle);
     cloud.lookAt(0, 0, 0);
     // The painted light is on the left; turn the picture so that this is where the sun is
-    const isSunLeft = cloud.localToWorld(new THREE.Vector3(-1, 0, 0)).sub(cloud.position).dot(SUN_DIRECTION) > 0;
+    const isSunLeft = cloud.localToWorld(new THREE.Vector3(-1, 0, 0)).sub(cloud.position).dot(lightDirection) > 0;
     cloud.scale.set(isSunLeft ? width : -width, width, width);
     cloud.renderOrder = -1;
     clouds.add(cloud);
   };
   for (let i = 0; i < 11; i++) add((i + noise(i, 3, 90)) * 0.571, 0.05 + noise(i, 9, 91) * 0.05, 520 + noise(i, 5, 92) * 420, i); // great ones near the horizon
   for (let i = 0; i < 9; i++) add((i + noise(i, 4, 93)) * 0.698, 0.33 + noise(i, 7, 94) * 0.4, 170 + noise(i, 2, 95) * 190, i + 2);
-  return clouds;
+  return { clouds, materials };
 }
 
-export function createSky(scene) {
-  scene.fog = new THREE.FogExp2(HAZE_COLOR, HAZE);
-  const clouds = createClouds();
+export function createSky(scene, look) {
+  scene.fog = new THREE.FogExp2(look.low, HAZE);
+  const { clouds, materials } = createClouds();
   const sky = new THREE.Group();
-  sky.add(createDome(), clouds);
+  sky.add(createDome(look), clouds);
   sky.traverse((part) => { part.frustumCulled = part.isMesh && part.parent === clouds; });
   scene.add(sky);
 
   return {
     update(dt, { x, z }) {
       clouds.rotation.y += dt * DRIFT;
-      scene.fog.density += (hazeAt(x, z) - scene.fog.density) * Math.min(1, dt * 0.8);
+      for (const { color } of materials) color.copy(look.cloud);
+      scene.fog.color.copy(look.low);
+      scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);
     },
     // Nobody can come closer to the sky.
     draw: (camera) => sky.position.copy(camera.position),

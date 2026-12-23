@@ -1,9 +1,9 @@
 // The surface of the ponds and lakes, and the rings on it after a splash.
 import * as THREE from 'three';
+import { lightDirection } from './day.js';
 import { pondAt, pondRadius, PONDS, waterHeight, waveHeight } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
-import { SUN_DIRECTION } from './sky.js';
 
 const RING_COUNT = 12;
 const RING_TIME = 2.2;
@@ -22,7 +22,7 @@ function waterGeometry(pond) {
 // Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
 // glints of the sun. groundUniforms tell how deep it is.
 function createWaterMaterial(groundUniforms) {
-  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: SUN_DIRECTION } }, {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: lightDirection } }, {
     vertexHead: 'varying vec3 spot;',
     replaceInVertex: { begin_vertex: 'vec3 transformed = position; spot = (modelMatrix * vec4(position, 1.0)).xyz;' },
     fragmentHead: `

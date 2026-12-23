@@ -1,7 +1,7 @@
 # Kaam: Waqt aur mausam
 
 ## Phase 1: Subah, din, shaam, raat
-- [ ] **1. Waqt chalta hai.** 12 minute ka din; sooraj nikle, chale, doobe; aasman, roshni, dhund aur baadal ke rang badlein; `T` se agla waqt 4 second mein. Check: koi jhatka nahi; saaf din bilkul aaj jaisa; saaye kaanpein nahi. Files: `day.js` (naya), `sky.js`, `world.js`, `main.js`, `index.html`, tests. Pehle: koi nahi
+- [x] **1. Waqt chalta hai.** 12 minute ka din; sooraj nikle, chale, doobe; aasman, roshni, dhund aur baadal ke rang badlein; `T` se agla waqt 4 second mein. Check: koi jhatka nahi; saaf din bilkul aaj jaisa; saaye kaanpein nahi. Files: `day.js` (naya), `sky.js`, `world.js`, `main.js`, `index.html`, tests. Pehle: koi nahi
 - [ ] **2. Raat.** Bara chaand, taare, neeli chaandni saayon ke saath. Check: 60 m door ghar aur darakht pehchane jayen; paani par chaand ki chamak; jamni slash raat mein bhi saaf. Files: `sky.js`, `day.js`, `water.js`, tests. Pehle: 1
 - [ ] **3. Roshan khirkiyan, raat ka jadoo.** Shaam se subah tak sab gharon aur towers ki khirkiyan garam peeli; tooti ya jali khirki bujh jaye. Urta fireball aur bari aag zameen roshan karein. Check: sote aur jaage gharon mein aik jaisi; roshni ek second mein 3 dafa se zyada na chamke. Files: `buildings.js`, `foliage.js`, `debris.js`, `effects.js`, `spells.js`, tests. Pehle: 2
 

@@ -1,0 +1,130 @@
+// What time it is, and what the world looks like then. Only numbers and colours, no drawing.
+import * as THREE from 'three';
+import { GROUND_LIGHT, SKY_LIGHT } from './paint.js';
+
+export const TIMES = { morning: 90, day: 300, evening: 120, night: 210 }; // seconds
+export const DAY_LENGTH = 720;
+const NIGHT_FROM = DAY_LENGTH - TIMES.night;
+const NOON = NIGHT_FROM / 2;
+const CHANGE_TIME = 4; // seconds after the key
+const FULLEST = 0.4; // the key leads to this part of a time, where it looks most like itself
+const LOWEST_LIGHT = 0.26; // lower light would not reach the land any more
+const LIGHT_STEP = 0.0035; // radians; a light that turns in every picture makes shadows tremble
+
+const HIGHEST = new THREE.Vector3(-0.35, 0.55, -0.75).normalize(); // the sun at noon
+const RISING = new THREE.Vector3(0.75, 0, -0.35).normalize(); // where sun and moon come up
+
+// Where the light comes from now, the sun or the moon. Everything that is lit shares this one.
+export const lightDirection = HIGHEST.clone();
+
+const raw = (r, g, b) => new THREE.Color(r, g, b);
+const color = (name) => new THREE.Color(name);
+
+// light and power: sun or moon. above, below and ambient: light from the sky and from the ground.
+// low, middle, high: the sky from the horizon up; low is also the haze. glow: round the sun.
+const LOOKS = {
+  dawn: {
+    light: color('#ffb27a'), power: 0, above: color('#a3a0d6'), below: color('#716e92'), ambient: 1.4,
+    low: color('#f7bfa6'), middle: color('#a994ca'), high: color('#4562ae'), glow: raw(1, 0.45, 0.25),
+    cloud: color('#cfa6be'), haze: 1.35, windows: 1,
+  },
+  morning: {
+    light: color('#ffdca6'), power: 2.2, above: color('#d8d2f2'), below: color('#a39cae'), ambient: 1.75,
+    low: color('#ffe0c4'), middle: color('#eec3d2'), high: color('#6ba3e0'), glow: raw(1, 0.6, 0.35),
+    cloud: color('#ffe2d8'), haze: 1.35, windows: 0.4,
+  },
+  day: {
+    light: color('#fff1d0'), power: 2.4, above: color(SKY_LIGHT), below: color(GROUND_LIGHT), ambient: 1.9,
+    low: color('#c4e8f4'), middle: raw(0.27, 0.65, 0.93), high: raw(0.075, 0.33, 0.8), glow: raw(1, 0.72, 0.36),
+    cloud: color('#ffffff'), haze: 1, windows: 0,
+  },
+  evening: {
+    light: color('#ffa25c'), power: 2.4, above: color('#c6b4ea'), below: color('#8f82a2'), ambient: 1.6,
+    low: color('#ffb67a'), middle: color('#ea8f9c'), high: color('#5b66bd'), glow: raw(1, 0.42, 0.14),
+    cloud: color('#ffb6ac'), haze: 1.15, windows: 0.8,
+  },
+  dusk: {
+    light: color('#ff7a50'), power: 0, above: color('#9696da'), below: color('#5e6092'), ambient: 1.3,
+    low: color('#dc9096'), middle: color('#7c69b0'), high: color('#2e4391'), glow: raw(0.8, 0.25, 0.16),
+    cloud: color('#9c86b8'), haze: 1.15, windows: 1,
+  },
+  night: {
+    light: color('#a9c4ff'), power: 1.1, above: color('#86a2ee'), below: color('#4a5e94'), ambient: 1,
+    low: color('#35548f'), middle: color('#1e3874'), high: color('#0e1e50'), glow: raw(0, 0, 0),
+    cloud: color('#4d639c'), haze: 1, windows: 1,
+  },
+};
+const MOMENTS = [
+  [0, 'dawn'], [36, 'morning'], [115, 'day'], [385, 'day'], [435, 'evening'], [505, 'dusk'],
+  [515, 'dusk'], [555, 'night'], [690, 'night'], [715, 'dawn'], [DAY_LENGTH, 'dawn'],
+].map(([at, name]) => ({ at, look: LOOKS[name] }));
+
+const starts = {};
+Object.entries(TIMES).reduce((at, [name, seconds]) => { starts[name] = at; return at + seconds; }, 0);
+const names = Object.keys(TIMES);
+const timeAt = (clock) => names.findLast((name) => clock % DAY_LENGTH >= starts[name]);
+
+function mixLooks(target, from, to, share) {
+  for (const [name, value] of Object.entries(from)) {
+    if (typeof value === 'number') target[name] = value + (to[name] - value) * share;
+    else target[name].lerpColors(value, to[name], share);
+  }
+}
+
+// The sun goes over the land by day and under it at night, and the moon is always opposite.
+function sunAngle(clock) {
+  return clock < NIGHT_FROM ? (Math.PI * clock) / NIGHT_FROM : Math.PI * (1 + (clock - NIGHT_FROM) / TIMES.night);
+}
+const placeOnSky = (target, angle) => target.copy(RISING).multiplyScalar(Math.cos(angle)).addScaledVector(HIGHEST, Math.sin(angle));
+
+export function createDay() {
+  let clock = NOON; // seconds since sunrise
+  let change = null; // after the key: { from, to, age }
+  const look = Object.fromEntries(Object.entries(LOOKS.day).map(([name, value]) => [name, value.clone?.() ?? value]));
+  look.sun = new THREE.Vector3();
+  look.moon = new THREE.Vector3();
+
+  function show() {
+    const next = MOMENTS.findIndex(({ at }) => at > clock);
+    const [from, to] = [MOMENTS[next - 1], MOMENTS[next]];
+    mixLooks(look, from.look, to.look, THREE.MathUtils.smoothstep(clock, from.at, to.at));
+    const angle = sunAngle(clock);
+    placeOnSky(look.sun, angle);
+    look.moon.copy(look.sun).negate();
+
+    placeOnSky(lightDirection, (Math.round(angle / LIGHT_STEP) * LIGHT_STEP) % Math.PI);
+    if (lightDirection.y < LOWEST_LIGHT) {
+      lightDirection.setY(0).setLength(Math.sqrt(1 - LOWEST_LIGHT ** 2)).setY(LOWEST_LIGHT);
+    }
+  }
+  show();
+
+  return {
+    look,
+    get time() { return timeAt(clock); },
+
+    // Hurries on to the next time of day.
+    nextTime() {
+      const last = change?.to ?? clock;
+      const today = Math.floor(last / DAY_LENGTH) * DAY_LENGTH;
+      const at = names.indexOf(timeAt(last)) + 1;
+      const name = names[at % names.length];
+      const to = today + (at === names.length ? DAY_LENGTH : 0) + starts[name] + TIMES[name] * FULLEST;
+      change = { from: clock, to, age: 0 };
+    },
+
+    update(dt) {
+      if (change) {
+        change.age += dt;
+        const now = THREE.MathUtils.lerp(change.from, change.to, THREE.MathUtils.smoothstep(change.age, 0, CHANGE_TIME));
+        const isNextDay = now >= DAY_LENGTH;
+        clock = now % DAY_LENGTH;
+        if (isNextDay) for (const end of ['from', 'to']) change[end] -= DAY_LENGTH;
+        if (change.age >= CHANGE_TIME) change = null;
+      } else {
+        clock = (clock + dt) % DAY_LENGTH;
+      }
+      show();
+    },
+  };
+}

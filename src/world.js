@@ -1,10 +1,10 @@
 // The world: puts land, plants, water, sky, trees and buildings together, and lights them.
 import * as THREE from 'three';
-import { GROUND_LIGHT, SKY_LIGHT } from './paint.js';
-import { TOWERS, HOUSES } from './ground.js';
+import { lightDirection } from './day.js';
+import { groundHeight, TOWERS, HOUSES } from './ground.js';
 import { createLand, createLandMap } from './land.js';
 import { createPlants } from './plants.js';
-import { createSky, SUN_DIRECTION } from './sky.js';
+import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
@@ -17,10 +17,12 @@ import { createVillageView } from './village-view.js';
 
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
-export function createWorld(scene) {
-  const sky = createSky(scene);
-  scene.add(new THREE.HemisphereLight(SKY_LIGHT, GROUND_LIGHT, 1.9));
-  const sunlight = new THREE.DirectionalLight('#fff1d0', 2.4);
+// look: the colours of this moment, see day.js
+export function createWorld(scene, look) {
+  const sky = createSky(scene, look);
+  const skylight = new THREE.HemisphereLight();
+  scene.add(skylight);
+  const sunlight = new THREE.DirectionalLight(); // at night it is the moonlight
   sunlight.castShadow = true;
   sunlight.shadow.mapSize.set(2048, 2048);
   sunlight.shadow.normalBias = 0.06;
@@ -50,6 +52,14 @@ export function createWorld(scene) {
   const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
   const movingSites = buildingSites.filter((site) => site.motion);
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
+
+  function shine() {
+    sunlight.color.copy(look.light);
+    sunlight.intensity = look.power;
+    skylight.color.copy(look.above);
+    skylight.groundColor.copy(look.below);
+    skylight.intensity = look.ambient;
+  }
 
   return {
     structures,
@@ -83,9 +93,11 @@ export function createWorld(scene) {
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);
+      shine();
       // Shadows only need to be sharp around the player. Whole steps stop them shimmering.
-      sunlight.target.position.set(Math.round(playerPosition.x / 4) * 4, 0, Math.round(playerPosition.z / 4) * 4);
-      sunlight.position.copy(sunlight.target.position).addScaledVector(SUN_DIRECTION, 80);
+      const [x, z] = [Math.round(playerPosition.x / 4) * 4, Math.round(playerPosition.z / 4) * 4];
+      sunlight.target.position.set(x, groundHeight(x, z), z);
+      sunlight.position.copy(sunlight.target.position).addScaledVector(lightDirection, 80);
     },
   };
 }
