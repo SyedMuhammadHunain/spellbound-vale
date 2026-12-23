@@ -17,7 +17,7 @@
 - [ ] **Checkpoint B:** aap dekhen: ghaas, phool aur darakht anime jaise lagte hain?
 
 ## Phase 3: Aasman, pani, pakka karna
-- [ ] **9. Aasman, badal, sooraj, dhund.** Pahari se 500 m door tak nazar aaye. Files: `sky.js` (naya), `world.js`. Pehle: 5
+- [x] **9. Aasman, badal, sooraj, dhund.** Pahari se 500 m door tak nazar aaye. Files: `sky.js` (naya), `world.js`. Pehle: 5
 - [ ] **10. Jheelein.** Kinare par firozi, beech mein neela, chamak, sarkande. Tairna aur chheente pehle jaise. Files: `water.js` (naya), `world.js`, `plants.js`, tests. Pehle: 7
 - [ ] **11. Aakhri checks aur docs.** Har jagah FPS camera ke saath, aag aur girte tower mein 45+, shuru hona 6 s mein, bahar se koi file na aaye, `SPEC.md` update. Pehle: sab
 

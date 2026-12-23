@@ -1,15 +1,15 @@
 // The garden: land, grass, flowers, ponds, sky, sun and clouds.
 import * as THREE from 'three';
-import { GROUND_LIGHT, createPaint, SKY_LIGHT } from './paint.js';
-import { groundHeight, pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUSES, PONDS } from './ground.js';
+import { GROUND_LIGHT, SKY_LIGHT } from './paint.js';
+import { pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUSES, PONDS } from './ground.js';
 import { createLand, createLandMap } from './land.js';
 import { createPlants } from './plants.js';
+import { createSky, SUN_DIRECTION } from './sky.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
 import { createForest, forestSites } from './forest.js';
 import { createForestView } from './forest-view.js';
 
-const SUN_DIRECTION = new THREE.Vector3(-0.35, 0.55, -0.75).normalize();
 const RING_COUNT = 12;
 const RING_TIME = 2.2;
 
@@ -24,42 +24,6 @@ function waterGeometry(pond) {
     shape.lineTo(Math.cos(angle) * radius, -Math.sin(angle) * radius);
   }
   return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
-}
-
-function createSky(scene) {
-  scene.background = new THREE.Color('#8fd3f5');
-  scene.fog = new THREE.FogExp2('#b5e2f2', 0.0016);
-
-  const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(75, 24, 16),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0a0').multiplyScalar(2), fog: false }),
-  );
-  sun.position.copy(SUN_DIRECTION).multiplyScalar(1500);
-  const halo = new THREE.Mesh(
-    new THREE.SphereGeometry(110, 24, 16),
-    new THREE.MeshBasicMaterial({ color: '#ffe27a', fog: false, transparent: true, opacity: 0.3, depthWrite: false }),
-  );
-  sun.add(halo);
-  scene.add(sun);
-
-  const cloudMaterial = createPaint({ color: '#ffffff', emissive: '#aab8c4', fog: false });
-  const clouds = new THREE.Group();
-  for (let i = 0; i < 9; i++) {
-    const cloud = new THREE.Group();
-    for (let j = 0; j < 5; j++) {
-      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + Math.random() * 3, 2), cloudMaterial);
-      puff.position.set((j - 2) * 4.5, Math.random() * 2, Math.random() * 4);
-      puff.scale.y = 0.65;
-      cloud.add(puff);
-    }
-    const angle = (i / 9) * Math.PI * 2;
-    cloud.position.set(Math.cos(angle) * 700, 260 + Math.random() * 90, Math.sin(angle) * 700);
-    cloud.scale.setScalar(6);
-    cloud.rotation.y = -angle + Math.PI / 2;
-    clouds.add(cloud);
-  }
-  scene.add(clouds);
-  return clouds;
 }
 
 // Rings that spread over a pond after a splash. Only a picture; they push nothing.
@@ -98,7 +62,7 @@ function createRings(scene) {
 }
 
 export function createWorld(scene) {
-  const clouds = createSky(scene);
+  const sky = createSky(scene);
   scene.add(new THREE.HemisphereLight(SKY_LIGHT, GROUND_LIGHT, 1.9));
   const sunlight = new THREE.DirectionalLight('#fff1d0', 2.4);
   sunlight.castShadow = true;
@@ -153,6 +117,7 @@ export function createWorld(scene) {
 
     // Call this last, when everything knows where it is.
     draw(camera) {
+      sky.draw(camera);
       forestView.draw(camera);
       plants.draw(camera);
     },
@@ -160,7 +125,7 @@ export function createWorld(scene) {
     update(dt, playerPosition) {
       wind.time.value += dt;
       forest.update(dt, playerPosition);
-      clouds.rotation.y += dt * 0.004;
+      sky.update(dt, playerPosition);
       ponds.forEach((water, i) => {
         water.position.y = waveHeight(PONDS[i], wind.time.value);
       });
