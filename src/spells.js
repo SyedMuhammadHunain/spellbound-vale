@@ -1,7 +1,7 @@
 // The six spells.
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
-import { explode, collapse, findBroken, join, loosen, rebuild } from './debris.js';
+import { explode, collapse, findBroken, isDamaged, join, loosen, rebuild } from './debris.js';
 import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
@@ -123,9 +123,9 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   }
 
   function castHeal() {
-    const { point } = aim();
+    const { point, structure } = aim();
     world.regrowPlants(point, 9);
-    const broken = findBroken(structures, aimStart(new THREE.Vector3()), point);
+    const broken = structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
       rebuild(broken);
       world.regrowPlants(broken.center, 11);

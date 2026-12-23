@@ -90,6 +90,18 @@ for (const spell of ['fireball', 'lightning', 'storm']) {
   });
 }
 
+test('heal repairs the building whose rubble she looks at, even if it lies right in front of her', () => {
+  const { camera, tower, spells, aimAt, run } = setup();
+  aimAt(tower, 3);
+  spells.cast('fireball');
+  run(6);
+  const stray = tower.pieces.find((p) => p.state === 'loose' || p.state === 'resting');
+  stray.position.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 1.2);
+  spells.cast('heal');
+  run(6);
+  assert.equal(brokenPieces(tower), 0);
+});
+
 test('a storm lifts rubble that was lying still, and lets it fall again', () => {
   const { tower, spells, aimAt, run } = setup();
   aimAt(tower, 3);
