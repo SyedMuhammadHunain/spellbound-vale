@@ -284,6 +284,7 @@ function pushPlayer(push) {
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
   fallingLeaves.blow(point, radius);
+  world.pressed.wave(point, radius);
   parrots.frighten(point, player.feet);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);

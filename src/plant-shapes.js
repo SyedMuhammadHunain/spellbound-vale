@@ -1,0 +1,201 @@
+// The shapes of grass, flowers, ferns, bushes and small things on the ground. y goes from 0 at the root to 1 at the top.
+import * as THREE from 'three';
+
+// A few bent blades. y goes from 0 at the root to 1 at the tip.
+export function tuftGeometry({ blades, width }) {
+  const points = [];
+  const index = [];
+  for (let i = 0; i < blades; i++) {
+    const angle = i * 2.4 + 0.3;
+    const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+    const far = 0.05 + 0.13 * ((i * 0.618) % 1);
+    const high = 0.72 + 0.28 * ((i * 0.38) % 1);
+    const lean = 0.3 + 0.25 * ((i * 0.73) % 1);
+    const first = points.length / 3;
+    for (const [up, wide] of [[0, 1], [0.55, 0.85], [1, 0]]) {
+      const out = far + lean * up * up;
+      for (const side of wide ? [-1, 1] : [0]) {
+        points.push(dx * out - dz * side * width * wide, up * high, dz * out + dx * side * width * wide);
+      }
+    }
+    index.push(first, first + 1, first + 2, first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
+  }
+  return toGeometry(points, points.map(() => 0).slice(0, (points.length / 3) * 2), index);
+}
+
+// uvs: place in the picture. leaf: how far a corner is spread towards the viewer's sides.
+function toGeometry(points, uvs, index, leaf) {
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(points.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  if (leaf) geometry.setAttribute('leaf', new THREE.Float32BufferAttribute(leaf, 2));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+// Three stems with a blossom each, and pointed leaves near the ground.
+// u is -2 on a stem and -3 on a leaf; the blossoms have their place in the picture.
+export function flowerGeometry() {
+  const points = [];
+  const uvs = [];
+  const index = [];
+  const petals = 7;
+  for (const [angle, out, high, size] of [[0.4, 0.12, 0.98, 0.2], [2.6, 0.26, 0.8, 0.17], [4.5, 0.3, 0.88, 0.16]]) {
+    const [x, z] = [Math.cos(angle) * out, Math.sin(angle) * out];
+    const first = points.length / 3;
+    points.push(-0.012, 0, 0, 0.012, 0, 0, x, high, z, x, high - 0.03, z);
+    uvs.push(-2, 0, -2, 0, -2, 0, 0, 0);
+    index.push(first, first + 1, first + 2);
+    for (let i = 0; i < petals; i++) {
+      const turn = (i / petals) * Math.PI * 2;
+      const [u, v] = [Math.cos(turn), Math.sin(turn)];
+      points.push(x + u * size, high + 0.04 + v * size * 0.55, z + 0.06 - v * size * 0.83);
+      uvs.push(u, v);
+      index.push(first + 3, first + 4 + i, first + 4 + ((i + 1) % petals));
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const [dx, dz] = [Math.cos(i * 1.7), Math.sin(i * 1.7)];
+    const first = points.length / 3;
+    for (const [out, up, side] of [[0, 0, 0], [0.2, 0.34, -0.065], [0.2, 0.34, 0.065], [0.42, 0.42 + i * 0.05, 0]]) {
+      points.push(dx * out - dz * side, up, dz * out + dx * side);
+      uvs.push(-3, 0);
+    }
+    index.push(first, first + 1, first + 2, first + 1, first + 3, first + 2);
+  }
+  return toGeometry(points, uvs, index);
+}
+
+// Stems with three round leaves each. v is 0 in the middle of the leaves and 1 at their edge.
+export function cloverGeometry() {
+  const points = [];
+  const uvs = [];
+  const index = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, z, high] = [Math.cos(i * 1.9) * 0.45, Math.sin(i * 1.9) * 0.45, 0.7 + 0.1 * i];
+    const stem = points.length / 3;
+    points.push(x * 0.4 - 0.03, 0, z * 0.4, x * 0.4 + 0.03, 0, z * 0.4, x, high, z);
+    uvs.push(0, 0, 0, 0, 0, 0);
+    index.push(stem, stem + 1, stem + 2);
+    for (let n = 0; n < 3; n++) {
+      const first = points.length / 3;
+      for (const [turn, out] of [[0, 0], [-0.75, 0.3], [-0.35, 0.46], [0.35, 0.46], [0.75, 0.3]]) {
+        const angle = i + n * 2.09 + turn;
+        points.push(x + Math.cos(angle) * out, high + out * 0.25, z + Math.sin(angle) * out);
+        uvs.push(0, out / 0.46);
+      }
+      index.push(first, first + 1, first + 2, first, first + 2, first + 3, first, first + 3, first + 4);
+    }
+  }
+  return toGeometry(points, uvs, index);
+}
+
+// Puts simple bodies together: [geometry, u] pairs. u tells the paint which part it is.
+function joinBodies(bodies) {
+  const [points, normals, uvs, index] = [[], [], [], []];
+  for (const [body, u] of bodies) {
+    const { position, normal } = body.attributes;
+    const first = points.length / 3;
+    for (const n of body.index?.array ?? position.array.keys().take(position.count)) index.push(first + n);
+    points.push(...position.array);
+    normals.push(...normal.array);
+    for (let i = 0; i < position.count; i++) uvs.push(u, 0);
+  }
+  const geometry = toGeometry(points, uvs, index);
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  return geometry;
+}
+
+// Three mushrooms: u is 0 on a stem and 1 on a cap
+export function mushroomGeometry() {
+  const profile = [[0.4, 0.62], [0.28, 0.88], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y));
+  return joinBodies([[0, 0, 1], [0.5, 0.2, 0.62], [-0.2, 0.46, 0.5]].flatMap(([x, z, size]) => [
+    [new THREE.CylinderGeometry(0.09, 0.13, 0.7, 4, 1, true).translate(0, 0.35, 0), 0],
+    [new THREE.LatheGeometry(profile, 6), 1],
+    [new THREE.CircleGeometry(0.4, 6).rotateX(Math.PI / 2).translate(0, 0.62, 0), 0],
+  ].map(([body, u]) => [body.scale(size, size, size).translate(x, 0, z), u])));
+}
+
+// Two flat stones with hard edges
+export function pebbleGeometry() {
+  return joinBodies([[0, 0, 1, 0.4], [1.5, 0.7, 0.6, 1.9]].map(([x, z, size, turn]) => [
+    new THREE.IcosahedronGeometry(1, 0).rotateY(turn).rotateZ(0.3).scale(size * 1.1, size * 0.65, size * 0.85).translate(x, size * 0.25, z), 0,
+  ]));
+}
+
+// Fronds that rise from one point and bend down again
+export function fernGeometry() {
+  const points = [];
+  const uvs = [];
+  const index = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = i * 1.05 + (i % 2) * 0.25;
+    const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+    const first = points.length / 3;
+    for (const [out, up] of [[0, 0], [0.35, 0.75], [0.75, 1], [1.1, 0.7]]) {
+      for (const side of [-1, 1]) {
+        points.push(dx * out - dz * side * 0.27, up, dz * out + dx * side * 0.27);
+        uvs.push((side + 1) / 2, out / 1.1);
+      }
+    }
+    for (const n of [0, 2, 4]) index.push(first + n, first + n + 1, first + n + 2, first + n + 1, first + n + 3, first + n + 2);
+  }
+  return toGeometry(points, uvs, index);
+}
+
+// A round heap of bunches of leaves that turn towards the viewer, with small blossoms on it (u = -2)
+export function bushGeometry() {
+  const points = [];
+  const uvs = [];
+  const index = [];
+  const leaf = [];
+  const rings = [[5, 0.52, 0.24, 0.46], [5, 0.4, 0.56, 0.44], [3, 0.16, 0.82, 0.4]]; // bunches, distance, height, size
+  rings.forEach(([count, out, y, size], ring) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + ring * 0.6;
+      const first = points.length / 3;
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        points.push(Math.cos(angle) * out, y, Math.sin(angle) * out);
+        uvs.push((u + 1) / 2, (v + 1) / 2);
+        leaf.push(u * size, v * size);
+      }
+      index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+  });
+  for (let i = 0; i < 9; i++) {
+    const y = 0.3 + 0.08 * i;
+    const out = 0.95 * Math.sqrt(1 - y * y * 0.7);
+    for (let petal = 0; petal < 5; petal++) {
+      const first = points.length / 3;
+      for (const [turn, size] of [[0, 0], [-0.5, 0.085], [0.5, 0.085]]) {
+        points.push(Math.cos(i * 2.4) * out, y, Math.sin(i * 2.4) * out);
+        uvs.push(-2, size && 1);
+        leaf.push(Math.cos(petal * 1.257 + turn) * size, Math.sin(petal * 1.257 + turn) * size);
+      }
+      index.push(first, first + 1, first + 2);
+    }
+  }
+  return toGeometry(points, uvs, index, leaf);
+}
+
+// Tall blades, and between them three stems with brown heads (these have u = 1)
+export function reedGeometry() {
+  const blades = tuftGeometry({ blades: 6, width: 0.035 });
+  const points = [...blades.attributes.position.array].map((v, i) => (i % 3 === 1 ? v : v * 1.3));
+  const uvs = [...blades.attributes.uv.array];
+  const index = [...blades.index.array];
+  for (const [x, z, high] of [[0.1, 0.05, 1.05], [-0.18, 0.12, 0.95], [0.05, -0.2, 0.88]]) {
+    for (const [from, to, wide, u] of [[0, high, 0.01, 0], [high - 0.2, high - 0.04, 0.035, 1]]) {
+      for (const [dx, dz] of [[1, 0], [0, 1]]) {
+        const first = points.length / 3;
+        for (const [side, y] of [[-1, from], [1, from], [-1, to], [1, to]]) {
+          points.push(x + dx * side * wide, y, z + dz * side * wide);
+          uvs.push(u, 0);
+        }
+        index.push(first, first + 1, first + 2, first + 1, first + 3, first + 2);
+      }
+    }
+  }
+  return toGeometry(points, uvs, index);
+}

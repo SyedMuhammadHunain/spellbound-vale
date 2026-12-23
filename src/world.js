@@ -87,6 +87,7 @@ export function createWorld(scene, look) {
       regrowFruit(point, reach);
     },
     meltSnow: plants.meadow.melt,
+    pressed: plants.pressed,
 
     addRings: water.addRings,
 
@@ -107,6 +108,7 @@ export function createWorld(scene, look) {
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
       plants.meadow.settle(dt, look.snow);
+      plants.pressed.update(dt, playerPosition, playerVelocity, structures);
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);

@@ -21,7 +21,7 @@
 - [ ] **Checkpoint B:** poora manzar: seb ke darakht ki taraf bhaagna, tote urna, fireball, phal lurhakna. Kaam nahi rukega.
 
 ## Phase 4: Zameen
-- [ ] **11. Ghaas jhuke.** Qadmon, gire pathar aur neeche urne se dabe, 2 second mein uthe; dhamake se ghaas mein ghera. Check: hawa, barf aur jali ghaas pehle jaisi. Files: `pressed-grass.js` (nayi), `plants.js`, `main.js`, tests. Pehle: koi nahi
+- [x] **11. Ghaas jhuke.** Qadmon, gire pathar aur neeche urne se dabe, 2 second mein uthe; dhamake se ghaas mein ghera. Check: hawa, barf aur jali ghaas pehle jaisi. Files: `pressed-grass.js` (nayi), `plants.js`, `main.js`, tests. Pehle: koi nahi
 - [ ] **12. Ghaas aur phool ki qismein.** 3 ghaas; daisy, tulip, ghanti wala phool, lavender; guzarne par jhoomein, dhamake se pankhuriyan urein. Check: har aik apni jagah; pani, raste ya ghar mein kuch nahi. Files: `plants.js`, `meadow.js`, `land.js`, tests. Pehle: 8, 11
 - [ ] **13. Nayi jhaariyan.** Beri wali, chaure patton wali, neechi phaili hui; guzarne par hilein aur pattay girayein. Check: jalein aur katein; pani, raste ya ghar mein nahi. Files: `plants.js`, `meadow.js`, `land.js`, tests. Pehle: 8, 11
 
