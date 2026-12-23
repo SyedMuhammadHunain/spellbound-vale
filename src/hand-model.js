@@ -6,6 +6,7 @@ import { SPELLS } from './gestures.js';
 const HAND_SIZE = 2.1;
 const HAND_DISTANCE = -1.25;
 const REST_WRIST = new THREE.Vector3(0.5, -0.62, HAND_DISTANCE);
+const RAISED_TIME = 0.8; // seconds the girl keeps her arm up after a spell
 const LIGHT_SIZE = 0.13;
 const PINCH_LIGHT_SIZE = 0.34;
 const ELBOW = new THREE.Vector3(0.18, -0.75, 0.55); // seen from the wrist
@@ -99,6 +100,7 @@ export function createHand(camera) {
   const cloth = new THREE.Vector3();
   const smallElbow = ELBOW.clone().divideScalar(HAND_SIZE);
   let kick = 0;
+  let raisedFor = 0;
   let isRaised = false;
   let move = POSES.rest;
   let isHolding = false;
@@ -118,6 +120,7 @@ export function createHand(camera) {
     // spell is what was cast; 'release' opens the hand again after holding something
     castMotion(spell) {
       kick = 1;
+      raisedFor = RAISED_TIME;
       isHolding = spell === 'telekinesis';
       move = POSES[spell] ?? POSES.fireball;
     },
@@ -125,7 +128,8 @@ export function createHand(camera) {
     update(dt, seen, isWalking, time) {
       kick = Math.max(0, kick - dt * 3);
       const follow = 1 - Math.exp(-dt * 18);
-      isRaised = Boolean(seen.wrist) || seen.gesture === 'Pinch' || kick > 0 || isHolding;
+      raisedFor -= dt;
+      isRaised = Boolean(seen.wrist) || seen.gesture === 'Pinch' || raisedFor > 0 || isHolding;
 
       // The webcam faces the player, so x and y are turned around.
       if (seen.wrist) target.set((0.5 - seen.wrist.x) * 2.1, (0.5 - seen.wrist.y) * 1.5 - 0.1, HAND_DISTANCE);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createGirl } from '../src/girl.js';
+import { POSES } from '../src/hand-model.js';
 import { loadGirl } from './load-girl.js';
 
 const file = readFileSync(new URL('../public/models/girl.glb', import.meta.url));
@@ -27,7 +28,7 @@ test('the model loads nothing from elsewhere, and its license is next to it', ()
 });
 
 const gltf = await loadGirl();
-const REST = { joints: null, wrist: null, isRaised: false };
+const REST = { joints: POSES.rest, wrist: new THREE.Vector3(0.5, -0.62, -1.25), isRaised: false }; // as in hand-model.js
 
 // She walks on flat ground at height 5.
 function setup() {
@@ -89,4 +90,55 @@ test('standing for long does not twist her', () => {
   const before = at('Head');
   live(20, { yaw: 0.5, pitch: 0.4 });
   assert.ok(at('Head').distanceTo(before) < 0.1);
+});
+
+// Her hand as the webcam shows it: x and y as in hand-model.js
+const raise = (pose, x = 0.3, y = -0.2) => ({ isRaised: true, wrist: new THREE.Vector3(x, y, -1.25), joints: POSES[pose].map((j) => j.clone().multiplyScalar(2.1)) });
+const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+const isStretched = ({ at }, finger) => {
+  const [root, middle, tip] = [1, 2, 3].map((i) => at(`${finger}_0${i}_r`));
+  return middle.clone().sub(root).normalize().dot(tip.clone().sub(middle).normalize()) > 0.9;
+};
+
+test('her arm hangs down, and comes up in front of her when the hand is used', () => {
+  const her = setup();
+  her.live(1);
+  assert.ok(her.at('hand_r').y - her.feet.y < 1.1);
+  her.live(1, { hand: raise('fireball') });
+  const hand = her.at('hand_r').sub(her.feet);
+  assert.ok(hand.y > 1.2 && hand.y < 1.8, `hand at height ${hand.y}`);
+  assert.ok(hand.z < -0.3, 'in front of her');
+  her.live(1);
+  assert.ok(her.at('hand_r').y - her.feet.y < 1.1, 'and goes down again');
+});
+
+test('her hand goes where the hand of the player goes', () => {
+  const her = setup();
+  const place = (x, y, yaw = 0) => { her.live(1, { yaw, hand: raise('fireball', x, y) }); return her.at('hand_r').sub(her.feet); };
+  const middle = place(0, 0);
+  assert.ok(place(-0.6, 0).x < middle.x - 0.12, 'left');
+  assert.ok(place(0.6, 0).x > middle.x + 0.12, 'right');
+  assert.ok(place(0, 0.5).y > middle.y + 0.1, 'up');
+  assert.ok(place(0, -0.5).y < middle.y - 0.1, 'down');
+  assert.ok(place(0, 0, Math.PI / 2).x < -0.3, 'she turned to the left, and her hand with her');
+});
+
+for (const [pose, stretched] of [
+  ['fireball', ['index', 'middle', 'ring', 'pinky']], ['lightning', ['index', 'middle']], ['telekinesis', []], ['storm', ['index']], ['heal', []],
+]) {
+  test(`her fingers copy the player's: ${pose}`, () => {
+    const her = setup();
+    her.live(1, { hand: raise(pose) });
+    assert.deepEqual(FINGERS.slice(1).filter((finger) => isStretched(her, finger)), stretched);
+    const [palm, tip] = [her.at('hand_r'), her.at('index_03_r')];
+    if (stretched.includes('index')) assert.ok(tip.y > palm.y + 0.1, 'the index finger points up');
+    assert.ok(her.girl.fingertip.position.distanceTo(tip) < 0.06, 'the light is on it');
+  });
+}
+
+test('in a pinch her thumb and index finger meet', () => {
+  const her = setup();
+  her.live(1, { hand: raise('pinch') });
+  const gap = her.at('thumb_04_leaf_r').distanceTo(her.at('index_04_leaf_r'));
+  assert.ok(gap < 0.045, `${gap} m apart`);
 });
