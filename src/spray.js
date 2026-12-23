@@ -9,6 +9,7 @@ import { BUMPS } from './river-view.js';
 
 const DROPS = 220;
 const MISTS = 28;
+const WALL = 260; // drops that an explosion throws up
 const SEEN = 230; // metres
 const FOAM_REACH = 9.5;
 
@@ -51,7 +52,7 @@ function foamGeometry(landing) {
 
 // landing: the middle of the line where the water hits the pool, half: half as long as that line
 export function createSpray(scene, groundUniforms, look, landing, half) {
-  const uniforms = { ...groundUniforms, sun: { value: lightDirection }, bow: { value: new THREE.Color() }, moon: { value: 0 }, storm: { value: new THREE.Vector4() } };
+  const uniforms = { ...groundUniforms, sun: { value: lightDirection }, bow: { value: new THREE.Color() }, moon: { value: 0 }, storm: { value: new THREE.Vector4() }, burst: { value: new THREE.Vector4() } };
   const basic = (options) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...options });
   const LAND = `
     const vec3 landing = vec3(${landing.toArray().map(glsl).join(', ')});
@@ -91,6 +92,23 @@ export function createSpray(scene, groundUniforms, look, landing, half) {
         vec3 speed = along * (jump.x - 0.5) * 3.0 + outwards * (jump.y - 0.35) * 5.0 + vec3(0.0, 2.6 + 3.8 * jump.z, 0.0);
         middle = landing + along * (jump.z - 0.5) * ${glsl(half * 2)} + speed * age - vec3(0.0, 4.9 * age * age, 0.0);
         size = (0.035 + 0.06 * luck.y) * step(landing.y, middle.y);
+        corner = position.xy;`),
+    },
+    fragmentHead: 'varying vec2 corner;',
+    replaceInFragment: { color_fragment: 'diffuseColor.a = smoothstep(1.0, 0.7, length(corner)) * 0.95;' },
+  });
+
+  // burst: where, and how many seconds ago
+  const wall = extend(basic(), uniforms, {
+    weather: 'water',
+    vertexHead: `attribute vec4 luck; varying vec2 corner; uniform vec4 burst; ${LAND}`,
+    replaceInVertex: {
+      project_vertex: FACING(`
+        float angle = luck.x * 6.2832;
+        vec3 speed = (along * cos(angle) + vec3(0.0, sin(angle), 0.0)) * (5.0 + 9.0 * luck.y) + outwards * (luck.z - 0.3) * 11.0;
+        speed.y += 4.0;
+        middle = burst.xyz + speed * (1.0 - exp(-burst.w * 1.4)) / 1.4 - vec3(0.0, 4.2 * burst.w * burst.w, 0.0);
+        size = (0.06 + 0.17 * luck.w * luck.w) * (1.0 - smoothstep(1.4, 2.4, burst.w)) * step(landing.y, middle.y);
         corner = position.xy;`),
     },
     fragmentHead: 'varying vec2 corner;',
@@ -148,6 +166,7 @@ export function createSpray(scene, groundUniforms, look, landing, half) {
   const parts = {
     foam: new THREE.Mesh(foamGeometry(landing), foam),
     drops: new THREE.Mesh(quads(DROPS), drops),
+    wall: new THREE.Mesh(quads(WALL), wall),
     mist: new THREE.Mesh(quads(MISTS), mist),
     rainbow: new THREE.Mesh(quads(1), rainbow),
   };
@@ -168,7 +187,7 @@ export function createSpray(scene, groundUniforms, look, landing, half) {
       uniforms.moon.value = look.stars;
       uniforms.bow.value.copy(look.glint).multiplyScalar(0.2 * Math.min(1, look.power / 1.1)); // no sun, no rainbow
       parts.rainbow.visible = look.power * (1 - look.cover) > 0.05;
-      for (const material of [foam, drops, mist]) material.color.copy(look.cloud).lerp(WHITE, 0.3 * (1 - look.stars)).add(shine.copy(look.glint).multiplyScalar(0.32 * look.stars)); // the moon lets it shine
+      for (const material of [foam, drops, wall, mist]) material.color.copy(look.cloud).lerp(WHITE, 0.3 * (1 - look.stars)).add(shine.copy(look.glint).multiplyScalar(0.32 * look.stars)); // the moon lets it shine
     },
   };
 }

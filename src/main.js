@@ -7,7 +7,9 @@ import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
+import { fallAt } from './falling-water.js';
 import { groundHeight } from './ground.js';
+import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
 import { createFallingLeaves, createLeavesView, createPetals } from './falling-leaves.js';
@@ -58,6 +60,7 @@ const physics = createPhysics(world.structures, {
     world.addRings(point, speed);
   },
   onPlayerHit: (push) => pushPlayer(push),
+  onQuench: (point) => effects.puff(point, 3, 0.4, 0.8, 'chimney'), // steam
   wakeNear: world.sleepers.wakeNear,
 });
 function forget(structure) {
@@ -284,8 +287,19 @@ function pushPlayer(push) {
   }
 }
 
+// Where something stands in the waterfall, drops jump off it.
+const inFall = new THREE.Vector3();
+function splashInFall(dt) {
+  for (const { x: side, y, w } of world.waterfall.gaps) {
+    if (w < 0.3 || Math.random() > dt * 9) continue;
+    const age = Math.sqrt(Math.max(0, FALL.top - y) / 4.9);
+    effects.splash(fallAt(age, side + (Math.random() - 0.5) * 0.6, inFall), 0.9);
+  }
+}
+
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
+  world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   fallingLeaves.tearPetals(point, radius, flowersAt, petalColors);
   world.pressed.wave(point, radius);
@@ -362,6 +376,7 @@ renderer.setAnimationLoop(() => {
   physics.update(dt);
   if (isPlaying) day.update(dt);
   world.update(dt, player.feet, player.velocity);
+  splashInFall(dt);
   chimneySmoke.update(dt, player.feet);
   petals.update(dt, player.feet);
   brushBushes(dt);

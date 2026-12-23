@@ -2,14 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { explode, join, loosen } from '../src/debris.js';
+import { createPiece, explode, ignite, join, loosen } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
 import { createDay } from '../src/day.js';
 import { courses, groundHeight, pondAt, PONDS } from '../src/ground.js';
 import { BIG, FALL } from '../src/mountains.js';
+import { createPhysics } from '../src/physics.js';
 import { createSpray } from '../src/spray.js';
 import { looks } from '../src/trees.js';
-import { fallAt, FALL_TIME, sheetGeometry } from '../src/waterfall.js';
+import { fallAt, fallingWaterAt, FALL_TIME } from '../src/falling-water.js';
+import { createWaterfall, sheetGeometry } from '../src/waterfall.js';
 
 const pool = PONDS.at(-1);
 const awayOf = ({ x, z }) => (x - BIG.x) * (FALL.x(1) - BIG.x) + (z - BIG.z) * (FALL.z(1) - BIG.z);
@@ -125,4 +127,63 @@ test('clouds take the rainbow away, and the moon makes a pale one', () => {
   for (let t = 0; t < 20; t += 0.1) day.update(0.1);
   spray.update(landing, storm);
   assert.ok(!spray.parts.rainbow.visible);
+});
+
+const middleOfFall = (age, side = 0) => fallAt(age, side);
+
+test('there is water in the fall, and none in front of it or behind it', () => {
+  const inside = middleOfFall(2, 1);
+  assert.ok(fallingWaterAt(inside).y < -15, 'fast');
+  for (const by of [-3, 3]) assert.equal(fallingWaterAt(new THREE.Vector3(inside.x + (FALL.x(1) - BIG.x) * by, inside.y, inside.z + (FALL.z(1) - BIG.z) * by)), null);
+  assert.equal(fallingWaterAt(middleOfFall(2, 7)), null);
+});
+
+test('wood that falls in is carried down into the pool and on into the river, and its fire goes out', () => {
+  const piece = createPiece({ shape: 'box', position: middleOfFall(1.2), scale: new THREE.Vector3(0.6, 0.4, 0.4), color: 'brown', burns: true });
+  piece.state = 'loose';
+  ignite(piece);
+  const physics = createPhysics([{ kind: 'tower', center: piece.position, pieces: [piece] }]);
+    for (let t = 0; t < 2; t += 1 / 60) {
+    physics.update(1 / 60);
+  }
+  assert.ok(piece.burning < 0.01, 'still burns');
+  for (let t = 0; t < 45; t += 1 / 30) physics.update(1 / 30);
+  assert.notEqual(pondAt(piece.position.x, piece.position.z), pool, `still in the pool at ${piece.position.x}, ${piece.position.z}`);
+  assert.ok(piece.position.y < pool.height + 0.3);
+});
+
+function fallSetup() {
+  const waterfall = createWaterfall(new THREE.Scene(), {}, createDay().look);
+  const now = { feet: fallAt(FALL_TIME, 20), storm: new THREE.Vector4(), structures: [] };
+  const run = (seconds) => { for (let t = 0; t < seconds; t += 1 / 30) waterfall.update(1 / 30, now); };
+  return { waterfall, now, run };
+}
+
+test('the water parts around her and around a stone, and closes again', () => {
+  const { waterfall, now, run } = fallSetup();
+  run(1);
+  assert.equal(waterfall.gaps.filter((gap) => gap.w > 0.01).length, 0);
+  now.feet = fallAt(FALL_TIME, 1).setY(pool.height - 0.5);
+  run(1);
+  const [gap] = waterfall.gaps.filter((g) => g.w > 0.5);
+  assert.ok(Math.abs(gap.x - 1) < 0.3 && gap.y > pool.height + 0.8, 'at her head');
+  const rock = createPiece({ shape: 'box', position: fallAt(2, -2), scale: new THREE.Vector3(1.4, 1.4, 1.4), color: 'grey' });
+  now.structures = [{ kind: 'stone', center: rock.position, pieces: [rock], site: null }];
+  run(1);
+  assert.equal(waterfall.gaps.filter((g) => g.w > 0.5).length, 2);
+  now.feet = fallAt(FALL_TIME, 20);
+  now.structures = [];
+  run(3);
+  assert.equal(waterfall.gaps.filter((g) => g.w > 0.01).length, 0);
+});
+
+test('an explosion in it throws up a wall of drops and tears a hole, which closes by itself', () => {
+  const { waterfall, run } = fallSetup();
+  run(0.2);
+  assert.equal(waterfall.hit(fallAt(1.5, 14), 4), false, 'too far away');
+  assert.equal(waterfall.hit(fallAt(2, 0), 4), true);
+  run(0.1);
+  assert.ok(waterfall.hole.w > 0.5 && waterfall.spray.parts.wall.visible);
+  run(4);
+  assert.ok(waterfall.hole.w < 0.01 && !waterfall.spray.parts.wall.visible);
 });

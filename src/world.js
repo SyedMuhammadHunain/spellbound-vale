@@ -98,6 +98,7 @@ export function createWorld(scene, look) {
     bushAt: plants.bushAt,
 
     addRings: water.addRings,
+    waterfall,
 
     setStorm(position, strength) {
       wind.storm.value.set(position.x, position.z, 0, strength);
@@ -121,7 +122,7 @@ export function createWorld(scene, look) {
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
       water.update(dt, wind.time.value);
-      waterfall.update(playerPosition, wind.storm.value);
+      waterfall.update(dt, { feet: playerPosition, storm: wind.storm.value, structures });
       land.update(playerPosition);
       farLand.update(playerPosition);
       shine();

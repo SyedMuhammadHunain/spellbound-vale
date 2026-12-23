@@ -5,6 +5,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
+import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, flowAt, waterAt, WALK_RADIUS, waveHeight } from './ground.js';
 import { createLandBlocks } from './land-blocks.js';
 import { cornersOf } from './shapes.js';
@@ -37,6 +38,7 @@ const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
 const MANY = 300; // pieces moving at once; then the engine works a little less exactly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
+const FALL_DRAG = 3; // how fast falling water takes a thing along
 const SPLASH_SPEED = 2;
 const PLAYER_HEIGHT = 1.8;
 const PLAYER_WIDTH = 0.9;
@@ -114,7 +116,7 @@ const jolt = new THREE.Vector3();
 // onHit(point, strength) is called when something heavy lands,
 // onSplash(point, speed) when something falls into a pond,
 // wakeNear(point, reach) where something moves, so that sleeping trees can be hit.
-export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {}, wakeNear = () => {} } = {}) {
+export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {}, onQuench = () => {}, wakeNear = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
   const land = createLandBlocks(
@@ -329,6 +331,18 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     return share;
   }
 
+  // The waterfall takes everything down with it, and puts out fire.
+  function carryDown(rigid, piece, position) {
+    const water = fallingWaterAt(position, 0.2);
+    if (!water) return;
+    const speed = jolt.copy(rigid.linvel());
+    rigid.setLinvel(speed.lerp(water, 1 - Math.exp(-FALL_DRAG * STEP)), true);
+    if (piece?.burning > 0.01) {
+      piece.burning = 0.001;
+      onQuench(piece.position);
+    }
+  }
+
   function slowInWater(thing, position, share) {
     const { rigid } = thing;
     if (share > 0) {
@@ -397,6 +411,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (!piece.leaf && velocity.lengthSq() > 1) wakeNear(place, WAKE_REACH);
       wet += float(rigid, piece, place) / part.pieces.length;
     }
+    carryDown(rigid, part.pieces[0], to.position);
     if (waterAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
     part.earlier.copy(velocity);
     velocity.copy(rigid.linvel());
@@ -496,6 +511,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const pond = waterAt(x, z);
       const isWet = Boolean(pond) && after.position.y < waveHeight(pond, time);
       if (pond) slowInWater(limb, after.position, isWet ? 1 : 0);
+      carryDown(rigid, null, after.position);
     }
   }
 
@@ -532,6 +548,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       noticeHit(rigid, body.before, []);
       slowInWater(body, to.position, float(rigid, piece, to.position));
+      carryDown(rigid, piece, to.position);
       body.earlier.copy(body.before);
       body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());

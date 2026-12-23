@@ -1,5 +1,6 @@
 // The six spells.
 import * as THREE from 'three';
+import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, isUnderwater, waterAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
 import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
@@ -65,8 +66,11 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function blast(point, radius, force, kind) {
     const pond = waterAt(point.x, point.z);
-    const isWater = pond && point.y < waterHeight(pond) + 0.5;
-    if (isWater) {
+    const isInFall = fallingWaterAt(point, 1.5) !== null;
+    const isWater = isInFall || (pond && point.y < waterHeight(pond) + 0.5);
+    if (isInFall) {
+      // nothing burns there, see waterfall.js
+    } else if (isWater) {
       world.addRings(point, 8);
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
       world.burnPlants(point, kind === 'fire' ? radius * 0.7 : 1.2); // lightning burns along its mark, see below
@@ -197,7 +201,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       for (let i = 0; i < 3 && !isDone; i++) {
         position.addScaledVector(ball.velocity, dt / 3);
         const hitPiece = pieceNear(position, 0.55, (p) => p.state === 'solid');
-        const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z);
+        const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z) || fallingWaterAt(position);
         if (hitPiece || hitGround) {
           blast(position.clone(), FIREBALL_RADIUS, 11, 'fire');
           isDone = true;
