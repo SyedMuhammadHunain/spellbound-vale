@@ -73,7 +73,7 @@ await RAPIER.init();
 export const materialOf = (piece) => (piece.leaf ? 'leaf' : piece.burns ? 'wood' : 'stone');
 
 function createShape({ shape, scale, leaf }, shrink) {
-  if (shape === 'ball') return RAPIER.ColliderDesc.ball((leaf ? 0.25 : 0.5) * scale.y);
+  if (leaf) return RAPIER.ColliderDesc.ball(0.25 * scale.y);
   if (shape === 'log') return RAPIER.ColliderDesc.cylinder((scale.y / 2) * shrink, scale.x * 0.46 * shrink);
   const corners = cornersOf(shape);
   if (corners) return RAPIER.ColliderDesc.convexHull(new Float32Array(corners.flatMap((c) => place.copy(c).multiply(scale).multiplyScalar(shrink).toArray())));

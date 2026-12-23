@@ -1,46 +1,46 @@
 // Draws everything in the forest that sleeps: fine copies nearby, simple ones far away.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createShapeGeometry } from './shapes.js';
+import { createShapeGeometry, materialOf } from './shapes.js';
 import { looks } from './trees.js';
 
-const NEAR = 75; // metres; further away the simple shape is drawn
+const NEAR = 60; // metres; further away trunks are simple and nothing throws a shadow
 const SHADOW_REACH = 55; // things behind the camera can still throw a shadow into the picture
 const STONE_SEEN = 130; // metres for each metre of its size
 const FADE = 0.2; // the last part of that way, where a stone shrinks into the ground
 
-// One geometry for a whole tree or stone. Its colours are in the corners.
-function wholeGeometry({ parts, isStone }, isFar) {
+// All parts of a tree or stone that share a material, as one geometry. Their colours are in the corners.
+function wholeGeometry(parts) {
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
   const still = new THREE.Quaternion();
-  const geometries = [];
-  function add(geometry, position, scale, hex) {
-    geometry.applyMatrix4(matrix.compose(position, still, scale));
-    color.set(hex);
-    const colors = new Float32Array(geometry.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.deleteAttribute('uv');
-    geometries.push(geometry);
-  }
-  for (const { shape, position, scale, color: hex, leaf } of parts) {
-    if (isFar && !isStone && !leaf) continue;
-    const geometry = isFar && leaf ? new THREE.IcosahedronGeometry(0.5, 0) : createShapeGeometry(shape, true);
-    add(geometry, position, scale, hex);
-  }
-  if (isFar && !isStone) {
-    const logs = parts.filter((p) => !p.leaf);
-    const top = logs.at(-1);
-    const high = top.position.y + 0.4;
-    add(new THREE.CylinderGeometry(0.3, 0.5, 1, 5).toNonIndexed(), new THREE.Vector3(0, high / 2, 0), new THREE.Vector3(logs[0].scale.x, high, logs[0].scale.x), logs[0].color);
-  }
-  return mergeGeometries(geometries);
+  return mergeGeometries(parts.map(({ shape, position, scale, color: paint }) => {
+    const geometry = createShapeGeometry(shape, true).applyMatrix4(matrix.compose(position, still, scale));
+    color.set(paint);
+    const { color: colors, leaf, uv } = geometry.attributes;
+    for (let i = 0; i < colors.count; i++) {
+      colors.setXYZ(i, color.r, color.g, color.b);
+      leaf?.setXY(i, leaf.getX(i) * scale.x, leaf.getY(i) * scale.y);
+    }
+    if (uv && materialOf(shape) === 'solid') geometry.deleteAttribute('uv');
+    return geometry;
+  }));
 }
 
-export function createForestView(scene, sites, createMaterial) {
-  const material = createMaterial();
-  const lists = {}; // look → { near, far }
+// From far away a trunk is one simple pole.
+function poleGeometry(logs) {
+  const high = logs.at(-1).position.y + 0.4;
+  const wide = logs[0].scale.x;
+  const geometry = new THREE.CylinderGeometry(wide * 0.25, wide * 0.5, high, 5, 1, true).translate(0, high / 2, 0).toNonIndexed();
+  geometry.deleteAttribute('uv');
+  const color = new THREE.Color(logs[0].color);
+  const colors = new Float32Array(geometry.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
+  return geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+export function createForestView(scene, sites, materials) {
+  const lists = {}; // look → { near, far, crown }
   const frustum = new THREE.Frustum();
   const matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere();
@@ -50,21 +50,31 @@ export function createForestView(scene, sites, createMaterial) {
   const count = {};
   for (const { look } of sites) count[look] = (count[look] ?? 0) + 1;
 
-  function createMesh(geometry, limit, hasShadow) {
+  function createMesh(geometry, material, limit, hasShadow) {
     const mesh = new THREE.InstancedMesh(geometry, material, limit);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0;
     mesh.frustumCulled = false;
+    mesh.customDepthMaterial = material.shadow;
     mesh.castShadow = hasShadow;
-    mesh.receiveShadow = hasShadow;
+    mesh.receiveShadow = hasShadow && material !== materials.leaves;
     scene.add(mesh);
     return mesh;
   }
   for (const [look, amount] of Object.entries(count)) {
-    const near = createMesh(wholeGeometry(looks[look], false), amount, true);
-    lists[look] = { near, far: looks[look].isStone ? near : createMesh(wholeGeometry(looks[look], true), amount, false) };
+    const { parts, isStone } = looks[look];
+    const isCrown = ({ shape }) => materialOf(shape) !== 'solid';
+    const logs = parts.filter((p) => !isCrown(p));
+    const leaves = parts.filter(isCrown);
+    const near = createMesh(wholeGeometry(logs), materials.solid, amount, true);
+    lists[look] = isStone ? { near } : {
+      near,
+      far: createMesh(poleGeometry(logs), materials.solid, amount, false),
+      crownNear: createMesh(wholeGeometry(leaves), materials[materialOf(leaves[0].shape)], amount, true),
+      crownFar: createMesh(wholeGeometry(leaves), materials[materialOf(leaves[0].shape)], amount, false),
+    };
   }
 
   for (const site of sites) {
@@ -95,7 +105,8 @@ export function createForestView(scene, sites, createMaterial) {
     draw(camera) {
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const eyes = camera.position;
-      for (const { near, far } of Object.values(lists)) near.count = far.count = 0;
+      const meshes = Object.values(lists).flatMap((list) => Object.values(list));
+      for (const mesh of meshes) mesh.count = 0;
       for (const site of sites) {
         if (site.isAwake) continue;
         const distance = Math.hypot(site.x - eyes.x, site.z - eyes.z);
@@ -106,12 +117,11 @@ export function createForestView(scene, sites, createMaterial) {
           if (!frustum.intersectsSphere(ball)) continue;
         }
         const list = lists[site.look];
-        put(distance < NEAR ? list.near : list.far, site, Math.min(1, (site.seen - distance) / (site.seen * FADE)));
+        const isNear = distance < NEAR || !list.far;
+        put(isNear ? list.near : list.far, site, Math.min(1, (site.seen - distance) / (site.seen * FADE)));
+        if (list.far) put(isNear ? list.crownNear : list.crownFar, site, 1);
       }
-      for (const { near, far } of Object.values(lists)) {
-        sendToChip(near);
-        if (far !== near) sendToChip(far);
-      }
+      meshes.forEach(sendToChip);
     },
   };
 }

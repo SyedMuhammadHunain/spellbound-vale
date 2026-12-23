@@ -27,7 +27,7 @@ scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
 
 const world = createWorld(scene);
-const pieceRenderer = createPieceRenderer(scene);
+const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {

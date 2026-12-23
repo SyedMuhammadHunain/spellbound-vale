@@ -1,0 +1,75 @@
+// The materials of trees and stones. Leaves are painted pictures of a whole bunch, which always
+// turn towards the viewer; that looks full and costs almost nothing.
+import * as THREE from 'three';
+import { createPaint } from './paint.js';
+
+const SEEN_FROM = 0.4; // more transparent parts of a picture are left out
+
+// The wind in a sleeping tree. The same movement as swayOf() in debris.js, so that nobody sees it wake up.
+const SWAY = `
+  uniform float time;
+  uniform vec4 storm;
+  vec3 swayAt(vec3 place, vec3 foot) {
+    float bend = pow(max(0.0, (place.y - foot.y) / 6.0), 2.0);
+    vec2 toStorm = foot.xz - storm.xy;
+    float far = length(toStorm) + 0.01;
+    float pull = storm.w * exp(-dot(toStorm, toStorm) / 150.0) * bend * (1.0 + 0.3 * sin(time * 9.0));
+    return vec3(sin(time * 1.1 + foot.x * 0.4 + foot.z * 0.3) * 0.16 * bend - toStorm.y / far * pull, 0.0,
+      sin(time * 0.8 + foot.x) * 0.07 * bend + toStorm.x / far * pull);
+  }`;
+
+const place = (isSwaying) => `
+  vec4 placed = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+  ${isSwaying ? 'placed.xyz += swayAt(placed.xyz, (modelMatrix * instanceMatrix[3]).xyz);' : ''}
+  vec4 mvPosition = viewMatrix * placed;`;
+
+// leaf: how far this corner is from the middle of its bunch, in x and y, and how the picture is turned
+const TURN_TO_VIEWER = `
+  vec2 across = leaf.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+  float roll = leaf.z + atan(instanceMatrix[0].y, length(instanceMatrix[0].xz));
+  mvPosition.xy += mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * across;`;
+
+function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
+  const material = create({ ...(map && { map, alphaTest: SEEN_FROM }), side: isTwoSided ? THREE.DoubleSide : THREE.FrontSide });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { time: wind.time, storm: wind.storm });
+    shader.vertexShader = `${isSwaying ? SWAY : ''}\n${isLeaf ? 'attribute vec3 leaf; varying vec3 puff;' : ''}\n${shader.vertexShader}`
+      .replace('#include <project_vertex>', `${place(isSwaying)}
+        ${isLeaf ? `${TURN_TO_VIEWER}
+          puff = vec3(normalize(leaf.xy) * mat2(cos(roll), -sin(roll), sin(roll), cos(roll)), 0.0) + 0.45 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;` : ''}
+        gl_Position = projectionMatrix * mvPosition;`);
+    if (!map || !shader.fragmentShader.includes('#define TOON')) return;
+    // Every bunch is lit like a soft ball. The picture only makes it lighter and darker.
+    const normal = isLeaf ? 'normalize(puff + vec3(0.0, 0.0, 0.55))' : 'normalize(vNormal)';
+    shader.fragmentShader = `${isLeaf ? 'varying vec3 puff;' : ''}\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', `vec4 picture = texture2D(map, vMapUv);
+        diffuseColor.a *= picture.a;
+        diffuseColor.rgb *= ${isLeaf ? '0.62 + 1.5 * picture.r' : 'mix(0.62, 1.25, vMapUv.y)'};`)
+      .replace('#include <normal_fragment_begin>', `vec3 normal = ${normal}; vec3 nonPerturbedNormal = normal;`);
+  };
+  return material;
+}
+
+// Returns one material for each kind of shape, and the same for their shadows.
+export function createFoliage(pictures, wind, isSwaying) {
+  const kinds = {
+    solid: {},
+    leaves: { map: pictures.leaves, isLeaf: true },
+    fir: { map: pictures.needles, isTwoSided: true },
+  };
+  const foliage = {};
+  for (const [name, kind] of Object.entries(kinds)) {
+    foliage[name] = createMaterial((options) => createPaint({ ...options, vertexColors: true }), { ...kind, isSwaying, wind });
+    foliage[name].shadow = createMaterial((options) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...options }), { ...kind, isSwaying, wind });
+  }
+  return foliage;
+}
+
+export function loadPictures() {
+  const loader = new THREE.TextureLoader();
+  return Object.fromEntries(['leaves', 'needles'].map((name) => {
+    const map = loader.load(`/nature/${name}.png`);
+    map.anisotropy = 4;
+    return [name, map];
+  }));
+}

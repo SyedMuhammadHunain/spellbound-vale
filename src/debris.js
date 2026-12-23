@@ -1,8 +1,7 @@
 // Every building and tree is a list of pieces. This file makes them
 // break, burn and go back home. physics.js moves what is broken.
 import * as THREE from 'three';
-import { createPaint } from './paint.js';
-import { createShapeGeometry } from './shapes.js';
+import { createShapeGeometry, materialOf as materialFor } from './shapes.js';
 
 const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
@@ -216,18 +215,20 @@ export function swayOf(piece, { kind, center }, time, storm) {
 }
 
 // Draws all pieces of one shape in a single call, which keeps the game fast.
-export function createPieceRenderer(scene) {
-  const material = createPaint({});
+// materials has one for each kind of shape, see foliage.js.
+export function createPieceRenderer(scene, materials) {
   const drawn = {}; // shape name → { mesh, free }
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
   const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
 
-  function createMesh(geometry, limit) {
+  function createMesh(geometry, material, limit) {
     const mesh = new THREE.InstancedMesh(geometry, material, limit);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3);
     mesh.count = 0;
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.customDepthMaterial = material.shadow;
+    mesh.castShadow = true;
+    mesh.receiveShadow = material !== materials.leaves;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
@@ -235,11 +236,11 @@ export function createPieceRenderer(scene) {
 
   // A place in the list for one more piece. A full list is replaced by one twice as long.
   function takePlace(shape) {
-    const entry = drawn[shape] ??= { mesh: createMesh(createShapeGeometry(shape), FIRST_LIMIT), free: [] };
+    const entry = drawn[shape] ??= { mesh: createMesh(createShapeGeometry(shape), materials[materialFor(shape)], FIRST_LIMIT), free: [] };
     if (entry.free.length > 0) return entry.free.pop();
     const { mesh } = entry;
     if (mesh.count === mesh.instanceMatrix.count) {
-      const bigger = createMesh(mesh.geometry, mesh.count * 2);
+      const bigger = createMesh(mesh.geometry, mesh.material, mesh.count * 2);
       bigger.instanceMatrix.array.set(mesh.instanceMatrix.array);
       bigger.instanceColor.array.set(mesh.instanceColor.array);
       bigger.count = mesh.count;

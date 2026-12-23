@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { chance } from './ground.js';
 
+const LEAF_SIZE = 0.72; // half of the picture; larger than the piece, because its edge is ragged
+const FIR_BRANCHES = 9;
 const ROCKS = [
   { name: 'stone', count: 2, sides: 13, chunks: 4 },
   { name: 'boulder', count: 2, sides: 18, chunks: 12 },
@@ -101,17 +103,64 @@ function solidGeometry(sides, isWhole) {
   return geometry;
 }
 
+// A picture of a bunch of leaves. All corners lie in the middle; the shader spreads them, see foliage.js.
+function leavesGeometry() {
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(corners.flatMap(() => [0, 1, 0]), 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(corners.flatMap(([x, y]) => [(x + 1) / 2, (y + 1) / 2]), 2));
+  geometry.setAttribute('leaf', new THREE.Float32BufferAttribute(corners.flatMap(([x, y]) => [x * LEAF_SIZE, y * LEAF_SIZE, 0]), 3));
+  return geometry;
+}
+
+// Fir branches that hang down all around the trunk
+function firGeometry() {
+  const points = [];
+  const normals = [];
+  const uvs = [];
+  for (let i = 0; i < FIR_BRANCHES; i++) {
+    const angle = (i / FIR_BRANCHES) * Math.PI * 2;
+    const [x, z] = [Math.cos(angle), Math.sin(angle)];
+    const point = (out, side, down) => [x * out - z * side, 0.5 - down, z * out + x * side];
+    const rows = [[0.02, 0, 1], [0.3, 0.3, 0.55], [0.5, 1, 0]]; // out, down, place in the picture
+    for (let r = 0; r < 2; r++) {
+      const [near, far] = [rows[r], rows[r + 1]];
+      const quad = [[near, -1], [near, 1], [far, 1], [near, -1], [far, 1], [far, -1]];
+      for (const [[out, down, v], side] of quad) {
+        points.push(...point(out, side * 0.2, down + 0.12));
+        normals.push(x * 0.75, 0.66, z * 0.75);
+        uvs.push((side + 1) / 2, 1 - v);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return geometry;
+}
+
 const plain = {
   box: () => new THREE.BoxGeometry(1, 1, 1),
-  ball: () => new THREE.IcosahedronGeometry(0.5, 1),
   log: () => new THREE.CylinderGeometry(0.42, 0.5, 1, 8),
+  leaves: leavesGeometry,
+  fir: firGeometry,
 };
 
-export const shapeNames = () => [...Object.keys(plain), ...Object.keys(solids)];
+// Which material of foliage.js a shape needs
+export const materialOf = (shape) => (shape === 'leaves' || shape === 'fir' ? shape : 'solid');
+
+// White; a piece brings its own colour.
+function withColor(geometry) {
+  const white = new Float32Array(geometry.attributes.position.count * 3).fill(1);
+  return geometry.setAttribute('color', new THREE.BufferAttribute(white, 3));
+}
+
 export function createShapeGeometry(name, isWhole = false) {
-  if (solids[name]) return solidGeometry(solids[name], isWhole);
+  if (solids[name]) return withColor(solidGeometry(solids[name], isWhole));
   const geometry = plain[name]();
-  return geometry.index ? geometry.toNonIndexed() : geometry;
+  return withColor(geometry.index ? geometry.toNonIndexed() : geometry);
 }
 
 // The corners of a rock piece, for the physics engine. null for all other shapes.

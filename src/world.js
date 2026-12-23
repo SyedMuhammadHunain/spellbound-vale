@@ -5,6 +5,7 @@ import { groundHeight, pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUS
 import { createLand, createLandMap } from './land.js';
 import { createPlants } from './plants.js';
 import { createTower, createHouse } from './buildings.js';
+import { createFoliage, loadPictures } from './foliage.js';
 import { createForest, forestSites } from './forest.js';
 import { createForestView } from './forest-view.js';
 
@@ -130,11 +131,13 @@ export function createWorld(scene) {
 
   let forget = () => {};
   const forest = createForest(structures, forestSites(), { onSleep: (structure) => forget(structure) });
-  const forestView = createForestView(scene, forest.sites, () => createPaint({ vertexColors: true }));
+  const pictures = loadPictures();
+  const forestView = createForestView(scene, forest.sites, createFoliage(pictures, wind, true));
 
   return {
     structures,
     forest,
+    pieceMaterials: createFoliage(pictures, wind, false),
     set onSleep(listener) { forget = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 

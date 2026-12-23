@@ -26,13 +26,22 @@ function crown(count, { from, to, width, size, colors, layer, shift = 0, flat = 
     const spread = width(share) * (0.8 + 0.3 * chance(i, count, 1));
     const big = size * (0.8 + 0.45 * chance(i, count, 2));
     const position = vec(Math.cos(angle) * spread + shift, from + share * (to - from), Math.sin(angle) * spread);
-    const color = colors[Math.floor(chance(i, count, 3) * colors.length)];
-    return { shape: 'ball', position, scale: vec(big, big * flat, big), color, layer, burns: true, leaf: true };
+    const color = new THREE.Color(colors[Math.floor(chance(i, count, 3) * colors.length)]).multiplyScalar(0.72 + share * 0.42);
+    return { shape: 'leaves', position, scale: vec(big, big * flat, big), color, layer, burns: true, leaf: true };
+  });
+}
+
+// Fir branches in rings, wide at the bottom and small at the top
+function firCrown(count, { from, to, radius, colors, layer }) {
+  return Array.from({ length: count }, (_, i) => {
+    const share = i / (count - 1);
+    const wide = 2 * radius * (1 - share * 0.8) * (0.9 + 0.2 * chance(i, count, 1));
+    const color = new THREE.Color(colors[i % colors.length]).multiplyScalar(0.8 + share * 0.35);
+    return { shape: 'fir', position: vec(0, from + share * (to - from), 0), scale: vec(wide, 1.5 - share * 0.35, wide), color, layer, burns: true, leaf: true };
   });
 }
 
 const round = (radius) => (share) => radius * Math.sin(Math.PI * (0.15 + share * 0.8));
-const pointed = (radius) => (share) => radius * (1 - share * 0.95);
 
 const LOOKS = {
   oak: { reach: 3, height: 7, parts: [
@@ -43,7 +52,7 @@ const LOOKS = {
     ...crown(28, { from: 5.2, to: 10, width: round(2.1), size: 1.9, colors: ['#3d9140', '#4a9f45', '#33823c', '#5cae4c'], layer: 10 })] },
   pine: { reach: 2.6, height: 11, parts: [
     ...trunk(12, 0.65, '#5f4230', { thinner: 0.65 }),
-    ...crown(32, { from: 2.4, to: 9.8, width: pointed(2), size: 1.45, colors: ['#2f7d55', '#37895a', '#27704e', '#419663'], layer: 12, flat: 0.7 })] },
+    ...firCrown(10, { from: 2.6, to: 9.5, radius: 2.3, colors: ['#2f8a5c', '#3a9966', '#2a7f58'], layer: 12 })] },
   birch: { reach: 2.4, height: 9, parts: [
     ...trunk(9, 0.45, '#e9e4d8', { bend: 0.4, thinner: 0.4 }),
     ...crown(22, { from: 3.6, to: 8, width: round(1.45), size: 1.25, colors: ['#9ccc4a', '#b4d957', '#86bf43', '#c3de68'], layer: 9, shift: 0.25 })] },
