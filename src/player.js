@@ -1,6 +1,6 @@
 // Walking, looking around, and the hand with the staff.
 import * as THREE from 'three';
-import { groundHeight, TOWERS, WALK_RADIUS } from './ground.js';
+import { groundHeight, TOWERS } from './ground.js';
 
 const EYE_HEIGHT = 1.75;
 const WALK_SPEED = 6;
@@ -168,12 +168,13 @@ function createHand(camera) {
   };
 }
 
-export function createPlayer(camera, structures) {
+export function createPlayer(camera, physics) {
   const keys = new Set();
   const hand = createHand(camera);
   const move = new THREE.Vector3();
   camera.rotation.order = 'YXZ';
-  camera.position.set(0, groundHeight(0, 8) + EYE_HEIGHT, 8);
+  const walker = physics.addWalker(new THREE.Vector3(0, groundHeight(0, 8), 8));
+  camera.position.copy(walker.feet).setY(walker.feet.y + EYE_HEIGHT);
   // Start by looking at the first tower, so the first fireball hits something.
   let yaw = Math.atan2(camera.position.x - TOWERS[0].x, camera.position.z - TOWERS[0].z);
   let pitch = 0;
@@ -182,18 +183,9 @@ export function createPlayer(camera, structures) {
   addEventListener('keyup', (event) => keys.delete(event.code));
   addEventListener('blur', () => keys.clear());
 
-  function isBlocked(x, z) {
-    if (Math.hypot(x, z) > WALK_RADIUS) return true;
-    const feet = groundHeight(x, z);
-    return structures.some((s) => Math.hypot(s.center.x - x, s.center.z - z) < 7 && s.pieces.some((p) => {
-      if (p.state !== 'solid' || p.leaf) return false;
-      const y = p.position.y - feet;
-      return y > 0.2 && y < 2 && Math.hypot(p.position.x - x, p.position.z - z) < 0.75;
-    }));
-  }
-
   return {
     hand,
+    feet: walker.feet,
 
     look(dx, dy) {
       yaw -= dx * LOOK_SPEED;
@@ -207,13 +199,12 @@ export function createPlayer(camera, structures) {
       if (isWalking) {
         const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN_SPEED : WALK_SPEED;
         move.normalize().applyAxisAngle(UP, yaw).multiplyScalar(speed * dt);
-        // A rebuilt wall can close around the player; then let them walk out.
-        const stuck = isBlocked(position.x, position.z);
-        if (stuck || !isBlocked(position.x + move.x, position.z)) position.x += move.x;
-        if (stuck || !isBlocked(position.x, position.z + move.z)) position.z += move.z;
       }
-      const eyes = groundHeight(position.x, position.z) + EYE_HEIGHT;
-      position.y += (eyes - position.y) * (1 - Math.exp(-dt * 14));
+      walker.move(move.x, move.z, dt);
+      const { feet } = walker;
+      position.x = feet.x;
+      position.z = feet.z;
+      position.y += (feet.y + EYE_HEIGHT - position.y) * (1 - Math.exp(-dt * 14)); // steps feel soft
       camera.rotation.set(pitch, yaw, 0);
       hand.update(dt, seenHand, isWalking, time);
     },

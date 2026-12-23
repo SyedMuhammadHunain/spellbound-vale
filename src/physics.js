@@ -26,6 +26,10 @@ const CRUSH_JOLT = 0.4;
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
 const SPLASH_SPEED = 2;
+const PLAYER_HEIGHT = 1.8;
+const PLAYER_WIDTH = 0.9;
+const PLAYER_MASS = 1; // stone blocks weigh 1 to 2, wooden ones much less
+const STEP_UP = 0.65; // one block of a tower can simply be walked onto
 const LAND_CELL = 2.2;
 const LAND_DEPTH = 2;
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
@@ -37,10 +41,12 @@ const WALL = 2; // standing pieces
 const CROWN = 4; // leaves on a standing tree
 const CHUNK = 8; // broken pieces
 const LEAF = 16; // fallen leaves
+const PLAYER = 32;
 const EVERYTHING = 0xffff;
 const groups = (is, touches) => (is << 16) | touches;
 
 const UP = new THREE.Vector3(0, 1, 0);
+const NO_TURN = { x: 0, y: 0, z: 0, w: 1 };
 const place = new THREE.Vector3();
 const turned = new THREE.Quaternion();
 
@@ -379,10 +385,52 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     }
   }
 
+  // Somebody who walks: stopped by walls, up over low things, and pushing light ones.
+  function addWalker(start) {
+    const radius = PLAYER_WIDTH / 2;
+    const middle = PLAYER_HEIGHT / 2 + 0.02;
+    const feet = start.clone();
+    const shape = RAPIER.ColliderDesc.capsule(PLAYER_HEIGHT / 2 - radius, radius)
+      .setTranslation(feet.x, feet.y + middle, feet.z).setCollisionGroups(groups(PLAYER, CHUNK));
+    const collider = world.createCollider(shape);
+    const inner = new RAPIER.Capsule(PLAYER_HEIGHT / 2 - radius, radius * 0.6); // is something inside the player?
+    const control = world.createCharacterController(0.02);
+    control.enableAutostep(STEP_UP, 0.2, true);
+    control.enableSnapToGround(0.4);
+    control.setMaxSlopeClimbAngle(Math.PI * 0.3);
+    control.setMinSlopeSlideAngle(Math.PI * 0.35);
+    control.setApplyImpulsesToDynamicBodies(true);
+    control.setCharacterMass(PLAYER_MASS);
+    let falling = 0;
+
+    return {
+      feet,
+      move(dx, dz, dt) {
+        const at = { x: feet.x, y: feet.y + middle, z: feet.z };
+        // A wall can close around the player. Then only the ground counts, so they can walk out.
+        const isCaught = world.intersectionWithShape(at, NO_TURN, inner, undefined, groups(PLAYER, WALL | CHUNK));
+        const obstacles = isCaught ? GROUND : GROUND | WALL | CHUNK;
+        falling = Math.max(falling + GRAVITY * dt, -30);
+        const wish = { x: dx, y: falling * dt, z: dz };
+        control.computeColliderMovement(collider, wish, undefined, groups(PLAYER, obstacles));
+        const step = control.computedMovement();
+        if (control.computedGrounded()) falling = 0;
+        if (Math.hypot(feet.x + step.x, feet.z + step.z) < WALK_RADIUS) {
+          feet.x += step.x;
+          feet.z += step.z;
+        }
+        feet.y = Math.max(feet.y + step.y, groundHeight(feet.x, feet.z) - 0.2);
+        collider.setTranslation({ x: feet.x, y: feet.y + middle, z: feet.z });
+      },
+    };
+  }
+
   prepare(0);
   world.step(); // the first step is slow, so take it before the game begins
 
   return {
+    addWalker,
+
     update(dt) {
       prepare(dt);
       unspent = Math.min(unspent + dt, STEP * MOST_STEPS);

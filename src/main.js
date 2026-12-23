@@ -34,7 +34,7 @@ const physics = createPhysics(world.structures, {
     world.addRings(point, speed);
   },
 });
-const player = createPlayer(camera, world.structures);
+const player = createPlayer(camera, physics);
 const spells = createSpells({ scene, camera, world, effects, orb: player.hand.orb });
 const caster = createCaster({
   cast(spell) {
@@ -173,7 +173,7 @@ renderer.setAnimationLoop(() => {
   spells.update(dt, now);
   updateStructures(world.structures, dt);
   physics.update(dt);
-  drawPieces(world.structures);
+  drawPieces(world.structures, world.wind);
   world.update(dt, camera.position);
   effects.update(dt);
   updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));

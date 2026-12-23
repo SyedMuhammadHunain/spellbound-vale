@@ -15,8 +15,8 @@ Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 3: Pani, hawa, aap
 - [x] **6. Pani.**
-- [ ] **7. Darakht hawa se hilen,**
-- [ ] **8. Tukron par chalna.**
+- [x] **7. Darakht hawa se hilen.**
+- [x] **8. Tukron par chalna.**
 - [ ] **9. Aakhri naap aur docs.**
 - [ ] **Checkpoint C:** `SPEC-physics.md` ki saari shartein poori, aap ka apna test baqi. Phir hissa 2 (haath aur slash) ka spec.
 

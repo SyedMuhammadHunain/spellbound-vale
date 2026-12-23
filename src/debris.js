@@ -6,6 +6,7 @@ const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
 const COLLAPSE_BELOW = 0.5; // a layer this empty cannot hold what is above it
 const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
+const sway = new THREE.Vector3();
 const CHARCOAL = new THREE.Color('#1d1a19');
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -183,6 +184,23 @@ export function updateStructures(structures, dt) {
   }
 }
 
+// How far the wind moves this piece out of its place. This is only drawn; physics does not know.
+// storm holds the storm's x and z, and its strength in w.
+export function swayOf(piece, { kind, center }, time, storm) {
+  sway.set(0, 0, 0);
+  if (kind !== 'tree' || piece.state !== 'solid') return sway;
+  const bend = Math.max(0, (piece.position.y - center.y) / 6) ** 2;
+  sway.x = Math.sin(time * 1.1 + center.x * 0.4 + center.z * 0.3) * 0.16 * bend;
+  sway.z = Math.sin(time * 0.8 + center.x) * 0.07 * bend;
+  const dx = center.x - storm.x;
+  const dz = center.z - storm.y;
+  const pull = storm.w * Math.exp(-(dx * dx + dz * dz) / 150) * bend * (1 + 0.3 * Math.sin(time * 9));
+  const distance = Math.hypot(dx, dz) + 0.01;
+  sway.x += (-dz / distance) * pull;
+  sway.z += (dx / distance) * pull;
+  return sway;
+}
+
 // Draws all pieces of one shape in a single call, which keeps the game fast.
 export function createPieceRenderer(scene) {
   const material = new THREE.MeshLambertMaterial({ flatShading: true });
@@ -202,13 +220,16 @@ export function createPieceRenderer(scene) {
   }
 
   const matrix = new THREE.Matrix4();
-  return function draw(structures) {
+  const place = new THREE.Vector3();
+  return function draw(structures, { time, storm }) {
     for (const structure of structures) {
+      const isTree = structure.kind === 'tree';
       for (const piece of structure.pieces) {
-        if (!piece.changed) continue;
+        if (!piece.changed && !(isTree && piece.state === 'solid')) continue;
         const mesh = meshes[piece.shape];
         piece.index ??= mesh.count++;
-        matrix.compose(piece.position, piece.rotation, piece.scale);
+        place.copy(piece.position).add(swayOf(piece, structure, time, storm));
+        matrix.compose(place, piece.rotation, piece.scale);
         mesh.setMatrixAt(piece.index, matrix);
         mesh.setColorAt(piece.index, piece.color);
         mesh.instanceMatrix.needsUpdate = true;

@@ -190,3 +190,56 @@ test('a felled tree floats', () => {
   const wet = tree.pieces.filter((p) => p.position.y < waterHeight(pond)).length;
   assert.ok(top > waterHeight(pond) + 0.5 && wet > 0, `top ${top - waterHeight(pond)}, ${wet} pieces in the water`);
 });
+
+// Walks for some seconds in one direction and returns the place of the feet.
+function walk(structures, from, direction, seconds, before = 0) {
+  const physics = createPhysics(structures);
+  const walker = physics.addWalker(new THREE.Vector3(from.x, groundHeight(from.x, from.z), from.z));
+  for (let i = 0; i < before * 60; i++) physics.update(1 / 60);
+  for (let i = 0; i < seconds * 60; i++) {
+    walker.move(direction.x * 0.1, direction.z * 0.1, 1 / 60);
+    physics.update(1 / 60);
+  }
+  return walker.feet;
+}
+const block = (x, y, z, size, options) => createPiece({
+  shape: 'box', position: new THREE.Vector3(x, groundHeight(x, z) + y, z), scale: new THREE.Vector3(...size), color: '#888', ...options,
+});
+const group = (...pieces) => ({ kind: 'heap', center: pieces[0].position.clone(), pieces });
+
+test('the player follows the land up and down', () => {
+  const feet = walk([], { x: 0, z: 0 }, EAST, 3);
+  assert.ok(Math.abs(feet.x - 18) < 1.5, `walked to ${feet.x}`);
+  assert.ok(Math.abs(feet.y - groundHeight(feet.x, feet.z)) < 0.25);
+});
+
+test('the player steps onto something low, and stops at something high', () => {
+  const low = walk([group(block(3, 0, 0, [3, 0.4, 3]))], { x: 0, z: 0 }, EAST, 0.6);
+  assert.ok(low.x > 2 && low.y > groundHeight(low.x, low.z) + 0.15, `at ${low.x}, ${low.y - groundHeight(low.x, low.z)} high`);
+  const high = walk([group(block(3, 0.7, 0, [1, 1.6, 6]))], { x: 0, z: 0 }, EAST, 2);
+  assert.ok(high.x < 2.4, `went through, to ${high.x}`);
+});
+
+test('the player cannot walk through a tower', () => {
+  const { x, z } = TOWERS[0];
+  const feet = walk([redTower()], { x: x - 6, z }, EAST, 3);
+  assert.ok(feet.x < x - 2, `at ${feet.x - x}`);
+});
+
+test('the player pushes light things aside', () => {
+  const log = block(2, 0.4, 0, [0.5, 0.5, 0.5], { burns: true });
+  loosen(log, STILL);
+  walk([group(log)], { x: 0, z: 0 }, EAST, 1.5, 1);
+  assert.ok(Math.hypot(log.position.x - 2, log.position.z) > 0.8, `moved ${log.position.x - 2}`);
+});
+
+test('a wall that closes around the player does not hold them', () => {
+  const inside = group(block(0, 0.9, 0, [2, 2, 2]));
+  const feet = walk([inside], { x: 0, z: 0 }, EAST, 2);
+  assert.ok(feet.x > 3, `still at ${feet.x}`);
+});
+
+test('the player stays inside the garden', () => {
+  const feet = walk([], { x: 45, z: 0 }, EAST, 4);
+  assert.ok(feet.x < 53);
+});

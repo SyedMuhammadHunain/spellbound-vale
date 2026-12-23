@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
-import { explode, findBroken, ignite, isDamaged, loosen, rebuild, updateStructures } from '../src/debris.js';
+import { explode, findBroken, ignite, isDamaged, loosen, rebuild, swayOf, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight, pondAt, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
 
@@ -100,4 +100,24 @@ test('heal ignores whole buildings and rubble off to the side', () => {
   const whole = createTower(TOWERS[1].x, TOWERS[1].z, '#3f6fd1');
   assert.equal(findBroken([whole], eyes, whole.center), undefined);
   assert.equal(findBroken([hitTower()], eyes, new THREE.Vector3(30, 0, 10)), undefined);
+});
+
+test('a standing tree sways, more at the top, and most near a storm', () => {
+  const tree = createTree(9, 2);
+  const trunk = tree.pieces[0];
+  const crown = tree.pieces.reduce((a, b) => (a.position.y > b.position.y ? a : b));
+  const widest = (piece, storm) => Math.max(...Array.from({ length: 100 }, (_, i) => swayOf(piece, tree, i / 10, storm).length()));
+  const calm = new THREE.Vector4(0, 0, 0, 0);
+  assert.ok(widest(crown, calm) > 0.03 && widest(crown, calm) < 0.4, `${widest(crown, calm)}`);
+  assert.ok(widest(trunk, calm) < 0.01);
+  assert.ok(widest(crown, new THREE.Vector4(tree.center.x + 5, tree.center.z, 0, 1)) > widest(crown, calm) * 2);
+});
+
+test('fallen pieces and buildings do not sway', () => {
+  const calm = new THREE.Vector4(0, 0, 0, 0);
+  const tree = createTree(9, 2);
+  loosen(tree.pieces.at(-1), new THREE.Vector3());
+  assert.equal(swayOf(tree.pieces.at(-1), tree, 1, calm).length(), 0);
+  const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
+  assert.equal(swayOf(tower.pieces.at(-1), tower, 1, calm).length(), 0);
 });

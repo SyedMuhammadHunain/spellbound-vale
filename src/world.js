@@ -264,6 +264,7 @@ export function createWorld(scene) {
 
   return {
     structures,
+    get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
     burnPlants(point, radius) {
       for (const field of [grass, flowers]) field.change(isWithin(point, radius), 0.4, true);
