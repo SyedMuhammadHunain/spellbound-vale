@@ -15,6 +15,7 @@ const MOST_STEPS = 2; // per picture; below 30 pictures a second it is slow moti
 const DENSITY = { stone: 2.4, wood: 0.6, leaf: 0.15 }; // water is 1
 const FRICTION = 0.7;
 const BOUNCE = 0.12;
+const SMALL = 0.07; // cubic metres; window frames and thin beams fall through other rubble, which is much faster
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
@@ -32,6 +33,7 @@ const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
 const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
+const MANY = 300; // pieces moving at once; then the engine works a little less exactly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
 const SPLASH_SPEED = 2;
@@ -84,7 +86,8 @@ function createShape({ shape, scale, leaf }, shrink) {
 
 function createCollider(piece, shrink) {
   // Leaves only touch what stands still, because a crown is full of leaves inside each other.
-  const touches = piece.leaf ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
+  const { x, y, z } = piece.scale;
+  const touches = piece.leaf || x * y * z < SMALL ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
   return createShape(piece, shrink).setCollisionGroups(touches)
     .setDensity(DENSITY[materialOf(piece)]).setFriction(FRICTION).setRestitution(BOUNCE);
 }
@@ -495,6 +498,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   function step() {
+    world.numSolverIterations = moving.size > MANY ? 2 : 4;
     time += STEP;
     land.update(STEP);
     untilTidy -= STEP;

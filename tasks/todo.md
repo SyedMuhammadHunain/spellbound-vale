@@ -6,7 +6,7 @@
 - [x] **3. Khet ki imaratein.** Deewar, shehteer, chhat, chimney ke hisse, aur un se kisan ke ghar, barn, chakki ka shed, stall: 7 imaratein. Check: har imarat 10 s khud khari rahe, neeche se kaato to gire. Files: `building-parts.js` (naya), `buildings.js`, `villages.js`, tests. Pehle: 1
 - [x] **4. Khet ki cheezein.** Kunwan, baar, bhoosa, gaari, chhota khet. Lakri jale, bhoosa sab se tez, pathar sirf kala ho. Check: chhe jadoo har cheez par. Files: `things.js` (naya), `villages.js`, `debris.js`, `spells.js`, tests. Pehle: 3
 
-- [ ] **Checkpoint A:** khet mukammal, camera ke saath FPS naapa hua. Tasveerein aap ko dikhaunga, lekin kaam nahi rukega.
+- [x] **Checkpoint A:** khet mukammal, camera ke saath FPS naapa hua. Tasveerein aap ko dikhaunga, lekin kaam nahi rukega.
 
 ## Phase 2: Baqi chaar jagahein
 - [ ] **5. Jheel ka gaon.** Pani mein taangon par ghar, jetty, 4 kashtiyan jo hilti hain: 6 imaratein. Check: taangein kaato to ghar jheel mein gire, lakri taire; jetty par chal sakein. Files: `buildings.js`, `things.js`, `villages.js`, `debris.js`, tests. Pehle: 4
