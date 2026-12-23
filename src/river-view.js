@@ -66,12 +66,12 @@ export function createRiverView(scene, groundUniforms, glint) {
         water = mix(water, vec3(0.36, 0.7, 0.93), flatness * 0.5);
         water += vec3(0.1, 0.16, 0.15) * smoothstep(0.56, 0.62, streaks);
         float lap = 0.86 + 0.09 * bumps(vec2(gone * 1.6, sign(flow.x) * 7.0)) + 0.04 * sin(gone * 3.0);
-        float foam = smoothstep(lap, lap + 0.05, flow.z);
+        float foam = smoothstep(lap, lap + 0.05, flow.z) * smoothstep(0.75, 1.0, flow.w); // none in the lake
         float wildFoam = smoothstep(0.86 - 0.55 * wild, 0.93 - 0.55 * wild, streaks + 0.12 * wild);
         foam = max(foam, wildFoam * smoothstep(0.02, 0.2, wild));
         foam = max(foam, 0.8 * smoothstep(0.8, 0.85, streaks)); // single flakes of foam that drift by
         diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.9);
-        diffuseColor.a = max(mix(0.5, 0.9, smoothstep(0.0, 0.8, deep)), max(foam * 0.92, flatness)) * flow.w;`,
+        diffuseColor.a = max(mix(0.5, 0.9, smoothstep(0.0, 0.8, deep)), max(foam * 0.92, flatness)) * flow.w * mix(smoothstep(1.0, 0.5, flow.z), 1.0, flow.w);`,
       emissivemap_fragment: `
         vec2 ripple = vec2(streaks - 0.5, bumps(vec2(flow.x * 1.7, gone * 2.7)) - 0.5);
         vec3 face = normalize(vec3(ripple.x * 0.35, 1.0, ripple.y * 0.35));
