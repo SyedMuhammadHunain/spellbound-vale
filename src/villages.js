@@ -4,7 +4,13 @@ import { groundHeight, VILLAGES } from './ground.js';
 
 const PLACES = {
   farm: [
-    { kind: 'farmhouse', x: 0, z: 0, turn: 0.4, roof: '#d9743a' },
+    { kind: 'farmhouse', x: -9, z: -12, turn: 0.35, roof: '#d9743a' },
+    { kind: 'farmhouse', x: 11, z: -11, turn: -0.5, roof: '#c9553f', width: 6, rise: 3.3 },
+    { kind: 'farmhouse', x: 15, z: 7, turn: -1.9, roof: '#8f9f4a', width: 8, plaster: ['#eed9b0', '#e8cfa0', '#f2e0bc'] },
+    { kind: 'barn', x: -14, z: 8, turn: 0.5, roof: '#5d6a78' },
+    { kind: 'shed', x: 1, z: -17, turn: 0.1, roof: '#a9744a' },
+    { kind: 'stall', x: -2, z: -1, turn: 0.6, roof: '#d8433b' },
+    { kind: 'stall', x: 4.5, z: 3, turn: -1.3, roof: '#3f7fc4', goods: ['#f0b429', '#c86ad0', '#e2622f'] },
   ],
 };
 

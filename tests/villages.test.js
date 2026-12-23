@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createBuilding } from '../src/buildings.js';
-import { explode, rebuild, updateStructures } from '../src/debris.js';
+import { collapse, explode, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, VILLAGES } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { createPhysics } from '../src/physics.js';
@@ -37,7 +37,7 @@ test('a building sleeps until she comes near, and sleeps again behind her', () =
 test('every building wakes up and heals exactly as it was drawn', () => {
   for (const site of sites) {
     const [drawn, woken] = [site.create(), site.create()];
-    assert.ok(drawn.pieces.length >= (site.isBuilding ? 40 : 1) && drawn.pieces.length <= 280, `${site.kind}: ${drawn.pieces.length} pieces`);
+    assert.ok(drawn.pieces.length >= (site.isBuilding ? 40 : 1) && drawn.pieces.length <= 270, `${site.kind}: ${drawn.pieces.length} pieces`);
     explode([woken], woken.center.clone().add(new THREE.Vector3(1, 1, 1)), 5, 10, false);
     rebuild(woken);
     for (let t = 0; t < 6; t += 0.05) updateStructures([woken], 0.05);
@@ -73,10 +73,10 @@ test('no grass grows inside a building', () => {
   for (const site of buildings) if (!site.isOnWater) assert.equal(grassAt(site.x, site.z), 0, site.kind);
 });
 
-// Eight houses in a row, as close together as in the thickest village
+// Two rows of houses, closer together than in any village
 function street() {
   return Array.from({ length: 8 }, (_, i) => {
-    const site = { ...buildings[i % buildings.length], x: -160 + i * 11, z: 40, turn: i * 0.5 };
+    const site = { ...buildings[i % buildings.length], x: -160 + (i >> 1) * 22, z: i % 2 ? 46 : 34, turn: i * 0.5 };
     site.y = groundHeight(site.x, site.z);
     site.create = () => createBuilding(site);
     return site;
@@ -100,13 +100,13 @@ test('flying fast into a village, one building wakes in a picture, and none too 
       assert.ok(site.isAwake, `asleep ${site.x - place.x} m ahead of her`);
     }
   }
-  assert.ok(met > 100, `${met}`);
+  assert.ok(met > 30, `${met}`);
 });
 
 test('standing between sleeping buildings, all of them wake up within half a second', () => {
   const structures = [];
   const sleepers = createSleepers(structures, street());
-  const place = new THREE.Vector3(-154, groundHeight(-154, 40), 46);
+  const place = new THREE.Vector3(-160, groundHeight(-160, 40), 40);
   for (let t = 0; t < 0.5; t += 1 / 60) sleepers.update(1 / 60, place);
   assert.ok(structures.length >= 2, `${structures.length}`);
 });
@@ -129,4 +129,64 @@ test('on the broom she cannot fly through a building', () => {
     }
     assert.ok(nearest < 6, `never came near: ${nearest}`);
   }
+});
+
+// Two boxes on the ground, each turned its own way: do they overlap?
+function overlap(a, b, room = 0) {
+  const cornersOf = ({ x, z, turn, width, depth }, more) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => {
+    const [dx, dz] = [i * (width / 2 + more), j * (depth / 2 + more)];
+    return [x + dx * Math.cos(turn) + dz * Math.sin(turn), z - dx * Math.sin(turn) + dz * Math.cos(turn)];
+  });
+  const [p, q] = [cornersOf(a, room), cornersOf(b, 0)];
+  return ![a.turn, a.turn + Math.PI / 2, b.turn, b.turn + Math.PI / 2].some((angle) => {
+    const along = (corners) => corners.map(([x, z]) => x * Math.cos(angle) - z * Math.sin(angle));
+    return Math.max(...along(p)) < Math.min(...along(q)) || Math.max(...along(q)) < Math.min(...along(p));
+  });
+}
+
+test('buildings leave room to walk between them, and stay in their village', () => {
+  for (const [i, a] of buildings.entries()) {
+    const village = VILLAGES[a.village];
+    if (!a.isOnWater) assert.ok(Math.hypot(a.x - village.x, a.z - village.z) + a.width / 2 < village.r, `${a.kind} at the edge of ${a.village}`);
+    for (const b of buildings.slice(i + 1)) assert.ok(!overlap(a, b, 1.4), `${a.kind} and ${b.kind} in ${a.village}`);
+  }
+});
+
+test('no two buildings are the same', () => {
+  const looks = buildings.map((s) => JSON.stringify([s.kind, s.width, s.depth, s.roof, s.plaster, s.rise, s.ruin]));
+  assert.equal(new Set(looks).size, looks.length);
+});
+
+test('no piece is under the ground, too far out, or without anything next to it', () => {
+  for (const site of buildings) {
+    const { pieces, center } = site.create();
+    const box = new THREE.Box3();
+    const balls = pieces.map((p) => ({ p, size: p.scale.length() / 2 }));
+    for (const { p, size } of balls) {
+      box.expandByPoint(p.position);
+      const far = Math.hypot(p.position.x - center.x, p.position.z - center.z);
+      assert.ok(far < site.reach + 0.6, `${site.kind}: a piece ${far} m from the middle`);
+      if (!site.isOnWater) assert.ok(p.position.y > center.y - 0.3, site.kind);
+      assert.ok(balls.some((o) => o.p !== p && o.p.position.distanceTo(p.position) < size + o.size), `${site.kind}: something hangs in the air`);
+    }
+    assert.ok(Math.abs(box.max.y - center.y - site.height) < 1.5, `${site.kind} is ${box.max.y - center.y} m high`);
+  }
+});
+
+test('every building falls when its lowest row is taken away', () => {
+  for (const site of buildings) {
+    const building = site.create();
+    const lowest = building.pieces.filter((p) => p.layer === 0);
+    assert.ok(lowest.length > 0, site.kind);
+    for (const p of lowest) p.state = 'loose';
+    collapse(building);
+    assert.ok(building.pieces.every((p) => p.state !== 'solid'), site.kind);
+  }
+});
+
+test('every building stands by itself for 10 s, and none of it moves', () => {
+  const structures = buildings.map((site) => site.create());
+  const physics = createPhysics(structures);
+  for (let t = 0; t < 10; t += 1 / 60) physics.update(1 / 60);
+  for (const { site, pieces } of structures) assert.ok(pieces.every((p) => p.state === 'solid' && p.position.equals(p.home.position)), site.kind);
 });

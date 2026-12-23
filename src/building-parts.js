@@ -59,8 +59,8 @@ export function createBuilder(seed) {
   }
 
   // Four walls. door and windows are lists of { side, at }: side 0 is the front (+z), 1 right, 2 back, 3 left;
-  // at counts metres from the left end.
-  function walls({ width, depth, from = 0, rows, color, thick = 0.34, layer = 0, burns = false, doors = [], windows = [], windowRow = 1, frame = COLORS.beam, shutters }) {
+  // at counts pieces from the left end.
+  function walls({ width, depth, from = 0, rows, color, thick = 0.34, layer = 0, burns = false, doors = [], windows = [], windowRow = 1, size = 1, frame = COLORS.beam, shutters }) {
     const corners = [[-width / 2, depth / 2], [width / 2, depth / 2], [width / 2, -depth / 2], [-width / 2, -depth / 2]];
     corners.forEach(([x0, z0], side) => {
       const [x1, z1] = corners[(side + 1) % 4];
@@ -68,7 +68,7 @@ export function createBuilder(seed) {
       for (let r = 0; r < rows; r++) {
         const y = from + (r + 0.5) * ROW;
         row([x0, y, z0], [x1, y, z1], {
-          high: ROW * 0.99, deep: thick, color, layer: layer + r, burns,
+          size, high: ROW * 0.99, deep: thick, color, layer: layer + r, burns,
           at: (share, i) => {
             if (r < 2 && isIn(doors, i)) return { color: COLORS.door, burns: true };
             if (r === windowRow && isIn(windows, i)) return { color: COLORS.window, isWindow: true };
@@ -77,7 +77,7 @@ export function createBuilder(seed) {
         });
       }
       const long = Math.hypot(x1 - x0, z1 - z0);
-      const step = long / Math.round(long);
+      const step = long / Math.round(long / size);
       const [ax, az] = [(x1 - x0) / long, (z1 - z0) / long]; // along the wall
       const [ox, oz] = [-az, ax].map((v) => -v * (thick / 2 + 0.03)); // out of it
       const turn = [0, Math.atan2(-az, ax), 0];
@@ -108,10 +108,10 @@ export function createBuilder(seed) {
       const long = Math.hypot(x1 - x0, z1 - z0);
       const posts = Math.max(1, Math.round(long / every));
       for (let i = 0; i < posts; i++) {
-        post([lerp(x0, x1, i / posts), lerp(z0, z1, i / posts)], from, from + rows * ROW, { wide, color, layer });
+        post([lerp(x0, x1, i / posts), lerp(z0, z1, i / posts)], from, from + rows * ROW, { wide, color, layer, size: 1.35 });
       }
       const y = from + rows * ROW;
-      row([x0, y, z0], [x1, y, z1], { size: 1.3, high: wide, deep: wide, color, layer: layer + rows - 1, burns: true });
+      row([x0, y, z0], [x1, y, z1], { size: 1.6, high: wide, deep: wide, color, layer: layer + rows - 1, burns: true });
     }
   }
 
@@ -147,7 +147,7 @@ export function createBuilder(seed) {
       }
     }
     if (!gable) return;
-    const steps = Math.max(2, Math.round(rise / 0.6));
+    const steps = Math.max(2, Math.round(rise / 0.7));
     for (let r = 0; r < steps; r++) {
       const y = ((r + 0.5) / steps) * rise;
       let out = 0;
@@ -155,7 +155,7 @@ export function createBuilder(seed) {
       const edges = sides.length === 2 ? [-out, out] : [Math.min(0, sides[0] * out), Math.max(0, sides[0] * out)];
       if (edges[1] - edges[0] < 0.2) continue;
       for (const x of [-width / 2, width / 2]) {
-        row([x, from + y, edges[0]], [x, from + y, edges[1]], { high: (rise / steps) * 0.99, deep: 0.3, color: gable, layer: layer - 1, burns: gableBurns });
+        row([x, from + y, edges[0]], [x, from + y, edges[1]], { size, high: (rise / steps) * 0.99, deep: 0.3, color: gable, layer: layer - 1, burns: gableBurns });
       }
     }
   }
