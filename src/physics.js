@@ -17,6 +17,10 @@ const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push e
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
 const TIP_ENERGY = 1.5; // 1 is just enough to roll over the edge
+const TIP_FORCE = 1.3; // the same, for the push that goes on until it falls by itself
+const TIP_GROWTH = 1.5; // per second
+const TIP_UNTIL = Math.cos(Math.PI / 3); // it leans 60 degrees
+const BREAK_FROM = Math.cos(Math.PI / 6); // upright, its stones would stay piled up; so it leans 30 degrees first
 const BREAK_JOLT = 3; // a sudden change of speed that breaks a falling part
 const BREAK_JOLT_TREE = 11; // a felled tree stays in one piece
 // A hit is as hard as the hitter is heavy and quickly stopped.
@@ -194,6 +198,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     part.to = { position: center.clone(), rotation: new THREE.Quaternion() };
     part.spin = new THREE.Vector3();
     parts.add(part);
+    part.stillTime = 0;
     if (direction) tipOver(part);
     rigid.setLinvel(part.velocity, true);
     rigid.setAngvel(part.spin, true);
@@ -201,13 +206,31 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   // Rolls it over its own edge: fast enough to get past the highest point, not faster.
-  function tipOver({ pieces, direction, velocity, spin }) {
+  function tipOver(part) {
+    const { pieces, direction, velocity, spin } = part;
     const height = Math.max(...pieces.map((p) => -p.body.offset.y));
     const edge = Math.max(...pieces.map((p) => p.body.offset.dot(direction)));
     const reach = Math.hypot(height, edge);
     const speed = Math.sqrt((2 * -GRAVITY * (reach - height) * TIP_ENERGY) / (reach * reach * 1.35));
     velocity.copy(direction).multiplyScalar(speed * height).setY(speed * edge);
     spin.crossVectors(UP, direction).multiplyScalar(speed);
+    part.tip = { spin: spin.clone(), force: part.rigid.mass() * -GRAVITY * edge * TIP_FORCE };
+  }
+
+  const leans = ({ tip, to }) => !tip || place.copy(UP).applyQuaternion(to.rotation).y < BREAK_FROM;
+
+  // A cut is rough and can stop the part, so push on, harder and harder, until it really falls.
+  // If it comes to rest leaning on something, it falls to pieces there.
+  function keepTipping(part) {
+    const { rigid, tip, velocity, spin } = part;
+    const isUpright = place.copy(UP).applyQuaternion(part.to.rotation).y > TIP_UNTIL;
+    if (isUpright && spin.dot(tip.spin) < tip.spin.lengthSq()) {
+      tip.force *= 1 + STEP * TIP_GROWTH;
+      rigid.applyTorqueImpulse(jolt.copy(tip.spin).setLength(tip.force * STEP), true);
+    }
+    const isStill = leans(part) && velocity.length() + spin.length() < 0.2;
+    part.stillTime = isStill ? part.stillTime + STEP : 0;
+    if (part.stillTime > 1 && part.breakJolt === BREAK_JOLT) breakPart(part);
   }
 
   // Ends a part. What is still joined goes on by itself, as fast as it was going.
@@ -284,7 +307,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   // Was this body stopped suddenly? Then remember what it ran into.
-  function noticeHit(rigid, before, home) {
+  // home is the building it comes from. Only a hard hit breaks that, and not before it leans.
+  function noticeHit(rigid, before, home, canBreakHome = true) {
     const change = jolt.copy(before).sub(rigid.linvel()).length();
     const strength = change * rigid.mass();
     const isHard = change > HARD_JOLT;
@@ -294,7 +318,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const collider = rigid.collider(i);
       world.contactPairsWith(collider, (other) => {
         const owner = owners.get(other.handle);
-        if (!owner || struck || (!isHard && home.includes(owner.structure)) || strength < STRENGTH[materialOf(owner.piece)]) return;
+        if (!owner || struck || (!(isHard && canBreakHome) && home.includes(owner.structure)) || strength < STRENGTH[materialOf(owner.piece)]) return;
         world.contactPair(collider, other, (contact) => { if (contact.numContacts() > 0) struck = owner; });
       });
     }
@@ -321,8 +345,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     from.rotation.copy(to.rotation);
     to.position.copy(rigid.translation());
     to.rotation.copy(rigid.rotation());
-    const change = noticeHit(rigid, velocity, part.home);
-    if (change > part.breakJolt) {
+    const change = noticeHit(rigid, velocity, part.home, leans(part));
+    if (change > part.breakJolt && leans(part)) {
       breakPart(part);
       return;
     }
@@ -334,6 +358,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     if (pondAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
     velocity.copy(rigid.linvel());
     spin.copy(rigid.angvel());
+    if (part.tip) keepTipping(part);
   }
 
   function step() {

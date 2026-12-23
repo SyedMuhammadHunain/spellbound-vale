@@ -5,7 +5,7 @@ import { createSlasher, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
 import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
-import { groundHeight, TOWERS } from '../src/ground.js';
+import { groundHeight, HOUSES, TOWERS, TREES } from '../src/ground.js';
 
 const eyes = new THREE.Vector3(0, groundHeight(0, 8) + 1.75, 8);
 const redTower = () => createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
@@ -113,6 +113,69 @@ for (const [name, left, right] of [['level', 4, 4], ['slanted', 3, 6], ['low', 2
     assert.ok(new Set(top.map((p) => p.position.y.toFixed(1))).size > 5, 'lies in pieces');
   });
 }
+
+// Cuts a building from some distance, along a line from left to right of its middle.
+function cutFrom(building, distance, height, left = -6, right = 6) {
+  const toPlayer = eyes.clone().sub(building.center).setY(0).normalize();
+  const from = building.center.clone().addScaledVector(toPlayer, distance);
+  from.y = groundHeight(from.x, from.z) + 1.75;
+  const side = new THREE.Vector3(toPlayer.z, 0, -toPlayer.x);
+  const point = (x) => building.center.clone().addScaledVector(side, x).setY(building.center.y + height);
+  cut([building], from, point(left), point(right));
+}
+const blueTower = () => createTower(TOWERS[1].x, TOWERS[1].z, '#3f6fd1');
+
+for (const [name, create, distance, height] of [
+  ['blue tower, at the very bottom', blueTower, 20, 0],
+  ['blue tower, low and near', blueTower, 6, 0.5],
+  ['red tower, at the door', redTower, 6, 3],
+  ['red tower, from far away', redTower, 20, 4],
+]) {
+  test(`a building never stays up on its cut: ${name}`, () => {
+    const building = create();
+    cutFrom(building, distance, height);
+    const top = building.pieces.filter((p) => p.state === 'joined');
+    assert.ok(top.length > 100);
+    run([building], 8);
+    const highest = Math.max(...building.pieces.map((p) => p.position.y)) - building.center.y;
+    assert.ok(highest < 7, `still ${highest.toFixed(1)} high`);
+    assert.ok(top.every((p) => p.state !== 'joined'), 'lies in pieces');
+  });
+}
+
+// Broken while it still stands upright, its stones would just stay piled up as a tower.
+for (const [name, index, side, height] of [['red', 0, 0, 1.2], ['blue', 1, 1, 2.5]]) {
+  test(`the ${name} tower does not crumble before it leans`, () => {
+    const garden = [redTower(), blueTower(), ...HOUSES.map(({ x, z }) => createHouse(x, z, '#d9743a')),
+      ...TREES.map(({ x, z }) => createTree(x, z))];
+    const tower = garden[index];
+    const angle = side * Math.PI / 2 + 0.33;
+    const toPlayer = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+    const from = tower.center.clone().addScaledVector(toPlayer, 7.5);
+    from.y = groundHeight(from.x, from.z) + 1.75;
+    const across = new THREE.Vector3(toPlayer.z, 0, -toPlayer.x);
+    const point = (x) => tower.center.clone().addScaledVector(across, x).setY(tower.center.y + height);
+    cut(garden, from, point(-6), point(6));
+    run(garden, 8);
+    const highest = Math.max(...tower.pieces.map((p) => p.position.y)) - tower.center.y;
+    assert.ok(highest < 6, `still ${highest.toFixed(1)} high`);
+  });
+}
+
+test('a low cut through half of the wall brings the building down', () => {
+  const tower = redTower();
+  cutFrom(tower, 6, 0.5, -6, 0);
+  run([tower], 8);
+  const highest = Math.max(...tower.pieces.map((p) => p.position.y)) - tower.center.y;
+  assert.ok(highest < 7, `still ${highest.toFixed(1)} high`);
+});
+
+test('a small nick only knocks out a few stones', () => {
+  const tower = redTower();
+  cutFrom(tower, 6, 0.5, -1, 1);
+  run([tower], 3);
+  assert.ok(tower.pieces.filter(isStanding).length > 240);
+});
 
 test('a felled tree lies on the ground in one piece', () => {
   const tree = createTree(9, 2);

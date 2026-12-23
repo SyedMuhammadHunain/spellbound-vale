@@ -10,6 +10,7 @@ const OPEN_TIME = 0.07; // fingers must be open this long, so a flicker does not
 const LOST_TIME = 0.25; // the camera may lose the hand this long
 const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
+const THROUGH = 0.35; // a building falls when the line cuts this much of the wall
 const DOWNHILL = 3; // extra speed when the cut is slanted
 
 // joints are MediaPipe's 21 hand points: 0 wrist, 4 thumb tip, 8 index tip, 9 middle knuckle.
@@ -112,8 +113,8 @@ export function cut(structures, eyes, from, to) {
     if (crossed.length === 0) continue;
     touched.push(...crossed);
 
-    // A line that ends inside a building only knocks out what it touched.
-    const isThrough = crossed.length > onSheet.length / 2;
+    // A short line only knocks out what it touched.
+    const isThrough = crossed.length > onSheet.length * THROUGH;
     if (isThrough) {
       const top = solid.filter((p) => plane.height(p.position) > 0);
       if (top.length > 0) join(top, { direction: lean });
