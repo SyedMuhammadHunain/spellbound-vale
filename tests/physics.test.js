@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createPhysics } from '../src/physics.js';
-import { createHouse, createTower, createTree } from '../src/buildings.js';
+import { createHouse, createTower } from '../src/buildings.js';
+import { createTree } from '../src/trees.js';
 import { createPiece, explode, join, loosen, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, HOUSES, PONDS, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 

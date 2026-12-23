@@ -119,6 +119,14 @@ export function createCutPlane(eyes, from, to, nearest = 0) {
     normal,
     height: (point) => offset.copy(point).sub(eyes).dot(normal), // above or below the sheet
 
+    // Could the sheet reach into this ball?
+    comesNear(point, radius) {
+      const height = this.height(point);
+      const distance = offset.length();
+      if (Math.abs(height) > radius || distance > CUT_RANGE + nearest + radius) return false;
+      return distance < radius * 2 || offset.dot(middle) / distance > Math.cos(Math.min(Math.PI, Math.acos(reach) + radius / distance));
+    },
+
     // Is this point on the sheet, between the two ends of the line?
     isCrossed(point, size) {
       const height = this.height(point);
@@ -217,7 +225,7 @@ export function cut(structures, eyes, from, to, nearest) {
     const isThrough = crossed.length > onSheet.length * THROUGH;
     if (isThrough) {
       const top = solid.filter((p) => plane.height(p.position) > 0);
-      if (isWide(top)) fold(top, lean);
+      if (structure.kind !== 'stone' && isWide(top)) fold(top, lean);
       else if (top.length > 0) join(top, { direction: lean });
     } else {
       for (const piece of crossed) loosen(piece, push);

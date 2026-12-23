@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, join, loosen, rebuild } from './debris.js';
 import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
-import { createTree } from './buildings.js';
+import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
 
 const AIM_RANGE = 80;
@@ -14,14 +14,15 @@ const HOLD_DISTANCE = 9;
 const THROW_SPEED = 32;
 const STORM_TIME = 7;
 const STORM_RADIUS = 13;
-const MAX_TREES = 28;
+const MAX_TREES = 28; // that heal can grow
+const SMALL_STONE = 2; // metres; bigger ones are not lifted whole
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
 export function createSpells({ scene, camera, aimStart, world, effects, hand, onBlast = () => {} }) {
-  const { structures } = world;
+  const { structures, forest } = world;
   const fireballs = [];
   let storm = null;
   let held = null;
@@ -31,8 +32,9 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   const ballGeometry = new THREE.SphereGeometry(0.32, 14, 10);
   const ballMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd257').multiplyScalar(3) });
 
+  // Sleeping trees and stones are found too, see forest.js.
   function pieceNear(point, reach, isAllowed = () => true) {
-    for (const structure of structures) {
+    for (const structure of [...structures, ...forest.asleepNear(point, reach)]) {
       if (structure.center.distanceTo(point) > 45) continue;
       const piece = structure.pieces.find((p) => isAllowed(p) && p.position.distanceTo(point) < reach + p.radius);
       if (piece) return { structure, piece };
@@ -47,7 +49,10 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
     for (let distance = 0; distance < AIM_RANGE; distance += 0.4) {
       point.addScaledVector(direction, 0.4);
       const hit = pieceNear(point, 0.45, (p) => p.scale.x > 0.01);
-      if (hit) return { point, ...hit };
+      if (hit) {
+        forest.wake(hit.structure);
+        return { point, ...hit };
+      }
       if (point.y < groundHeight(point.x, point.z) || isUnderwater(point.x, point.y, point.z)) return { point };
     }
     point.y = groundHeight(point.x, point.z);
@@ -64,6 +69,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
       world.burnPlants(point, radius * 0.7);
     }
+    forest.wakeNear(point, radius);
     explode(structures, point, radius, force, true);
     onBlast(point, radius, force);
     effects.burst(point, color, 110, 13, 0.6);
@@ -92,13 +98,13 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   function castTelekinesis() {
     const { point, piece, structure } = aim();
     if (!piece) return;
-    const isTree = structure.kind === 'tree';
-    const pieces = structure.pieces.filter((p) => isTree || p === piece || p.position.distanceTo(point) < 1.5);
+    const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < SMALL_STONE);
+    const pieces = structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
     held.bottom = Math.max(...pieces.map((p) => center.y - p.position.y + p.scale.y / 2));
     for (const p of pieces) p.state = 'held';
-    if (!isTree) collapse(structure);
+    if (!isWhole) collapse(structure);
   }
 
   function release(isThrown) {
@@ -132,9 +138,9 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   }
 
   function growTree(point) {
-    const trees = structures.filter((s) => s.kind === 'tree');
-    const isTooClose = structures.some((s) => Math.hypot(s.center.x - point.x, s.center.z - point.z) < (s.kind === 'tree' ? 2 : 5));
-    if (trees.length >= MAX_TREES || isTooClose || pondAt(point.x, point.z) || Math.hypot(point.x, point.z) > WALK_RADIUS) return;
+    const grown = structures.filter((s) => s.kind === 'tree' && !s.site?.isAwake);
+    const isTooClose = forest.asleepNear(point, 0).length > 0 || structures.some((s) => Math.hypot(s.center.x - point.x, s.center.z - point.z) < (s.kind === 'house' || s.kind === 'tower' ? 5 : 2));
+    if (grown.length >= MAX_TREES || isTooClose || pondAt(point.x, point.z) || Math.hypot(point.x, point.z) > WALK_RADIUS) return;
     const tree = createTree(point.x, point.z);
     for (const p of tree.pieces) {
       p.position.copy(tree.center);
@@ -192,6 +198,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
     position.addScaledVector(storm.velocity, dt);
     position.y = groundHeight(position.x, position.z);
     world.setStorm(position, Math.min(1, storm.life));
+    forest.wakeNear(position, 4.5);
 
     for (let i = 0; i < 1000 * dt; i++) {
       const height = Math.random() * 16;
@@ -232,6 +239,8 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   function slash(from, to) {
     const eyes = camera.position.clone(); // the player may walk on before the cut
     const nearest = aimStart(new THREE.Vector3()).distanceTo(eyes);
+    const plane = createCutPlane(eyes, from, to, nearest);
+    forest.wakeWhere(plane.comesNear.bind(plane));
     const target = findTarget(structures, eyes, from, to, nearest);
     if (target) moment.start(() => cutNow(eyes, from, to, nearest), { eyes, from, to, target });
     else cutNow(eyes, from, to, nearest);

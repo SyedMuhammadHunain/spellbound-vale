@@ -3,7 +3,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { groundHeight, HOUSES, LAND_CELL, TOWERS } from './ground.js';
 
-const CELLS = 8; // each square is this many land cells wide
+const CELLS = 5; // each square is this many land cells wide
 const SQUARE = CELLS * LAND_CELL;
 const DEPTH = 2;
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance

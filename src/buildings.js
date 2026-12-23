@@ -1,4 +1,4 @@
-// Towers, houses and trees, described piece by piece.
+// Towers and houses, described piece by piece.
 import * as THREE from 'three';
 import { groundHeight } from './ground.js';
 import { createPiece } from './debris.js';
@@ -9,7 +9,6 @@ const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const STONE = ['#b9b3a6', '#a9a498', '#c7c1b3', '#9f9a90'];
 const WALL = ['#f4e3bf', '#efdab0', '#f8ebcf'];
 const WOOD = '#7a4a28';
-const LEAVES = ['#4fae3d', '#62c04a', '#3f9a38', '#7ccf55'];
 
 function createStructure(kind, x, z, build) {
   const base = vec(x, groundHeight(x, z), z);
@@ -100,23 +99,6 @@ export function createHouse(x, z, roofColor) {
     }
     for (let i = 0; i < 3; i++) {
       add('box', vec(2, 4.4 + i * 0.5, -1), vec(0.7, 0.5, 0.7), '#a65f4a', { layer: 5 + i });
-    }
-  });
-}
-
-export function createTree(x, z) {
-  return createStructure('tree', x, z, (add) => {
-    for (let i = 0; i < 5; i++) {
-      const thickness = 0.8 - i * 0.09;
-      add('log', vec(Math.sin(i) * 0.08, 0.35 + i * 0.7, 0), vec(thickness, 0.75, thickness), WOOD, { layer: i, burns: true });
-    }
-    for (let i = 0; i < 26; i++) {
-      const angle = i * 2.4; // golden angle spreads the leaves evenly
-      const height = i / 25;
-      const spread = 1.75 * Math.sin(Math.PI * (0.15 + height * 0.8));
-      const size = 1.3 + Math.random() * 0.6;
-      const position = vec(Math.cos(angle) * spread, 3 + height * 2.9, Math.sin(angle) * spread);
-      add('ball', position, vec(size, size * 0.85, size), pick(LEAVES), { layer: 5, burns: true, leaf: true });
     }
   });
 }

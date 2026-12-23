@@ -1,6 +1,7 @@
 // Every building and tree is a list of pieces. This file makes them
 // break, burn and go back home. physics.js moves what is broken.
 import * as THREE from 'three';
+import { createShapeGeometry } from './shapes.js';
 
 const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
@@ -8,6 +9,8 @@ const COLLAPSE_BELOW = 0.5; // a layer this empty cannot hold what is above it
 const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const sway = new THREE.Vector3();
 const CHARCOAL = new THREE.Color('#1d1a19');
+
+const FIRST_LIMIT = 256; // pieces of one shape
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 // How far a blast throws each material
@@ -214,38 +217,68 @@ export function swayOf(piece, { kind, center }, time, storm) {
 // Draws all pieces of one shape in a single call, which keeps the game fast.
 export function createPieceRenderer(scene) {
   const material = new THREE.MeshLambertMaterial({ flatShading: true });
-  const meshes = {};
-  const shapes = {
-    box: [new THREE.BoxGeometry(1, 1, 1), 1400],
-    ball: [new THREE.IcosahedronGeometry(0.5, 1), 1000],
-    log: [new THREE.CylinderGeometry(0.42, 0.5, 1, 8), 300],
-  };
-  for (const [name, [geometry, limit]] of Object.entries(shapes)) {
+  const drawn = {}; // shape name → { mesh, free }
+  const matrix = new THREE.Matrix4();
+  const place = new THREE.Vector3();
+  const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  function createMesh(geometry, limit) {
     const mesh = new THREE.InstancedMesh(geometry, material, limit);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3);
     mesh.count = 0;
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
-    meshes[name] = mesh;
+    return mesh;
   }
 
-  const matrix = new THREE.Matrix4();
-  const place = new THREE.Vector3();
-  return function draw(structures, { time, storm }) {
-    for (const structure of structures) {
-      const isTree = structure.kind === 'tree';
-      for (const piece of structure.pieces) {
-        if (!piece.changed && !(isTree && piece.state === 'solid')) continue;
-        const mesh = meshes[piece.shape];
-        piece.index ??= mesh.count++;
-        place.copy(piece.position).add(swayOf(piece, structure, time, storm));
-        matrix.compose(place, piece.rotation, piece.scale);
-        mesh.setMatrixAt(piece.index, matrix);
-        mesh.setColorAt(piece.index, piece.color);
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor.needsUpdate = true;
-        piece.changed = false;
-      }
+  // A place in the list for one more piece. A full list is replaced by one twice as long.
+  function takePlace(shape) {
+    const entry = drawn[shape] ??= { mesh: createMesh(createShapeGeometry(shape), FIRST_LIMIT), free: [] };
+    if (entry.free.length > 0) return entry.free.pop();
+    const { mesh } = entry;
+    if (mesh.count === mesh.instanceMatrix.count) {
+      const bigger = createMesh(mesh.geometry, mesh.count * 2);
+      bigger.instanceMatrix.array.set(mesh.instanceMatrix.array);
+      bigger.instanceColor.array.set(mesh.instanceColor.array);
+      bigger.count = mesh.count;
+      scene.remove(mesh);
+      mesh.dispose();
+      entry.mesh = bigger;
     }
+    return entry.mesh.count++;
+  }
+
+  return {
+    draw(structures, { time, storm }) {
+      for (const structure of structures) {
+        const isTree = structure.kind === 'tree';
+        for (const piece of structure.pieces) {
+          if (!piece.changed && !(isTree && piece.state === 'solid')) continue;
+          piece.index ??= takePlace(piece.shape);
+          const { mesh } = drawn[piece.shape];
+          place.copy(piece.position).add(swayOf(piece, structure, time, storm));
+          matrix.compose(place, piece.rotation, piece.scale);
+          mesh.setMatrixAt(piece.index, matrix);
+          mesh.setColorAt(piece.index, piece.color);
+          mesh.instanceMatrix.needsUpdate = true;
+          mesh.instanceColor.needsUpdate = true;
+          piece.changed = false;
+        }
+      }
+    },
+
+    // These pieces are gone, or drawn by somebody else now.
+    forget({ pieces }) {
+      for (const piece of pieces) {
+        if (piece.index === undefined) continue;
+        const { mesh, free } = drawn[piece.shape];
+        mesh.setMatrixAt(piece.index, nowhere);
+        mesh.instanceMatrix.needsUpdate = true;
+        free.push(piece.index);
+        piece.index = undefined;
+        piece.changed = true;
+      }
+    },
   };
 }

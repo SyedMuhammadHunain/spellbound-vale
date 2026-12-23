@@ -1,9 +1,11 @@
 // The garden: land, grass, flowers, ponds, sky, sun and clouds.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundHeight, pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUSES, PONDS, TREES } from './ground.js';
+import { groundHeight, pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUSES, PONDS } from './ground.js';
 import { createLand, createLandMap } from './land.js';
-import { createTower, createHouse, createTree } from './buildings.js';
+import { createTower, createHouse } from './buildings.js';
+import { createForest, forestSites } from './forest.js';
+import { createForestView } from './forest-view.js';
 
 const GRASS_COUNT = 60000;
 const FLOWER_COUNT = 80;
@@ -251,11 +253,16 @@ export function createWorld(scene) {
     createTower(TOWERS[1].x, TOWERS[1].z, '#3f6fd1'),
     createHouse(HOUSES[0].x, HOUSES[0].z, '#d9743a'),
     createHouse(HOUSES[1].x, HOUSES[1].z, '#8a5bc4'),
-    ...TREES.map((t) => createTree(t.x, t.z)),
   ];
+
+  let forget = () => {};
+  const forest = createForest(structures, forestSites(), { onSleep: (structure) => forget(structure) });
+  const forestView = createForestView(scene, forest.sites, () => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 
   return {
     structures,
+    forest,
+    set onSleep(listener) { forget = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
     burnPlants(point, radius) {
@@ -278,8 +285,12 @@ export function createWorld(scene) {
       wind.storm.value.set(position.x, position.z, 0, strength);
     },
 
+    // Call this last, when everything knows where it is.
+    draw: (camera) => forestView.draw(camera),
+
     update(dt, playerPosition) {
       wind.time.value += dt;
+      forest.update(dt, playerPosition);
       clouds.rotation.y += dt * 0.004;
       ponds.forEach((water, i) => {
         water.position.y = waveHeight(PONDS[i], wind.time.value);

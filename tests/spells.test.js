@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSpells } from '../src/spells.js';
-import { createTower, createTree } from '../src/buildings.js';
+import { createTower } from '../src/buildings.js';
+import { createTree } from '../src/trees.js';
 import { updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
 
 const nothing = () => {};
+const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
   burst: nothing, puff: nothing, flame: nothing, light: nothing, bolt: nothing, smoke: { add: nothing },
 };
@@ -19,7 +21,7 @@ function setup({ isBehind = false } = {}) {
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   const tree = createTree(8, 0);
   const structures = [tower, tree];
-  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
+  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing, forest: noForest };
   const eyes = camera.position.clone();
   // As in view.js: aiming begins level with her.
   const aimStart = (point) => {
@@ -132,7 +134,7 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
     scene: new THREE.Scene(),
     camera,
     aimStart: (point) => point.copy(camera.position),
-    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing },
+    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, forest: noForest },
     effects: { ...effects, burst: (place) => places.push(place.clone()) },
     hand: { palm: camera, fingertip },
   });

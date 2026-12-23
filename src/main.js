@@ -27,7 +27,7 @@ scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
 
 const world = createWorld(scene);
-const drawPieces = createPieceRenderer(scene);
+const pieceRenderer = createPieceRenderer(scene);
 const effects = createEffects(scene);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
@@ -38,7 +38,12 @@ const physics = createPhysics(world.structures, {
     world.addRings(point, speed);
   },
   onPlayerHit: (push) => pushPlayer(push),
+  wakeNear: world.forest.wakeNear,
 });
+world.onSleep = (structure) => {
+  physics.forget(structure);
+  pieceRenderer.forget(structure);
+};
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
 let girl = null; // she is there a moment after the start
@@ -236,8 +241,9 @@ renderer.setAnimationLoop(() => {
   spells.update(dt, now);
   updateStructures(world.structures, dt);
   physics.update(dt);
-  drawPieces(world.structures, world.wind);
   world.update(dt, player.feet);
+  pieceRenderer.draw(world.structures, world.wind);
+  world.draw(camera);
   effects.update(dt);
   updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.moment.purple);

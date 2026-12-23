@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
 import { groundHeight, pondAt, WALK_RADIUS, waveHeight } from './ground.js';
 import { createLandBlocks } from './land-blocks.js';
+import { cornersOf } from './shapes.js';
 
 const GRAVITY = -9.81;
 const STEP = 1 / 60;
@@ -42,6 +43,7 @@ const LIMP_SPRING = 25; // how much her joints pull back to how she stood
 const LIMP_DAMPING = 6;
 const LIMP_FASTEST = 22;
 const LIMP_TUMBLE = 0.13; // she lands on her back or front, not on her head
+const WAKE_REACH = 1.2; // metres around a moving piece
 const LAND_AHEAD = 26; // metres of land around the player
 const LAND_UNDER = 3; // and around everything that moves
 const TIDY_EVERY = 0.5; // seconds
@@ -73,6 +75,8 @@ export const materialOf = (piece) => (piece.leaf ? 'leaf' : piece.burns ? 'wood'
 function createShape({ shape, scale, leaf }, shrink) {
   if (shape === 'ball') return RAPIER.ColliderDesc.ball((leaf ? 0.25 : 0.5) * scale.y);
   if (shape === 'log') return RAPIER.ColliderDesc.cylinder((scale.y / 2) * shrink, scale.x * 0.46 * shrink);
+  const corners = cornersOf(shape);
+  if (corners) return RAPIER.ColliderDesc.convexHull(new Float32Array(corners.flatMap((c) => place.copy(c).multiply(scale).multiplyScalar(shrink).toArray())));
   return RAPIER.ColliderDesc.cuboid((scale.x / 2) * shrink, (scale.y / 2) * shrink, (scale.z / 2) * shrink);
 }
 
@@ -95,8 +99,9 @@ function wantedBody(piece) {
 const jolt = new THREE.Vector3();
 
 // onHit(point, strength) is called when something heavy lands,
-// onSplash(point, speed) when something falls into a pond.
-export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {} } = {}) {
+// onSplash(point, speed) when something falls into a pond,
+// wakeNear(point, reach) where something moves, so that sleeping trees can be hit.
+export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {}, wakeNear = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
   const land = createLandBlocks(
@@ -370,6 +375,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     for (const piece of part.pieces) {
       place.copy(piece.body.offset).applyQuaternion(to.rotation).add(to.position);
       land.need(place.x, place.z, 0);
+      if (!piece.leaf && velocity.lengthSq() > 1) wakeNear(place, WAKE_REACH);
       wet += float(rigid, piece, place) / part.pieces.length;
     }
     if (pondAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
@@ -500,6 +506,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       from.rotation.copy(to.rotation);
       if (rigid.isSleeping()) continue;
       keepInside(rigid, to.position);
+      if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       noticeHit(rigid, body.before, []);
       slowInWater(body, to.position, float(rigid, piece, to.position));
       body.earlier.copy(body.before);
@@ -637,6 +644,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   return {
     addWalker,
     freeWay,
+    // This structure is not awake any more, see forest.js.
+    forget({ pieces }) { pieces.forEach(removeBody); },
     addLimpBody,
     findPlace,
     isFree,

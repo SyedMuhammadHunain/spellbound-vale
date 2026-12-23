@@ -24,7 +24,7 @@ test('land nobody needs is taken away', () => {
   land.need(200, 200, 20);
   assert.ok(standing > 0);
   for (let i = 0; i < 10; i++) { land.update(1); land.need(0, 0, 1); land.tidy(); }
-  assert.ok(land.count <= 4);
+  assert.ok(land.count <= 6);
 });
 
 test('she runs through the whole land without falling through it', () => {
