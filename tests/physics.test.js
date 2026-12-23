@@ -172,7 +172,8 @@ test('wood floats on a pond, and stone sinks to the bottom', () => {
   const wood = dropInPond({ burns: true });
   assert.ok(Math.abs(wood.depth) < 0.25, `wood is ${wood.depth} deep`);
   const stone = dropInPond({});
-  assert.ok(stone.floor < 0.6 && stone.depth > 0.6, `stone is ${stone.depth} deep`);
+  // Lying flat its middle is 0.5 above the ground there; now and then it comes to rest on an edge, 0.12 higher
+  assert.ok(stone.floor < 0.65 && stone.depth > 0.6, `stone is ${stone.depth} deep, ${stone.floor} above the ground`);
 });
 
 test('falling into a pond makes a splash at the surface', () => {
