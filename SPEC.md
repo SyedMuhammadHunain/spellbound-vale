@@ -1,25 +1,26 @@
 # Spec: Wizard Hands — V1
 
 Status: approved. Details of the world are in [SPEC-green-garden.md](SPEC-green-garden.md),
-of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md), and of how things
-break and fall in [SPEC-physics.md](SPEC-physics.md).
+of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md), of how things
+break and fall in [SPEC-physics.md](SPEC-physics.md), and of the bare hand and
+the slash in [SPEC-hand-slash.md](SPEC-hand-slash.md).
 
 ## Objective
 
 A first-person 3D wizard game in the browser. The webcam sees the player's real
-hand, a wizard hand holding a staff copies it on screen, and hand gestures cast
+hand, a bare wizard hand copies it on screen, and hand gestures cast
 magic that destroys or repairs the world.
 
 **User:** the project owner, playing on their own laptop.
 
 **The moment that matters:** within 30 seconds of turning on the camera, the
-player pushes an open palm forward, a fireball leaves the staff, and the tower
+player pushes an open palm forward, a fireball leaves the palm, and the tower
 ahead breaks into pieces.
 
 ### Assumptions
 
 1. The world is a stylized green garden, not realistic and not a real place.
-2. The player sees only a hand, sleeve and staff, never a full body.
+2. The player sees only a bare hand with cloth wraps and a sleeve, never a full body.
 3. One hand is enough for every spell. This keeps detection simple and reliable.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
 5. Models are built in code from simple shapes. No downloads are required.
@@ -39,6 +40,7 @@ page is reloaded.
 | Closed fist (hold) | Telekinesis | Lifts the aimed piece or tree; opening the hand throws it | `3` |
 | Pointing up | Storm | Tornado that pulls in loose pieces and trees | `4` |
 | Thumbs up | Heal | Rebuilds the nearest broken building, or grows a tree | `5` |
+| Pinch, pull a line, let go | Slash | The world turns purple, a golden circle opens, and after 0.6 s everything on the line is cut | `6` |
 
 A gesture must be held briefly (about 0.2 s) before it casts, and each spell has
 a short cooldown. Opening the hand to throw must not also cast a fireball.
@@ -46,8 +48,8 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 ### Controls
 
 `WASD` to walk, `Shift` to run, mouse to look and aim, hand to cast. Keys `1` to
-`5` select a spell; left click or `Space` casts it, so the game works without a
-camera.
+`6` select a spell; left click or `Space` casts it, so the game works without a
+camera. For the slash, hold the button, draw the line with the mouse, and let go.
 
 ## Tech Stack
 
@@ -79,15 +81,17 @@ src/main.js       → scene setup and game loop
 src/ground.js     → shape of the land, where things stand
 src/world.js      → grass, flowers, ponds, sky, sun
 src/buildings.js  → towers, houses and trees, piece by piece
-src/player.js     → walking, looking, on-screen hand and staff
+src/player.js     → walking and looking
+src/hand-model.js → the hand on screen: poses, wraps, sleeve, light at the fingertip
+src/hand-skin.js  → the smooth skin of the hand and its bones
 src/hand.js       → webcam and MediaPipe → current gesture
 src/gestures.js   → pure logic: hold time, cooldown, gesture → spell
 src/spells.js     → the spells and their effects
-src/slash.js      → the pinch, the drawn line and the cut
-src/glow.js       → draws the picture with a glow, lighter on slow computers
+src/slash.js      → the pinch, the drawn line, the moment before the cut, the cut
+src/glow.js       → draws the picture with a glow and the purple world, lighter on slow computers
 src/debris.js     → breaking, burning, rebuilding, drawing the pieces
 src/physics.js    → falling, colliding, floating, walking; the only user of Rapier
-src/effects.js    → particles, flashes, lightning lines
+src/effects.js    → particles, flashes, lightning lines, the golden line and circle
 src/menu.js       → spell buttons at the top left
 public/           → MediaPipe model and WASM files
 tests/            → unit tests for the pure logic
@@ -130,7 +134,7 @@ function updateReturning(piece, dt) {
 ## Success Criteria
 
 - [ ] Camera on → fireball → collapsing tower is possible within 30 seconds
-- [ ] All five spells work by gesture and by key
+- [ ] All six spells work by gesture and by key
 - [ ] The on-screen hand follows the real hand's position and finger pose
 - [ ] A fireball breaks a tower into at least 30 separately moving pieces
 - [ ] Broken buildings stay broken; Heal rebuilds them

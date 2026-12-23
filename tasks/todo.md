@@ -14,7 +14,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [ ] **Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.
 
 ## Phase 3: Pakka karna
-- [ ] **6. Aakhri checks aur docs.**
+- [x] **6. Aakhri checks aur docs.** FPS ka naap neeche khula hai; sample video par chutki theek nahi pehchani jati, is liye asli webcam ka test Checkpoint A mein hai.
 - [ ] **Checkpoint C:** spec ki shartein poori, aap ka test ho gaya. Phir hissa 3 (wizard larki) ka spec.
 
 ## Hissa 1 (physics) se baqi
