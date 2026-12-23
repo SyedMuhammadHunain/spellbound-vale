@@ -1,32 +1,37 @@
-# Plan: Urna, jhaaru, camera aur anime chehra (V2, hissa 5)
+# Plan: Gaon (V2, hissa 6)
 
-Source spec: `SPEC-flight.md`. Manzoor: 2026-12-23.
+Source spec: `SPEC-villages.md`. Manzoor: 2026-12-23.
 
-**Tarteeb:** sar ki jaanch → urna → utarna aur girna → jhaaru → camera → chehra → aakhri checks
+**Tarteeb:** ek soti hui imarat → tez jaagna → khet → jheel → jungle → pahari → qila → pagdandiyan → aakhri checks
 
-## Phase 1: Pehle urna
-- [ ] **1. Sar ki jaanch.** `base_female.zip` download, license file aur banane wale ke page par pakka. Dekhna ke sar us ke jism par baithta hai aur palkein hilti hain. Check: tasveerein, 3 MB tak. License CC0 na ho ya sar na baithe to chehra code se. Pehle: koi nahi
-- [ ] **2. Azaad urna.** `F` se uthna, `W` jidhar dekho, 10 aur 20 m/s, naram rukna, 150 m ki hadd. Zameen, deewar, tane aur patthar ke andar na jaye. Check: 100 random uraanein. Files: `flight.js` (naya), `physics.js`, `player.js`, `main.js`, tests. Pehle: koi nahi
-- [ ] **3. Utarna aur girna.** Phir se `F` par 6 s mein naram utarna: chhat, malbe aur jheel par bhi. Dhamaka lage to gir kar uthna. Check: 100 m se gir kar zameen chhoone ke 4 s mein khari. Files: `flight.js`, `player.js`, `physics.js`, tests. Pehle: 2
-- [ ] **4. Hawa mein us ka andaz.** Ruki ho to seedhi, tez ho to aage jhuki; chogha aur baal peeche lehrayen, 40 m/s par bhi jism ke andar na jayen. Check: tests, har taraf se screenshots. Files: `girl.js`, `girl-clothes.js`, tests. Pehle: 2
+## Phase 1: Buniyad aur pehla gaon
+- [ ] **1. Ek ghar jo sota aur jaagta hai.** Aaj wala ghar khet ki jagah par: door se ek sasti copy, qareeb aane ya jadoo lagne par asli tukre. Zameen hamwar, darakht aur ghaas door. Check: jaag kar aur heal ho kar har tukra apni jagah; garden pehle jaisa. Files: `sleepers.js` (naya, `forest.js` se nikla), `forest-view.js`, `villages.js` (naya), `ground.js`, tests. Pehle: koi nahi
+- [ ] **2. Baghair jhatke ke jaagna.** Ek tasveer mein ek hi imarat jaage, aur 40 m/s par waqt se pehle. Check: 8 gharon mein se tez uraan, deewar paar na ho, koi tasveer 35 ms se lambi nahi. Files: `sleepers.js`, `physics.js`, tests. Pehle: 1
+- [ ] **3. Khet ki imaratein.** Deewar, shehteer, chhat, chimney ke hisse, aur un se kisan ke ghar, barn, chakki ka shed, stall: 7 imaratein. Check: har imarat 10 s khud khari rahe, neeche se kaato to gire. Files: `building-parts.js` (naya), `buildings.js`, `villages.js`, tests. Pehle: 1
+- [ ] **4. Khet ki cheezein.** Kunwan, baar, bhoosa, gaari, chhota khet. Lakri jale, bhoosa sab se tez, pathar sirf kala ho. Check: chhe jadoo har cheez par. Files: `things.js` (naya), `villages.js`, `debris.js`, `spells.js`, tests. Pehle: 3
 
-**Checkpoint A:** urna, utarna, girna aur chhe jadoo hawa se chalte hain. Tests, build aur FPS theek.
+**Checkpoint A:** khet mukammal, camera ke saath FPS naapa hua. Tasveerein aap ko dikhaunga, lekin kaam nahi rukega.
 
-## Phase 2: Jhaaru aur camera
-- [ ] **5. Jhaaru.** Doosri dafa `F` se aaye, 22 aur 40 m/s, mor par jhukna. Bethna, baayan haath jhaaru par, daayan khali. Roshni ki lakeer; first person mein jhaaru ka agla hissa. Check: 1 km 23–28 s mein. Files: `broom.js` (naya), `flight.js`, `girl.js`, `main.js`, tests. Pehle: 3, 4
-- [ ] **6. Tez raftaar par dunya.** Zameen aur darakht waqt se pehle tayyar hon: abhi darakht har 0.25 s baad dekhe jate hain, aur itne mein jhaaru 10 m nikal jata hai. Oonchai par kuch na jaage. Check: 40 m/s par koi tana paar na ho, kuch achanak na uge. Files: `forest.js`, `physics.js`, `plants.js`, tests. Pehle: 5
-- [ ] **7. Camera charon taraf.** Ruki ho to us ke gird ghoome; chalte ya jadoo karte hi 0.3 s mein mur jaye. Tez urte hue camera thora peeche, kinare par hawa ki lakeerein. Check: jadoo hamesha screen ke beech lage, camera deewar mein na jaye. Files: `view.js`, `player.js`, `girl.js`, `main.js`, tests. Pehle: 2, 5
+## Phase 2: Baqi chaar jagahein
+- [ ] **5. Jheel ka gaon.** Pani mein taangon par ghar, jetty, 4 kashtiyan jo hilti hain: 6 imaratein. Check: taangein kaato to ghar jheel mein gire, lakri taire; jetty par chal sakein. Files: `buildings.js`, `things.js`, `villages.js`, `debris.js`, tests. Pehle: 4
+- [ ] **6. Jungle ka gaon.** Ghane jungle mein khuli jagah, lakri ke cabin, oonchi machaan, lalteinein: 5 imaratein. Check: cabin poora jal jaye. Files: `buildings.js`, `things.js`, `villages.js`, `ground.js`, tests. Pehle: 4
+- [ ] **7. Pahari gaon.** Ghoomti pawan chakki, pathar ke ghar, chapel, chimney se dhuan: 5 imaratein. Check: chakki tootay to par ruk jayen, chimney tootay to dhuan band. Files: `buildings.js`, `villages.js`, `debris.js`, `world.js`, tests. Pehle: 4
+- [ ] **8. Purana qila.** Toote towers, gate, baghair chhat ka hall, giri deewarein: 5 imaratein. Check: toota hua bhi khud khara rahe. Files: `buildings.js`, `things.js`, `villages.js`, tests. Pehle: 4
 
-**Checkpoint B:** har jadoo hawa se, dono view mein. Raftaar chalne ke muqable mein 5 FPS se zyada kam na ho.
+**Checkpoint B:** 28 imaratein, 12 qismein, koi do ek jaisi nahi. Har gaon 150 m se apni shakal se pehchana jaye.
 
-## Phase 3: Chehra aur aakhri checks
-- [ ] **8. Anime chehra.** Bari aankhein, do rang ki jild, palkein jhapakna, jadoo par munh thora khulna, girte hue aankhein band. Hat aur baal theek baithen. Check: qareeb se tasveerein, saamne, side aur neeche se. Files: `face.js` (naya), `girl.js`, `public/models/`, tests. Pehle: 1, 7
-- [ ] **9. Aakhri checks aur docs.** Camera ke saath FPS (40 m/s par aur 100 m oonchai se), bahar se koi file na aaye, production build, `SPEC.md` update. Pehle: sab
+## Phase 3: Jorna aur aakhri checks
+- [ ] **9. Pagdandiyan.** Garden se har gaon tak aur gharon ke beech; un par ghaas aur darakht nahi. Files: `ground.js`, `land.js`, `meadow.js`, `forest.js`, tests. Pehle: 5–8
+- [ ] **10. Aakhri checks aur docs.** FPS har gaon mein, aur imarat girte waqt garden ke muqable mein. Bahar se koi file nahi, production build, `SPEC.md` update. Pehle: sab
 
-**Checkpoint C:** aap khelen: urna maza deta hai? Chehra khoobsurat hai?
+**Checkpoint C:** aap khelen: gaon khoobsurat hain? Todne mein maza hai?
 
-Har kaam mein: pehle test, phir code, saare 210 purane tests aur build, alag commit. Push nahi.
+Har kaam mein: pehle test, phir code, saare 270 purane tests aur build, alag commit. Push nahi.
 
 ## Khatre
-- **Raftaar:** jungle mein neeche tez urne par bohat darakht ek saath jaagte hain. Kam pare to sirf raaste wale jagaunga.
-- **Sar aur jism alag packs ke hain:** gardan ka jor nazar aa sakta hai. Chogha aur baal us ko dhaanp lenge, warna code wala chehra.
+- **Raftaar:** tooti hui imarat phir soti nahi. Poora gaon tod dein to 1000 se zyada tukre jaagte rahenge. Is liye thehre hue malbe ka kharcha kaam 4 mein hi naapunga; FPS ki hadd toote to aap se poochunga.
+- **Khara rehna:** taangon wale ghar aur toote towers khud gir sakte hain. Is liye har qism par 10 s ka test hai.
+
+## "Shuru karo" ka matlab haan hoga
+- is plan aur `SPEC-villages.md` par: gharon ke andar nahi ja sakte, aur gaon khali honge
+- `tasks/plan.md` aur `tasks/todo.md` mein urne wale plan ki jagah yeh plan rakhne par. Aap ke khel kar dekhne wale khule checks (9 purane aur urne wala) nayi list ke neeche mehfooz rahenge.
