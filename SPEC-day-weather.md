@@ -1,6 +1,6 @@
 # Spec Delta: Day and Weather
 
-Status: proposed
+Status: approved
 
 Module 9 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Changes the sky and the light
 of [SPEC-open-world.md](SPEC-open-world.md) and how fire behaves in rain.
