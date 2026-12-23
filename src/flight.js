@@ -14,6 +14,7 @@ const SKIM_AHEAD = 0.25; // seconds she sees a slope coming
 const DOWN_FASTEST = 60;
 const DOWN_PACE = 1.6;
 const DOWN_SLOWEST = 0.7;
+const LEAN_MOST = 0.75; // radians, into a turn
 const GENTLE = 12; // slower than this, touching the ground in free flight is a landing
 const NEXT = { walk: 'fly', fly: 'broom', broom: 'land', land: 'fly' };
 
@@ -38,6 +39,7 @@ export function createFlight() {
   const motion = new THREE.Vector3(); // how she moves now, with lifting and bobbing
   let mode = 'walk';
   let lift = 0;
+  let lean = 0;
   let time = 0;
 
   // Slows her on the way out, so that there is no wall to bang into.
@@ -58,7 +60,15 @@ export function createFlight() {
     motion.y = Math.max(motion.y, (lowest - y) * SKIM_PACE);
   }
 
+  // The broom leans to where she is pulled, to her right or left.
+  function leanOver(dt) {
+    const ahead = Math.hypot(velocity.x, velocity.z);
+    const pull = ahead < 0.5 ? 0 : (motion.z * velocity.x - motion.x * velocity.z) / ahead; // motion is still what she wants
+    lean += (THREE.MathUtils.clamp(pull / 26, -1, 1) * LEAN_MOST - lean) * (1 - Math.exp(-dt * 7));
+  }
+
   return {
+    get lean() { return lean; },
     velocity,
     get mode() { return mode; },
     get isFlying() { return mode !== 'walk'; },
@@ -74,7 +84,7 @@ export function createFlight() {
     stop() {
       mode = 'walk';
       velocity.set(0, 0, 0);
-      lift = 0;
+      lift = lean = 0;
     },
 
     // wish: where the player wants to go, one long, or zero. height: metres to what is below her.
@@ -84,7 +94,9 @@ export function createFlight() {
       const { slow, fast, stopTime } = mode === 'broom' ? BROOM : FLY;
       const speed = mode === 'land' ? 0 : isFast ? fast : slow;
       const follow = 1 - Math.exp((-dt * 4) / stopTime);
-      velocity.lerp(motion.copy(wish).multiplyScalar(speed), follow);
+      motion.copy(wish).multiplyScalar(speed);
+      leanOver(dt);
+      velocity.lerp(motion, follow);
       motion.copy(velocity);
       if (mode === 'land') {
         // Fast at first, soft at the end

@@ -6,10 +6,10 @@
 - [x] **3. Utarna aur girna.** Phir se `F` par 6 s mein naram utarna: chhat, malbe aur jheel par bhi. Dhamaka lage to gir kar uthna. Check: 100 m se gir kar zameen chhoone ke 4 s mein khari. Files: `flight.js`, `player.js`, `physics.js`, tests. Pehle: 2
 - [x] **4. Hawa mein us ka andaz.** Ruki ho to seedhi, tez ho to aage jhuki; chogha aur baal peeche lehrayen, 40 m/s par bhi jism ke andar na jayen. Check: tests, har taraf se screenshots. Files: `girl.js`, `girl-clothes.js`, tests. Pehle: 2
 
-- [ ] **Checkpoint A:** urna, utarna, girna aur chhe jadoo hawa se chalte hain. Tests, build aur FPS theek.
+- [x] **Checkpoint A:** urna, utarna, girna aur chhe jadoo hawa se chalte hain. Tests, build aur FPS theek.
 
 ## Phase 2: Jhaaru aur camera
-- [ ] **5. Jhaaru.** Doosri dafa `F` se aaye, 22 aur 40 m/s, mor par jhukna. Bethna, baayan haath jhaaru par, daayan khali. Roshni ki lakeer; first person mein jhaaru ka agla hissa. Check: 1 km 23–28 s mein. Files: `broom.js` (naya), `flight.js`, `girl.js`, `main.js`, tests. Pehle: 3, 4
+- [x] **5. Jhaaru.** Doosri dafa `F` se aaye, 22 aur 40 m/s, mor par jhukna. Bethna, baayan haath jhaaru par, daayan khali. Roshni ki lakeer; first person mein jhaaru ka agla hissa. Check: 1 km 23–28 s mein. Files: `broom.js` (naya), `flight.js`, `girl.js`, `main.js`, tests. Pehle: 3, 4
 - [ ] **6. Tez raftaar par dunya.** Zameen aur darakht waqt se pehle tayyar hon: abhi darakht har 0.25 s baad dekhe jate hain, aur itne mein jhaaru 10 m nikal jata hai. Oonchai par kuch na jaage. Check: 40 m/s par koi tana paar na ho, kuch achanak na uge. Files: `forest.js`, `physics.js`, `plants.js`, tests. Pehle: 5
 - [ ] **7. Camera charon taraf.** Ruki ho to us ke gird ghoome; chalte ya jadoo karte hi 0.3 s mein mur jaye. Tez urte hue camera thora peeche, kinare par hawa ki lakeerein. Check: jadoo hamesha screen ke beech lage, camera deewar mein na jaye. Files: `view.js`, `player.js`, `girl.js`, `main.js`, tests. Pehle: 2, 5
 

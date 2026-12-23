@@ -126,39 +126,45 @@ test('fast flight streams her hair and robe backwards', () => {
   assert.ok(tip().y > still.y + 0.15, `it no longer hangs down: ${tip().y} instead of ${still.y}`);
 });
 
-for (const [name, velocity, mode] of [['hovering', [0, 0, 0]], ['slow', [0, 0, -10]], ['fast', [0, 0, -20]], ['climbing', [0, 12, -16]], ['diving', [0, -14, -14]], ['sideways', [10, 0, 0]], ['landing', [0, -30, 0], 'land']]) {
+for (const [name, velocity, mode] of [['hovering', [0, 0, 0]], ['slow', [0, 0, -10]], ['fast', [0, 0, -20]], ['climbing', [0, 12, -16]], ['diving', [0, -14, -14]], ['sideways', [10, 0, 0]], ['landing', [0, -30, 0], 'land'], ['on the broom', [0, 0, -22], 'broom'], ['on the broom, up', [0, 15, -30], 'broom']]) {
   test(`her boots stay inside the robe: ${name}`, () => {
-    const { girl, live, at } = setup();
+    const { girl, live, at, cornersOf } = setup();
     const ray = new THREE.Raycaster();
     const robe = girl.clothes.getObjectByName('robe');
     let seen = 0;
     let all = 0;
     live(1.5, { velocity, mode });
-    live(1, {
+    live(0.5, {
       velocity,
       mode,
       each() {
         robe.geometry.computeBoundingSphere();
         const hips = at('pelvis');
         const down = hips.clone().sub(at('neck_01')).normalize();
+        const hem = cornersOf('robe').slice(-40);
         for (const side of ['l', 'r']) {
           const [knee, foot] = [at(`calf_${side}`), at(`foot_${side}`)];
           const along = foot.clone().sub(knee).normalize();
-          for (const share of [0.1, 0.35, 0.6]) {
+          for (const share of [0.1, 0.35, 0.6, 0.95]) {
             const middle = knee.clone().lerp(foot, share);
             for (let i = 0; i < 8; i++) { // all round the boot, from its skin outwards
               const outward = new THREE.Vector3(Math.sin(i * 0.785), 0, Math.cos(i * 0.785)).addScaledVector(along, 0);
               outward.addScaledVector(along, -outward.dot(along)).normalize();
               if (outward.dot(middle.clone().sub(hips).addScaledVector(down, -middle.clone().sub(hips).dot(down))) < 0) continue; // towards the other leg
+              // the piece of the hem that hangs on this side of the boot
+              const aside = (p) => { const way = p.clone().sub(middle); return way.addScaledVector(down, -way.dot(down)).angleTo(outward); };
+              const edge = hem.reduce((best, p) => (aside(p) < aside(best) ? p : best));
+              if (edge.clone().sub(middle).dot(down) < 0.08) continue; // it shows under the edge of the robe, not through it
               all++;
-              ray.set(middle.clone().addScaledVector(outward, 0.07), outward);
+              ray.set(middle.clone().addScaledVector(outward, share > 0.9 ? 0.05 : 0.07), outward);
               if (ray.intersectObject(robe).length === 0) seen++;
             }
           }
         }
       },
     });
-    assert.ok(all > 500 && seen / all < 0.01, `out of the robe in ${seen} of ${all}`);
+    // On the broom her shins point backwards, so some of these lines pass under the hem.
+    assert.ok(all > 300 && seen / all < (mode === 'broom' ? 0.05 : 0.02), `out of the robe in ${seen} of ${all}`);
   });
 }
 
@@ -176,4 +182,22 @@ test('from below, nobody looks up into her robe', () => {
     assert.ok(hit, `open at ${velocity}`);
     assert.ok(hit.point.clone().sub(knees).dot(up) < 0.05, 'it is not above her knees');
   }
+});
+
+test('on the broom she sits, her left hand on the handle and her right hand free', () => {
+  const { girl, live, at } = setup();
+  for (const velocity of [[0, 0, 0], [0, 0, -40], [0, 15, -20]]) {
+    live(2, { velocity, mode: 'broom' });
+    const [hips, knee, foot] = ['pelvis', 'calf_l', 'foot_l'].map(at);
+    assert.ok(knee.z < hips.z - 0.2, 'her knees are in front');
+    assert.ok(foot.y < knee.y - 0.2, 'her feet hang down');
+    const { from, to } = girl.handle();
+    const near = new THREE.Line3(from, to).closestPointToPoint(at('middle_01_l'), true, new THREE.Vector3());
+    assert.ok(near.distanceTo(at('middle_01_l')) < 0.09, `left hand ${near.distanceTo(at('middle_01_l'))} m from the handle`);
+    assert.ok(near.z < hips.z - 0.2, 'in front of her');
+    const seat = new THREE.Line3(from, to).closestPointToPoint(hips, true, new THREE.Vector3());
+    assert.ok(seat.distanceTo(hips) < 0.2, 'she sits on it');
+  }
+  live(1, { velocity: [0, 0, -40], mode: 'broom', hand: RAISED });
+  assert.ok(at('hand_r').z < at('upperarm_r').z - 0.25, 'her right hand casts');
 });

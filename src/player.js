@@ -78,6 +78,7 @@ export function createPlayer(camera, physics) {
     get pitch() { return pitch; },
 
     get flightMode() { return flight.mode; }, // see flight.js
+    get lean() { return flight.lean; }, // to her right, on the broom
     changeFlight() { if (this.isUp) flight.next(); },
 
     get isUp() { return !body && rise === 1; },

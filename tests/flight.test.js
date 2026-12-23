@@ -97,3 +97,15 @@ test('the broom skims over the ground', () => {
   }
   assert.equal(flight.mode, 'broom');
 });
+
+test('the broom leans into a turn, to the side she turns to', () => {
+  for (const side of [1, -1]) {
+    const flight = inMode('broom');
+    const from = fly(flight, 3, { wish: NORTH });
+    assert.ok(Math.abs(flight.lean) < 0.02);
+    fly(flight, 0.4, { wish: new THREE.Vector3(side, 0, 0), from });
+    assert.ok(flight.lean * side > 0.25 && flight.lean * side < 0.9, `${flight.lean}`);
+    fly(flight, 4, { wish: new THREE.Vector3(side, 0, 0), from });
+    assert.ok(Math.abs(flight.lean) < 0.05, 'and rises again');
+  }
+});

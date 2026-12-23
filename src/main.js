@@ -4,6 +4,7 @@ import { createWorld } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
+import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { groundHeight } from './ground.js';
 import { createPicture } from './glow.js';
@@ -46,6 +47,7 @@ world.onSleep = (structure) => {
 };
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
+const broom = createBroom(scene, effects);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
@@ -210,10 +212,15 @@ function updateView(dt, now) {
     for (const part of [girl.root, girl.clothes, girl.fingertip]) part.visible = isVisible;
     girl.setColor(player.hand.light.material.color);
     if (!view.isInEyes) {
-      const { feet, yaw, pitch, velocity, hand, fall, flightMode: mode } = player;
-      girl.update(dt, { feet, yaw, pitch, velocity, hand, fall, mode, time: now, wind: world.wind, floorAt: groundHeight });
+      const { feet, yaw, pitch, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
+      girl.update(dt, { feet, yaw, pitch, velocity, hand, fall, mode, turnLean, time: now, wind: world.wind, floorAt: groundHeight });
     }
   }
+  broom.update(dt, {
+    isRiding: player.flightMode === 'broom',
+    under: view.isInEyes ? null : girl.broom,
+    eyes: player.eyes, yaw: player.yaw, velocity: player.velocity, lean: player.lean,
+  });
   const from = view.isInEyes ? player.hand : girl;
   for (const place of ['palm', 'fingertip']) {
     from[place].getWorldPosition(magicHand[place].position);

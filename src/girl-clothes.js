@@ -86,6 +86,7 @@ const PARTS = {
     isAround: true, // the legs can never get to the other side of it
     material: () => paint(ROBE_COLOR, 0.045),
     avoid: ['l', 'r'].flatMap((side) => [[`thigh_${side}`, `calf_${side}`, 0.125], [`calf_${side}`, `foot_${side}`, 0.125]]),
+    avoidInAir: ['l', 'r'].map((side) => [`foot_${side}`, `ball_${side}`, 0.09]),
     shape(t, angle) {
       const fold = 1 + 0.09 * t * Math.cos(angle * 10);
       const open = t ** 0.7;
@@ -142,7 +143,7 @@ const PARTS = {
 };
 
 function createTube(name, part, bones, bind) {
-  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, isAround } = part;
+  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, avoidInAir = [], isAround } = part;
   const bone = bones[part.bone];
   const corner = (row, column) => new THREE.Vector3(...shape(row / (rows - 1), (column / columns) * Math.PI * 2));
   const rest = []; // the corners, seen from the bone
@@ -213,7 +214,10 @@ function createTube(name, part, bones, bind) {
   const boneAxis = new THREE.Vector3(0, 1, 0).transformDirection(bind.get(bone));
   const fromAxis = (to, point) => to.subVectors(point, place).addScaledVector(axis, -to.dot(axis));
   const side = new THREE.Vector3();
-  const lines = avoid.map(([from, to, radius]) => ({ from: bones[from], to: bones[to], radius, line: new THREE.Line3() }));
+  const toLine = ([from, to, radius]) => ({ from: bones[from], to: bones[to], radius, line: new THREE.Line3() });
+  const linesOnLand = avoid.map(toLine);
+  const linesInAir = [...linesOnLand, ...avoidInAir.map(toLine)];
+  let lines = linesOnLand;
   const reaches = new Float32Array(chains);
   let isNew = true;
 
@@ -319,8 +323,9 @@ function createTube(name, part, bones, bind) {
 
   return {
     meshes: lining ? [mesh, lining] : [mesh],
-    // gathered: how far the robe closes around her legs, from 0 to 1
+    // gathered: how far the robe closes around her legs, from 0 on land to 1
     update(dt, steps, push, floor, gathered) {
+      lines = gathered > 0 ? linesInAir : linesOnLand;
       hung.forEach((point, i) => target[i].copy(point).applyMatrix4(bone.matrixWorld));
       place.setFromMatrixPosition(bone.matrixWorld);
       facing.setFromRotationMatrix(bone.matrixWorld);

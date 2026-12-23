@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { createClothes, ROBE_COLOR } from './girl-clothes.js';
+import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
 
 // The speed at which the feet of each clip do not slip
@@ -19,6 +20,9 @@ const LEAN_MOST = 1.3;
 const LEAN_BACK = 0.4;
 const LEAN_SIDE = 0.45;
 const GATHERED = [0.1, 0.72]; // how far her robe closes around her legs: hovering, and fast
+const SEAT = 0.11; // the broom is this far below her hips
+const GRIP = 0.46; // where her left hand holds it, in front of her
+const SIT_BEND = 0.32; // how far she bends over it, and more when fast
 const HEAD_MOST = 1.2; // how far she lifts her head to look ahead
 
 // Her limbs while she falls: the bone each one moves, where it starts and ends, how thick and heavy
@@ -69,6 +73,11 @@ export function createGirl({ scene: root, animations }) {
   const mixer = new THREE.AnimationMixer(root);
   const actions = GAITS.map(([name]) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play());
 
+  const broom = createBroomModel();
+  broom.position.y = HIPS - SEAT;
+  broom.visible = false;
+  root.add(broom);
+
   const palm = new THREE.Object3D();
   const fingertip = new THREE.Object3D();
   const light = createLight();
@@ -77,6 +86,7 @@ export function createGirl({ scene: root, animations }) {
 
   const spine = [bone.spine_01, bone.spine_02, bone.spine_03];
   const fingerBones = FINGERS.map((finger) => [1, 2, 3].map((i) => bone[`${finger}_0${i}_r`]));
+  const leftFingers = FINGERS.slice(1).map((finger) => [1, 2, 3].map((i) => bone[`${finger}_0${i}_l`]));
   const arm = [bone.upperarm_r, bone.lowerarm_r, bone.hand_r, ...fingerBones.flat()];
   // The pose from the clips. It is put back before the next step, because bones are also moved by hand.
   const copyPose = () => Object.values(bone).map((part) => ({ part, position: part.position.clone(), quaternion: part.quaternion.clone() }));
@@ -87,16 +97,18 @@ export function createGirl({ scene: root, animations }) {
   let hipOffset = new THREE.Vector3();
 
   let speed = 0;
+  let flySpeed = 0;
   let turn = 0;
   let stride = 0;
   let raised = 0;
   let air = 0; // 0 is on the ground, 1 in the air
   let lean = 0; // forwards
   let tilt = 0; // to her right
+  let ride = 0; // 1 is sitting on the broom
   const parentTurn = new THREE.Quaternion();
   const rotation = new THREE.Quaternion();
   const view = new THREE.Quaternion();
-  const [a, b, c, target, elbow, pole] = Array.from({ length: 6 }, () => new THREE.Vector3());
+  const [a, b, c, target, elbow, pole, axis] = Array.from({ length: 7 }, () => new THREE.Vector3());
   const [basisNow, basisWanted] = [new THREE.Matrix4(), new THREE.Matrix4()];
 
   // Turns a bone, given as a turn in the world.
@@ -230,7 +242,9 @@ export function createGirl({ scene: root, animations }) {
   }
 
   // How far she leans, from how she flies
-  function leanInto(dt, velocity, yaw, isInAir) {
+  function leanInto(dt, velocity, yaw, isInAir, isRiding, turnLean) {
+    ride += ((isRiding ? 1 : 0) - ride) * (1 - Math.exp(-dt * 7));
+    if (!isRiding && ride < 0.01) ride = 0;
     air += ((isInAir ? 1 : 0) - air) * (1 - Math.exp(-dt * 7));
     if (!isInAir && air < 0.01) air = 0;
     a.copy(velocity).applyAxisAngle(UP, -yaw);
@@ -240,21 +254,53 @@ export function createGirl({ scene: root, animations }) {
       const along = Math.atan2(ahead, a.y); // from straight up to her way
       wanted = Math.min(LEAN_MOST, along * 0.85) * smoothstep(a.length(), LEAN_FROM, LEAN_FULL) * smoothstep(ahead, 0, 8);
     }
+    let wantedTilt = THREE.MathUtils.clamp(a.x / 10, -1, 1) * LEAN_SIDE;
+    if (isRiding) { // the broom points where it flies
+      wanted = -0.75 * Math.atan2(a.y, Math.hypot(a.x, a.z) + 4);
+      wantedTilt = turnLean;
+    }
     const follow = 1 - Math.exp(-dt * 5);
     lean += ((isInAir ? wanted : 0) - lean) * follow;
-    tilt += ((isInAir ? THREE.MathUtils.clamp(a.x / 10, -1, 1) * LEAN_SIDE : 0) - tilt) * follow;
+    tilt += ((isInAir ? wantedTilt : 0) - tilt) * follow;
   }
 
-  // Loose legs, pointed toes, arms a little away from her body
+  // Loose legs, pointed toes, arms a little away from her body. On the broom she sits.
   function hang(time) {
     const fast = Math.max(0, lean) / LEAN_MOST;
     const sway = Math.sin(time * 1.9) * 0.05 * (1 - fast);
-    bend(bone.thigh_l, air * (0.42 - 0.32 * fast + sway), air * (0.02 - 0.05 * fast));
-    bend(bone.calf_l, air * (-0.8 + 0.6 * fast));
-    bend(bone.thigh_r, air * (0.1 - 0.05 * fast - sway), air * (0.02 - 0.05 * fast));
-    bend(bone.calf_r, air * (-0.3 + 0.2 * fast + sway));
-    for (const foot of [bone.foot_l, bone.foot_r]) bend(foot, air * (0.45 * fast - 0.75));
-    for (const upper of [bone.upperarm_l, bone.upperarm_r]) bend(upper, -0.35 * air * fast, air * (0.3 + 0.1 * fast + sway));
+    const free = air * (1 - ride);
+    const mix = (hanging, sitting) => hanging * free + sitting * ride;
+    bend(bone.thigh_l, mix(0.42 - 0.32 * fast + sway, 1.05), mix(0.02 - 0.05 * fast, 0.16));
+    bend(bone.calf_l, mix(-0.8 + 0.6 * fast, -1.25 + sway));
+    bend(bone.thigh_r, mix(0.1 - 0.05 * fast - sway, 0.95), mix(0.02 - 0.05 * fast, 0.16));
+    bend(bone.calf_r, mix(-0.3 + 0.2 * fast + sway, -1.45 - sway));
+    for (const foot of [bone.foot_l, bone.foot_r]) bend(foot, mix(0.45 * fast - 0.75, -0.45));
+    for (const upper of [bone.upperarm_l, bone.upperarm_r]) bend(upper, mix(-0.35 * fast, 0.35), mix(0.3 + 0.1 * fast + sway, 0.18));
+  }
+
+  // Her left hand on the handle
+  function holdOn() {
+    if (ride === 0) return;
+    const [upper, lower, wrist] = [bone.upperarm_l, bone.lowerarm_l, bone.hand_l];
+    const holding = [upper, lower, wrist, ...leftFingers.flat()];
+    const hanging = holding.map((part) => part.quaternion.clone());
+    upper.updateWorldMatrix(true, true);
+    broom.updateWorldMatrix(true, false);
+    c.setFromMatrixPosition(upper.matrixWorld);
+    target.set(0.02, 0.075, GRIP - 0.05).applyMatrix4(broom.matrixWorld).sub(c);
+    pole.set(0.8, -0.6, -0.3).applyQuaternion(root.quaternion);
+    reach(upper, lower, wrist);
+    // The back of her hand is up, her fingers go down around the handle.
+    pointAt(wrist, bone.middle_01_l, elbow.set(-0.25, -0.6, 0.75).normalize().applyQuaternion(root.quaternion));
+    for (const bones of leftFingers) {
+      for (const part of bones) {
+        part.updateWorldMatrix(true, true);
+        axis.set(-1, 0, 0).applyQuaternion(root.quaternion);
+        turnInWorld(part, rotation.setFromAxisAngle(axis, -0.75));
+      }
+    }
+    holding.forEach((part, i) => part.quaternion.slerpQuaternions(hanging[i], rotation.copy(part.quaternion), ride));
+    upper.updateMatrixWorld(true);
   }
 
   function turnBody(yaw, pitch) {
@@ -265,11 +311,29 @@ export function createGirl({ scene: root, animations }) {
     root.updateMatrixWorld(true);
     for (const part of spine) turnInWorld(part, rotation.setFromAxisAngle(UP, -turn / 3));
     c.set(1, 0, 0).applyAxisAngle(UP, yaw);
-    const headUp = lean === 0 ? 0 : THREE.MathUtils.clamp(lean + pitch * 0.25, -HEAD_MOST, HEAD_MOST);
+    const bent = ride * (SIT_BEND + 0.3 * smoothstep(flySpeed, 10, 40));
+    if (bent > 0) for (const part of spine) turnInWorld(part, rotation.setFromAxisAngle(c, -bent / 3));
+    const headUp = air === 0 ? 0 : THREE.MathUtils.clamp(lean + bent + pitch * 0.25, -HEAD_MOST, HEAD_MOST);
     turnInWorld(bone.spine_03, rotation.setFromAxisAngle(c, pitch * 0.25 * (1 - air) + headUp * 0.15));
     turnInWorld(bone.neck_01, rotation.setFromAxisAngle(c, pitch * 0.25 + headUp * 0.35));
     turnInWorld(bone.Head, rotation.setFromAxisAngle(c, pitch * 0.25 + headUp * 0.4));
     bone.spine_03.updateMatrixWorld(true);
+  }
+
+  // Bends an arm so that the wrist comes to target, seen from the shoulder. pole: where the elbow points.
+  function reach(upper, lower, wrist) {
+    const upperLength = lower.position.length();
+    const lowerLength = wrist.position.length();
+    const distance = Math.min(target.length(), (upperLength + lowerLength) * 0.98);
+    target.normalize();
+    // Two sides of a triangle are known, so the angle at the shoulder is too.
+    const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
+    const aside = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
+    pole.addScaledVector(target, -pole.dot(target)).normalize();
+    elbow.copy(target).multiplyScalar(along).addScaledVector(pole, aside);
+    const toWrist = target.multiplyScalar(distance).sub(elbow).normalize();
+    pointAt(upper, lower, elbow.normalize());
+    pointAt(lower, wrist, toWrist);
   }
 
   // hand: { wrist, joints, isRaised } as the hand on the screen has them, see hand-model.js
@@ -279,22 +343,9 @@ export function createGirl({ scene: root, animations }) {
     const hanging = arm.map((part) => part.quaternion.clone());
     const [upper, lower, wrist] = arm;
     view.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
-    const shoulder = c.setFromMatrixPosition(upper.matrixWorld);
-    const upperLength = lower.position.length();
-    const lowerLength = wrist.position.length();
-
     target.set((hand.wrist.x - 0.3) * 0.42, (hand.wrist.y + 0.4) * 0.45, -0.47 + (hand.wrist.z + 1.25) * 0.3).applyQuaternion(view);
-    const distance = Math.min(target.length(), (upperLength + lowerLength) * 0.98);
-    target.normalize();
-    // Two sides of a triangle are known, so the angle at the shoulder is too.
-    const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
-    const aside = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
     pole.copy(ELBOW_SIDE).applyAxisAngle(UP, yaw);
-    pole.addScaledVector(target, -pole.dot(target)).normalize();
-    elbow.copy(target).multiplyScalar(along).addScaledVector(pole, aside);
-    const toWrist = target.multiplyScalar(distance).sub(elbow).normalize();
-    pointAt(upper, lower, elbow.normalize());
-    pointAt(lower, wrist, toWrist);
+    reach(upper, lower, wrist);
 
     // The whole hand: along the middle finger, and across the knuckles.
     const { joints } = hand;
@@ -328,6 +379,9 @@ export function createGirl({ scene: root, animations }) {
     root,
     bone,
     clothes: clothes.group,
+    broom,
+    // The two ends of the straight part of the broom, in the world
+    handle: () => ({ from: broom.localToWorld(new THREE.Vector3(0, 0, HANDLE.back)), to: broom.localToWorld(new THREE.Vector3(0, 0, 0.6)) }),
     limbs,
     palm,
     fingertip,
@@ -336,16 +390,21 @@ export function createGirl({ scene: root, animations }) {
     // mode: how she moves, see flight.js
     // fall: null while she is up, else { body, rise }, see player.js
     // feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
-    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk' }) {
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0 }) {
       const isInAir = mode !== 'walk' && !fall;
-      leanInto(dt, velocity, yaw, isInAir);
+      const isRiding = isInAir && mode === 'broom';
+      flySpeed = velocity.length();
+      leanInto(dt, velocity, yaw, isInAir, isRiding, turnLean);
       if (fall?.body) followBody(fall.body);
       else {
         const rise = fall?.rise ?? 1;
         root.position.copy(feet);
         walk(dt, isInAir ? STILL : velocity, yaw, time, 1 - smoothstep(rise, 0.45, 1));
         turnBody(yaw, pitch);
-        if (air > 0) hang(time);
+        if (air > 0) {
+          hang(time);
+          holdOn();
+        }
         if (rise < 1) leaveGround(smoothstep(rise, 0, 0.6));
         else {
           lying = null;
@@ -353,7 +412,7 @@ export function createGirl({ scene: root, animations }) {
         }
       }
       root.updateMatrixWorld(true);
-      clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(velocity.length(), 2, 18)));
+      clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)));
       palm.position.setFromMatrixPosition(bone.hand_r.matrixWorld).lerp(a.setFromMatrixPosition(bone.middle_01_r.matrixWorld), 0.6);
       bone.index_04_leaf_r.getWorldPosition(fingertip.position);
     },
