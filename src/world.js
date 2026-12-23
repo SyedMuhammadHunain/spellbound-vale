@@ -4,6 +4,7 @@ import { lightDirection } from './day.js';
 import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
 import { createFarLand } from './far-land.js';
+import { createStoneFoam } from './stone-foam.js';
 import { createFarWaterfall } from './far-waterfall.js';
 import { createFarForest } from './far-forest.js';
 import { createLand, createLandMap } from './land.js';
@@ -61,6 +62,7 @@ export function createWorld(scene, look) {
   const buildingSites = villageSites();
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
+  const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
   const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
   const movingSites = buildingSites.filter((site) => site.motion);
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
@@ -125,6 +127,7 @@ export function createWorld(scene, look) {
       mountainClouds.update(dt);
       water.update(dt, wind.time.value);
       farWaterfall.update();
+      stoneFoam.update();
       waterfall.update(dt, { feet: playerPosition, storm: wind.storm.value, structures });
       land.update(playerPosition);
       farLand.update(playerPosition);

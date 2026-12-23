@@ -1,6 +1,7 @@
 // The stones from the Stylized Rock Pack, each cut into pieces that fit together exactly.
 // public/models/LICENSE.txt says who made them. The world is built from them, so they are loaded first.
 import * as THREE from 'three';
+import { noise, smooth } from './noise.js';
 
 const FILE = '/models/rocks.bin';
 
@@ -23,11 +24,23 @@ export function readRocks(buffer) {
     return geometry;
   }
   const read = ([name, { near, far, pieces }]) => [name, {
-    near: shape(near),
-    far: shape(far),
-    pieces: pieces.map((piece, i) => ({ ...fitted(shape(piece)), shape: `${name}-${i}`, outer: piece.outer })), // outer: so many corners lie outside, the rest inside
+    near: withMoss(shape(near)),
+    far: withMoss(shape(far)),
+    pieces: pieces.map((piece, i) => ({ ...fitted(withMoss(shape(piece), piece.outer)), shape: `${name}-${i}`, outer: piece.outer })), // outer: so many corners lie outside, the rest inside
   }];
   return Object.fromEntries(Object.entries(list).map(read));
+}
+
+// How much moss grows at each corner: on top, in patches, and never on the sides that lie inside.
+// Only stones that are painted as mossy show it, see surface.js.
+function withMoss(geometry, outer = Infinity) {
+  const { position, normal } = geometry.attributes;
+  const moss = Float32Array.from({ length: position.count }, (_, i) => {
+    if (i >= outer) return 0;
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    return Math.min(1, smooth((normal.getY(i) + 0.35) / 1.1) * (0.8 + 0.45 * noise(x * 3.1 + y, z * 3.1 - y, 77)));
+  });
+  return geometry.setAttribute('moss', new THREE.BufferAttribute(moss, 1));
 }
 
 // Puts a piece into a box of one metre, as all shapes are.

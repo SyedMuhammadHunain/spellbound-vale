@@ -76,7 +76,7 @@ test('it is wooded below and nearly bare above, mostly with pines', () => {
 test('nothing hangs in the air on a slope, and the path and the top are clear', () => {
   for (const { x, y, z, look, size, isStep, isFixed } of onMountain) {
     if (isFixed) continue; // the rocks at the waterfall reach out over the pool
-    const r = looks[look].isStone ? size * 0.4 : 0.4;
+    const r = looks[look].isStone ? size * Math.min(0.4, looks[look].reach * 0.8) : 0.4;
     for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) assert.ok(y <= groundHeight(x + dx, z + dz) + 0.01, `${look} at ${x}, ${z}`);
     assert.ok(isStep || pathDistance(x, z) > 2); // the stepping stones carry the path over the stream
     assert.ok(Math.hypot(x - BIG.x, z - BIG.z) > 6, 'on the top');

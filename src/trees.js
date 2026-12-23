@@ -19,6 +19,7 @@ for (const [name, chunks] of Object.entries(rocks)) {
   LOOKS[name] = { reach: 0.5, height: 0.75, parts, isStone: true };
 }
 // Those from the pack stand on the ground, and a size of 1 makes them 1 m long or high.
+const WITH_MOSS = ['round0', 'round1', 'flat0', 'slab1', 'pebble0', 'great0'];
 const SINK = 0.05;
 const PACK_GREY = '#a9afb6'; // one for all pieces, so that nobody sees where it will break
 for (const [name, { near, far, pieces }] of Object.entries(packRocks)) {
@@ -28,9 +29,10 @@ for (const [name, { near, far, pieces }] of Object.entries(packRocks)) {
   const parts = pieces.map(({ shape, position, size }) => (
     { shape, position: position.clone().setY(position.y - SINK), scale: size, color: PACK_GREY, layer: Math.floor((position.y / max.y) * layers) }));
   LOOKS[name] = { reach: Math.max(max.x, max.z), height: max.y - SINK, parts, isStone: true, whole: { near, far }, sink: SINK };
+  if (WITH_MOSS.includes(name)) LOOKS[`mossy-${name}`] = { ...LOOKS[name], parts: parts.map((part) => ({ ...part })), isMossy: true };
 }
-for (const { parts, isStone } of Object.values(LOOKS)) {
-  for (const part of parts) if (!part.leaf) part.matter = matterNumber(isStone ? 'rock' : part.matter, part.position);
+for (const { parts, isStone, isMossy } of Object.values(LOOKS)) {
+  for (const part of parts) if (!part.leaf) part.matter = matterNumber(isStone ? (isMossy ? 'mossy' : 'rock') : part.matter, part.position);
 }
 export const looks = LOOKS;
 

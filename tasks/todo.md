@@ -24,7 +24,7 @@
 - [x] **11. Door wala abshar.** Kinare ki do chotiyon ke beech, 100 m, patla; neeche dhuwen ka baadal, jungle ke peeche gum. Check: hawa aur unchi zameen se nazar aaye. Files: `waterfall.js`, `mountains.js`, tests. Pehle: 5, 9
 
 ## Phase 5: Pathar aur aakhir
-- [ ] **12. Pathar ki 6 qismein.** Bari chattan (8–10 m), sutoon, chapti silein, gol pathar, kankar, kai wale; har aik apni jagah, purane bhi rahein. Bari chattan darja ba darja toote. Check: kankar ke siwa har qism toote, lurhke, uthe aur heal ho; baarish aur abshar ke paas geele. Files: `rocks.js`, `trees.js`, `forest.js`, `river.js`, tests. Pehle: 1, 4, 7
+- [x] **12. Pathar ki 6 qismein.** Bari chattan (8–10 m), sutoon, chapti silein, gol pathar, kankar, kai wale; har aik apni jagah, purane bhi rahein. Bari chattan darja ba darja toote. Check: kankar ke siwa har qism toote, lurhke, uthe aur heal ho; baarish aur abshar ke paas geele. Files: `rocks.js`, `trees.js`, `forest.js`, `river.js`, tests. Pehle: 1, 4, 7
 - [ ] **13. Naam, raftaar aur docs.** Pathar banane wale ka naam license file aur shuru ke page par. 1080p, camera ke saath: bagh, jungle, abshar ke samne aur choti par 45+; abshar par 5 dhamake 35+. Waqt aur mausam ke 12 mel, dono view. Izafa 5 MB tak; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: kya pahar zinda lagte hain? Abshar khoobsurat hai? Choti tak chalna mazedar hai?

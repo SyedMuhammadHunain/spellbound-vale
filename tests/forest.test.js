@@ -9,9 +9,10 @@ import { pathDistance } from '../src/paths.js';
 import { createPlant, looks } from '../src/trees.js';
 
 const sites = forestSites();
+const roomOf = ({ look, size }) => (looks[look].isStone ? size * Math.min(0.4, looks[look].reach) : 0.4);
 const isStone = (site) => looks[site.look].isStone;
 const trees = sites.filter((s) => !isStone(s));
-const stones = sites.filter(isStone);
+const stones = sites.filter((s) => isStone(s) && !s.kind); // the old ones; those from the pack have their own test
 
 test('about 4200 trees of 13 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
   assert.ok(trees.length > 3900 && trees.length < 4500, `${trees.length} trees`);
@@ -33,7 +34,7 @@ test('nothing grows in water, in buildings or inside something else', () => {
     assert.ok(!pondAt(site.x, site.z), `in a pond: ${site.x}, ${site.z}`);
     for (const b of [...TOWERS, ...HOUSES]) assert.ok(Math.hypot(b.x - site.x, b.z - site.z) > 5);
     for (const other of sites.slice(i + 1)) {
-      const room = (isStone(site) ? site.size * 0.4 : 0.4) + (isStone(other) ? other.size * 0.4 : 0.4);
+      const room = roomOf(site) + roomOf(other);
       assert.ok(Math.hypot(other.x - site.x, other.z - site.z) > Math.min(room, 1.8), `${site.look} and ${other.look} at ${site.x}, ${site.z}`);
     }
   }

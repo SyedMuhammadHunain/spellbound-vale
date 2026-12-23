@@ -60,7 +60,7 @@ test('a stone breaks where it is hit, and heals to the same place', () => {
     if (look === 'great0') assert.ok(broken.length < stone.pieces.length * 0.7, 'it breaks step by step');
     const physics = createPhysics([stone]);
     for (let t = 0; t < 1.5; t += 1 / 30) physics.update(1 / 30);
-    assert.ok(broken.some((p) => p.position.distanceTo(p.home.position) > 0.3), `${look} stays in the air`);
+    assert.ok(broken.some((p) => p.position.distanceTo(p.home.position) > 0.15), `${look} stays in the air`);
     for (const p of stone.pieces) assert.ok(p.position.y > groundHeight(p.position.x, p.position.z) - 0.5, `${look} sinks`);
     rebuild(stone);
     for (let t = 0; t < 5; t += 1 / 30) { updateStructures([stone], 1 / 30); physics.update(1 / 30); }

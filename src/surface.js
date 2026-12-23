@@ -2,8 +2,9 @@
 // It is painted in each piece's own space, so it moves with the piece when a building breaks.
 import * as THREE from 'three';
 import { chance, LAND_CELL, LAND_SIZE } from './ground.js';
+import { FALL } from './mountains.js';
 
-export const MATTERS = ['plain', 'wood', 'stone', 'plaster', 'tiles', 'bark', 'rock', 'round']; // round: logs without bark
+export const MATTERS = ['plain', 'wood', 'stone', 'plaster', 'tiles', 'bark', 'rock', 'round', 'mossy']; // round: logs without bark, mossy: rock with moss on top
 const FILL = 0.012; // metres that a piece is drawn larger, so that no light comes through between two
 const MAP_POINTS = LAND_SIZE / LAND_CELL + 1;
 
@@ -33,12 +34,15 @@ const IN_VERTEX = `
   attribute vec3 inside;
   attribute vec3 size;
   attribute float matter;
+  attribute float moss; // only stones from the pack have it
+  varying float mossy;
   varying vec3 spotIn;
   flat varying vec3 wide;
   flat varying float madeOf;`;
 
 const IN_FRAGMENT = `
   uniform sampler2D landHeights;
+  varying float mossy;
   varying vec3 spotIn;
   flat varying vec3 wide;
   flat varying float madeOf;
@@ -92,7 +96,7 @@ const IN_FRAGMENT = `
 
   float paintOf(vec3 p, float close) {
     float luck = fract(madeOf);
-    int kind = int(madeOf);
+    int kind = int(madeOf) == 8 ? 6 : int(madeOf);
     float spots = weatherNoise(vec2(p.x + p.z, p.y - p.z * 0.6) * 2.6 + luck * 40.0);
     float tone = 1.0;
     if (kind == 1) tone = grainOf(p, luck);
@@ -118,13 +122,24 @@ export function painted(shader) {
   shader.vertexShader = `${IN_VERTEX}\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
     wide = size * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
     spotIn = inside * wide / max(size, vec3(0.0001));
-    madeOf = matter;`);
+    madeOf = matter;
+    mossy = moss;`);
   shader.fragmentShader = `${IN_FRAGMENT}\n${shader.fragmentShader}`.replace('#include <color_fragment>', `#include <color_fragment>
     float farAway = length(vViewPosition);
+    vec3 standsAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
+    if (madeOf >= 8.0) {
+      float tufts = weatherNoise(vec2(spotIn.x + spotIn.y * 0.7, spotIn.z - spotIn.y * 0.5) * 3.4) * 0.6 + weatherNoise(vec2(spotIn.x - spotIn.y, spotIn.z + spotIn.y) * 9.0) * 0.4;
+      float grown = mossy + (tufts - 0.5) * 0.45;
+      vec3 green = mix(vec3(0.13, 0.27, 0.07), vec3(0.3, 0.46, 0.12), smoothstep(0.35, 0.7, tufts + mossy * 0.2));
+      diffuseColor.rgb = mix(diffuseColor.rgb, green, smoothstep(0.32, 0.42, grown));
+    }
+    if (int(madeOf) == 6 || int(madeOf) == 8) { // the spray of the waterfall keeps the rocks around it wet and dark
+      float spray = 1.0 - smoothstep(13.0, 27.0, distance(standsAt.xz, vec2(${FALL.x(FALL.pool).toFixed(1)}, ${FALL.z(FALL.pool).toFixed(1)})));
+      diffuseColor.rgb *= 1.0 - 0.3 * spray * (1.0 - wet) * (0.7 + 0.6 * weatherNoise(standsAt.xz * 1.3 + standsAt.y));
+    }
     if (farAway < 80.0) {
       if (madeOf >= 1.0) diffuseColor.rgb *= mix(1.0, paintOf(spotIn, 1.0 - smoothstep(10.0, 30.0, farAway)), 1.0 - smoothstep(30.0, 78.0, farAway));
       // Everything is a little darker and cooler where it stands on the land.
-      vec3 standsAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
       float land = texture2D(landHeights, (standsAt.xz / ${LAND_CELL.toFixed(1)} + ${((MAP_POINTS - 1) / 2).toFixed(1)} + 0.5) / ${MAP_POINTS.toFixed(1)}).r;
       diffuseColor.rgb *= mix(vec3(0.68, 0.76, 0.88), vec3(1.0), max(smoothstep(-0.1, 1.3, standsAt.y - land), smoothstep(40.0, 78.0, farAway)));
     }`);

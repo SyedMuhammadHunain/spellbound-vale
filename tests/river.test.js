@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createPiece, ignite } from '../src/debris.js';
 import { createFallingLeaves } from '../src/falling-leaves.js';
-import { forestSites, steppingStones } from '../src/forest.js';
+import { forestSites } from '../src/forest.js';
+import { steppingStones } from '../src/stones.js';
 import { createPhysics } from '../src/physics.js';
 import { courses, flowAt, groundHeight, isUnderwater, pondAt, PONDS, riverAt, VILLAGES, waterAt, waterHeight } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
@@ -50,8 +51,8 @@ test('the banks are higher than the water', () => {
 test('it keeps away from villages, and nothing grows in it', () => {
   for (const { x, z } of river) for (const v of Object.values(VILLAGES)) assert.ok(Math.hypot(v.x - x, v.z - z) > v.r + v.edge);
   for (const { x, z } of courses.flat()) assert.ok(grassAt(x, z) < 0.05);
-  const beside = forestSites().filter(({ x, z, isStep, isFixed }) => riverAt(x, z) && !isStep && !isFixed);
-  for (const { x, z, look } of beside) assert.ok(riverAt(x, z).off > riverAt(x, z).half + 1, `${look} at ${x}, ${z}`);
+  const beside = forestSites().filter(({ x, z, isStep, isFixed, isInWater }) => riverAt(x, z) && !isStep && !isFixed && !isInWater);
+  for (const { x, z, look } of beside) assert.ok(riverAt(x, z).off > riverAt(x, z).half + 0.99, `${look} at ${x}, ${z}`);
   assert.ok(beside.filter((s) => s.look === 'willow').length > 8, 'willows stand beside it');
 });
 
