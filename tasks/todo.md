@@ -9,7 +9,7 @@
 
 ## Phase 2: Baarish aur barf
 - [x] **4. Baarish.** Tirchi tez lakeerein, zameen par choti chhalkein, paani par lehrein, surmayi aasman, geeli chamakti zameen; `G` se agla mausam. Check: chhat ke neeche camera ke qareeb na gire; pehli baarish 35 ms se zyada na atkaye; 5 FPS se zyada na ghate. Files: `weather.js` (naya), `day.js`, `paint.js`, `water.js`, `main.js`, tests. Pehle: 1
-- [ ] **5. Baarish mein aag.** Kam phaile, taqreeban ek tihai waqt mein bujhe; jo jal gaya jala rahe, baqi bach jaye. Check: jalta cabin aadha bach jaye; saaf mausam mein aag bilkul pehle jaisi. Files: `debris.js`, `world.js`, `main.js`, tests. Pehle: 4
+- [x] **5. Baarish mein aag.** Kam phaile, taqreeban ek tihai waqt mein bujhe; jo jal gaya jala rahe, baqi bach jaye. Check: jalta cabin aadha bach jaye; saaf mausam mein aag bilkul pehle jaisi. Files: `debris.js`, `world.js`, `main.js`, tests. Pehle: 4
 - [ ] **6. Barf.** Urte gaale; 30 s mein zameen, ghaas, chhatein aur darakht upar se safed; saaf hone par 60 s mein pighle; aag aur fireball ki jagah foran pighle. Check: larki, haath aur jhaaru safed na hon; gaalon aur zameen par jadoo saaf nazar aaye. Files: `weather.js`, `paint.js`, `plants.js`, `foliage.js`, `meadow.js`, tests. Pehle: 4
 - [ ] **7. Mausam khud badle.** Saaf 3–6 minute, baarish ya barf 1.5–3; `G` ke baad kam se kam 3 minute wahi; neeche line mein naam ("Raat", "Barf"); shuru ke page par dono buttons. Check: 12 ke 12 mel button se aur khud bhi. Files: `day.js`, `hint.js`, `main.js`, `index.html`, tests. Pehle: 3, 6
 

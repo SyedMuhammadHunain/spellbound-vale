@@ -7,6 +7,8 @@ const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
 const FIRE_REACH = 2.2; // metres to the next piece
 const COLLAPSE_BELOW = 0.5; // a layer this empty cannot hold what is above it
+const RAIN_QUENCHES = 3; // in rain a piece burns this much faster out,
+const RAIN_SPREADS = 0.08; // and this share of the sparks still catches
 const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const sway = new THREE.Vector3();
 const STILL = new THREE.Vector3();
@@ -144,18 +146,19 @@ export function ignite(piece) {
   piece.changed = true;
 }
 
-function updateFire(piece, structure, dt) {
-  piece.burning -= dt;
+function updateFire(piece, structure, dt, rain) {
+  piece.burning -= dt * (1 + (RAIN_QUENCHES - 1) * rain);
+  const spreads = 1 + (RAIN_SPREADS - 1) * rain;
   piece.color.lerp(CHARCOAL, dt * 0.9);
   if (piece.leaf || piece.dry) piece.scale.multiplyScalar(Math.exp(-dt * (piece.dry ? 1.2 : 0.7)));
   const burnsDown = structure.site?.burnsDown;
   const catches = (other) => other.burns && other.position.distanceTo(piece.position) < FIRE_REACH;
   if (burnsDown) {
-    if (Math.random() < dt * (piece.dry ? 4 : 1.2)) {
+    if (Math.random() < dt * spreads * (piece.dry ? 4 : 1.2)) {
       const next = structure.pieces.filter((p) => !p.charred && !p.burning && catches(p));
       if (next.length > 0) ignite(next[Math.floor(Math.random() * next.length)]);
     }
-  } else if (Math.random() < dt * 2.5) {
+  } else if (Math.random() < dt * spreads * 2.5) {
     const other = structure.pieces[Math.floor(Math.random() * structure.pieces.length)];
     if (catches(other)) ignite(other);
   }
@@ -217,11 +220,12 @@ function updateReturning(piece, dt) {
   piece.changed = true;
 }
 
-export function updateStructures(structures, dt) {
+// rain: how strong it is, from 0 to 1
+export function updateStructures(structures, dt, rain = 0) {
   for (const structure of structures) {
     for (const piece of structure.pieces) {
       if (piece.state === 'returning') updateReturning(piece, dt);
-      if (piece.burning > 0) updateFire(piece, structure, dt);
+      if (piece.burning > 0) updateFire(piece, structure, dt, rain);
     }
   }
 }

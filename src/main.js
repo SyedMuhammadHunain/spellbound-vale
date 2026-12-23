@@ -306,7 +306,7 @@ renderer.setAnimationLoop(() => {
   updateView(dt, now);
   if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);
-  updateStructures(world.structures, dt);
+  updateStructures(world.structures, dt, day.look.rain);
   physics.update(dt);
   if (isPlaying) day.update(dt);
   world.update(dt, player.feet, player.velocity);
