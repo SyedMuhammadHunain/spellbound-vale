@@ -107,6 +107,7 @@ export function createHouse(x, z, roofColor) {
 
 // Each kind has a width along x and a depth along z, a reach to the sides, a height, and build(builder, site), which adds its parts around 0, 0, 0.
 // Its front looks towards +z.
+// door: where it is, if not in the middle of the front.
 // burnsDown: fire eats all of it, and it falls together.
 export const KINDS = {
   farmhouse: {
@@ -121,7 +122,7 @@ export const KINDS = {
     },
   },
   barn: {
-    width: 10, depth: 7, reach: 7, height: 6.3, burnsDown: true,
+    width: 10, depth: 7, door: [5, 0], reach: 7, height: 6.3, burnsDown: true,
     build(b, { roof, width, depth, boards = ['#b5442f', '#a83c2b', '#bf4d36'] }) {
       const white = '#f3ead9';
       b.walls({ width, depth, rows: 3, size: 1.25, color: boards, burns: true, frame: white,
@@ -227,17 +228,17 @@ export const KINDS = {
     },
   },
   lookout: { // high above the trees, on four legs
-    width: 3.6, depth: 3.6, reach: 4, height: 13, burnsDown: true, tips: true,
-    build(b, { roof, width, tall = 8.4 }) {
+    width: 3.6, depth: 3.6, reach: 4.4, height: 17.6, burnsDown: true, tips: true,
+    build(b, { roof, width, tall = 13 }) {
       const w = width / 2 - 0.3;
-      const steps = 7;
-      const lean = 0.09;
+      const steps = 10;
+      const lean = 0.07;
       const outAt = (y) => w + (tall - y) * lean;
       for (const x of [-1, 1]) for (const z of [-1, 1]) {
         b.post([x * w, z * w], 0, tall, { shape: 'log', wide: 0.34, color: COLORS.logs, size: tall / steps, lean: [x * lean, z * lean] });
       }
       // Crossed beams on all four sides
-      const braces = 3;
+      const braces = 4;
       for (let r = 0; r < braces; r++) {
         const [y0, y1] = [0.4 + (r * (tall - 0.8)) / braces, 0.4 + ((r + 1) * (tall - 0.8)) / braces];
         const layer = Math.floor((y0 / tall) * steps) + 1;
@@ -262,9 +263,9 @@ export const KINDS = {
       // The ladder leans on the front
       const foot = outAt(0) + 0.75;
       for (const x of [-0.32, 0.32]) b.row([x, 0, foot], [x, tall + 0.3, w + 0.42], { size: 1.4, high: 0.1, deep: 0.1, color: COLORS.beam, layer: 1, burns: true });
-      for (let i = 1; i < 14; i++) {
-        const share = i / 14;
-        b.add('box', [0, share * (tall + 0.3), foot + share * (w + 0.42 - foot)], [0.62, 0.07, 0.07], COLORS.boards, { layer: 1 + Math.floor(share * 6), burns: true });
+      for (let i = 1; i < 18; i++) {
+        const share = i / 18;
+        b.add('box', [0, share * (tall + 0.3), foot + share * (w + 0.42 - foot)], [0.62, 0.07, 0.07], COLORS.boards, { layer: 1 + Math.floor(share * 9), burns: true });
       }
     },
   },
@@ -317,7 +318,7 @@ export const KINDS = {
     },
   },
   chapel: { // a steep roof, and a bell under the top of its tower
-    width: 7, depth: 4.4, reach: 7, height: 11.4,
+    width: 7, depth: 4.4, door: [3.5, 0], reach: 7, height: 11.4,
     build(b, { roof, width, depth, stone = COLORS.stone }) {
       const glass = ['#7fc4e8', '#e88fa8', '#f0c35a'];
       b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.16, doors: [{ side: 1, at: 1 }] });
@@ -402,7 +403,7 @@ export const KINDS = {
     },
   },
   hall: { // where they ate; its roof is long gone
-    width: 10, depth: 6.4, reach: 7, height: 5,
+    width: 10, depth: 6.4, door: [5, 0], reach: 7, height: 5,
     build(b, { width, depth }) {
       const [w, d] = [width / 2, depth / 2];
       const windows = (share) => (Math.abs(((share * 4) % 1) - 0.5) < 0.17 ? -2.2 : 0);

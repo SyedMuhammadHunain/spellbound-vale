@@ -1,6 +1,7 @@
 // Where the thousands of trees and stones stand. They sleep until something comes near, see sleepers.js.
 import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { pathDistance } from './paths.js';
 import { createPlant, looks } from './trees.js';
 
 const CELL = 5.2; // there is at most one tree or stone in a cell of this size
@@ -30,6 +31,7 @@ function isOpen(x, z, room) {
   if ([...TOWERS, ...HOUSES].some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 4 + room)) return false;
   if (Object.values(VILLAGES).some((v) => Math.hypot(v.x - x, v.z - z) < v.r + room)) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
+  if (pathDistance(x, z) < 2.6 + room) return false;
   return !PONDS.some((p) => shoreDistance(p, x, z) > -2.5 - room);
 }
 

@@ -1,6 +1,7 @@
 // Draws the land: 100 big tiles, coarser the further away they are.
 import * as THREE from 'three';
 import { bushesAt, fernsAt, flowersAt, grassAt, reedsAt } from './meadow.js';
+import { pathAt } from './paths.js';
 import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
@@ -11,7 +12,7 @@ export const MAP_SIZE = CELLS + 1; // points along each side of the maps
 
 const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
-  sand: '#e2cf95', mud: '#6b8f7c', rock: '#8f97a3', high: '#6f9a63',
+  sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', rock: '#8f97a3', high: '#6f9a63',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
 
 // The colour of the ground. Grass takes it too, so nobody sees where the grass ends.
@@ -20,6 +21,7 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
   const far = Math.hypot(x, z) - 520;
   if (far > 0) color.lerp(COLORS.high, smooth(far / 60)).lerp(COLORS.rock, smooth((height - 34 + noise(x / 20, z / 20, 8) * 9) / 14));
+  color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   for (const pond of PONDS) {
     const shore = shoreDistance(pond, x, z);
     const beach = pond.wobble ? 5 : 1.2;
