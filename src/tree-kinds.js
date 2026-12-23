@@ -171,7 +171,7 @@ export const KINDS = {
 };
 
 const FRUIT = {
-  apple: { colors: ['#e5342b', '#d92a2f', '#f0503a'], sizes: [0.31, 0.26, 0.31] },
+  apple: { colors: ['#f0402f', '#e63535', '#f65d40'], sizes: [0.31, 0.26, 0.31] },
   orange: { colors: ['#ff9a1f', '#ff8a14', '#ffae35'], sizes: [0.29, 0.26, 0.29] },
   mango: { colors: ['#ffc23a', '#ffab38', '#f5d04a'], sizes: [0.27, 0.4, 0.27] },
   plum: { colors: ['#7a3fa0', '#8a48b0', '#693592'], sizes: [0.25, 0.28, 0.25] },

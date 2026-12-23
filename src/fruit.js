@@ -14,6 +14,10 @@ const SHAKE = 1.6; // times the radius of an explosion; so far fruit is shaken o
 const BUMP_SPEED = 8; // metres per second; walking into a trunk is too soft
 const BUMP_REACH = 0.9; // metres from the trunk
 const BUMP_AGAIN = 1.5; // seconds
+const LIES_FOR = 60; // seconds
+const SHRINKS_FOR = 0.8;
+const GROWS_AFTER = 180;
+const GROWS_FOR = 4;
 const UP = new THREE.Vector3(0, 1, 0);
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -29,6 +33,8 @@ function hangOn(site) {
     color: new THREE.Color(colors[i % colors.length]),
     holder,
     hangs: true,
+    grown: 1, // from 0 to 1
+    growsAt: 0,
   }));
 }
 
@@ -47,12 +53,41 @@ export function createFruit(sites, structures, { forget = () => {} } = {}) {
 
   function drop(fruit, velocity) {
     fruit.hangs = false;
+    fruit.growsAt = time + GROWS_AFTER;
     if (lying.length >= MOST_LYING) remove(lying.find(({ pieces }) => pieces[0].state !== 'held') ?? lying[0]);
-    const piece = createPiece({ shape: 'fruit', position: fruit.position, scale: fruit.scale, color: fruit.color, burns: true, dry: true });
+    const piece = createPiece({ shape: 'fruit', position: fruit.position, scale: fruit.scale.clone().multiplyScalar(Math.max(0.3, fruit.grown)), color: fruit.color, burns: true, dry: true });
     loosen(piece, velocity);
-    const structure = { kind: 'fruit', center: piece.position, pieces: [piece] };
+    const structure = { kind: 'fruit', center: piece.position, pieces: [piece], age: 0 };
     lying.push(structure);
     structures.push(structure);
+  }
+
+  // Leaves that are whole and in their place can carry fruit.
+  const isCarried = ({ holder }, site) => {
+    if (!site.isAwake) return true;
+    const leaf = site.structure.pieces[holder];
+    return leaf.state === 'solid' && !leaf.charred;
+  };
+
+  function grow(fruit, site, dt) {
+    if (!fruit.hangs && time >= fruit.growsAt && isCarried(fruit, site)) {
+      fruit.hangs = true;
+      fruit.grown = 0;
+    }
+    if (fruit.hangs && fruit.grown < 1) fruit.grown = Math.min(1, fruit.grown + dt / GROWS_FOR);
+  }
+
+  // It lies for a while, then shrinks away. What burns or is held does not grow older.
+  function age(structure, dt) {
+    const [piece] = structure.pieces;
+    if (piece.charred) remove(structure);
+    if (piece.charred || piece.burning > 0 || piece.state === 'held') return;
+    structure.age += dt;
+    if (structure.age > LIES_FOR) {
+      piece.scale.copy(piece.home.scale).multiplyScalar(Math.max(0.02, 1 - (structure.age - LIES_FOR) / SHRINKS_FOR));
+      piece.changed = true;
+    }
+    if (structure.age > LIES_FOR + SHRINKS_FOR) remove(structure);
   }
 
   // She ran into the trunk: one or two fall.
@@ -81,15 +116,23 @@ export function createFruit(sites, structures, { forget = () => {} } = {}) {
       }
     },
 
+    // Heal: new fruit grows on the trees here at once.
+    regrow(point, reach) {
+      for (const { site, fruits } of trees) {
+        if (Math.hypot(site.x - point.x, site.z - point.z) < reach + site.reach) for (const fruit of fruits) fruit.growsAt = Math.min(fruit.growsAt, time);
+      }
+    },
+
     update(dt, feet, speed) {
       time += dt;
+      for (const structure of [...lying]) age(structure, dt);
       for (const tree of trees) {
         const { site, fruits } = tree;
+        for (const fruit of fruits) grow(fruit, site, dt);
         if (!site.isAwake) continue;
         const { pieces } = site.structure;
         for (const fruit of fruits) {
-          const holder = pieces[fruit.holder];
-          if (fruit.hangs && (holder.state !== 'solid' || holder.charred)) drop(fruit, holder.velocity.clone().multiplyScalar(0.6));
+          if (fruit.hangs && !isCarried(fruit, site)) drop(fruit, pieces[fruit.holder].velocity.clone().multiplyScalar(0.6));
         }
         const isLow = feet.y < site.y + 2 && feet.y > site.y - 1;
         if (speed > BUMP_SPEED && isLow && Math.hypot(site.x - feet.x, site.z - feet.z) < BUMP_REACH * site.size + 0.3) bump(tree);
@@ -109,6 +152,7 @@ export function createFruitView(scene, material, { trees }) {
   const matrix = new THREE.Matrix4();
   const still = new THREE.Quaternion();
   const place = new THREE.Vector3();
+  const size = new THREE.Vector3();
   const asPiece = { state: 'solid', position: null };
   const asTree = { kind: 'tree', center: null };
 
@@ -118,11 +162,11 @@ export function createFruitView(scene, material, { trees }) {
       for (const { site, fruits } of trees) {
         if (Math.hypot(site.x - eyes.x, site.z - eyes.z) > SEEN) continue;
         asTree.center = site;
-        for (const { hangs, position, scale, color } of fruits) {
+        for (const { hangs, grown, position, scale, color } of fruits) {
           if (!hangs) continue;
           asPiece.position = position;
           place.copy(position).add(swayOf(asPiece, asTree, time, storm));
-          mesh.setMatrixAt(mesh.count, matrix.compose(place, still, scale));
+          mesh.setMatrixAt(mesh.count, matrix.compose(place, still, size.copy(scale).multiplyScalar(grown)));
           mesh.setColorAt(mesh.count++, color);
         }
       }

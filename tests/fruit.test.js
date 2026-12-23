@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { explode, loosen } from '../src/debris.js';
+import { explode, ignite, loosen, rebuild, updateStructures } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
 import { createFruit } from '../src/fruit.js';
 import { groundHeight, pondAt, PONDS, waterHeight } from '../src/ground.js';
@@ -19,13 +19,14 @@ function setup(look = 'apple') {
   const gone = [];
   const fruit = createFruit([site], structures, { forget: (s) => { physics.forget(s); gone.push(s); } });
   const physics = createPhysics(structures);
+  const wait = (seconds) => { for (let t = 0; t < seconds; t += 0.05) fruit.update(0.05, far, 0); }; // without physics, which is slow
   const run = (seconds, feet = far, speed = 0) => {
     for (let t = 0; t < seconds; t += 1 / 60) {
       fruit.update(1 / 60, feet, speed);
       physics.update(1 / 60);
     }
   };
-  return { site, structures, sleepers, fruit, run, gone, hanging: () => fruit.trees[0].fruits.filter((f) => f.hangs).length };
+  return { site, structures, sleepers, fruit, run, wait, gone, hanging: () => fruit.trees[0].fruits.filter((f) => f.hangs).length };
 }
 
 test('every fruit tree and palm carries 8 to 14 fruits inside its own reach, and no other tree does', () => {
@@ -121,4 +122,73 @@ test('a blast throws fallen fruit', () => {
   explode(structures, from.clone().add(new THREE.Vector3(1, -0.3, 0)), 4, 11, false);
   run(1);
   assert.ok(piece.position.distanceTo(from) > 2);
+});
+
+test('fallen fruit is gone after a minute', () => {
+  const { fruit, structures, wait, gone } = setup();
+  fruit.shake(fruit.trees[0].fruits[0].position, 0.3);
+  const count = structures.length;
+  wait(58);
+  assert.equal(structures.length, count);
+  wait(4);
+  assert.equal(structures.length, 0);
+  assert.equal(gone.length, count);
+});
+
+test('three minutes later new fruit grows, slowly', () => {
+  const { fruit, wait, hanging } = setup();
+  const before = hanging();
+  for (const f of fruit.trees[0].fruits) fruit.shake(f.position, 0.3);
+  wait(175);
+  assert.equal(hanging(), 0);
+  wait(6);
+  assert.equal(hanging(), before);
+  assert.ok(fruit.trees[0].fruits[0].grown < 0.6);
+  wait(6);
+  assert.equal(fruit.trees[0].fruits[0].grown, 1);
+});
+
+test('nothing grows on a broken tree; Heal brings its fruit back at once', () => {
+  const { site, sleepers, structures, fruit, wait, hanging } = setup();
+  const before = hanging();
+  sleepers.wake({ site });
+  for (const p of site.structure.pieces) loosen(p, new THREE.Vector3());
+  wait(200);
+  assert.equal(hanging(), 0);
+  fruit.regrow(new THREE.Vector3(site.x + 100, 0, site.z), 9);
+  rebuild(site.structure);
+  fruit.regrow(site, 9);
+  for (let t = 0; t < 4; t += 0.05) updateStructures(structures, 0.05);
+  wait(1);
+  assert.equal(hanging(), before);
+});
+
+test('Heal far away does not hurry the fruit', () => {
+  const { site, fruit, wait, hanging } = setup();
+  const before = hanging();
+  fruit.shake(fruit.trees[0].fruits[0].position, 0.3);
+  fruit.regrow(new THREE.Vector3(site.x + 100, 0, site.z), 9);
+  wait(1);
+  assert.ok(hanging() < before);
+  fruit.regrow(new THREE.Vector3(site.x + 8, 0, site.z), 9);
+  wait(1);
+  assert.equal(hanging(), before);
+});
+
+test('fruit burns, and nothing is left of it', () => {
+  const { fruit, structures, wait } = setup();
+  fruit.shake(fruit.trees[0].fruits[0].position, 0.3);
+  for (const { pieces } of structures) ignite(pieces[0]);
+  for (let t = 0; t < 4; t += 0.05) updateStructures(structures, 0.05);
+  wait(0.1);
+  assert.equal(structures.length, 0);
+});
+
+test('fruit that is held does not vanish', () => {
+  const { fruit, structures, wait } = setup();
+  fruit.shake(fruit.trees[0].fruits[0].position, 0.3);
+  const [piece] = structures[0].pieces;
+  piece.state = 'held';
+  wait(70);
+  assert.ok(structures.some((s) => s.pieces[0] === piece));
 });

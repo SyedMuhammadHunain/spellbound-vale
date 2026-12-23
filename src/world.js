@@ -47,6 +47,7 @@ export function createWorld(scene, look) {
   ];
 
   let forget = () => {};
+  let regrowFruit = () => {};
   const plantSites = forestSites();
   const buildingSites = villageSites();
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
@@ -75,11 +76,15 @@ export function createWorld(scene, look) {
     pieceMaterials,
     groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
+    set onRegrow(listener) { regrowFruit = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
     burnPlants: plants.meadow.burn,
     cutPlants: plants.meadow.cut,
-    regrowPlants: plants.meadow.regrow,
+    regrowPlants(point, reach) {
+      plants.meadow.regrow(point, reach);
+      regrowFruit(point, reach);
+    },
     meltSnow: plants.meadow.melt,
 
     addRings: water.addRings,

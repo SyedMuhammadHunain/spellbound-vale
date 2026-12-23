@@ -59,6 +59,7 @@ function forget(structure) {
 }
 world.onSleep = forget;
 const fruit = createFruit(world.plantSites, world.structures, { forget });
+world.onRegrow = fruit.regrow;
 const fruitView = createFruitView(scene, world.pieceMaterials.solid, fruit);
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);

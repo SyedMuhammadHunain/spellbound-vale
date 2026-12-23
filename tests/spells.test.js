@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createSpells } from '../src/spells.js';
 import { createTower } from '../src/buildings.js';
 import { createTree } from '../src/trees.js';
-import { updateStructures } from '../src/debris.js';
+import { createPiece, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight, pondAt, PONDS, TOWERS, waterHeight } from '../src/ground.js';
 
@@ -34,6 +34,7 @@ function setup({ isBehind = false } = {}) {
   let time = 0;
   return {
     camera,
+    structures,
     eyes,
     tower,
     tree,
@@ -64,6 +65,38 @@ test('a thrown tree smashes the tower it is thrown at', () => {
   spells.release(true);
   run(3);
   assert.ok(brokenPieces(tower) >= 10, `${brokenPieces(tower)} broken`);
+});
+
+function addFruit(structures, x, z) {
+  const piece = createPiece({ shape: 'fruit', position: new THREE.Vector3(x, groundHeight(x, z) + 0.15, z), scale: new THREE.Vector3(0.3, 0.3, 0.3), color: '#e5342b', burns: true, dry: true });
+  piece.state = 'resting';
+  const fruit = { kind: 'fruit', center: piece.position, pieces: [piece] };
+  structures.push(fruit);
+  return fruit;
+}
+
+test('telekinesis lifts a single fruit from the ground and throws it', () => {
+  const { structures, spells, aimAt, run } = setup();
+  const fruit = addFruit(structures, 1, 2);
+  const [piece] = fruit.pieces;
+  aimAt(fruit, 0);
+  spells.cast('telekinesis');
+  run(1);
+  assert.equal(piece.state, 'held');
+  assert.ok(piece.position.y > groundHeight(1, 2) + 0.4);
+  const from = piece.position.clone();
+  spells.release(true);
+  run(1);
+  assert.ok(piece.position.distanceTo(from) > 8, `${piece.position.distanceTo(from)} m`);
+});
+
+test('Heal leaves fallen fruit where it lies', () => {
+  const { structures, spells, aimAt, run } = setup();
+  const fruit = addFruit(structures, 1, 2);
+  aimAt(fruit, 0);
+  spells.cast('heal');
+  run(0.5);
+  assert.notEqual(fruit.pieces[0].state, 'returning');
 });
 
 test('a dropped tree falls down without smashing anything', () => {
