@@ -10,6 +10,8 @@ const AIM_RANGE = 80;
 const FIREBALL_SPEED = 38;
 const FIREBALL_RADIUS = 4.2;
 const LIGHTNING_RADIUS = 3.2;
+const JUMPS = 4; // small bolts to things nearby
+const JUMP_RANGE = 9;
 const HOLD_DISTANCE = 9;
 const THROW_SPEED = 32;
 const STORM_TIME = 7;
@@ -72,7 +74,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     explode(structures, point, radius, force, true);
     onBlast(point, radius, force);
     effects.explosion(point, kind);
-    effects.light(point, kind === 'fire' ? '#ff7a1f' : '#7cc8ff', 700);
+    if (kind === 'fire') effects.light(point, '#ff7a1f', 130, 4); // lightning brings its own
   }
 
   function castFireball() {
@@ -82,11 +84,26 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     fireballs.push({ position, velocity, life: 3, look: effects.fireball(position, velocity) });
   }
 
+  // The nearest place on each of the nearest things, but not on what is hit itself
+  function thingsNear(point) {
+    const places = [];
+    for (const structure of [...structures, ...sleepers.asleepNear(point, JUMP_RANGE)]) {
+      if (structure.center.distanceTo(point) > 45) continue;
+      let nearest = null;
+      let distance = JUMP_RANGE;
+      for (const { position } of structure.pieces) {
+        const away = position.distanceTo(point);
+        if (away < distance) [nearest, distance] = [position, away];
+      }
+      if (nearest && distance > 1.5) places.push({ position: nearest, distance });
+    }
+    return places.sort((a, b) => a.distance - b.distance).slice(0, JUMPS).map((place) => place.position);
+  }
+
   function castLightning() {
     const { point } = aim();
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
-    effects.bolt(sky, point, '#d9f0ff');
-    effects.bolt(sky, point, '#7cc8ff');
+    effects.lightning(sky, point, thingsNear(point));
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
   }
 

@@ -64,9 +64,22 @@ export const KINDS = {
   ring: { shape: 'ring', colors: ['#ffffff', '#fff1cf'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },
   trail: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 200, long: 2.2, along: 1, grows: [1, 0.35], tears: 0.35 },
+  boltRing: { shape: 'ring', colors: ['#ffffff', '#8fc4ff'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
+  boltStar: { shape: 'star', colors: ['#ffffff', '#8fc4ff'], glow: 1.8, limit: 16, grows: [0.6, 1], tears: 0.7 },
   star: { shape: 'star', colors: ['#ffffff', '#ffe9a8'], glow: 2.4, limit: 16, grows: [0.6, 1], tears: 0.7 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
+
+// Random dots, from which every outline and every hole is made
+function createDots() {
+  const SIZE = 64;
+  const data = Uint8Array.from({ length: SIZE * SIZE }, () => Math.random() * 256);
+  const dots = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat);
+  dots.wrapS = dots.wrapT = THREE.RepeatWrapping;
+  dots.minFilter = dots.magFilter = THREE.LinearFilter;
+  dots.needsUpdate = true;
+  return dots;
+}
 
 const VERTEX = `
   const float MOST = 0.32; // of the distance to the eyes
@@ -140,17 +153,12 @@ const FRAGMENT = `
   varying float age;
   varying float seed;
   varying float drawn;
-  float dice(vec2 at) {
-    at = fract(at * vec2(0.1231, 0.4562));
-    at += dot(at, at + 45.32);
-    return fract(at.x * at.y * 97.0);
-  }
+  uniform sampler2D dots;
+  float dice(vec2 at) { return texture2D(dots, (floor(at) + 0.5) / 64.0).r; }
+  // Soft hills between the random dots; the graphics card mixes the four nearest
   float noise(vec2 at) {
-    vec2 cell = floor(at);
     vec2 t = fract(at);
-    t = t * t * (3.0 - 2.0 * t);
-    return mix(mix(dice(cell), dice(cell + vec2(1.0, 0.0)), t.x),
-      mix(dice(cell + vec2(0.0, 1.0)), dice(cell + vec2(1.0, 1.0)), t.x), t.y);
+    return texture2D(dots, (floor(at) + t * t * (3.0 - 2.0 * t) + 0.5) / 64.0).r;
   }
   ${shapeNames.map((name) => `float ${name}() {${SHAPES[name]}\n  }`).join('\n')}
   void main() {
@@ -164,8 +172,9 @@ const FRAGMENT = `
     #include <colorspace_fragment>
   }`;
 
-function createKind(scene, kind, order, clock, storm) {
+function createKind(scene, kind, order, shared) {
   const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5 } = kind;
+  const { clock } = shared;
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -185,10 +194,10 @@ function createKind(scene, kind, order, clock, storm) {
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     uniforms: {
-      clock, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
+      ...shared, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
       drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: SUN_DIRECTION },
-      leans: { value: leans }, near: { value: near }, storm: { value: storm },
+      leans: { value: leans }, near: { value: near },
     },
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -235,7 +244,8 @@ function createKind(scene, kind, order, clock, storm) {
 // storm is { x, y (= z in the world), w: strength }, see world.wind.
 export function createStrokes(scene, storm = new THREE.Vector4()) {
   const clock = { value: 0 };
-  const kinds = Object.fromEntries(Object.entries(KINDS).map(([name, kind], order) => [name, createKind(scene, kind, order, clock, storm)]));
+  const shared = { clock, storm: { value: storm }, dots: { value: createDots() } };
+  const kinds = Object.fromEntries(Object.entries(KINDS).map(([name, kind], order) => [name, createKind(scene, kind, order, shared)]));
   let isFirst = true;
   return {
     // Returns { isAlive(), end() }.

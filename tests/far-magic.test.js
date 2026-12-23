@@ -11,7 +11,7 @@ import { groundHeight } from '../src/ground.js';
 import { looks } from '../src/trees.js';
 
 const nothing = () => {};
-const effects = { burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, bolt: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing };
+const effects = { burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing };
 const all = forestSites();
 const isAlone = (site) => all.every((s) => s === site || Math.hypot(s.x - site.x, s.z - site.z) > 11);
 const isFar = (site) => Math.hypot(site.x, site.z) > 400 && Math.hypot(site.x, site.z) < 480;

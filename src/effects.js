@@ -1,11 +1,13 @@
-// Fireballs, particles, flashes and lightning lines. Strokes are drawn in strokes.js.
+// Fireballs, explosions, flames, sparks and flashes. Strokes are drawn in strokes.js, bolts in lightning.js.
 import * as THREE from 'three';
 import { groundHeight } from './ground.js';
+import { createLightning } from './lightning.js';
 import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 const between = ([least, most]) => least + Math.random() * (most - least);
+const FLASHES = 3; // of lightning, at most, in one second
 const STILL = new THREE.Vector3();
 
 function createParticles(scene, count) {
@@ -81,7 +83,8 @@ export function createEffects(scene, storm) {
   const glow = createParticles(scene, 2500);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
   scene.add(flash);
-  const bolts = [];
+  const lightning = createLightning(scene);
+  let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
   const place = new THREE.Vector3();
 
@@ -141,9 +144,10 @@ export function createEffects(scene, storm) {
       if (Math.random() < 0.45) strokes.add('smoke', place.copy(point).setY(point.y + size * 2.5), velocity.set(random(1.5), between([5, 8]), random(1.5)), size * between([0.9, 1.4]), between([2, 3]), 0.2);
     },
 
-    light(point, color, power) {
+    // Hung high, a light reaches far without turning the ground below it white.
+    light(point, color, power, height = 1) {
       flash.position.copy(point);
-      flash.position.y += 1;
+      flash.position.y += height;
       flash.color.set(color);
       flash.intensity = power;
     },
@@ -170,41 +174,28 @@ export function createEffects(scene, storm) {
     // kind is fire or lightning
     explosion(point, kind) {
       const isFire = kind === 'fire';
-      strokes.add('star', point, STILL, isFire ? 4.4 : 3.4, 0.15);
-      strokes.add('ring', point, STILL, isFire ? 6 : 4.5, 0.32);
+      strokes.add(isFire ? 'star' : 'boltStar', point, STILL, isFire ? 4.4 : 3.4, 0.15);
+      strokes.add(isFire ? 'ring' : 'boltRing', point, STILL, isFire ? 6 : 4.5, 0.32);
       throwOut(isFire ? 'ray' : 'boltRay', point, isFire ? 26 : 34, { speed: [9, 22], size: [0.09, 0.2], life: [0.35, 0.8] });
       if (isFire) throwOut('fire', point, 22, { spread: 1.2, speed: [3, 13], size: [0.7, 1.5], life: [0.3, 0.55], delay: [0.03, 0.1] });
       throwOut('smoke', point, isFire ? 22 : 10, { spread: 1.4, speed: [1.5, 5.5], size: [0.7, 1.5], life: [1.3, 2.2], up: 0.7, delay: [0.12, 0.35] });
     },
 
-    bolt(from, to, color) {
-      const points = [];
-      for (let i = 0; i <= 16; i++) {
-        const wobble = i === 0 || i === 16 ? 0 : 1.3;
-        points.push(new THREE.Vector3().lerpVectors(from, to, i / 16).add(new THREE.Vector3(random(wobble), 0, random(wobble))));
-      }
-      const path = new THREE.CurvePath();
-      for (let i = 0; i < 16; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
-      const mesh = new THREE.Mesh(
-        new THREE.TubeGeometry(path, 64, 0.28, 5),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(3), transparent: true, fog: false }),
-      );
-      scene.add(mesh);
-      bolts.push(mesh);
+    // A bolt from the sky, and small ones from there to things nearby.
+    lightning(sky, point, things) {
+      lightning.strike(sky, point);
+      for (const thing of things) lightning.strike(point, thing, { thick: 0.35, branches: 2 });
+      if (flashes.length >= FLASHES) return; // flickering light can make people ill
+      flashes.push(0);
+      effects.light(point, '#7cc8ff', 130, 5);
     },
 
     update(dt) {
       strokes.update(dt);
       glow.update(dt);
       flash.intensity *= Math.exp(-dt * 7);
-      for (const bolt of [...bolts]) {
-        bolt.material.opacity -= dt * 3.5;
-        if (bolt.material.opacity > 0) continue;
-        scene.remove(bolt);
-        bolt.geometry.dispose();
-        bolt.material.dispose();
-        bolts.splice(bolts.indexOf(bolt), 1);
-      }
+      lightning.update(dt);
+      flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);
     },
   };
   return effects;

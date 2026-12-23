@@ -11,7 +11,7 @@ import { groundHeight, TOWERS } from '../src/ground.js';
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, bolt: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
+  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
 };
 
 // Real spells and real buildings; only the pictures are left out.
@@ -242,4 +242,23 @@ test('flames stand on every burning piece, and only a big fire has tall ones', (
   assert.equal(seen.blaze, 0);
   burn(20);
   assert.ok(seen.blaze > 3, `${seen.blaze} tall flames`);
+});
+
+test('small bolts jump from the hit point to at most 4 things nearby, and hurt nothing', () => {
+  const strikes = [];
+  const watched = { ...effects, lightning: (sky, point, things) => strikes.push({ point: point.clone(), things: things.map((t) => t.clone()) }) };
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(-40, groundHeight(-40, 60) + 1.75, 60);
+  const point = new THREE.Vector3(-40, groundHeight(-40, 53), 53);
+  camera.lookAt(point);
+  camera.updateMatrixWorld();
+  const trees = [[6, -7], [-6, -8], [5, -12], [-5, -12], [1, -14], [0, -40]].map(([x, z]) => createTree(x - 40, z + 60));
+  const world = { structures: trees, burnPlants: nothing, setStorm: nothing, sleepers: noForest };
+  const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
+  spells.cast('lightning');
+  const [{ things, point: hit }] = strikes;
+  assert.ok(hit.distanceTo(point) < 1);
+  assert.equal(things.length, 4);
+  for (const thing of things) assert.ok(thing.distanceTo(hit) < 10);
+  assert.equal(trees.flatMap((t) => t.pieces).filter((p) => p.burning > 0 && p.position.distanceTo(hit) > 3.2 + p.radius + 1).length, 0);
 });
