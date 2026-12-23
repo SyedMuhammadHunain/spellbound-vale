@@ -94,7 +94,7 @@ tests/physics.test.js → new
 As in SPEC.md. Numbers that decide the feel stand at the top of the file:
 
 ```js
-const GRAVITY = -9.81; // may be raised while tuning, if falling looks too slow
+const GRAVITY = -9.81; // real; the owner wants falling to look real, not strong
 const DENSITY = { stone: 2.4, wood: 0.6, leaf: 0.15 }; // water is 1
 ```
 
@@ -123,6 +123,9 @@ just deleted. All other tests stay as they are.
 - [ ] All six spells still work by key, without errors in the log
 - [ ] With both towers and both houses broken at once, 1080p and the camera on:
       never below 30 FPS for longer than a moment, and about 60 once things rest
+- [ ] What is cut starts from rest and falls by its own weight: it does not jump,
+      and no stone is faster than a free fall from the top
+- [ ] A house is wider than high, so its walls fold over instead of tipping
 - [ ] By the owner: a falling tower looks and feels real
 
 ## Boundaries

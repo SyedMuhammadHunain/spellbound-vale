@@ -16,9 +16,9 @@ const BOUNCE = 0.12;
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
-const TIP_ENERGY = 1.5; // 1 is just enough to roll over the edge
-const TIP_FORCE = 1.3; // the same, for the push that goes on until it falls by itself
-const TIP_GROWTH = 1.5; // per second
+const TIP_SPEED = 0.3; // radians per second; no push once it turns faster than this
+const TIP_GROWTH = 1.5; // the push grows this fast, per second
+const TIP_MOST = 2.5; // times its weight; then the stones it is caught on give way
 const TIP_UNTIL = Math.cos(Math.PI / 3); // it leans 60 degrees
 const BREAK_FROM = Math.cos(Math.PI / 6); // upright, its stones would stay piled up; so it leans 30 degrees first
 const BREAK_JOLT = 3; // a sudden change of speed that breaks a falling part
@@ -27,6 +27,7 @@ const BREAK_JOLT_TREE = 11; // a felled tree stays in one piece
 const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
+const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
 const SPLASH_SPEED = 2;
@@ -205,28 +206,40 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     rigid.enableCcd(true);
   }
 
-  // Rolls it over its own edge: fast enough to get past the highest point, not faster.
+  // It stands on its edge, so its weight holds it back until it leans far enough.
+  // A slow push gets it there; from then on only gravity pulls it down.
   function tipOver(part) {
-    const { pieces, direction, velocity, spin } = part;
-    const height = Math.max(...pieces.map((p) => -p.body.offset.y));
+    const { pieces, direction, rigid } = part;
     const edge = Math.max(...pieces.map((p) => p.body.offset.dot(direction)));
-    const reach = Math.hypot(height, edge);
-    const speed = Math.sqrt((2 * -GRAVITY * (reach - height) * TIP_ENERGY) / (reach * reach * 1.35));
-    velocity.copy(direction).multiplyScalar(speed * height).setY(speed * edge);
-    spin.crossVectors(UP, direction).multiplyScalar(speed);
-    part.tip = { spin: spin.clone(), force: part.rigid.mass() * -GRAVITY * edge * TIP_FORCE };
+    const axis = new THREE.Vector3().crossVectors(UP, direction);
+    const force = rigid.mass() * -GRAVITY * edge;
+    part.tip = { axis, force, most: force * TIP_MOST };
   }
 
   const leans = ({ tip, to }) => !tip || place.copy(UP).applyQuaternion(to.rotation).y < BREAK_FROM;
 
-  // A cut is rough and can stop the part, so push on, harder and harder, until it really falls.
+  // Loosens the standing stones that hold a part from the side.
+  function crumbleTeeth({ rigid }) {
+    for (let i = 0; i < rigid.numColliders(); i++) {
+      const collider = rigid.collider(i);
+      world.contactPairsWith(collider, (other) => {
+        const piece = owners.get(other.handle)?.piece;
+        if (piece?.state !== 'solid' || Math.abs(piece.position.y - collider.translation().y) > piece.scale.y * 0.6) return;
+        loosen(piece, new THREE.Vector3());
+        piece.spin.set(0, 0, 0);
+      });
+    }
+  }
+
+  // A cut is rough and can stop the part, so push on until it really falls.
   // If it comes to rest leaning on something, it falls to pieces there.
   function keepTipping(part) {
     const { rigid, tip, velocity, spin } = part;
     const isUpright = place.copy(UP).applyQuaternion(part.to.rotation).y > TIP_UNTIL;
-    if (isUpright && spin.dot(tip.spin) < tip.spin.lengthSq()) {
-      tip.force *= 1 + STEP * TIP_GROWTH;
-      rigid.applyTorqueImpulse(jolt.copy(tip.spin).setLength(tip.force * STEP), true);
+    if (isUpright && spin.dot(tip.axis) < TIP_SPEED) {
+      if (tip.force < tip.most) tip.force *= 1 + STEP * TIP_GROWTH;
+      else crumbleTeeth(part);
+      rigid.applyTorqueImpulse(jolt.copy(tip.axis).multiplyScalar(tip.force * STEP), true);
     }
     const isStill = leans(part) && velocity.length() + spin.length() < 0.2;
     part.stillTime = isStill ? part.stillTime + STEP : 0;
@@ -333,7 +346,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     for (const { struck, strength, speed, point } of now) {
       if (struck?.piece.state === 'solid') {
         const radius = Math.min(4, 0.55 * Math.cbrt(strength));
-        explode([struck.structure], point, radius, Math.min(9, speed * 0.6), false);
+        explode([struck.structure], point, radius, Math.min(SMASH_SPEED, speed * 0.3), false);
       }
       onHit(point, strength);
     }

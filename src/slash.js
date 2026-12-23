@@ -12,6 +12,7 @@ const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const THROUGH = 0.35; // a building falls when the line cuts this much of the wall
 const DOWNHILL = 3; // extra speed when the cut is slanted
+const FOLD_SPEED = 0.8; // how fast the walls of a wide building fold over, for each metre of height
 
 // joints are MediaPipe's 21 hand points: 0 wrist, 4 thumb tip, 8 index tip, 9 middle knuckle.
 // gesture is what MediaPipe itself saw. It has no pinch, so a pinch is 'None' there.
@@ -88,6 +89,23 @@ export function createCutPlane(eyes, from, to) {
   };
 }
 
+// Something wider than it is high cannot tip over. A house is, a tower or a tree is not.
+function isWide(pieces) {
+  if (pieces.some((p) => p.leaf)) return false;
+  const box = new THREE.Box3().setFromPoints(pieces.map((p) => p.position));
+  const { x, y, z } = box.getSize(new THREE.Vector3());
+  return Math.min(x, z) > y;
+}
+
+// Its walls lose their hold and fold over to one side, the top fastest.
+function fold(pieces, direction) {
+  const bottom = Math.min(...pieces.map((p) => p.position.y));
+  for (const piece of pieces) {
+    loosen(piece, direction.clone().multiplyScalar((piece.position.y - bottom) * FOLD_SPEED));
+    piece.spin.multiplyScalar(0.1);
+  }
+}
+
 // Returns the pieces the line went through, so sparks can fly there.
 export function cut(structures, eyes, from, to) {
   const plane = createCutPlane(eyes, from, to);
@@ -117,7 +135,8 @@ export function cut(structures, eyes, from, to) {
     const isThrough = crossed.length > onSheet.length * THROUGH;
     if (isThrough) {
       const top = solid.filter((p) => plane.height(p.position) > 0);
-      if (top.length > 0) join(top, { direction: lean });
+      if (isWide(top)) fold(top, lean);
+      else if (top.length > 0) join(top, { direction: lean });
     } else {
       for (const piece of crossed) loosen(piece, push);
     }

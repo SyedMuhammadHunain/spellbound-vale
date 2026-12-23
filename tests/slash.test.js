@@ -143,6 +143,60 @@ for (const [name, create, distance, height] of [
   });
 }
 
+// Only its own weight brings a building down: nothing jumps, and nothing is faster than a free fall.
+for (const [name, create, height] of [
+  ['tower, low', redTower, 0.5], ['tower, in the middle', redTower, 4],
+  ['house, low', () => createHouse(21, -5, '#d9743a'), 0.5], ['house, under the roof', () => createHouse(21, -5, '#d9743a'), 2],
+]) {
+  test(`a cut building falls by its own weight: ${name}`, () => {
+    const building = create();
+    cutFrom(building, 10, height);
+    const top = building.pieces.filter((p) => !isStanding(p));
+    const middle = () => top.reduce((sum, p) => sum + p.position.y, 0) / top.length;
+    const tall = Math.max(...top.map((p) => p.position.y)) - building.center.y;
+    const start = middle();
+    run([building], 0.1);
+    assert.ok(Math.max(...top.map((p) => p.position.distanceTo(p.home.position))) < 0.45, 'starts slowly');
+    let highest = start; // rolling over its own edge lifts a tower by up to 0.8 m
+    let fastest = 0;
+    for (let i = 0; i < 480; i++) {
+      run([building], 1 / 60);
+      highest = Math.max(highest, middle());
+      fastest = Math.max(fastest, ...top.map((p) => (p.state === 'joined' ? 0 : p.velocity.length())));
+    }
+    assert.ok(highest - start < 0.9, `rose ${(highest - start).toFixed(2)} m`);
+    assert.ok(fastest < Math.sqrt(2 * 9.81 * tall) * 1.05, `a stone flew at ${fastest.toFixed(1)}`);
+    const far = top.map((p) => p.position.clone().sub(building.center).setY(0).length()).sort((a, b) => a - b);
+    assert.ok(far[Math.floor(far.length * 0.9)] < tall * 1.4 + 3, `rubble lies ${far[Math.floor(far.length * 0.9)].toFixed(1)} away`);
+    const up = top.filter((p) => p.position.y - building.center.y > tall * 0.6).length; // a few may lie on a corner
+    assert.ok(up < top.length * 0.1, `${up} of ${top.length} are still up`);
+  });
+}
+
+test('a tower caught on its own cut stones is never flung away', () => {
+  const tower = redTower();
+  const trees = TREES.map(({ x, z }) => createTree(x, z));
+  const angle = (5 * Math.PI) / 3 + 0.33;
+  const toPlayer = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+  const from = tower.center.clone().addScaledVector(toPlayer, 6);
+  from.y = groundHeight(from.x, from.z) + 1.75;
+  const across = new THREE.Vector3(toPlayer.z, 0, -toPlayer.x);
+  const point = (x) => tower.center.clone().addScaledVector(across, x).setY(tower.center.y + 6);
+  cut([tower, ...trees], from, point(-6), point(6));
+  const top = tower.pieces.filter((p) => p.state === 'joined');
+  const { part } = top[0];
+  let fastest = 0;
+  let leansAt = Infinity;
+  for (let i = 0; i < 480; i++) {
+    run([tower, ...trees], 1 / 60);
+    if (!isWhole(top)) break;
+    fastest = Math.max(fastest, part.spin.length());
+    if (lean(top) > 10) leansAt = Math.min(leansAt, i / 60);
+  }
+  assert.ok(fastest < 2.6, `turned at ${fastest.toFixed(1)}`);
+  assert.ok(leansAt < 2.1, `began to fall after ${leansAt.toFixed(1)} s`);
+});
+
 // Broken while it still stands upright, its stones would just stay piled up as a tower.
 for (const [name, index, side, height] of [['red', 0, 0, 1.2], ['blue', 1, 1, 2.5]]) {
   test(`the ${name} tower does not crumble before it leans`, () => {

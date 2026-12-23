@@ -82,7 +82,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
     effects.bolt(sky, point, '#d9f0ff');
     effects.bolt(sky, point, '#7cc8ff');
-    blast(point, LIGHTNING_RADIUS, 11, '#7cc8ff');
+    blast(point, LIGHTNING_RADIUS, 8, '#7cc8ff');
   }
 
   function castTelekinesis() {
@@ -151,7 +151,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
         const hitPiece = pieceNear(position, 0.55, (p) => p.state === 'solid');
         const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z);
         if (hitPiece || hitGround) {
-          blast(position.clone(), FIREBALL_RADIUS, 15, '#ff7a1f');
+          blast(position.clone(), FIREBALL_RADIUS, 11, '#ff7a1f');
           isDone = true;
         }
       }
