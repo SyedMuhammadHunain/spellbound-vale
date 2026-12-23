@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { chance } from './ground.js';
 import { LOG_TAPER, TRUNK_TAPER } from './shapes.js';
 
+const MOST_FRUIT = 14; // on one tree
 const GOLDEN = 2.4; // this angle spreads leaves evenly
 const PART = 0.7; // metres, one part of a trunk
 const UP = new THREE.Vector3(0, 1, 0);
@@ -105,6 +106,25 @@ const ring = (count, far, y, radius, from = 0, x = 0) => Array.from({ length: co
   return [x + Math.cos(angle) * far, y + (chance(i, count, 5) - 0.5) * 0.3, Math.sin(angle) * far, radius * (0.93 + 0.14 * chance(i, count, 6))];
 });
 
+// Where fruit can hang: round the lower half of the outer heaps, half hidden in the leaves.
+function fruitIn(parts, { colors, sizes }) {
+  const heaps = heapsOf(parts).map((leaves) => leaves.reduce((sum, p) => sum.add(p.position), vec(0, 0, 0)).divideScalar(leaves.length));
+  const middle = heaps.reduce((sum, p) => sum.add(p), vec(0, 0, 0)).divideScalar(heaps.length);
+  const outer = heaps.filter((heap) => Math.hypot(heap.x - middle.x, heap.z - middle.z) > 0.5);
+  const places = Array.from({ length: MOST_FRUIT }, (_, i) => {
+    const heap = outer[i % outer.length];
+    const angle = Math.atan2(heap.z - middle.z, heap.x - middle.x) + (chance(i, 1, 41) - 0.5) * 2.4;
+    const out = 1.15 + 0.2 * chance(i, 2, 41);
+    return vec(heap.x + Math.cos(angle) * out, heap.y - 0.75 + 0.9 * chance(i, 3, 41), heap.z + Math.sin(angle) * out);
+  });
+  return { colors, sizes: vec(...sizes), places: places.map((position) => ({ position, holder: nearestLeaf(parts, position) })) };
+}
+
+function nearestLeaf(parts, position) {
+  const far = (part) => (part.leaf ? part.position.distanceTo(position) : Infinity);
+  return parts.indexOf(parts.reduce((best, part) => (far(part) < far(best) ? part : best)));
+}
+
 // reach: how far a kind goes out from its middle. height: with its crown. Both for size 1.
 export const KINDS = {
   oak: { reach: 3.2, height: 7, parts: [
@@ -148,4 +168,21 @@ export const KINDS = {
   small: { reach: 1.4, height: 2.9, parts: [
     ...trunk(2, 0.3, '#80573c', { roots: 3 }),
     ...crown(7, { heaps: [[0, 2.3, 0, 0.72], ...ring(3, 0.45, 1.65, 0.75, 0.5)], colors: ['#86cf52', '#9adb5c', '#72c04b', '#aee36a'], layer: 3 })] },
+};
+
+const FRUIT = {
+  apple: { colors: ['#e5342b', '#d92a2f', '#f0503a'], sizes: [0.31, 0.26, 0.31] },
+  orange: { colors: ['#ff9a1f', '#ff8a14', '#ffae35'], sizes: [0.29, 0.26, 0.29] },
+  mango: { colors: ['#ffc23a', '#ffab38', '#f5d04a'], sizes: [0.27, 0.4, 0.27] },
+  plum: { colors: ['#7a3fa0', '#8a48b0', '#693592'], sizes: [0.25, 0.28, 0.25] },
+};
+for (const [name, look] of Object.entries(FRUIT)) KINDS[name].fruit = fruitIn(KINDS[name].parts, look);
+
+// Coconuts sit close together where the leaves of a palm begin.
+KINDS.palm.fruit = {
+  colors: ['#8a5a34', '#7a4d2c', '#96683c'], sizes: vec(0.36, 0.38, 0.36),
+  places: Array.from({ length: 8 }, (_, i) => {
+    const position = vec(1.3 + Math.cos(i * GOLDEN) * 0.38, 6.05 - (i % 2) * 0.28, Math.sin(i * GOLDEN) * 0.38);
+    return { position, holder: nearestLeaf(KINDS.palm.parts, position) };
+  }),
 };

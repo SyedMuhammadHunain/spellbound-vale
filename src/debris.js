@@ -179,7 +179,8 @@ function updateFire(piece, structure, dt, rain) {
   piece.changed = true;
 }
 
-export const isDamaged = (structure) =>
+// Fallen fruit does not go back to its tree; new fruit grows there, see fruit.js.
+export const isDamaged = (structure) => structure.kind !== 'fruit' &&
   structure.pieces.some((p) => (p.state !== 'solid' && p.state !== 'returning') || p.charred || p.burning > 0);
 
 // The broken building closest to the line from the player's eyes to the aimed point.

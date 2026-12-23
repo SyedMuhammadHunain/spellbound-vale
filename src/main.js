@@ -11,6 +11,7 @@ import { groundHeight } from './ground.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
 import { createPetals } from './petals.js';
+import { createFruit, createFruitView } from './fruit.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
@@ -52,10 +53,13 @@ const physics = createPhysics(world.structures, {
   onPlayerHit: (push) => pushPlayer(push),
   wakeNear: world.sleepers.wakeNear,
 });
-world.onSleep = (structure) => {
+function forget(structure) {
   physics.forget(structure);
   pieceRenderer.forget(structure);
-};
+}
+world.onSleep = forget;
+const fruit = createFruit(world.plantSites, world.structures, { forget });
+const fruitView = createFruitView(scene, world.pieceMaterials.solid, fruit);
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
 const broom = createBroom(scene, effects);
@@ -251,6 +255,7 @@ function pushPlayer(push) {
 }
 
 function onBlast(point, radius, force) {
+  fruit.shake(point, radius);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
 }
@@ -314,8 +319,10 @@ renderer.setAnimationLoop(() => {
   world.update(dt, player.feet, player.velocity);
   chimneySmoke.update(dt, player.feet);
   petals.update(dt, player.feet);
+  fruit.update(dt, player.feet, player.velocity.length());
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
+  fruitView.draw(camera.position, world.wind);
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
@@ -323,5 +330,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, day, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, day, fruit, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

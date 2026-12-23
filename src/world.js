@@ -70,6 +70,7 @@ export function createWorld(scene, look) {
 
   return {
     structures,
+    plantSites,
     sleepers,
     pieceMaterials,
     groundUniforms: plants.groundUniforms,

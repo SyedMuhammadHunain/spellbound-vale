@@ -15,6 +15,7 @@ const MOST_STEPS = 2; // per picture; below 30 pictures a second it is slow moti
 const DENSITY = { stone: 2.4, wood: 0.6, leaf: 0.15 }; // water is 1
 const FRICTION = 0.7;
 const BOUNCE = 0.12;
+const FRUIT_BOUNCE = 0.5;
 const SMALL = 0.07; // cubic metres; window frames and thin beams fall through other rubble, which is much faster
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
@@ -78,6 +79,7 @@ export const materialOf = (piece) => (piece.leaf ? 'leaf' : piece.burns ? 'wood'
 
 function createShape({ shape, scale, leaf }, shrink) {
   if (leaf) return RAPIER.ColliderDesc.ball(0.25 * scale.y);
+  if (shape === 'fruit') return RAPIER.ColliderDesc.ball(0.48 * scale.x);
   if (shape === 'log' || shape === 'trunk') return RAPIER.ColliderDesc.cylinder((scale.y / 2) * shrink, scale.x * 0.46 * shrink);
   const corners = cornersOf(shape);
   if (corners) return RAPIER.ColliderDesc.convexHull(new Float32Array(corners.flatMap((c) => place.copy(c).multiply(scale).multiplyScalar(shrink).toArray())));
@@ -87,6 +89,10 @@ function createShape({ shape, scale, leaf }, shrink) {
 const isSmall = ({ scale: { x, y, z } }) => x * y * z < SMALL;
 
 function createCollider(piece, shrink) {
+  if (piece.shape === 'fruit') { // it falls out of a crown, and she can kick it
+    return createShape(piece, shrink).setCollisionGroups(groups(CHUNK, EVERYTHING & ~LEAF & ~CROWN))
+      .setDensity(DENSITY.wood).setFriction(FRICTION).setRestitution(FRUIT_BOUNCE);
+  }
   // Leaves only touch what stands still, because a crown is full of leaves inside each other.
   const touches = piece.leaf || isSmall(piece) ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
   return createShape(piece, shrink).setCollisionGroups(touches)
@@ -143,7 +149,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
   function addBody(piece, kind, structure) {
     const { position, rotation, velocity, spin, leaf } = piece;
-    const body = { kind, damping: leaf ? 1.2 : 0.1 };
+    const body = { kind, damping: leaf ? 1.2 : piece.shape === 'fruit' ? 0.5 : 0.1 };
     piece.body = body;
     if (kind === 'none' || kind === 'joined') return;
     const shape = createCollider(piece, kind === 'fixed' ? 1 : SHRINK);

@@ -119,6 +119,15 @@ function leavesGeometry() {
   return geometry;
 }
 
+// A round fruit with a dent on top and a short dark stalk
+function fruitGeometry() {
+  const line = [[0, -0.46], [0.2, -0.5], [0.42, -0.28], [0.5, 0.05], [0.42, 0.34], [0.22, 0.48], [0.06, 0.4], [0.05, 0.66], [0, 0.66]];
+  const geometry = new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x, y)), 9);
+  const { position } = geometry.attributes;
+  const colors = Array.from({ length: position.count }, (_, i) => (Math.hypot(position.getX(i), position.getZ(i)) < 0.07 && position.getY(i) > 0 ? 0.25 : 1));
+  return geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors.flatMap((c) => [c, c, c]), 3));
+}
+
 // Branches all around a trunk. rows: how far out, how far down, place in the picture.
 function branchesGeometry(count, wide, rows) {
   const points = [];
@@ -155,6 +164,7 @@ const plain = {
   log: (isWhole) => new THREE.CylinderGeometry(LOG_TAPER / 2, 0.5, 1, 8, 1, isWhole),
   trunk: (isWhole) => new THREE.CylinderGeometry(TRUNK_TAPER / 2, 0.5, 1, 8, 1, isWhole), // its parts fit on each other
   leaves: leavesGeometry,
+  fruit: fruitGeometry,
   fir: () => branchesGeometry(FIR_BRANCHES, 0.2, [[0.02, 0, 1], [0.3, 0.3, 0.55], [0.5, 1, 0]]),
   frond: () => branchesGeometry(FRONDS, 0.12, [[0.02, 0.3, 1], [0.24, 0, 0.6], [0.42, 0.25, 0.25], [0.5, 0.8, 0]]), // first up, then down
 };
@@ -164,6 +174,7 @@ export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fi
 
 // White; a piece brings its own colour.
 function withColor(geometry) {
+  if (geometry.attributes.color) return geometry;
   const white = new Float32Array(geometry.attributes.position.count * 3).fill(1);
   return geometry.setAttribute('color', new THREE.BufferAttribute(white, 3));
 }

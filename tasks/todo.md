@@ -12,7 +12,7 @@
 - [ ] **Checkpoint A:** har darakht saabit, kata, jala aur heal hua; geeli aur safed zameen chauthai, aadhi aur poori; raftaar. Hadd toote to pehle halka karunga.
 
 ## Phase 3: Jo girta aur urta hai
-- [ ] **6. Phal girein.** Har phal wale darakht par 8–14 phal, 40 m se nazar aayein. Jadoo ya katne se girein, tane se takrane par 1–2; lurhkein, uchhlein, tairein. Check: zameen par kabhi 40 se zyada nahi. Files: `fruit.js` (nayi), `physics.js`, `forest-view.js`, `main.js`, tests. Pehle: 5
+- [x] **6. Phal girein.** Har phal wale darakht par 8–14 phal, 40 m se nazar aayein. Jadoo ya katne se girein, tane se takrane par 1–2; lurhkein, uchhlein, tairein. Check: zameen par kabhi 40 se zyada nahi. Files: `fruit.js` (nayi), `physics.js`, `forest-view.js`, `main.js`, tests. Pehle: 5
 - [ ] **7. Phal ki zindagi.** Telekinesis se uthein aur phenke jayein, aag mein jalein, 1 minute baad ghayab, 3 minute baad ya Heal se foran naye. Check: kate hue darakht par na ugein. Files: `fruit.js`, `spells.js`, tests. Pehle: 6
 - [ ] **8. Girte pattay.** Darakht ke rang ke pattay jhoolte hue girein, zameen aur pani par thehrein; bhaagne, dhamake aur toofan se urein; jadoo lage to pattay ka baadal. Check: kabhi 200 se zyada nahi; gulabi pankhuriyan pehle jaisi. Files: `falling-leaves.js` (`petals.js` ki jagah), `strokes.js`, `main.js`, tests. Pehle: 5
 - [ ] **9. Saare tote: baithna aur urna.** Baqi 4 qismein halki; taqreeban 35 tote jhundon mein, darakhton aur chhaton par. Chalne par 6 m, bhaagne par 12 m, jadoo par 40 m se jhund ure aur 40–80 m door baithe. Check: pani ya aag par na utrein, nuqsan na ho; banane wale ka naam license file aur shuru ke page par. Files: `parrots.js` (nayi), `parrot-view.js`, `main.js`, `index.html`, `public/models/`, tests. Pehle: 2, 5
