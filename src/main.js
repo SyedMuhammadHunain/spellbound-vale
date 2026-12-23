@@ -79,7 +79,7 @@ const weather = createWeather(scene, world.groundUniforms, physics.isUnderRoof);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
-  scene.add(girl.root, girl.clothes, girl.palm, girl.fingertip);
+  scene.add(girl.root, girl.clothes, girl.wand.object, girl.fingertip);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying);
@@ -104,9 +104,9 @@ function updateParrots(dt) {
 }
 const stormPlace = new THREE.Vector3();
 
-// Where spells start: her hand, or the hand on the screen
-const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
-scene.add(magicHand.palm, magicHand.fingertip);
+// Where spells start: her wand, or the one on the screen
+const magicHand = { fingertip: new THREE.Object3D() };
+scene.add(magicHand.fingertip);
 const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast });
 let lastCast = -Infinity;
 const caster = createCaster({
@@ -356,6 +356,7 @@ function updateView(dt, now) {
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
       girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around });
     }
+    girl.wand.object.visible = isVisible && !player.hand.isBare;
   }
   broom.update(dt, {
     isRiding: player.flightMode === 'broom',
@@ -363,10 +364,8 @@ function updateView(dt, now) {
     eyes: player.eyes, yaw: player.yaw, pitch: player.pitch, velocity: player.velocity, lean: player.lean,
   });
   const from = view.isInEyes ? player.hand : girl;
-  for (const place of ['palm', 'fingertip']) {
-    from[place].getWorldPosition(magicHand[place].position);
-    magicHand[place].updateMatrixWorld();
-  }
+  from.fingertip.getWorldPosition(magicHand.fingertip.position);
+  magicHand.fingertip.updateMatrixWorld();
 }
 
 // In the fast run her feet throw up dust, or drops where it is wet.
@@ -411,6 +410,7 @@ renderer.setAnimationLoop(() => {
   }
   if (isPlaying) caster.update(seen.gesture, button, now);
   player.hand.setColor(SPELLS[caster.selected].color);
+  player.hand.isSlash = caster.selected === 'slash';
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
   player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
   updateView(dt, now);

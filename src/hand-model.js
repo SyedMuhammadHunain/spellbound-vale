@@ -1,7 +1,8 @@
 // The player's own hand on the screen: it copies the webcam hand, or makes moves by itself.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
-import { createSkin, makePose, placeBones } from './hand-skin.js';
+import { createSkin, handTurn, makePose, placeBones } from './hand-skin.js';
+import { createWand, GRIP, GRIP_TURN, MOVE_TIME, MOVES } from './wand.js';
 import { SPELLS } from './gestures.js';
 import { ROBE_COLOR } from './girl-clothes.js';
 
@@ -82,17 +83,18 @@ export function createLight() {
 
 // The hand as seen through her eyes. It hangs in front of the camera.
 export function createHand(camera) {
-  const joints = POSES.rest.map((j) => j.clone().multiplyScalar(HAND_SIZE));
+  const joints = GRIP.map((j) => j.clone().applyQuaternion(GRIP_TURN).multiplyScalar(HAND_SIZE));
   const small = joints.map((j) => j.clone()); // the same in metres, as the skin wants them
   const skin = createSkin();
   skin.scale.setScalar(HAND_SIZE);
   const { sleeve, wraps } = createSleeve();
-  const palm = new THREE.Object3D();
   const fingertip = new THREE.Object3D();
   const light = createLight();
   fingertip.add(light);
+  const wand = createWand();
+  wand.object.scale.setScalar(HAND_SIZE);
   const group = new THREE.Group();
-  group.add(skin, palm, fingertip);
+  group.add(skin, wand.object, fingertip);
   group.position.copy(REST_WRIST);
   camera.add(group, sleeve, wraps);
 
@@ -107,13 +109,23 @@ export function createHand(camera) {
   let move = POSES.rest;
   let isHolding = false;
   let color = SPELLS.fireball.color;
+  let isBare = false; // the wand is away
+  let casting = null; // how the wand moves with the spell, see wand.js
+  let castAge = 0;
+  const base = REST_WRIST.clone(); // where the wrist is, without the move of a spell
+  const shift = new THREE.Vector3();
+  const sway = new THREE.Euler();
+  const wanted = new THREE.Quaternion();
+  const held = new THREE.Quaternion(); // how the hand with the wand is turned
 
   return {
-    palm,
+    wand,
+    isSlash: false, // the slash is chosen: it wants a bare hand
     fingertip,
     light,
     joints,
     wrist: group.position,
+    get isBare() { return isBare; },
     // Is the hand doing something? Otherwise it just hangs at her side in the other view.
     get isRaised() { return isRaised; },
     set isVisible(value) { for (const part of [group, sleeve, wraps]) part.visible = value; },
@@ -125,10 +137,14 @@ export function createHand(camera) {
       raisedFor = RAISED_TIME;
       isHolding = spell === 'telekinesis';
       move = POSES[spell] ?? POSES.fireball;
+      casting = MOVES[spell] ?? null;
+      castAge = 0;
     },
 
     update(dt, seen, isWalking, time) {
       kick = Math.max(0, kick - dt * 3);
+      isBare = this.isSlash || seen.gesture === 'Pinch';
+      wand.object.visible = !isBare;
       const follow = 1 - Math.exp(-dt * 18);
       raisedFor -= dt;
       isRaised = Boolean(seen.wrist) || seen.gesture === 'Pinch' || raisedFor > 0 || isHolding;
@@ -143,12 +159,29 @@ export function createHand(camera) {
         target.sub(pinch.addVectors(joints[4], joints[8]).multiplyScalar(0.5)).setZ(HAND_DISTANCE);
       }
       if (isWalking) target.y += Math.sin(time * 9) * 0.015;
-      target.z -= kick * 0.25;
-      group.position.lerp(target, follow);
+      if (isBare) target.z -= kick * 0.25;
+      base.lerp(target, follow);
 
       const ownPose = seen.gesture === 'Pinch' ? POSES.pinch : kick > 0 || isHolding ? move : POSES.rest;
+      // With the wand only the place and the turn of the player's hand count, not the fingers.
+      wanted.identity();
+      if (seen.joints && !isBare) {
+        const root = seen.joints[0];
+        seen.joints.forEach((j, i) => small[i].set(root.x - j.x, root.y - j.y, j.z - root.z));
+        handTurn(small, wanted);
+      }
+      held.slerp(wanted, follow);
+      castAge += dt;
+      if (castAge > MOVE_TIME || isBare) casting = null;
+      shift.set(0, 0, 0);
+      sway.set(0, 0, 0);
+      casting?.(castAge / MOVE_TIME, shift, sway);
+      group.position.copy(base).add(shift);
+      wanted.setFromEuler(sway).multiply(held).multiply(GRIP_TURN);
+
       joints.forEach((joint, i) => {
-        if (seen.joints) {
+        if (!isBare) target.copy(GRIP[i]).applyQuaternion(wanted);
+        else if (seen.joints) {
           const root = seen.joints[0];
           const j = seen.joints[i];
           target.set(root.x - j.x, root.y - j.y, j.z - root.z);
@@ -157,13 +190,15 @@ export function createHand(camera) {
         small[i].copy(joint).divideScalar(HAND_SIZE);
       });
       placeBones(skin, small, smallElbow);
-      palm.position.copy(joints[0]).add(joints[5]).add(joints[17]).divideScalar(3);
+      wand.layIn(joints.slice(5, 9), joints.slice(17, 21));
 
       const isPinching = seen.gesture === 'Pinch';
       target.copy(joints[8]);
       if (isPinching) target.add(joints[4]).multiplyScalar(0.5);
-      fingertip.position.lerp(target, isPinching ? follow : 1);
+      if (isBare) fingertip.position.lerp(target, isPinching ? follow : 1);
+      else wand.findTip(fingertip.position);
       light.material.color.set(isPinching ? SPELLS.slash.color : color);
+      wand.setColor(color);
       const size = (isPinching ? PINCH_LIGHT_SIZE : LIGHT_SIZE + kick * 0.2) * (1 + 0.06 * Math.sin(time * 11));
       light.scale.setScalar(THREE.MathUtils.lerp(light.scale.x, size, follow));
 

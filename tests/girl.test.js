@@ -93,7 +93,7 @@ test('standing for long does not twist her', () => {
 });
 
 // Her hand as the webcam shows it: x and y as in hand-model.js
-const raise = (pose, x = 0.3, y = -0.2) => ({ isRaised: true, wrist: new THREE.Vector3(x, y, -1.25), joints: POSES[pose].map((j) => j.clone().multiplyScalar(2.1)) });
+const raise = (pose, x = 0.3, y = -0.2) => ({ isRaised: true, isBare: true, wrist: new THREE.Vector3(x, y, -1.25), joints: POSES[pose].map((j) => j.clone().multiplyScalar(2.1)) });
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 const isStretched = ({ at }, finger) => {
   const [root, middle, tip] = [1, 2, 3].map((i) => at(`${finger}_0${i}_r`));

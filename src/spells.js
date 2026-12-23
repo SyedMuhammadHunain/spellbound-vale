@@ -84,7 +84,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function castFireball() {
     const target = aim().point;
-    const position = hand.palm.getWorldPosition(new THREE.Vector3());
+    const position = hand.fingertip.getWorldPosition(new THREE.Vector3());
     const velocity = target.sub(position).normalize().multiplyScalar(FIREBALL_SPEED);
     fireballs.push({ position, velocity, life: 3, look: effects.fireball(position, velocity) });
   }
@@ -301,7 +301,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   return {
     cast(spell) {
-      // The fireball leaves the palm; the others jump off the fingertip.
+      // They all leave the tip of the wand.
       const tip = hand.fingertip.getWorldPosition(new THREE.Vector3());
       if (SPARKS[spell]) effects.sparks(tip, SPARKS[spell]);
       else if (spell !== 'fireball') effects.burst(tip, SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);

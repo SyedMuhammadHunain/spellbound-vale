@@ -82,3 +82,14 @@ export function throughCloth(girl, name, every = 5) {
   const depth = (point) => Math.min(...cloth.map(([a, b, c]) => piece.set(a, b, c).closestPointToPoint(point, near).distanceTo(point)));
   return { all: points.length, through, deepest: Math.max(0, ...through.map(({ point }) => depth(point))) };
 }
+
+// Does the straight way from a to b go through this piece of cloth?
+export function isCut(girl, name, a, b) {
+  const { index, attributes: { position } } = girl.clothes.getObjectByName(name).geometry;
+  const corners = [v(), v(), v()];
+  for (let i = 0; i < index.count; i += 3) {
+    corners.forEach((corner, k) => corner.fromBufferAttribute(position, index.getX(i + k)));
+    if (crosses(a, b, corners)) return true;
+  }
+  return false;
+}

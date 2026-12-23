@@ -51,6 +51,7 @@ test('in a pinch thumb and index finger touch', () => {
 
 test('a cast makes the matching move and goes back to rest', () => {
   const hand = createHand(new THREE.PerspectiveCamera());
+  hand.isSlash = true; // with a bare hand
   const play = (seconds) => { for (let t = 0; t < seconds; t += 1 / 60) hand.update(1 / 60, NO_HAND, false, t); };
   const isIndexCurled = () => hand.joints[8].distanceTo(hand.joints[0]) < hand.joints[6].distanceTo(hand.joints[0]);
   play(1);
@@ -63,19 +64,20 @@ test('a cast makes the matching move and goes back to rest', () => {
   assert.ok(hand.joints[8].distanceTo(resting) < 0.01);
 });
 
-test('spells can start from the palm', () => {
+test('spells start in front of her, at the lower right', () => {
   const camera = new THREE.PerspectiveCamera();
   const hand = createHand(camera);
   hand.update(1 / 60, NO_HAND, false, 0);
   camera.updateMatrixWorld(true);
-  const palm = hand.palm.getWorldPosition(new THREE.Vector3());
-  assert.ok(palm.z < -0.8 && palm.x > 0.2 && palm.y < 0);
+  const tip = hand.fingertip.getWorldPosition(new THREE.Vector3());
+  assert.ok(tip.z < -0.8 && tip.x > 0.05 && tip.y < 0);
 });
 
 test('the light sits on the index fingertip, and between the tips in a pinch', () => {
   const hand = createHand(new THREE.PerspectiveCamera());
   const play = (seen) => { for (let i = 0; i < 90; i++) hand.update(1 / 60, seen, false, i / 60); };
   hand.setColor('#59b8ff');
+  hand.isSlash = true;
   play(NO_HAND);
   assert.ok(hand.fingertip.position.distanceTo(hand.joints[8]) < 0.03);
   assert.equal(hand.light.material.color.getHexString(), '59b8ff');

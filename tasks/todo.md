@@ -18,7 +18,7 @@ Source spec: `SPEC-living-girl.md`.
 - [x] **7. Dunya ko jawab.** Toofan mein topi pakarna, baarish mein upar dekhna, barf mein baazu malna, tote ko dekhna, dhamake se munh morna, gehre pani mein baazu uthana. Files: `girl-moves.js`, `main.js`, tests. Pehle: 6
 
 ## Phase 3: Chari
-- [ ] **8. Chari haath mein.** Dono view, ungliyan us ke gird; webcam ke haath ki jagah aur ghumao; paanch jadoo nok se, har aik ki apni harkat; girte aur urte hue bhi haath mein. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `wand.js` (nayi), `hand-model.js`, `girl.js`, `spells.js`, tests. Pehle: 1
+- [x] **8. Chari haath mein.** Dono view, ungliyan us ke gird; webcam ke haath ki jagah aur ghumao; paanch jadoo nok se, har aik ki apni harkat; girte aur urte hue bhi haath mein. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `wand.js` (nayi), `hand-model.js`, `girl.js`, `spells.js`, tests. Pehle: 1
 - [ ] **9. Slash par chari hat jaye.** `6` ya chutki par 0.2 s mein chingariyan, khali haath, slash ke baad wapas. Check: slash ke saare purane tests bina badle pass. Files: `wand.js`, `hand-model.js`, `main.js`, tests. Pehle: 8
 
 - [ ] **Checkpoint B:** har jadoo dono view mein, tasveerein aur raftaar. Kaam nahi rukega.

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { addSmile, createFace } from './face.js';
+import { createWand, GRIP as HOLD } from './wand.js';
 import { createMoves } from './girl-moves.js';
 import { createClothes, createDamp, ROBE_COLOR, stormAt } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
@@ -10,6 +11,8 @@ import { createLight } from './hand-model.js';
 // The speed at which the feet of each clip do not slip
 const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
 const SHIFT = 0.022; // metres her hips go to each side
+const ARM_OUT = 0.13; // radians her right arm is held away from the robe, for the wand
+const PAST_ROBE = 0.3; // radians the wand points to her right while her arm hangs
 const LAND_AT = 0.2; // seconds into the clip: her knees are bent most
 const LAND_BEND = 0.6;
 const TURN_LEAN = 0.022; // radians for each radian and metre per second
@@ -127,7 +130,8 @@ export function createGirl({ scene: root, animations }) {
   broom.visible = false;
   root.add(broom);
 
-  const palm = new THREE.Object3D();
+  const wand = createWand();
+  const gripTurn = new THREE.Matrix4();
   const fingertip = new THREE.Object3D();
   const light = createLight();
   light.scale.setScalar(LIGHT_SIZE);
@@ -143,6 +147,7 @@ export function createGirl({ scene: root, animations }) {
   const clean = copyPose();
   const still = (name) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play();
   const [crouch, landing, flinch] = ['crouch', 'land', 'flinch'].map(still);
+  let armHung = null; // how her right arm would hang without the wand
   let wasInAir = false;
   let lying = null; // the pose she lay in, and where her hips were in the world
   let limbTurns = []; // how the bones of her limbs were turned when the fall began
@@ -189,6 +194,7 @@ export function createGirl({ scene: root, animations }) {
 
   // Her limbs as they are now, for physics.js
   function limbs() {
+    if (armHung) bone.upperarm_r.quaternion.copy(armHung); // she falls the same with and without the wand
     root.updateMatrixWorld(true);
     const where = (name) => bone[name].getWorldPosition(new THREE.Vector3());
     const right = new THREE.Vector3(-1, 0, 0).applyQuaternion(root.quaternion);
@@ -495,6 +501,57 @@ export function createGirl({ scene: root, animations }) {
     }
   }
 
+  // How a hand is turned: along the middle finger, and across the knuckles
+  function setBasis(basis, along, across) {
+    along.normalize();
+    const out = new THREE.Vector3().crossVectors(along, across).normalize();
+    return basis.makeBasis(along, out, new THREE.Vector3().crossVectors(along, out));
+  }
+  const place = (part, to) => { part.updateWorldMatrix(true, false); return to.setFromMatrixPosition(part.matrixWorld); };
+  function findHand(basis) {
+    place(bone.middle_01_r, a).sub(place(bone.hand_r, b));
+    place(bone.index_01_r, b).sub(place(bone.pinky_01_r, elbow));
+    return setBasis(basis, a, b);
+  }
+
+  // Closes her fingers around the wand, however her hand is held.
+  const gripBasis = setBasis(new THREE.Matrix4(), new THREE.Vector3().subVectors(HOLD[9], HOLD[0]), new THREE.Vector3().subVectors(HOLD[5], HOLD[17])).transpose();
+  const [index, little] = ['index', 'pinky'].map((finger) => ['01', '02', '03', '04_leaf'].map((i) => bone[`${finger}_${i}_r`]));
+  const [indexAt, littleAt] = [index, little].map((parts) => parts.map(() => new THREE.Vector3()));
+  // While her arm hangs, she turns the hand so that the wand points past her robe, not into it.
+  function keepOffRobe() {
+    const { cold, wand: isPlaying } = moves.pose;
+    const hangs = (1 - raised) * (1 - cold) * (1 - isPlaying);
+    armHung = bone.upperarm_r.quaternion.clone();
+    bend(bone.upperarm_r, 0, ARM_OUT * hangs * (1 - air));
+    bone.upperarm_r.updateMatrixWorld(true);
+    place(bone.index_01_r, a).sub(place(bone.pinky_01_r, b)).normalize().applyQuaternion(rotation.copy(root.quaternion).invert());
+    const flat = Math.hypot(a.x, a.z);
+    const inwards = Math.atan2(a.x, a.z) + PAST_ROBE; // 0 is ahead, more is to her left
+    const share = hangs * smoothstep(flat, 0.1, 0.4);
+    if (inwards <= 0 || share < 0.01) return;
+    c.set(0, 1, 0).applyQuaternion(root.quaternion);
+    turnInWorld(bone.hand_r, rotation.setFromAxisAngle(c, -Math.min(inwards, 1.4) * share));
+    bone.hand_r.updateMatrixWorld(true);
+  }
+  function holdWand(isBare, isLimp) {
+    wand.object.visible = !isBare;
+    armHung = null;
+    if (isBare) return;
+    if (!isLimp) keepOffRobe();
+    findHand(gripTurn).multiply(gripBasis);
+    fingerBones.forEach((bones, finger) => {
+      bones.forEach((part, i) => {
+        const joint = finger * 4 + 1 + i;
+        part.updateWorldMatrix(true, false);
+        pointAt(part, part.children[0], elbow.subVectors(HOLD[joint + 1], HOLD[joint]).normalize().transformDirection(gripTurn));
+      });
+    });
+    index.forEach((part, i) => place(part, indexAt[i]));
+    little.forEach((part, i) => place(part, littleAt[i]));
+    wand.layIn(indexAt, littleAt);
+  }
+
   // hand: { wrist, joints, isRaised } as the hand on the screen has them, see hand-model.js
   function moveArm(dt, hand, yaw, pitch) {
     raised += ((hand.isRaised ? 1 : 0) - raised) * (1 - Math.exp(-dt * 12));
@@ -508,15 +565,7 @@ export function createGirl({ scene: root, animations }) {
 
     // The whole hand: along the middle finger, and across the knuckles.
     const { joints } = hand;
-    const place = (part, to) => { part.updateWorldMatrix(true, false); return to.setFromMatrixPosition(part.matrixWorld); };
-    const setBasis = (basis, along, across) => {
-      along.normalize();
-      const out = new THREE.Vector3().crossVectors(along, across).normalize();
-      return basis.makeBasis(along, out, new THREE.Vector3().crossVectors(along, out));
-    };
-    place(bone.middle_01_r, a).sub(place(wrist, b));
-    place(bone.index_01_r, b).sub(place(bone.pinky_01_r, elbow));
-    setBasis(basisNow, a, b);
+    findHand(basisNow);
     a.subVectors(joints[9], joints[0]).applyQuaternion(view);
     b.subVectors(joints[5], joints[17]).applyQuaternion(view);
     setBasis(basisWanted, a, b);
@@ -544,9 +593,12 @@ export function createGirl({ scene: root, animations }) {
     // The two ends of the straight part of the broom, in the world
     handle: () => ({ from: broom.localToWorld(new THREE.Vector3(0, 0, HANDLE.back)), to: broom.localToWorld(new THREE.Vector3(0, 0, 0.6)) }),
     limbs,
-    palm,
+    wand,
     fingertip,
-    setColor(color) { light.material.color.set(color); },
+    setColor(color) {
+      light.material.color.set(color);
+      wand.setColor(color);
+    },
 
     // mode: how she moves, see flight.js
     // fall: null while she is up, else { body, rise }, see player.js
@@ -585,9 +637,10 @@ export function createGirl({ scene: root, animations }) {
         }
       }
       root.updateMatrixWorld(true);
+      holdWand(hand.isBare, Boolean(fall?.body));
       clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)));
-      palm.position.setFromMatrixPosition(bone.hand_r.matrixWorld).lerp(a.setFromMatrixPosition(bone.middle_01_r.matrixWorld), 0.6);
-      bone.index_04_leaf_r.getWorldPosition(fingertip.position);
+      if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
+      else wand.findTip(fingertip.position);
     },
   };
 }

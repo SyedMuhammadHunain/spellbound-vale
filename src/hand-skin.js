@@ -195,6 +195,9 @@ const is = new THREE.Vector3();
 const palmRest = palmTurn(REST, new THREE.Quaternion()).invert();
 const palmNow = new THREE.Quaternion();
 
+// How a hand is turned, compared with an open hand held up
+export const handTurn = (joints, to) => palmTurn(joints, to).multiply(palmRest);
+
 // Moves the rest line a–b onto the line from–to. turn holds the turn of the bone before it.
 function setBone(bone, a, b, from, to) {
   was.subVectors(b, a);
@@ -216,7 +219,7 @@ const armNow = new THREE.Vector3();
 // Bends the skin so that it fits these joints. elbow is where the arm comes from.
 export function placeBones(mesh, joints, elbow) {
   const { bones } = mesh.skeleton;
-  palmTurn(joints, palmNow).multiply(palmRest);
+  handTurn(joints, palmNow);
   turn.copy(palmNow);
   setBone(bones[0], REST[0], REST[9], joints[0], joints[9]);
   turn.copy(palmNow);
