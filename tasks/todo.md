@@ -6,14 +6,14 @@
 - [x] **3. Neeche ishara.** Camera aur keyboard ke liye alag line; 4 second baad ghayab; slash aur pakarne ke dauran agla qadam; "Mouse azad hai" wali line bhi yahin. Check: mouse lock na ho to screen par wajah likhi aaye. Files: `hint.js` (naya), `gestures.js`, `main.js`, `index.html`, tests. Pehle: 2
 - [x] **4. Webcam ka dabba khatam.** Us ki jagah haath ka chota nishan: haath nazar aaye to roshan, warna madham. Check: chhupi video par haath utni hi dafa parha jaye jitna pehle; nishan aadhe second mein badle. Files: `main.js`, `index.html`, `style.css`, `hint.js`, tests. Pehle: 3
 
-- [ ] **Checkpoint A:** icons, naam aur ishara roshan aasman, jamni lamhe aur dono view mein parhe jayen. Tasveerein dekh kar khud theek karunga, kaam nahi rukega.
+- [x] **Checkpoint A:** icons, naam aur ishara roshan aasman, jamni lamhe aur dono view mein parhe jayen. Tasveerein dekh kar khud theek karunga, kaam nahi rukega.
 
 ## Phase 2: Shuru ka page aur do jadoo
 - [x] **5. Shuru ka page.** Peeche dunya nazar aaye; do buttons; teen cards: jadoo, slash (chutki, kheencho, chhoro ki 3 tasveerein), chalna aur urna. Check: 1280×720 par baghair scroll; `Enter` aur `Tab` chalein. Files: `index.html`, `style.css`, `icons.js`, `main.js`. Pehle: 2
 - [x] **6. Uthao-phenko aur heal nokile.** Pakri cheez ke gird jamni lakeerein, heal par sabz patte ring mein uthein. Check: in dono mein koi naram gol dhabba na bache; jadoo ka asar pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: koi nahi
 
 ## Phase 3: Aakhri checks
-- [ ] **7. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab
+- [x] **7. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab
 
 - [ ] **Checkpoint B:** aap khelen: screen video jaisi lagti hai? Slash sirf shuru ke page se samajh aata hai? Webcam se haath ka nishan theek chalta hai?
 

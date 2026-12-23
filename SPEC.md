@@ -66,6 +66,10 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
 `V` switches between first and third person at any time.
 
+Round icons at the top left show the spells, one line at the bottom says how to
+cast the chosen one, by hand or by mouse. The webcam picture is never shown; a
+small hand sign at the bottom right is bright while the game sees a hand.
+
 `F` goes round: walk, fly (10 m/s, with `Shift` 20), broom (22 and 40 m/s), land.
 In the air `W` goes where the player looks, up to 150 m above the lowest land.
 All spells work from the air. A strong blast in third person knocks her down.
@@ -98,7 +102,7 @@ Preview: npm run preview
 ## Project Structure
 
 ```
-index.html        → canvas, start screen, spell menu
+index.html        → canvas, start page, places for the menu and the hint
 src/main.js       → scene setup and game loop
 src/ground.js     → shape of the land, its regions, where things stand
 src/land.js       → draws the land; maps of height, colour and plants
@@ -145,7 +149,9 @@ src/physics.js    → falling, colliding, floating, walking, the limp body; the 
 src/effects.js    → fireball, explosions, flames, splashes, flashes, the golden line and circle
 src/strokes.js    → magic drawn as sharp brush strokes: fire, smoke, water, stars, rings
 src/lightning.js  → bolts with branches, and the marks they leave on the ground
-src/menu.js       → spell buttons at the top left
+src/menu.js       → round spell icons at the top left, and the name of the chosen one
+src/icons.js      → the pictures of the spells, the hand sign, the slash in three steps
+src/hint.js       → which line stands at the bottom of the screen
 public/           → MediaPipe model and WASM files; the girl and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
 ```

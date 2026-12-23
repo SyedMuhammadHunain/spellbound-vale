@@ -1,6 +1,6 @@
 # Spec Delta: UI
 
-Status: approved
+Status: implemented
 
 Module 8 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Changes the menu of
 [SPEC-spell-menu.md](SPEC-spell-menu.md) and the start page of
@@ -127,17 +127,17 @@ Keys, gestures and `Space` go on working meanwhile, as today.
 
 ## Success Criteria
 
-- [ ] The row with nine icons would take at most half the width at 1280×720, and
+- [x] The row with nine icons would take at most half the width at 1280×720, and
       nothing covers the middle of the view
-- [ ] Icon, name and hint can be read on the bright sky and in the purple moment
-- [ ] 50 of 50 very short presses of `Space`, each with the spell ready, cast
-- [ ] The webcam picture is never visible, and hands are read as often as before
-- [ ] The hand sign follows a hand that comes and goes within half a second
-- [ ] A refused mouse lock is explained on the screen
-- [ ] The start page shows the slash in three steps and fits into 1280×720
+- [x] Icon, name and hint can be read on the bright sky and in the purple moment
+- [x] 50 of 50 very short presses of `Space`, each with the spell ready, cast
+- [x] The webcam picture is never visible, and hands are read as often as before
+- [x] The hand sign follows a hand that comes and goes within half a second
+- [x] A refused mouse lock is explained on the screen
+- [x] The start page shows the slash in three steps and fits into 1280×720
       without scrolling
-- [ ] No soft round dots are left in telekinesis and heal
-- [ ] No slower than before; all tests pass; nothing comes from another site
+- [x] No soft round dots are left in telekinesis and heal
+- [x] No slower than before; all tests pass; nothing comes from another site
 - [ ] By the owner: it looks like the screenshots, and the slash is understood
       from the start page alone
 
