@@ -1,10 +1,21 @@
-girl.glb was put together from two free packs by Quaternius (https://quaternius.com):
+girl.glb was put together from three free packs.
 
-- Universal Base Characters [Standard]: the female body, eyes, eyebrows and long hair
+Two by Quaternius (https://quaternius.com):
+
+- Universal Base Characters [Standard]: the female body and long hair
 - Universal Animation Library [Standard]: standing, walking, jogging, running, crouching
 
-Changed for this game: clothes and boots made from the body, movements moved onto
-her bones, unused bones, textures and clips left out.
+One by the VRoid Project, pixiv Inc.:
 
-Both packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
+- Base_Female.vrm from the old version of VRoid Studio: the face, eyes, brows and mouth
+  Found at https://opengameart.org/content/vroid-studio-cc0-models
+  The file itself says "CC0". The maker lists the base models of the old version as CC0:
+  https://vroid.pixiv.help/hc/en-us/articles/4402614652569
+
+Changed for this game: clothes and boots made from the body, movements moved onto
+her bones, unused bones, textures and clips left out. The face was made larger, given
+the skin colour of the body and put in the place of the old one; locks of hair were
+added in front.
+
+All packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
