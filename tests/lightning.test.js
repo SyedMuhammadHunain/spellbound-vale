@@ -88,13 +88,14 @@ test('a mark has branches of 3 to 5 m that follow the land', () => {
 });
 
 test('no mark reaches into the water', () => {
-  const marks = createMarks(new THREE.Scene());
   const [pond] = PONDS;
-  for (let i = 0; i < 24; i++) {
+  const ends = [];
+  const marks = createMarks(new THREE.Scene());
+  for (let i = 0; i < 1500; i++) {
     const angle = (i / 24) * 6.28;
     marks.add(onLand(pond.x + Math.cos(angle) * (pond.r + 0.5), pond.z + Math.sin(angle) * (pond.r + 0.5)));
+    ends.push(...marks.list().at(-1).pieces.flatMap((p) => [p.from, p.to]));
   }
-  const ends = marks.list().flatMap((mark) => mark.pieces.flatMap((p) => [p.from, p.to]));
   assert.ok(ends.length > 100);
   assert.ok(ends.every((end) => !isUnderwater(end.x, groundHeight(end.x, end.z), end.z)));
 });

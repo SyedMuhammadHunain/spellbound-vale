@@ -177,9 +177,10 @@ function shapeMark(point) {
       return Array.from({ length: steps }, (_, n) => onGround(points[i].clone().lerp(point, (n + 1) / steps)));
     });
     places.unshift(onGround(points[0]));
+    const isWet = ({ x, y, z }) => isUnderwater(x, y - LIFT, z);
+    if (isWet(places[0])) return;
     for (let i = 1; i < places.length; i++) {
-      const { x, y, z } = places[i];
-      if (isUnderwater(x, y - LIFT, z)) return;
+      if (isWet(places[i])) return;
       const along = (n) => width * (1 - (n / (places.length - 1)) * 0.85);
       pieces.push({ from: places[i - 1], to: places[i], width: along(i - 1), endWidth: along(i), branch });
     }
