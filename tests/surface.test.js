@@ -85,3 +85,12 @@ test('solid shapes know where each corner lies, pictures of leaves do not need t
   assert.ok(size.array.every((v) => v === 1));
   assert.equal(createShapeGeometry('leaves').attributes.inside, undefined);
 });
+
+test('the ends of the logs of a sleeping cabin are closed', () => {
+  const site = siteOf('cabin');
+  const scene = new THREE.Scene();
+  createVillageView(scene, [site], materials);
+  const drawn = scene.children.filter((m) => m.geometry.attributes.matter).reduce((sum, m) => sum + m.geometry.attributes.position.count, 0);
+  const wanted = site.create().pieces.filter((p) => p.shape !== 'pane').reduce((sum, p) => sum + createShapeGeometry(p.shape).attributes.position.count, 0);
+  assert.equal(drawn, wanted);
+});

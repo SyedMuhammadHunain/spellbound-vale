@@ -16,11 +16,11 @@ function wholeGeometry(parts) {
   const color = new THREE.Color();
   const still = new THREE.Quaternion();
   const size = new THREE.Vector3();
-  return mergeGeometries(parts.map(({ shape, position, scale, color: paint, matter, leaf: isLeaf }) => {
+  return mergeGeometries(parts.map(({ shape, position, scale, color: paint, matter, leaf: isLeaf, turn: own = still }) => {
     const geometry = createShapeGeometry(shape, true);
     drawnScale(scale, isLeaf, size);
     if (materialOf(shape) === 'solid') markSurface(geometry, size, matter);
-    geometry.applyMatrix4(matrix.compose(position, still, size));
+    geometry.applyMatrix4(matrix.compose(position, own, size));
     color.set(paint);
     const { color: colors, leaf, uv } = geometry.attributes;
     for (let i = 0; i < colors.count; i++) {
@@ -34,8 +34,9 @@ function wholeGeometry(parts) {
 
 // From far away a trunk is one simple pole.
 function poleGeometry(logs) {
-  const high = logs.at(-1).position.y + 0.4;
-  const wide = logs[0].scale.x;
+  const parts = logs.filter((p) => p.shape === 'trunk');
+  const high = parts.at(-1).position.y + 0.35;
+  const wide = parts[0].scale.x;
   const geometry = new THREE.CylinderGeometry(wide * 0.25, wide * 0.5, high, 5, 1, true).translate(0, high / 2, 0).toNonIndexed();
   geometry.deleteAttribute('uv');
   const color = new THREE.Color(logs[0].color);

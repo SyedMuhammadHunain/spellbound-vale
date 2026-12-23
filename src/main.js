@@ -10,6 +10,7 @@ import { createGirl } from './girl.js';
 import { groundHeight } from './ground.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
+import { createPetals } from './petals.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
@@ -39,6 +40,7 @@ const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm, day.look.cloud);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
+const petals = createPetals(world.sleepers.sites, effects.petals);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
     if (Math.random() < strength / 20) effects.puff(point, Math.min(24, 1 + strength / 12), 1.2, 1.6);
@@ -311,6 +313,7 @@ renderer.setAnimationLoop(() => {
   if (isPlaying) day.update(dt);
   world.update(dt, player.feet, player.velocity);
   chimneySmoke.update(dt, player.feet);
+  petals.update(dt, player.feet);
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   weather.update(dt, camera.position, day.look);

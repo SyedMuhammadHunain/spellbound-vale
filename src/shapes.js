@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { chance } from './ground.js';
 import { markSurface } from './surface.js';
 
+// How wide the upper end is, compared with the lower one
+export const LOG_TAPER = 0.84;
+export const TRUNK_TAPER = 0.94;
 const LEAF_SIZE = 0.72; // half of the picture; larger than the piece, because its edge is ragged
 const FIR_BRANCHES = 9;
 const ROCKS = [
@@ -149,7 +152,8 @@ solids.tile = cube(0.5).map(({ corners }) => ({ corners: corners.map((c) => (c.z
 const plain = {
   box: () => new THREE.BoxGeometry(1, 1, 1),
   pane: () => new THREE.BoxGeometry(1, 1, 1), // a window
-  log: () => new THREE.CylinderGeometry(0.42, 0.5, 1, 8),
+  log: (isWhole) => new THREE.CylinderGeometry(LOG_TAPER / 2, 0.5, 1, 8, 1, isWhole),
+  trunk: (isWhole) => new THREE.CylinderGeometry(TRUNK_TAPER / 2, 0.5, 1, 8, 1, isWhole), // its parts fit on each other
   leaves: leavesGeometry,
   fir: firGeometry,
 };
@@ -164,7 +168,7 @@ function withColor(geometry) {
 }
 
 export function createShapeGeometry(name, isWhole = false) {
-  const made = solids[name] ? solidGeometry(solids[name], isWhole) : plain[name]();
+  const made = solids[name] ? solidGeometry(solids[name], isWhole) : plain[name](isWhole);
   const geometry = withColor(made.index ? made.toNonIndexed() : made);
   return materialOf(name) === 'solid' ? markSurface(geometry) : geometry;
 }

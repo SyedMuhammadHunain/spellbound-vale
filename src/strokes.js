@@ -79,6 +79,7 @@ export const KINDS = {
   star: { shape: 'star', colors: ['#ffffff', '#ffe9a8'], glow: 2.4, limit: 16, grows: [0.6, 1], tears: 0.7 },
   grip: { shape: 'tongue', colors: ['#fbf0ff', '#c77dff', '#7a2ff0'], glow: 1.8, limit: 120, long: 7, along: 1, grows: [0.5, 1], tears: 0.45 },
   leaf: { shape: 'leaf', colors: ['#c9ffb0', '#4fdc6a', '#2f9e4c'], glow: 1.25, limit: 300, long: 1.9, along: 1, slows: 0.7, drifts: true, grows: [0.5, 1], tears: 0.7 },
+  petal: { shape: 'leaf', isLit: true, colors: ['#ffd9e6', '#ffb3cf', '#f590b8'], limit: 40, long: 1.3, drifts: true, grows: [1, 1], tears: 0.92 },
   bloom: { shape: 'ring', colors: ['#f2ffe6', '#7dff9a'], glow: 1.5, limit: 8, grows: [0.15, 1], tears: 0.5 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };

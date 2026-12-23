@@ -102,6 +102,7 @@ export function createEffects(scene, storm, daylight) {
   const effects = {
     strokes,
     glow,
+    petals: { add: (...petal) => strokes.add('petal', ...petal) }, // see petals.js
     chimney: { add: (...puff) => strokes.add('chimney', ...puff) }, // see chimney-smoke.js
 
     burst(point, color, count, speed, size = 0.35, life = 0.8, gravity = 6) {

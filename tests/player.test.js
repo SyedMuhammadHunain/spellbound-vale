@@ -208,7 +208,7 @@ test('at full speed through the thick forest she never goes through a trunk', ()
       middle.copy(player.feet).setY(player.feet.y + 0.9);
       for (const { pieces } of structures) {
         for (const { shape, state, position, scale } of pieces) {
-          if (shape !== 'log' || state !== 'solid' || Math.abs(position.y - middle.y) > scale.y / 2) continue;
+          if (!['log', 'trunk'].includes(shape) || state !== 'solid' || Math.abs(position.y - middle.y) > scale.y / 2) continue;
           assert.ok(Math.hypot(position.x - middle.x, position.z - middle.z) > scale.x * 0.4, 'inside a trunk');
         }
       }

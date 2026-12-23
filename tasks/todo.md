@@ -8,7 +8,7 @@
 - [x] **Checkpoint A:** towers, bagh aur paanchon gaon ki pehle/baad ki tasveerein; kaat, jala aur heal kar ke dekha hua. FPS purane code ke muqable mein. Kaam nahi rukega.
 
 ## Phase 2: Darakht aur zameen
-- [ ] **4. Darakht.** Jarein, 2–3 shaakhein, paint ki hui chhaal; patte upar se halke peele, neeche se neelahat wale; gulabi darakht se girti pankhuriyan. Check: katna, jalna, uthana pehle jaisa; soye aur jaage darakht aik jaise; jungle mein FPS. Files: `trees.js`, `forest-view.js`, `foliage.js`, `strokes.js`, tests. Pehle: 1
+- [x] **4. Darakht.** Jarein, 2–3 shaakhein, paint ki hui chhaal; patte upar se halke peele, neeche se neelahat wale; gulabi darakht se girti pankhuriyan. Check: katna, jalna, uthana pehle jaisa; soye aur jaage darakht aik jaise; jungle mein FPS. Files: `trees.js`, `forest-view.js`, `foliage.js`, `strokes.js`, tests. Pehle: 1
 - [ ] **5. Phool aur chhote poday.** Pack se tehni aur patton wale phool aur gol jhariyan, wahi jagah aur rang; nayi khumbiyan, clover aur chhote patthar. Check: paani, raste ya ghar mein kuch na uge; poday jalen aur katen; game mein 2 MB se zyada na barhe; license saath. Files: `plants.js`, `meadow.js`, `land.js`, `public/nature/`, tests. Pehle: koi nahi
 - [ ] **6. Ghaas.** Qareeb se pursukoon: rang ke bare narm dhabbe, tinkon mein kam farq. Check: door aur qareeb ki ghaas ke beech koi lakeer nahi; hawa, jalna aur barf pehle jaise. Files: `plants.js`, `land.js`, tests. Pehle: 5
 

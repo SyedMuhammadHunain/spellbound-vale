@@ -110,7 +110,7 @@ test('smoke, dust and water take the light of the day, fire and magic shine by t
   scene.traverse(({ material }) => { if (material?.uniforms?.daylight) lit.push(material.uniforms.daylight.value === light); });
   assert.deepEqual(Object.values(KINDS).map((kind) => Boolean(kind.isLit)), lit);
   const names = Object.keys(KINDS).filter((name) => KINDS[name].isLit);
-  assert.deepEqual(names, ['smoke', 'dust', 'chimney', 'storm', 'crown', 'drop']);
+  assert.deepEqual(names, ['smoke', 'dust', 'chimney', 'storm', 'crown', 'drop', 'petal']);
 });
 
 test('a big fire lights what is round it at night, steadily, and hardly by day', () => {
