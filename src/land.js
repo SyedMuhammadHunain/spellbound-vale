@@ -1,0 +1,121 @@
+// Draws the land: 100 big tiles, coarser the further away they are.
+import * as THREE from 'three';
+import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
+
+const CELLS = LAND_SIZE / LAND_CELL;
+const TILE = 64; // cells
+const SKIRT = 4; // metres; hides the gaps between fine and coarse tiles
+const LEVELS = [{ step: 1, until: 150 }, { step: 2, until: 280 }, { step: 4, until: 480 }, { step: 8, until: Infinity }];
+export const MAP_SIZE = CELLS + 1; // points along each side of the maps
+
+const COLORS = Object.fromEntries(Object.entries({
+  meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
+  sand: '#e2cf95', mud: '#6b8f7c', rock: '#8f97a3', high: '#6f9a63',
+}).map(([name, hex]) => [name, new THREE.Color(hex)]));
+
+// The colour of the ground. Grass takes it too, so nobody sees where the grass ends.
+export function groundColor(x, z, height, color = new THREE.Color()) {
+  const region = regionAt(x, z);
+  color.copy(COLORS.meadow).lerp(COLORS.dry, smooth(noise(x / 38, z / 38, 7) * 0.7 + 0.2) * 0.7);
+  for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
+  const far = Math.hypot(x, z) - 520;
+  if (far > 0) color.lerp(COLORS.high, smooth(far / 60)).lerp(COLORS.rock, smooth((height - 34 + noise(x / 20, z / 20, 8) * 9) / 14));
+  for (const pond of PONDS) {
+    const shore = shoreDistance(pond, x, z);
+    const beach = pond.wobble ? 5 : 1.2;
+    if (shore < -beach * 2) continue;
+    const isWet = height < waterHeight(pond) - 0.1;
+    color.lerp(COLORS.sand, smooth(1 + (shore + noise(x / 9, z / 9, 9) * beach * 0.6) / beach));
+    if (isWet) color.lerp(COLORS.mud, smooth((waterHeight(pond) - height) / 1.3));
+    break;
+  }
+  return color.offsetHSL(0, 0, (chance(Math.round(x), Math.round(z), 5) - 0.5) * 0.012);
+}
+
+// Heights and colours of all points, row by row. x and z go from -LAND_SIZE / 2 up.
+export function createLandMap() {
+  const heights = new Float32Array(MAP_SIZE * MAP_SIZE);
+  const colors = new Float32Array(heights.length * 3);
+  const color = new THREE.Color();
+  for (let j = 0, n = 0; j < MAP_SIZE; j++) {
+    for (let i = 0; i < MAP_SIZE; i++, n++) {
+      const x = i * LAND_CELL - LAND_SIZE / 2;
+      const z = j * LAND_CELL - LAND_SIZE / 2;
+      heights[n] = groundHeight(x, z);
+      groundColor(x, z, heights[n], color).toArray(colors, n * 3);
+    }
+  }
+  return { heights, colors };
+}
+
+// The triangles of a tile, with a skirt hanging down along its four sides.
+function tileIndex(step) {
+  const row = TILE + 1;
+  const index = [];
+  for (let j = 0; j < TILE; j += step) {
+    for (let i = 0; i < TILE; i += step) {
+      const [a, b, c, d] = [j * row + i, j * row + i + step, (j + step) * row + i, (j + step) * row + i + step];
+      index.push(a, c, b, b, c, d);
+    }
+  }
+  sides().forEach((side, s) => {
+    const under = row * row + s * row;
+    for (let i = 0; i < TILE; i += step) {
+      index.push(side(i), side(i + step), under + i, under + i, side(i + step), under + i + step);
+      index.push(side(i), under + i, side(i + step), under + i, under + i + step, side(i + step));
+    }
+  });
+  return new THREE.BufferAttribute(new Uint16Array(index), 1);
+}
+const sides = () => [(i) => i, (i) => TILE * (TILE + 1) + i, (i) => i * (TILE + 1), (i) => i * (TILE + 1) + TILE];
+
+export function createLand({ heights, colors }, material) {
+  const land = new THREE.Group();
+  const indexes = LEVELS.map(({ step }) => tileIndex(step));
+  const at = (i, j) => heights[Math.min(CELLS, Math.max(0, j)) * MAP_SIZE + Math.min(CELLS, Math.max(0, i))];
+  const normal = new THREE.Vector3();
+
+  function createTile(left, top) {
+    const position = [];
+    const normals = [];
+    const color = [];
+    const add = (i, j, drop) => {
+      position.push(i * LAND_CELL - LAND_SIZE / 2, at(i, j) - drop, j * LAND_CELL - LAND_SIZE / 2);
+      normal.set(at(i - 1, j) - at(i + 1, j), 2 * LAND_CELL, at(i, j - 1) - at(i, j + 1)).normalize();
+      normals.push(normal.x, normal.y, normal.z);
+      const n = (j * MAP_SIZE + i) * 3;
+      color.push(colors[n], colors[n + 1], colors[n + 2]);
+    };
+    for (let j = 0; j <= TILE; j++) for (let i = 0; i <= TILE; i++) add(left + i, top + j, 0);
+    for (const side of sides()) {
+      for (let i = 0; i <= TILE; i++) add(left + (side(i) % (TILE + 1)), top + Math.floor(side(i) / (TILE + 1)), SKIRT);
+    }
+    const geometries = indexes.map((index) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setIndex(index);
+      return geometry;
+    });
+    const attributes = { position, normal: normals, color };
+    for (const [name, values] of Object.entries(attributes)) {
+      const attribute = new THREE.Float32BufferAttribute(values, 3);
+      for (const geometry of geometries) geometry.setAttribute(name, attribute);
+    }
+    geometries[0].computeBoundingSphere();
+    for (const geometry of geometries) geometry.boundingSphere = geometries[0].boundingSphere;
+    const tile = new THREE.Mesh(geometries[0], material);
+    tile.receiveShadow = true;
+    tile.levels = geometries;
+    land.add(tile);
+  }
+  for (let j = 0; j < CELLS; j += TILE) for (let i = 0; i < CELLS; i += TILE) createTile(i, j);
+
+  // Near tiles are fine, far ones coarse.
+  land.update = ({ x, z }) => {
+    for (const tile of land.children) {
+      const { center } = tile.geometry.boundingSphere;
+      const distance = Math.hypot(center.x - x, center.z - z);
+      tile.geometry = tile.levels[LEVELS.findIndex(({ until }) => distance < until)];
+    }
+  };
+  return land;
+}

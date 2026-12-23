@@ -5,7 +5,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
-import { groundHeight, HOUSES, pondAt, TOWERS, WALK_RADIUS, waveHeight } from './ground.js';
+import { groundHeight, pondAt, WALK_RADIUS, waveHeight } from './ground.js';
+import { createLandBlocks } from './land-blocks.js';
 
 const GRAVITY = -9.81;
 const STEP = 1 / 60;
@@ -39,8 +40,9 @@ const LIMP_SPRING = 25; // how much her joints pull back to how she stood
 const LIMP_DAMPING = 6;
 const LIMP_FASTEST = 22;
 const LIMP_TUMBLE = 0.13; // she lands on her back or front, not on her head
-const LAND_CELL = 2.2;
-const LAND_DEPTH = 2;
+const LAND_AHEAD = 26; // metres of land around the player
+const LAND_UNDER = 3; // and around everything that moves
+const TIDY_EVERY = 0.5; // seconds
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
 const EDGE = WALK_RADIUS + 30; // nothing flies further out than this
 
@@ -79,36 +81,6 @@ function createCollider(piece, shrink) {
     .setDensity(DENSITY[materialOf(piece)]).setFriction(FRICTION).setRestitution(BOUNCE);
 }
 
-// The land is made of thick three-sided blocks, because on a thin sheet big piles
-// never stop trembling. Around buildings each block stands alone, which is calmest.
-// The rest is joined into one shape, which is fastest.
-function addLand(world) {
-  const blocks = [];
-  const add = (shape) => world.createCollider(shape.setFriction(FRICTION).setCollisionGroups(groups(GROUND, EVERYTHING)));
-  function addBlock(corners) {
-    const points = corners.flatMap(([x, z]) => {
-      const y = groundHeight(x, z);
-      return [x, y, z, x, y - LAND_DEPTH, z];
-    });
-    const [x, z] = corners[0];
-    const isNearBuilding = [...TOWERS, ...HOUSES].some((s) => Math.hypot(s.x - x, s.z - z) < PILE_REACH);
-    if (isNearBuilding) add(RAPIER.ColliderDesc.convexHull(new Float32Array(points)));
-    else blocks.push(new RAPIER.ConvexPolyhedron(new Float32Array(points), null));
-  }
-  const last = Math.ceil(EDGE / LAND_CELL);
-  for (let i = -last; i < last; i++) {
-    for (let j = -last; j < last; j++) {
-      const [x, z, right, back] = [i, j, i + 1, j + 1].map((n) => n * LAND_CELL);
-      if (Math.hypot(x, z) > EDGE + LAND_CELL * 2) continue;
-      addBlock([[x, z], [right, z], [x, back]]);
-      addBlock([[right, z], [right, back], [x, back]]);
-    }
-  }
-  const places = blocks.map(() => ({ x: 0, y: 0, z: 0 }));
-  const turns = blocks.map(() => ({ x: 0, y: 0, z: 0, w: 1 }));
-  add(RAPIER.ColliderDesc.compound(blocks, places, turns));
-}
-
 // fixed: stands still. moving: falls and rolls. carried: goes where the game puts it.
 function wantedBody(piece) {
   if (piece.state === 'returning' || piece.scale.x < 0.01) return 'none';
@@ -125,7 +97,11 @@ const jolt = new THREE.Vector3();
 export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
-  addLand(world);
+  const land = createLandBlocks(
+    (shape) => world.createCollider(shape.setFriction(FRICTION).setCollisionGroups(groups(GROUND, EVERYTHING))),
+    (collider) => world.removeCollider(collider, false),
+  );
+  let untilTidy = TIDY_EVERY;
   const moving = new Set(); // pieces
   const owners = new Map(); // which standing piece a collider belongs to
   let hits = [];
@@ -178,6 +154,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     body.from = { position: position.clone(), rotation: rotation.clone() }; // one step ago
     body.to = { position: position.clone(), rotation: rotation.clone() };
     moving.add(piece);
+    land.need(position.x, position.z, LAND_UNDER);
     movers.set(body.rigid.handle, body);
     tell(piece);
   }
@@ -217,6 +194,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     part.to = { position: center.clone(), rotation: new THREE.Quaternion() };
     part.spin = new THREE.Vector3();
     parts.add(part);
+    for (const { position } of pieces) land.need(position.x, position.z, LAND_UNDER);
     part.stillTime = 0;
     part.earlier = part.velocity.clone(); // one step before velocity
     if (direction) tipOver(part);
@@ -306,6 +284,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   // Nothing leaves the garden or sinks through the land.
   function keepInside(rigid, { x, y, z }) {
     const floor = groundHeight(x, z);
+    land.need(x, z, LAND_UNDER);
     if (y < floor - 1) rigid.setTranslation({ x, y: floor + 0.5, z }, true);
     if (Math.hypot(x, z) > EDGE) rigid.setLinvel({ x: 0, y: rigid.linvel().y, z: 0 }, true);
   }
@@ -386,6 +365,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     let wet = 0;
     for (const piece of part.pieces) {
       place.copy(piece.body.offset).applyQuaternion(to.rotation).add(to.position);
+      land.need(place.x, place.z, 0);
       wet += float(rigid, piece, place) / part.pieces.length;
     }
     if (pondAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
@@ -417,6 +397,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   // A joint with a hinge bends around that axis only, from least to most.
   function addLimpBody(limbs, velocity) {
     limp?.remove();
+    land.need(limbs[0].from.x, limbs[0].from.z, LAND_UNDER);
     const middle = limbs[0].from;
     const spin = new THREE.Vector3().crossVectors(UP, velocity).multiplyScalar(LIMP_TUMBLE);
     const made = limbs.map(({ from, to, radius, mass }) => {
@@ -489,8 +470,20 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     }
   }
 
+  // Takes away the land that nothing lies on any more.
+  function tidyLand() {
+    untilTidy = TIDY_EVERY;
+    for (const { body } of moving) land.need(body.to.position.x, body.to.position.z, LAND_UNDER);
+    for (const { to } of parts) land.need(to.position.x, to.position.z, LAND_AHEAD);
+    if (walkerCollider) land.expect(walkerCollider.translation().x, walkerCollider.translation().z, LAND_AHEAD);
+    land.tidy();
+  }
+
   function step() {
     time += STEP;
+    land.update(STEP);
+    untilTidy -= STEP;
+    if (untilTidy <= 0) tidyLand();
     world.step();
     noticePlayerHit();
     if (limp) moveLimp();
@@ -554,6 +547,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       .setTranslation(feet.x, feet.y + middle, feet.z).setCollisionGroups(groups(PLAYER, CHUNK));
     const collider = world.createCollider(shape);
     walkerCollider = collider;
+    land.need(feet.x, feet.z, LAND_AHEAD);
+    world.step(); // so that the land is there for the first move
     const inner = new RAPIER.Capsule(PLAYER_HEIGHT / 2 - radius, radius * 0.6); // is something inside the player?
     const control = world.createCharacterController(0.02);
     control.enableAutostep(STEP_UP, 0.2, true);
@@ -569,6 +564,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       // While she lies on the ground, nobody stands there.
       set isThere(value) { collider.setEnabled(value); falling = 0; },
       move(dx, dz, dt) {
+        land.expect(feet.x, feet.z, LAND_AHEAD);
+        land.need(feet.x, feet.z, 1);
         const at = { x: feet.x, y: feet.y + middle, z: feet.z };
         // A wall can close around the player. Then only the ground counts, so they can walk out.
         const isCaught = world.intersectionWithShape(at, NO_TURN, inner, undefined, groups(PLAYER, WALL | CHUNK));
@@ -625,6 +622,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     return from.set(0, groundHeight(0, 8), 8); // where the game begins
   }
 
+  for (const { center } of structures) land.need(center.x, center.z, PILE_REACH);
   prepare(0);
   world.step(); // the first step is slow, so take it before the game begins
 

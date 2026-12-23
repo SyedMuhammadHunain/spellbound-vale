@@ -22,7 +22,7 @@ const NO_HAND = { gesture: null, wrist: null, fingertips: null, joints: null };
 const renderer = new THREE.WebGLRenderer({ canvas });
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
 scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
 

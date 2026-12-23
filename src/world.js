@@ -1,7 +1,8 @@
 // The garden: land, grass, flowers, ponds, sky, sun and clouds.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundHeight, pondAt, waterHeight, waveHeight, TOWERS, HOUSES, PONDS, TREES } from './ground.js';
+import { groundHeight, pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUSES, PONDS, TREES } from './ground.js';
+import { createLand, createLandMap } from './land.js';
 import { createTower, createHouse, createTree } from './buildings.js';
 
 const GRASS_COUNT = 60000;
@@ -35,26 +36,15 @@ function addWind(material) {
   return material;
 }
 
-function createLand() {
-  const geometry = new THREE.PlaneGeometry(220, 220, 200, 200).rotateX(-Math.PI / 2);
-  const position = geometry.attributes.position;
-  const colors = new Float32Array(position.count * 3);
-  const color = new THREE.Color();
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i);
-    const z = position.getZ(i);
-    const y = groundHeight(x, z);
-    position.setY(i, y);
-    const pond = pondAt(x, z);
-    if (pond && y < waterHeight(pond) + 0.15) color.set('#c9b27a');
-    else color.set('#58a83c').offsetHSL(0, 0, Math.sin(x * 0.3) * Math.cos(z * 0.27) * 0.02);
-    color.toArray(colors, i * 3);
+// The surface of a pond, up to its uneven shore
+function waterGeometry(pond) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= 96; i++) {
+    const angle = (i / 96) * Math.PI * 2;
+    const radius = pondRadius(pond, angle);
+    shape.lineTo(Math.cos(angle) * radius, -Math.sin(angle) * radius);
   }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  const land = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  land.receiveShadow = true;
-  return land;
+  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
 }
 
 function grassGeometry() {
@@ -161,15 +151,15 @@ function flowerSpots() {
 
 function createSky(scene) {
   scene.background = new THREE.Color('#8fd3f5');
-  scene.fog = new THREE.Fog('#b5e2f2', 60, 170);
+  scene.fog = new THREE.FogExp2('#b5e2f2', 0.0016);
 
   const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(13, 24, 16),
+    new THREE.SphereGeometry(75, 24, 16),
     new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0a0').multiplyScalar(2), fog: false }),
   );
-  sun.position.copy(SUN_DIRECTION).multiplyScalar(260);
+  sun.position.copy(SUN_DIRECTION).multiplyScalar(1500);
   const halo = new THREE.Mesh(
-    new THREE.SphereGeometry(19, 24, 16),
+    new THREE.SphereGeometry(110, 24, 16),
     new THREE.MeshBasicMaterial({ color: '#ffe27a', fog: false, transparent: true, opacity: 0.3, depthWrite: false }),
   );
   sun.add(halo);
@@ -186,7 +176,8 @@ function createSky(scene) {
       cloud.add(puff);
     }
     const angle = (i / 9) * Math.PI * 2;
-    cloud.position.set(Math.cos(angle) * 120, 48 + Math.random() * 22, Math.sin(angle) * 120);
+    cloud.position.set(Math.cos(angle) * 700, 260 + Math.random() * 90, Math.sin(angle) * 700);
+    cloud.scale.setScalar(6);
     cloud.rotation.y = -angle + Math.PI / 2;
     clouds.add(cloud);
   }
@@ -239,7 +230,8 @@ export function createWorld(scene) {
   Object.assign(sunlight.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
   scene.add(sunlight, sunlight.target);
 
-  scene.add(createLand());
+  const land = createLand(createLandMap(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  scene.add(land);
   const grass = createField(grassGeometry(), addWind(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), grassSpots());
   const flowers = createField(flowerGeometry(), addWind(new THREE.MeshLambertMaterial({ vertexColors: true })), flowerSpots());
   scene.add(grass, flowers);
@@ -247,7 +239,7 @@ export function createWorld(scene) {
   const rings = createRings(scene);
   const waterMaterial = new THREE.MeshPhongMaterial({ color: '#3fb4e0', transparent: true, opacity: 0.82, shininess: 120 });
   const ponds = PONDS.map((pond) => {
-    const water = new THREE.Mesh(new THREE.CircleGeometry(pond.r, 40).rotateX(-Math.PI / 2), waterMaterial);
+    const water = new THREE.Mesh(waterGeometry(pond), waterMaterial);
     water.position.set(pond.x, waterHeight(pond), pond.z);
     water.receiveShadow = true;
     scene.add(water);
@@ -293,6 +285,7 @@ export function createWorld(scene) {
         water.position.y = waveHeight(PONDS[i], wind.time.value);
       });
       rings.update(dt);
+      land.update(playerPosition);
       // Shadows only need to be sharp around the player. Whole steps stop them shimmering.
       sunlight.target.position.set(Math.round(playerPosition.x / 4) * 4, 0, Math.round(playerPosition.z / 4) * 4);
       sunlight.position.copy(sunlight.target.position).addScaledVector(SUN_DIRECTION, 80);

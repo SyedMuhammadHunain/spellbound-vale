@@ -2,7 +2,7 @@
 
 ## Phase 1: Pehle khatre wali cheezein
 - [x] **1. Downloads ki jaanch.** Teen CC0 cheezein: license, size aur shakal. Sirf zaroori files `public/nature/` mein, 15 MB tak. Theek na niklein to ruk kar poochunga. Check: har file ke saath license, tasveerein.
-- [ ] **2. 1 km ki zameen.** Chhe jagahein, pahariyan 40 m tak, jheelon ke gaddhe, kinare par pahar. Har dafa wohi dunya. Physics ki zameen sirf player aur hilte tukron ke aas paas. Check: paar karna 80-100 s, kahin se neeche na gire, nayi zameen aane par 8 ms se kam ka jhatka. Files: `ground.js`, `physics.js`, `player.js`, `world.js`, tests. Pehle: koi nahi
+- [x] **2. 1 km ki zameen.** Chhe jagahein, pahariyan 40 m tak, jheelon ke gaddhe, kinare par pahar. Har dafa wohi dunya. Physics ki zameen sirf player aur hilte tukron ke aas paas. Check: paar karna 80-100 s, kahin se neeche na gire, nayi zameen aane par 8 ms se kam ka jhatka. Files: `ground.js`, `physics.js`, `player.js`, `world.js`, tests. Pehle: koi nahi
 - [ ] **3. 2,500 darakht, 1,500 patthar.** Door wale halke "soye hue"; jagah ke hisab se kahin ghane, kahin kam. Player un se takraye. Check: pani ya ghar mein kuch na uge, jungle mein ~60 FPS. Files: `forest.js` (naya), `buildings.js`, `world.js`, `physics.js`, tests. Pehle: 2
 - [ ] **4. Sab kate, jale, toote.** Jadoo lagte hi soya darakht ya patthar asli tukron mein badle, bina hile; theek ho kar wapas so jaye; toota hua wapas aane par bhi toota mile. Check: chhe jadoo start se 400 m door, darakht aur patthar dono par. Files: `forest.js`, `debris.js`, `spells.js`, `slash.js`, tests. Pehle: 3
 

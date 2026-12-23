@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
 import { explode, findBroken, ignite, isDamaged, loosen, rebuild, swayOf, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
-import { groundHeight, pondAt, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
+import { groundHeight, pondAt, pondRadius, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
 
 const engines = new Map(); // one for each building under test
 function run([structure], seconds) {
@@ -24,7 +24,7 @@ function hitTower() {
 }
 
 test('the garden has the promised number of things', () => {
-  assert.deepEqual([TOWERS, HOUSES, TREES, PONDS].map((l) => l.length), [2, 2, 3, 3]);
+  assert.deepEqual([TOWERS, HOUSES, TREES, PONDS].map((l) => l.length), [2, 2, 3, 7]);
 });
 
 test('one fireball breaks a tower into at least 30 pieces', () => {
@@ -84,7 +84,7 @@ test('ponds hold water below their edge and above their floor', () => {
   for (const pond of PONDS) {
     assert.equal(pondAt(pond.x, pond.z), pond);
     assert.ok(groundHeight(pond.x, pond.z) < waterHeight(pond));
-    assert.ok(groundHeight(pond.x + pond.r + 0.1, pond.z) > waterHeight(pond));
+    assert.ok(groundHeight(pond.x + pondRadius(pond, 0) + 0.1, pond.z) > waterHeight(pond));
   }
 });
 

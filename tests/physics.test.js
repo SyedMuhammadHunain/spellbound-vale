@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createPhysics } from '../src/physics.js';
 import { createHouse, createTower, createTree } from '../src/buildings.js';
 import { createPiece, explode, join, loosen, rebuild, updateStructures } from '../src/debris.js';
-import { groundHeight, HOUSES, PONDS, TOWERS, waterHeight } from '../src/ground.js';
+import { groundHeight, HOUSES, PONDS, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 
 const redTower = () => createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
 
@@ -240,6 +240,6 @@ test('a wall that closes around the player does not hold them', () => {
 });
 
 test('the player stays inside the garden', () => {
-  const feet = walk([], { x: 45, z: 0 }, EAST, 4);
-  assert.ok(feet.x < 53);
+  const feet = walk([], { x: WALK_RADIUS - 7, z: 0 }, EAST, 4);
+  assert.ok(feet.x < WALK_RADIUS + 1);
 });
