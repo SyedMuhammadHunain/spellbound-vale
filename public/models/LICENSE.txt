@@ -8,7 +8,8 @@ girl.glb was put together from three free packs.
 Two by Quaternius (https://quaternius.com):
 
 - Universal Base Characters [Standard]: the female body and long hair
-- Universal Animation Library [Standard]: standing, walking, jogging, running, crouching
+- Universal Animation Library [Standard]: standing, strolling, jogging, running, crouching,
+  landing, flinching
 
 One by the VRoid Project, pixiv Inc.:
 

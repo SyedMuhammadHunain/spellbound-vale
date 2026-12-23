@@ -7,7 +7,7 @@ import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
 
 // The speed at which the feet of each clip do not slip
-const GAITS = [['stand', 0], ['walk', 1.04], ['jog', 5.8], ['run', 11]];
+const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
 const RUN_STRIDE = 6.4;
 const MOST_TURN = 1.2; // how far the legs turn towards a sideways step
 const ELBOW_SIDE = new THREE.Vector3(0.55, -1, 0.25); // the elbow points down and outwards
