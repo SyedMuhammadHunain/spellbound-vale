@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createBuilding } from '../src/buildings.js';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, VILLAGES } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
+import { createPhysics } from '../src/physics.js';
 import { createSleepers } from '../src/sleepers.js';
 import { villageSites } from '../src/villages.js';
 import { forestSites } from '../src/forest.js';
@@ -69,4 +71,62 @@ test('the ground of a village is level, and no tree or stone stands in it', () =
 
 test('no grass grows inside a building', () => {
   for (const site of buildings) if (!site.isOnWater) assert.equal(grassAt(site.x, site.z), 0, site.kind);
+});
+
+// Eight houses in a row, as close together as in the thickest village
+function street() {
+  return Array.from({ length: 8 }, (_, i) => {
+    const site = { ...buildings[i % buildings.length], x: -160 + i * 11, z: 40, turn: i * 0.5 };
+    site.y = groundHeight(site.x, site.z);
+    site.create = () => createBuilding(site);
+    return site;
+  });
+}
+
+test('flying fast into a village, one building wakes in a picture, and none too late', () => {
+  const structures = [];
+  const sites = street();
+  const sleepers = createSleepers(structures, sites);
+  const place = new THREE.Vector3(-190, groundHeight(-190, 40) + 1.5, 40);
+  let before = 0;
+  let met = 0;
+  for (; place.x < -70; place.x += 40 / 60) {
+    sleepers.update(1 / 60, place, new THREE.Vector3(40, 0, 0));
+    assert.ok(structures.length - before <= 1, 'two at once');
+    before = structures.length;
+    for (const site of sites) {
+      if (Math.hypot(site.x - place.x, site.z - place.z) > site.reach + 0.7) continue;
+      met++;
+      assert.ok(site.isAwake, `asleep ${site.x - place.x} m ahead of her`);
+    }
+  }
+  assert.ok(met > 100, `${met}`);
+});
+
+test('standing between sleeping buildings, all of them wake up within half a second', () => {
+  const structures = [];
+  const sleepers = createSleepers(structures, street());
+  const place = new THREE.Vector3(-154, groundHeight(-154, 40), 46);
+  for (let t = 0; t < 0.5; t += 1 / 60) sleepers.update(1 / 60, place);
+  assert.ok(structures.length >= 2, `${structures.length}`);
+});
+
+test('on the broom she cannot fly through a building', () => {
+  for (const site of street().slice(0, 3)) {
+    const structures = [];
+    const physics = createPhysics(structures);
+    const sleepers = createSleepers(structures, [site], { onSleep: (s) => physics.forget(s) });
+    const walker = physics.addWalker(new THREE.Vector3(site.x - 25, site.y + 1.2, site.z));
+    const velocity = new THREE.Vector3(40, 0, 0);
+    let nearest = Infinity;
+    for (let t = 0; t < 1.5; t += 1 / 60) {
+      sleepers.update(1 / 60, walker.feet, velocity);
+      physics.update(1 / 60);
+      walker.fly(velocity, 1 / 60);
+      const isInside = Math.hypot(walker.feet.x - site.x, walker.feet.z - site.z) < site.depth / 2 - 0.3 && walker.feet.y < site.y + 2;
+      assert.ok(!isInside, 'inside the house');
+      nearest = Math.min(nearest, Math.hypot(walker.feet.x - site.x, walker.feet.z - site.z));
+    }
+    assert.ok(nearest < 6, `never came near: ${nearest}`);
+  }
 });

@@ -2,7 +2,7 @@
 
 ## Phase 1: Buniyad aur pehla gaon
 - [x] **1. Ek ghar jo sota aur jaagta hai.** Aaj wala ghar khet ki jagah par: door se ek sasti copy, qareeb aane ya jadoo lagne par asli tukre. Zameen hamwar, darakht aur ghaas door. Check: jaag kar aur heal ho kar har tukra apni jagah; garden pehle jaisa. Files: `sleepers.js` (naya, `forest.js` se nikla), `forest-view.js`, `villages.js` (naya), `ground.js`, tests. Pehle: koi nahi
-- [ ] **2. Baghair jhatke ke jaagna.** Ek tasveer mein ek hi imarat jaage, aur 40 m/s par waqt se pehle. Check: 8 gharon mein se tez uraan, deewar paar na ho, koi tasveer 35 ms se lambi nahi. Files: `sleepers.js`, `physics.js`, tests. Pehle: 1
+- [x] **2. Baghair jhatke ke jaagna.** Ek tasveer mein ek hi imarat jaage, aur 40 m/s par waqt se pehle. Check: 8 gharon mein se tez uraan, deewar paar na ho, koi tasveer 35 ms se lambi nahi. Files: `sleepers.js`, `physics.js`, tests. Pehle: 1
 - [ ] **3. Khet ki imaratein.** Deewar, shehteer, chhat, chimney ke hisse, aur un se kisan ke ghar, barn, chakki ka shed, stall: 7 imaratein. Check: har imarat 10 s khud khari rahe, neeche se kaato to gire. Files: `building-parts.js` (naya), `buildings.js`, `villages.js`, tests. Pehle: 1
 - [ ] **4. Khet ki cheezein.** Kunwan, baar, bhoosa, gaari, chhota khet. Lakri jale, bhoosa sab se tez, pathar sirf kala ho. Check: chhe jadoo har cheez par. Files: `things.js` (naya), `villages.js`, `debris.js`, `spells.js`, tests. Pehle: 3
 
