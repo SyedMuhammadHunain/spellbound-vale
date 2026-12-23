@@ -4,6 +4,8 @@ import { chance, groundHeight, HOUSES, LAND_SIZE, noise, PONDS, regionAt, shoreD
 import { pathAt } from './paths.js';
 import { wallDistance } from './villages.js';
 
+const COVER_TIME = 30; // seconds until snow has covered a bare place
+const SETTLE_EVERY = 0.5;
 export const SCAR_SIZE = LAND_SIZE; // points along each side; one for every metre
 const CUT_TO = 0.3; // what is left of the height of cut grass
 const BURNT_TO = 0.35;
@@ -70,7 +72,8 @@ export function reedsAt(x, z) {
 }
 
 // Remembers for every metre how high the plants stand and whether they are burnt.
-// scars holds 4 numbers for each place: height (255 is unhurt), life (0 is burnt), and two spare ones.
+// scars holds 4 numbers for each place: height (255 is unhurt), life (0 is burnt),
+// snow (0 where fire has melted it), and a spare one.
 // onChange(start, count) is called for every changed part of a row.
 export function createMeadow(onChange = () => {}) {
   const scars = new Uint8Array(SCAR_SIZE * SCAR_SIZE * 4).fill(255);
@@ -91,17 +94,47 @@ export function createMeadow(onChange = () => {}) {
   }
   const within = (point, radius) => (x, z) => Math.hypot(x - point.x, z - point.z) < radius;
   const lower = (n, share) => { scars[n] = Math.min(scars[n], share * 255); };
+  let bare = []; // places without snow: { x, z, radius }
+  let untilSettle = SETTLE_EVERY;
+  let fallen = 0; // seconds of snowfall since the last look
+
+  function melt(point, radius) {
+    change(point, radius, within(point, radius), (n) => { scars[n + 2] = 0; });
+    const known = bare.find((place) => Math.hypot(place.x - point.x, place.z - point.z) < 1);
+    if (known) known.radius = Math.max(known.radius, radius + 1);
+    else bare.push({ x: point.x, z: point.z, radius: radius + 1 });
+  }
 
   return {
     scars,
     heightAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4] / 255,
+    snowAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 2] / 255,
     isBurnt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 1] < 128,
 
     burn(point, radius) {
       change(point, radius, within(point, radius), (n) => { lower(n, BURNT_TO); scars[n + 1] = 0; });
+      melt(point, radius * 1.3 + 0.5);
     },
     regrow(point, radius) {
       change(point, radius, within(point, radius), (n) => { scars[n] = scars[n + 1] = 255; });
+    },
+    melt,
+    // Snow covers the bare places again. snow: how strongly it falls, from 0 to 1.
+    settle(dt, snow) {
+      if (bare.length === 0) return;
+      fallen += dt * snow;
+      if ((untilSettle -= dt) > 0 || fallen === 0) return;
+      const more = Math.ceil((255 * fallen) / COVER_TIME);
+      untilSettle = SETTLE_EVERY;
+      fallen = 0;
+      bare = bare.filter((place) => {
+        let isBare = false;
+        change(place, place.radius, within(place, place.radius), (n) => {
+          scars[n + 2] = Math.min(255, scars[n + 2] + more);
+          isBare ||= scars[n + 2] < 255;
+        });
+        return isBare;
+      });
     },
     cut(plane) {
       const place = new THREE.Vector3();

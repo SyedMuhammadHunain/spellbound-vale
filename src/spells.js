@@ -321,6 +321,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
           if (Math.random() < dt * 3) effects.flame(piece.position, piece.radius);
         }
         if (burning >= BIG_FIRE && Math.random() < dt * Math.min(24, burning * 0.3)) effects.blaze(one.position, burning);
+        if (burning > 0 && Math.random() < dt * 5) world.meltSnow(one.position, 2.5);
         if (burning < BIG_FIRE) continue;
         const far = structure.center.distanceTo(camera.position);
         if (!(far >= nearest?.far)) nearest = { structure, burning, far };

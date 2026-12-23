@@ -78,6 +78,7 @@ export function createWorld(scene, look) {
     burnPlants: plants.meadow.burn,
     cutPlants: plants.meadow.cut,
     regrowPlants: plants.meadow.regrow,
+    meltSnow: plants.meadow.melt,
 
     addRings: water.addRings,
 
@@ -97,6 +98,7 @@ export function createWorld(scene, look) {
       wind.time.value += dt;
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
+      plants.meadow.settle(dt, look.snow);
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);

@@ -50,7 +50,7 @@ test('only the changed part is sent to the graphics chip', () => {
   let sent = 0;
   const meadow = createMeadow((start, count) => { sent += count; });
   meadow.burn({ x: 0, z: 0 }, 3);
-  assert.ok(sent > 0 && sent < 400, `${sent} numbers`);
+  assert.ok(sent > 0 && sent < 600, `${sent} numbers`); // the burnt place, and the snow round it
 });
 
 test('flowers stand in large patches of one kind, and all five kinds are found', () => {
@@ -102,4 +102,27 @@ test('reeds stand in the shallow edge of the lakes, not in the middle and not in
     assert.ok(reeds > 30, `${reeds} places with reeds`);
   }
   for (let x = -30; x < 30; x += 1) for (let z = -30; z < 30; z += 1) assert.equal(reedsAt(x, z), 0);
+});
+
+test('fire melts the snow in its place, and new snow covers it again within 30 s', () => {
+  let changed = 0;
+  const meadow = createMeadow(() => changed++);
+  const at = [40, 60];
+  assert.equal(meadow.snowAt(...at), 1);
+  meadow.burn({ x: 40, z: 60 }, 3);
+  assert.equal(meadow.snowAt(...at), 0);
+  assert.equal(meadow.snowAt(43.5, 60), 0, 'a little further than what burns');
+  assert.equal(meadow.snowAt(50, 60), 1);
+  meadow.melt({ x: 80, z: 60 }, 2);
+  assert.ok(meadow.snowAt(80, 60) === 0 && !meadow.isBurnt(80, 60), 'melting alone burns nothing');
+  for (let t = 0; t < 10; t += 0.1) meadow.settle(0.1, 0);
+  assert.equal(meadow.snowAt(...at), 0, 'it stays bare while nothing falls');
+  for (let t = 0; t < 15; t += 0.1) meadow.settle(0.1, 1);
+  assert.ok(meadow.snowAt(...at) > 0.3 && meadow.snowAt(...at) < 0.7);
+  for (let t = 0; t < 17; t += 0.1) meadow.settle(0.1, 1);
+  assert.deepEqual([meadow.snowAt(...at), meadow.snowAt(80, 60)], [1, 1]);
+  assert.ok(meadow.isBurnt(...at), 'the grass under it is still burnt');
+  changed = 0;
+  for (let t = 0; t < 5; t += 0.1) meadow.settle(0.1, 1);
+  assert.equal(changed, 0, 'nothing left to do');
 });

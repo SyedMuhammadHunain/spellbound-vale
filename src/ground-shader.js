@@ -20,14 +20,14 @@ export const COMMON = `
   const vec3 BURNT = vec3(0.021, 0.016, 0.012);`;
 
 // Lets a painted material take part in this file's own shader code.
-// weather: 'water' never gets wet, 'puddles' keeps some of the rain.
+// weather: 'water' never gets wet, 'puddles' keeps some of the rain, 'grass' looks out of the snow.
 export function extend(material, uniforms, { vertexHead = '', replaceInVertex = {}, fragmentHead = '', replaceInFragment = {}, weather = '' }) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     const swap = (code, changes) => Object.entries(changes).reduce((text, [part, own]) => text.replace(`#include <${part}>`, own), code);
     shader.vertexShader = `${COMMON}\n${vertexHead}\n` + swap(shader.vertexShader, replaceInVertex);
     shader.fragmentShader = `${COMMON}\n${fragmentHead}\n` + swap(shader.fragmentShader, replaceInFragment);
-    if (weather !== 'water') weathered(shader, { hasPuddles: weather === 'puddles' });
+    if (weather !== 'water') weathered(shader, { hasPuddles: weather === 'puddles', isGrass: weather === 'grass' });
   };
   // three.js would otherwise take all of these for one and the same shader
   material.customProgramCacheKey = () => JSON.stringify([vertexHead, replaceInVertex, fragmentHead, replaceInFragment, weather]);

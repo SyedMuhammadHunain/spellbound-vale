@@ -21,7 +21,7 @@ function setup({ isBehind = false } = {}) {
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   const tree = createTree(8, 0);
   const structures = [tower, tree];
-  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing, sleepers: noForest };
+  const world = { structures, burnPlants: nothing, regrowPlants: nothing, meltSnow: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing, sleepers: noForest };
   const eyes = camera.position.clone();
   // As in view.js: aiming begins level with her.
   const aimStart = (point) => {
@@ -145,7 +145,7 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
   const spells = createSpells({
     camera,
     aimStart: (point) => point.copy(camera.position),
-    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest },
+    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, meltSnow: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest },
     effects: { ...effects, burst: (place) => places.push(place.clone()), sparks: (place) => places.push(place.clone()) },
     hand: { palm: camera, fingertip },
   });
@@ -229,7 +229,7 @@ test('flames stand on every burning piece, and only a big fire has tall ones', (
   const watched = { ...effects, flame: () => seen.flame++, blaze: () => seen.blaze++ };
   const camera = new THREE.PerspectiveCamera();
   const tree = createTree(8, 0);
-  const world = { structures: [tree], setStorm: nothing, sleepers: noForest };
+  const world = { structures: [tree], setStorm: nothing, meltSnow: nothing, sleepers: noForest };
   const spells = createSpells({ camera, aimStart: (point) => point.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
   const burn = (count) => {
     Object.assign(seen, { flame: 0, blaze: 0 });
@@ -253,7 +253,7 @@ test('small bolts jump from the hit point to at most 4 things nearby, and hurt n
   camera.lookAt(point);
   camera.updateMatrixWorld();
   const trees = [[6, -7], [-6, -8], [5, -12], [-5, -12], [1, -14], [0, -40]].map(([x, z]) => createTree(x - 40, z + 60));
-  const world = { structures: trees, burnPlants: nothing, setStorm: nothing, sleepers: noForest };
+  const world = { structures: trees, burnPlants: nothing, meltSnow: nothing, setStorm: nothing, sleepers: noForest };
   const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
   spells.cast('lightning');
   const [{ things, point: hit }] = strikes;
@@ -271,7 +271,7 @@ test('lightning marks the ground and burns the grass along the mark; heal takes 
   camera.position.set(-40, groundHeight(-40, 60) + 1.75, 60);
   camera.lookAt(-40, groundHeight(-40, 53), 53);
   camera.updateMatrixWorld();
-  const world = { structures: [], burnPlants: (point) => seen.burnt.push(point), regrowPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest };
+  const world = { structures: [], burnPlants: (point) => seen.burnt.push(point), regrowPlants: nothing, meltSnow: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest };
   const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
   spells.cast('lightning');
   assert.equal(seen.marks.length, 1);
@@ -290,7 +290,7 @@ test('on water small bolts run over the surface and stay on it', () => {
   const runs = [];
   const watched = { ...effects, lightning: (sky, point, things, places) => runs.push({ point: point.clone(), places }) };
   const camera = new THREE.PerspectiveCamera();
-  const world = { structures: [], burnPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest };
+  const world = { structures: [], burnPlants: nothing, meltSnow: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest };
   const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
   const lake = PONDS.reduce((a, b) => (b.r > a.r ? b : a));
   for (const pond of [PONDS[0], lake]) {

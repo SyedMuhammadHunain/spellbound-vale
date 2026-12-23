@@ -1,5 +1,6 @@
 // The anime look: every surface has two clean tones, lit and in shadow, with a soft edge.
 import * as THREE from 'three';
+import { LAND_SIZE } from './ground.js';
 
 const TONES = 64;
 const SHADOW = 0.1; // how much sunlight is left on the side turned away
@@ -18,13 +19,18 @@ const tones = new THREE.DataTexture(
 tones.minFilter = tones.magFilter = THREE.LinearFilter;
 tones.needsUpdate = true;
 
-// What the weather leaves on the world. sheen: the sky that wet things mirror. Set by world.js.
-export const weather = { wet: { value: 0 }, white: { value: 0 }, sheen: { value: new THREE.Color() } };
+// What the weather leaves on the world. sheen: the sky that wet things mirror. snowMap: where fire has
+// melted the snow, see meadow.js. Set by world.js and plants.js.
+export const weather = {
+  snowMap: { value: null },
+  wet: { value: 0 }, white: { value: 0 }, sheen: { value: new THREE.Color() },
+};
 
 const WEATHER_HEAD = `
   uniform float wet;
   uniform float white;
   uniform vec3 sheen;
+  uniform sampler2D snowMap;
   float weatherDice(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
   float weatherNoise(vec2 at) {
     vec2 cell = floor(at);
@@ -37,17 +43,30 @@ const PUDDLES = `
   diffuseColor.rgb *= 1.0 - 0.5 * puddle;
   totalEmissiveRadiance += sheen * puddle * (0.25 + 0.6 * flatness);`;
 
-// Lets the shader of a painted material get wet. Not used for her, her hand and her broom.
-export function weathered(shader, { hasPuddles = false } = {}) {
+// Flat places get white first, steep ones last and walls never. The edge is uneven.
+const SNOW = `
+  float lies = white * texture2D(snowMap, spotAt.xz / ${LAND_SIZE.toFixed(1)} + 0.5).b;
+  float uneven = weatherNoise(spotAt.xz * 1.7 + spotAt.y * 1.3) * 0.7 + weatherNoise(spotAt.xz * 5.3 - spotAt.y * 3.1) * 0.3 - 0.5;
+  float needs = mix(1.25, 0.12, smoothstep(0.15, 0.7, upward)) + looksOut;
+  float snowed = smoothstep(0.0, 0.08, lies * 1.12 - needs - uneven * (0.75 - 0.55 * lies));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.87, 0.97) * (0.86 + 0.14 * smoothstep(0.35, 0.6, weatherNoise(spotAt.xz * 0.12))), snowed);`;
+
+// Here and there a tuft of grass still looks out of the snow.
+const TUFTS = '1.1 * smoothstep(0.62, 0.78, weatherNoise(spotAt.xz * 0.75 + 3.0))';
+
+// Lets the shader of a painted material get wet and white. Not used for her, her hand and her broom.
+export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) {
   Object.assign(shader.uniforms, weather);
   shader.fragmentShader = `${WEATHER_HEAD}\n${shader.fragmentShader}`.replace('#include <lights_toon_fragment>', `
-    if (wet > 0.0) {
+    if (wet + white > 0.0) {
       vec3 spotAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
       float upward = (vec4(normal, 0.0) * viewMatrix).y;
       float flatness = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 4.0);
       diffuseColor.rgb *= 1.0 - 0.36 * wet * smoothstep(-0.3, 0.5, upward);
       totalEmissiveRadiance += sheen * wet * 0.22 * flatness * smoothstep(0.2, 0.8, upward);
       ${hasPuddles ? PUDDLES : ''}
+      float looksOut = ${isGrass ? TUFTS : '0.0'};
+      if (white > 0.0) {${SNOW}}
     }
     #include <lights_toon_fragment>`);
 }

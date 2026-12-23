@@ -37,7 +37,7 @@ function setup(site) {
   const middle = new THREE.Vector3(site.x, site.y + (looks[site.look].isStone ? site.size * 0.3 : 1.6), site.z);
   camera.lookAt(middle);
   camera.updateMatrixWorld();
-  const world = { structures, sleepers: forest, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
+  const world = { structures, sleepers: forest, burnPlants: nothing, regrowPlants: nothing, meltSnow: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
   const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects, hand: { palm: camera, fingertip: camera } });
   let time = 0;
   const far = new THREE.Vector3(0, groundHeight(0, 8), 8); // she is not here, only her magic is

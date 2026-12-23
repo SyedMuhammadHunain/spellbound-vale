@@ -1,4 +1,4 @@
-// Rain that falls round the camera, and the small crowns where it lands. The graphics card moves
+// Rain and snow that fall round the camera, and the small crowns where drops land. The graphics card moves
 // everything: what leaves the box round the camera comes in again on the other side.
 import * as THREE from 'three';
 import { COMMON } from './ground-shader.js';
@@ -36,6 +36,24 @@ const KINDS = {
         gl_Position = isLeftOut(at) || far < 2.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(at, 1.0);
       }`,
     fragment: 'float shown = 0.5 * (1.0 - abs(place.y)) + 0.12;',
+  },
+  // Soft flakes that sway on their way down
+  flake: {
+    falls: 'snow', count: 2200, way: [1.1, -1.7, 0.5],
+    vertex: `
+      uniform vec3 moved;
+      void main() {
+        place = position.xy;
+        age = seat.w;
+        vec3 sways = vec3(sin(clock * 1.3 + seat.w * 40.0), 0.0, cos(clock * 1.1 + seat.w * 60.0)) * 0.35;
+        vec3 at = eyes + mod(seat.xyz * BOX + moved - eyes, BOX) - BOX * 0.5 + sways;
+        vec4 seen = viewMatrix * vec4(at, 1.0);
+        seen.xy += position.xy * max(0.018 + 0.02 * fract(seat.w * 17.0), -seen.z * 0.0019);
+        gl_Position = isLeftOut(at) || seen.z > -1.2 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * seen;
+      }`,
+    fragment: `
+      float angle = atan(place.y, place.x);
+      float shown = 0.95 * smoothstep(1.0, 0.75, length(place) + 0.16 * sin(angle * 3.0 + age * 50.0));`,
   },
   // Three small tongues of water that jump up from the land
   crown: {

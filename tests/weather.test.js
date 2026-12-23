@@ -19,6 +19,9 @@ test('rain is there in the first picture, behind the menu, and then only when it
   weather.update(1 / 60, eyes, look({ rain: 0.5 }));
   assert.ok(shown() > 0);
   assert.ok(scene.children.length <= 3, 'one drawing call for each kind');
+  const rain = shown();
+  weather.update(1 / 60, eyes, look({ snow: 1 }));
+  assert.equal(shown(), scene.children.length - rain, 'flakes instead of drops');
 });
 
 test('under a roof it stops falling close to her', () => {
@@ -36,14 +39,17 @@ test('under a roof it stops falling close to her', () => {
   assert.ok(weather.dryRadius < 0.1);
 });
 
-test('the world gets wet, she and her hand do not', () => {
+test('the world gets wet and white, she and her hand do not', () => {
   const shaderOf = (material) => {
     const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <lights_toon_fragment>' };
     material.onBeforeCompile(shader);
     return shader.fragmentShader;
   };
-  assert.ok(!shaderOf(createPaint({})).includes('wet'), 'plain paint: her clothes, her hand, her broom');
+  for (const word of ['wet', 'white']) assert.ok(!shaderOf(createPaint({})).includes(word), 'plain paint: her clothes, her hand, her broom');
   const foliage = createFoliage({}, { time: {}, storm: {} }, false);
-  for (const name of ['solid', 'leaves', 'fir', 'pane']) assert.ok(shaderOf(foliage[name]).includes('wet'), name);
+  for (const name of ['solid', 'leaves', 'fir', 'pane']) {
+    const code = shaderOf(foliage[name]);
+    assert.ok(code.includes('wet') && code.includes('snowMap'), name);
+  }
   assert.equal(typeof weathered, 'function');
 });

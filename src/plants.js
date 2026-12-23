@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createTexture, extend } from './ground-shader.js';
 import { MAP_SIZE } from './land.js';
 import { createMeadow, SCAR_SIZE } from './meadow.js';
-import { createPaint } from './paint.js';
+import { createPaint, weather } from './paint.js';
 
 const AHEAD = 0.55; // of the reach
 
@@ -218,6 +218,7 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
       }),
     },
     fragmentHead: 'varying vec4 painted;',
+    weather: 'grass',
     replaceInFragment: {
       // painted.a: 0 is one plain colour, 1 the picture's own colours, 2 a grey picture on a colour
       color_fragment: picture === 'leaves' ? 'diffuseColor.rgb = painted.rgb * (0.62 + 1.5 * diffuseColor.r);'
@@ -255,6 +256,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
     scarMap.value.needsUpdate = true;
   });
   scarMap.value = createTexture(meadow.scars, SCAR_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
+  weather.snowMap.value = scarMap.value;
   const uniforms = {
     heightMap: { value: createTexture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), MAP_SIZE, THREE.RedFormat, THREE.HalfFloatType) },
     colorMap: { value: createTexture(paints, MAP_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.SRGBColorSpace) },
