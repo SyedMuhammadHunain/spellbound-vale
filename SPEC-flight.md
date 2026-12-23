@@ -1,6 +1,6 @@
 # Spec Delta: Flight
 
-Status: proposed
+Status: approved
 
 Module 5 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Lets her fly over the land of
 [SPEC-open-world.md](SPEC-open-world.md), lets the player see her from every
@@ -197,4 +197,4 @@ const HIGHEST = 150; // metres above the lowest land
 
 ## Open Questions
 
-1. **Approval to download** `base_female.zip`.
+None.

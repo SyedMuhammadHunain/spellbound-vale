@@ -1,30 +1,31 @@
-# Kaam: Bari dunya aur anime andaz
+# Kaam: Urna, jhaaru, camera aur anime chehra
 
-## Phase 1: Pehle khatre wali cheezein
-- [x] **1. Downloads ki jaanch.** Teen CC0 cheezein: license, size aur shakal. Sirf zaroori files `public/nature/` mein, 15 MB tak. Theek na niklein to ruk kar poochunga. Check: har file ke saath license, tasveerein.
-- [x] **2. 1 km ki zameen.** Chhe jagahein, pahariyan 40 m tak, jheelon ke gaddhe, kinare par pahar. Har dafa wohi dunya. Physics ki zameen sirf player aur hilte tukron ke aas paas. Check: paar karna 80-100 s, kahin se neeche na gire, nayi zameen aane par 8 ms se kam ka jhatka. Files: `ground.js`, `physics.js`, `player.js`, `world.js`, tests. Pehle: koi nahi
-- [x] **3. 2,500 darakht, 1,500 patthar.** Door wale halke "soye hue"; jagah ke hisab se kahin ghane, kahin kam. Player un se takraye. Check: pani ya ghar mein kuch na uge, jungle mein ~60 FPS. Files: `forest.js` (naya), `buildings.js`, `world.js`, `physics.js`, tests. Pehle: 2
-- [x] **4. Sab kate, jale, toote.** Jadoo lagte hi soya darakht ya patthar asli tukron mein badle, bina hile; theek ho kar wapas so jaye; toota hua wapas aane par bhi toota mile. Check: chhe jadoo start se 400 m door, darakht aur patthar dono par. Files: `forest.js`, `debris.js`, `spells.js`, `slash.js`, tests. Pehle: 3
+## Phase 1: Pehle urna
+- [ ] **1. Sar ki jaanch.** `base_female.zip` download, license file aur banane wale ke page par pakka. Dekhna ke sar us ke jism par baithta hai aur palkein hilti hain. Check: tasveerein, 3 MB tak. License CC0 na ho ya sar na baithe to chehra code se. Pehle: koi nahi
+- [ ] **2. Azaad urna.** `F` se uthna, `W` jidhar dekho, 10 aur 20 m/s, naram rukna, 150 m ki hadd. Zameen, deewar, tane aur patthar ke andar na jaye. Check: 100 random uraanein. Files: `flight.js` (naya), `physics.js`, `player.js`, `main.js`, tests. Pehle: koi nahi
+- [ ] **3. Utarna aur girna.** Phir se `F` par 6 s mein naram utarna: chhat, malbe aur jheel par bhi. Dhamaka lage to gir kar uthna. Check: 100 m se gir kar zameen chhoone ke 4 s mein khari. Files: `flight.js`, `player.js`, `physics.js`, tests. Pehle: 2
+- [ ] **4. Hawa mein us ka andaz.** Ruki ho to seedhi, tez ho to aage jhuki; chogha aur baal peeche lehrayen, 40 m/s par bhi jism ke andar na jayen. Check: tests, har taraf se screenshots. Files: `girl.js`, `girl-clothes.js`, tests. Pehle: 2
 
-- [ ] **Checkpoint A:** dunya abhi sada dikhegi. Aap bhaag kar dekhen: size aur jagahein theek hain? 60 FPS na mile to yahin ruk kar bataunga.
+- [ ] **Checkpoint A:** urna, utarna, girna aur chhe jadoo hawa se chalte hain. Tests, build aur FPS theek.
 
-## Phase 2: Anime andaz
-- [x] **5. Do rang ki roshni.** Zameen, imaratein, larki, haath: saaf roshan aur neela saaya, moti lakeer nahi. Check: pehle aur baad ke screenshots. Files: `paint.js` (naya), `world.js`, `debris.js`, `girl.js`, `hand-skin.js`; phir alag commit mein `girl-clothes.js`, `hand-model.js`. Pehle: 4
-- [x] **6. Naram ghaas.** Player ke saath chale, hawa ki lehrein, ghutnon tak, kinara nazar na aaye. Kate, jale, wapas uge, aur yaad rahe. Check: tests, FPS, bhaagte hue screenshots. Files: `plants.js` (naya), `world.js`, tests. Pehle: 5
-- [x] **7. Phool, jhaariyan, fern.** Kam se kam 5 qisam ke phool bare jhundon mein; har jagah ke apne paude. Files: `plants.js`, `world.js`, tests. Pehle: 1, 6
-- [x] **8. Darakhton ke patte aur pattharon ki shakal.** 4 qisam ke darakht, painting jaise ghane patte. Qareeb aur door ka farq nazar na aaye. Files: `forest.js`, `buildings.js`, `debris.js`, tests. Pehle: 1, 4, 5
+## Phase 2: Jhaaru aur camera
+- [ ] **5. Jhaaru.** Doosri dafa `F` se aaye, 22 aur 40 m/s, mor par jhukna. Bethna, baayan haath jhaaru par, daayan khali. Roshni ki lakeer; first person mein jhaaru ka agla hissa. Check: 1 km 23–28 s mein. Files: `broom.js` (naya), `flight.js`, `girl.js`, `main.js`, tests. Pehle: 3, 4
+- [ ] **6. Tez raftaar par dunya.** Zameen aur darakht waqt se pehle tayyar hon: abhi darakht har 0.25 s baad dekhe jate hain, aur itne mein jhaaru 10 m nikal jata hai. Oonchai par kuch na jaage. Check: 40 m/s par koi tana paar na ho, kuch achanak na uge. Files: `forest.js`, `physics.js`, `plants.js`, tests. Pehle: 5
+- [ ] **7. Camera charon taraf.** Ruki ho to us ke gird ghoome; chalte ya jadoo karte hi 0.3 s mein mur jaye. Tez urte hue camera thora peeche, kinare par hawa ki lakeerein. Check: jadoo hamesha screen ke beech lage, camera deewar mein na jaye. Files: `view.js`, `player.js`, `girl.js`, `main.js`, tests. Pehle: 2, 5
 
-- [ ] **Checkpoint B:** aap dekhen: ghaas, phool aur darakht anime jaise lagte hain?
+- [ ] **Checkpoint B:** har jadoo hawa se, dono view mein. Raftaar chalne ke muqable mein 5 FPS se zyada kam na ho.
 
-## Phase 3: Aasman, pani, pakka karna
-- [x] **9. Aasman, badal, sooraj, dhund.** Pahari se 500 m door tak nazar aaye. Files: `sky.js` (naya), `world.js`. Pehle: 5
-- [x] **10. Jheelein.** Kinare par firozi, beech mein neela, chamak, sarkande. Tairna aur chheente pehle jaise. Files: `water.js` (naya), `world.js`, `plants.js`, tests. Pehle: 7
-- [x] **11. Aakhri checks aur docs.** Har jagah FPS camera ke saath, aag aur girte tower mein 45+, shuru hona 6 s mein, bahar se koi file na aaye, `SPEC.md` update. Pehle: sab
+## Phase 3: Chehra aur aakhri checks
+- [ ] **8. Anime chehra.** Bari aankhein, do rang ki jild, palkein jhapakna, jadoo par munh thora khulna, girte hue aankhein band. Hat aur baal theek baithen. Check: qareeb se tasveerein, saamne, side aur neeche se. Files: `face.js` (naya), `girl.js`, `public/models/`, tests. Pehle: 1, 7
+- [ ] **9. Aakhri checks aur docs.** Camera ke saath FPS (40 m/s par aur 100 m oonchai se), bahar se koi file na aaye, production build, `SPEC.md` update. Pehle: sab
 
-- [ ] **Raftaar dobara:** girte tower mein 28-61 FPS mila (hadd 45), jab doosre programs bhi chal rahe thay. Baqi sab band kar ke dobara naapna hai.
-- [ ] **Checkpoint C:** aap khelen: dunya vast aur khoobsurat lagti hai?
+- [ ] **Checkpoint C:** aap khelen: urna maza deta hai? Chehra khoobsurat hai?
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
+- [ ] **Dunya A:** dunya abhi sada dikhegi. Aap bhaag kar dekhen: size aur jagahein theek hain? 60 FPS na mile to yahin ruk kar bataunga.
+- [ ] **Dunya B:** aap dekhen: ghaas, phool aur darakht anime jaise lagte hain?
+- [ ] **Raftaar dobara:** girte tower mein 28-61 FPS mila (hadd 45), jab doosre programs bhi chal rahe thay. Baqi sab band kar ke dobara naapna hai.
+- [ ] **Dunya C:** aap khelen: dunya vast aur khoobsurat lagti hai?
 - [ ] **View:** `V` daba kar dono view mein khelen. Camera ki doori aur haath theek hain?
 - [ ] **Girna:** larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
 - [ ] **Slash ka test:** webcam se 10 slash, kam se kam 8 pehchane jayen; baqi 5 ishare bhi.
