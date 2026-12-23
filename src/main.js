@@ -169,6 +169,7 @@ renderer.setAnimationLoop(() => {
   const seen = lookAtHand(now);
   const button = mouseDown || spaceDown;
   if (isPlaying) caster.update(seen.gesture, button, now);
+  player.hand.setColor(SPELLS[caster.selected].color);
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
   player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
   camera.updateMatrixWorld();

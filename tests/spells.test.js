@@ -112,3 +112,23 @@ test('a lifted block pushes loose things out of its way', () => {
   run(4);
   assert.ok(held.every((p) => p.position.y - tower.center.y < 6), 'falls after letting go');
 });
+
+test('every spell but the fireball leaves the fingertip with sparks', () => {
+  const camera = new THREE.PerspectiveCamera();
+  const fingertip = new THREE.Object3D();
+  fingertip.position.set(1, 2, 3);
+  fingertip.updateMatrixWorld();
+  const places = [];
+  const spells = createSpells({
+    scene: new THREE.Scene(),
+    camera,
+    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing },
+    effects: { ...effects, burst: (place) => places.push(place.clone()) },
+    hand: { palm: camera, fingertip },
+  });
+  for (const [spell, expected] of [['fireball', 0], ['lightning', 1], ['telekinesis', 1], ['storm', 1]]) {
+    places.length = 0;
+    spells.cast(spell);
+    assert.equal(places.filter((p) => p.equals(fingertip.position)).length, expected, spell);
+  }
+});

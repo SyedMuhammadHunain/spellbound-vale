@@ -71,3 +71,18 @@ test('spells can start from the palm', () => {
   const palm = hand.palm.getWorldPosition(new THREE.Vector3());
   assert.ok(palm.z < -0.8 && palm.x > 0.2 && palm.y < 0);
 });
+
+test('the light sits on the index fingertip, and between the tips in a pinch', () => {
+  const hand = createHand(new THREE.PerspectiveCamera());
+  const play = (seen) => { for (let i = 0; i < 90; i++) hand.update(1 / 60, seen, false, i / 60); };
+  hand.setColor('#59b8ff');
+  play(NO_HAND);
+  assert.ok(hand.fingertip.position.distanceTo(hand.joints[8]) < 0.03);
+  assert.equal(hand.light.material.color.getHexString(), '59b8ff');
+  const small = hand.light.scale.x;
+  play({ ...NO_HAND, gesture: 'Pinch', fingertips: { x: 0, y: 0 } });
+  const middle = hand.joints[4].clone().add(hand.joints[8]).multiplyScalar(0.5);
+  assert.ok(hand.fingertip.position.distanceTo(middle) < 0.03);
+  assert.equal(hand.light.material.color.getHexString(), 'ffd24a', 'a pinch is always gold');
+  assert.ok(hand.light.scale.x > small * 1.5, 'and burns brighter');
+});

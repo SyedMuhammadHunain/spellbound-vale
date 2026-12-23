@@ -243,7 +243,11 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   };
 
   return {
-    cast: (spell) => casts[spell](),
+    cast(spell) {
+      // The fireball leaves the palm; the others jump off the fingertip.
+      if (spell !== 'fireball') effects.burst(hand.fingertip.getWorldPosition(new THREE.Vector3()), SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);
+      casts[spell]();
+    },
     release,
     slash,
 

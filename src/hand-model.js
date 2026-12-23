@@ -1,10 +1,13 @@
 // The player's own hand on the screen: it copies the webcam hand, or makes moves by itself.
 import * as THREE from 'three';
 import { createSkin, makePose, placeBones } from './hand-skin.js';
+import { SPELLS } from './gestures.js';
 
 const HAND_SIZE = 2.1;
 const HAND_DISTANCE = -1.25;
 const REST_WRIST = new THREE.Vector3(0.5, -0.62, HAND_DISTANCE);
+const LIGHT_SIZE = 0.13;
+const PINCH_LIGHT_SIZE = 0.34;
 const ELBOW = new THREE.Vector3(0.18, -0.75, 0.55); // seen from the wrist
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -51,6 +54,29 @@ function createSleeve() {
   return { sleeve, wraps };
 }
 
+// A soft round shine with a white-hot middle
+function createLight() {
+  const SIZE = 64;
+  const pixels = new Uint8Array(SIZE * SIZE * 4);
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const distance = Math.hypot((i % SIZE) - 31.5, Math.floor(i / SIZE) - 31.5) / 32;
+    const strength = Math.max(0, 1 - distance) ** 2.2;
+    pixels.set([255, 255, 255, strength * 255], i * 4);
+  }
+  const map = new THREE.DataTexture(pixels, SIZE, SIZE);
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const glow = (color) => new THREE.Sprite(new THREE.SpriteMaterial({
+    map, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+  }));
+  const light = glow('#fff');
+  const core = glow('#fff');
+  core.scale.setScalar(0.4);
+  light.add(core);
+  light.renderOrder = core.renderOrder = 5;
+  return light;
+}
+
 export function createHand(camera) {
   const joints = POSES.rest.map((j) => j.clone().multiplyScalar(HAND_SIZE));
   const small = joints.map((j) => j.clone()); // the same in metres, as the skin wants them
@@ -58,8 +84,11 @@ export function createHand(camera) {
   skin.scale.setScalar(HAND_SIZE);
   const { sleeve, wraps } = createSleeve();
   const palm = new THREE.Object3D();
+  const fingertip = new THREE.Object3D();
+  const light = createLight();
+  fingertip.add(light);
   const group = new THREE.Group();
-  group.add(skin, palm);
+  group.add(skin, palm, fingertip);
   group.position.copy(REST_WRIST);
   camera.add(group, sleeve, wraps);
 
@@ -71,10 +100,14 @@ export function createHand(camera) {
   let kick = 0;
   let move = POSES.rest;
   let isHolding = false;
+  let color = SPELLS.fireball.color;
 
   return {
     palm,
+    fingertip,
+    light,
     joints,
+    setColor(spellColor) { color = spellColor; },
 
     // spell is what was cast; 'release' opens the hand again after holding something
     castMotion(spell) {
@@ -112,6 +145,14 @@ export function createHand(camera) {
       });
       placeBones(skin, small, smallElbow);
       palm.position.copy(joints[0]).add(joints[5]).add(joints[17]).divideScalar(3);
+
+      const isPinching = seen.gesture === 'Pinch';
+      target.copy(joints[8]);
+      if (isPinching) target.add(joints[4]).multiplyScalar(0.5);
+      fingertip.position.lerp(target, isPinching ? follow : 1);
+      light.material.color.set(isPinching ? SPELLS.slash.color : color);
+      const size = (isPinching ? PINCH_LIGHT_SIZE : LIGHT_SIZE + kick * 0.2) * (1 + 0.06 * Math.sin(time * 11));
+      light.scale.setScalar(THREE.MathUtils.lerp(light.scale.x, size, follow));
 
       elbow.copy(group.position).add(ELBOW);
       wraps.position.copy(group.position);
