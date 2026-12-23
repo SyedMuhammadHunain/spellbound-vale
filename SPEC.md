@@ -8,8 +8,9 @@ Status: approved. The details are in their own files: the land in
 [SPEC-hand-slash.md](SPEC-hand-slash.md), and the girl seen from behind in
 [SPEC-wizard-girl.md](SPEC-wizard-girl.md), flying in
 [SPEC-flight.md](SPEC-flight.md), the villages in
-[SPEC-villages.md](SPEC-villages.md), and day, night and weather in
-[SPEC-day-weather.md](SPEC-day-weather.md).
+[SPEC-villages.md](SPEC-villages.md), day, night and weather in
+[SPEC-day-weather.md](SPEC-day-weather.md), and mountains, river, waterfalls and
+stones in [SPEC-mountains.md](SPEC-mountains.md).
 
 ## Objective
 
@@ -33,13 +34,14 @@ ahead breaks into pieces.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
 5. The world is built in code. The girl's body, hair and steps, and the pictures
    of leaves, flowers and fern, come from free CC0 packs. The parrots are by
-   vinish.dev (CC BY 4.0); the start page names their maker.
+   vinish.dev and 16 stones by ElijahCobden (both CC BY 4.0); the start page names
+   the makers.
 
 ### World
 
 An open land 1 km wide with mountains around it: meadows, dense forest, a light
 wood, a field of stones, hills and 4 lakes, with about 3,500 trees of 13 kinds
-and 1,500 stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Trodden
+and 2,300 stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Trodden
 paths lead from it to 5 small places with 28 buildings: a farm, houses on legs in
 a lake, log cabins in the forest, a hill with a windmill and a chapel, and the
 ruins of a fort. Everything can be cut or broken, and wood burns. What breaks stays broken until it is healed or the
@@ -53,6 +55,15 @@ About 35 parrots of 5 kinds sit on trees and roofs, fly up from her and from mag
 eat fallen fruit and fly beside her; nothing hurts them. Grass bends under her feet
 and in the ring of an explosion. There are 3 kinds of grass, 9 colours and shapes of
 flowers and 4 kinds of bushes, each in its own places.
+
+Three rows of pointed mountains stand around the land, with forest at their feet and
+clouds at their tops. A big one of 130 m stands inside it, and a path winds up to a level
+place on its top. From a ledge on its side a waterfall of 45 m leaps into a pool, with foam,
+mist, drops, a rainbow in the sun and a shimmer in the moon. The water parts around her and
+around things and closes again, bursts under magic, puts out fire, and bends in a storm; there
+is room to stand behind it. From the pool a river runs to a lake, carries what floats, and can
+be crossed on stepping stones. A second waterfall of 98 m is seen far away between two peaks.
+Stones are great rocks, columns, slabs, round ones, pebbles and mossy ones, each in its own place.
 
 A whole day takes 12 minutes: morning, day, evening, and a night with a moon and
 shining windows. It is clear, rains or snows, in any mix with the time. Rain makes
@@ -129,6 +140,20 @@ src/plant-shapes.js → the shapes of all these plants
 src/pressed-grass.js → where grass is pressed down and bushes tremble
 src/ground-shader.js → how shaders read the land; the wind
 src/water.js      → ponds, lakes and rings on the water
+src/mountains.js  → where the mountains are, the path to the top, the places of both waterfalls
+src/far-land.js   → draws the mountains at the edge
+src/far-forest.js → the forest on them, only to look at
+src/mountain-clouds.js → clouds and mist at the peaks
+src/noise.js      → chance and noise, the same on every start
+src/river.js      → the course of stream and river, their bed and how fast they flow
+src/river-view.js → draws them
+src/falling-water.js → where the water of the waterfall is and how fast it falls
+src/waterfall.js  → draws it, parts it around things, tears holes in it
+src/spray.js      → foam, drops, mist and rainbow below it
+src/far-waterfall.js → the far waterfall
+src/stones.js     → where each kind of stone stands
+src/stone-foam.js → white water around stones in the river
+src/rocks.js      → reads the stones of the pack, in pieces that fit together
 src/day.js        → time and weather as plain numbers and colours, for everything else
 src/sky.js        → sky, sun, moon, stars, painted clouds, haze
 src/weather.js    → falling rain and snow
@@ -179,7 +204,7 @@ src/lightning.js  → bolts with branches, and the marks they leave on the groun
 src/menu.js       → round spell icons at the top left, and the name of the chosen one
 src/icons.js      → the pictures of the spells, the hand sign, the slash in three steps
 src/hint.js       → which line stands at the bottom of the screen
-public/           → MediaPipe model and WASM files; the girl, the parrots and the plant pictures, with licenses
+public/           → MediaPipe model and WASM files; the girl, the parrots, the stones and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
 ```
 

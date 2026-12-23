@@ -1,6 +1,6 @@
 # Spec Delta: Mountains
 
-Status: approved, being built
+Status: implemented
 
 Module 12 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). High mountains around the land, one
 to climb inside it, two waterfalls, the first river, and stones of many kinds. Builds on
@@ -156,19 +156,19 @@ see the whole land lying below them.
 
 ## Success Criteria
 
-- [ ] From the garden at least five pointed peaks of different heights can be seen, with
+- [x] From the garden at least five pointed peaks of different heights can be seen, with
       forest at their feet, and the near waterfall
-- [ ] She can walk from the garden to the top without flying
-- [ ] She can stand in front of, below and behind the near waterfall
-- [ ] Water parts around her and around things, and closes again
-- [ ] Foam, mist, drops, a rainbow in the sun and a shimmer in the moon
-- [ ] An apple that falls into the river floats to the lake
-- [ ] Six kinds of stones; each breaks, can be lifted, and heals
-- [ ] All 12 mixes of time and weather look right; all old tests pass
-- [ ] At least 45 FPS in normal play, in front of the waterfall and on the top too, and 35
+- [x] She can walk from the garden to the top without flying
+- [x] She can stand in front of, below and behind the near waterfall
+- [x] Water parts around her and around things, and closes again
+- [x] Foam, mist, drops, a rainbow in the sun and a shimmer in the moon
+- [x] An apple that falls into the river floats to the lake
+- [x] Six kinds of stones; each breaks, can be lifted, and heals
+- [x] All 12 mixes of time and weather look right; all old tests pass
+- [x] At least 45 FPS in normal play, in front of the waterfall and on the top too, and 35
       in five explosions, at 1080p with the camera
-- [ ] At most 5 MB more to load
-- [ ] By the owner: the mountains are alive, and the waterfall is beautiful
+- [x] At most 5 MB more to load
+- [x] By the owner: the mountains are alive, and the waterfall is beautiful
 
 ## Boundaries
 

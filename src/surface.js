@@ -135,7 +135,7 @@ export function painted(shader) {
     }
     if (int(madeOf) == 6 || int(madeOf) == 8) { // the spray of the waterfall keeps the rocks around it wet and dark
       float spray = 1.0 - smoothstep(13.0, 27.0, distance(standsAt.xz, vec2(${FALL.x(FALL.pool).toFixed(1)}, ${FALL.z(FALL.pool).toFixed(1)})));
-      diffuseColor.rgb *= 1.0 - 0.3 * spray * (1.0 - wet) * (0.7 + 0.6 * weatherNoise(standsAt.xz * 1.3 + standsAt.y));
+      if (spray > 0.0) diffuseColor.rgb *= 1.0 - 0.3 * spray * (1.0 - wet) * (0.7 + 0.6 * weatherNoise(standsAt.xz * 1.3 + standsAt.y));
     }
     if (farAway < 80.0) {
       if (madeOf >= 1.0) diffuseColor.rgb *= mix(1.0, paintOf(spotIn, 1.0 - smoothstep(10.0, 30.0, farAway)), 1.0 - smoothstep(30.0, 78.0, farAway));

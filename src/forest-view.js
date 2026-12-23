@@ -6,10 +6,11 @@ import { drawnScale, markSurface } from './surface.js';
 import { farCrown } from './tree-kinds.js';
 import { looks } from './trees.js';
 
-const NEAR = 60; // metres; further away trunks are simple and nothing throws a shadow
+const NEAR = 60; // metres; further away trunks are simple, and trees throw no shadow
 const SHADOW_REACH = 55; // things behind the camera can still throw a shadow into the picture
 const STONE_SEEN = 130; // metres for each metre of its size
 const STONE_SIMPLE = 9; // metres for each metre of its size; further away it has few sides
+const STONE_NEAR = 8; // metres; up to here even the smallest is fine
 const FADE = 0.2; // the last part of that way, where a stone shrinks into the ground
 
 // All parts of a tree or stone that share a material, as one geometry. Their colours are in the corners.
@@ -81,7 +82,7 @@ export function createForestView(scene, sites, materials) {
   for (const [look, amount] of Object.entries(count)) {
     const { parts, isStone, whole } = looks[look];
     if (whole) {
-      lists[look] = { near: createMesh(stoneGeometry(whole.near, looks[look]), materials.solid, amount, true), far: createMesh(stoneGeometry(whole.far, looks[look]), materials.solid, amount, false) };
+      lists[look] = { near: createMesh(stoneGeometry(whole.near, looks[look]), materials.solid, amount, true), far: createMesh(stoneGeometry(whole.far, looks[look]), materials.solid, amount, true) };
       continue;
     }
     const isCrown = ({ shape }) => materialOf(shape) !== 'solid';
@@ -136,7 +137,7 @@ export function createForestView(scene, sites, materials) {
           if (!frustum.intersectsSphere(ball)) continue;
         }
         const list = lists[site.look];
-        const isNear = distance < (list.far && !list.crownFar ? Math.max(SHADOW_REACH, STONE_SIMPLE * site.size) : NEAR) || !list.far;
+        const isNear = distance < (list.far && !list.crownFar ? STONE_NEAR + STONE_SIMPLE * site.size : NEAR) || !list.far;
         put(isNear ? list.near : list.far, site, Math.min(1, (site.seen - distance) / (site.seen * FADE)));
         if (list.crownFar) put(isNear ? list.crownNear : list.crownFar, site, 1);
       }

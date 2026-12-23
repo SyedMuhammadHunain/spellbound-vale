@@ -4,7 +4,7 @@ import { noise, smooth } from './noise.js';
 
 const STEP = 2; // metres between two places of a course
 const REACH = 24; // further away nobody needs to know the river
-const CELL = 12;
+const CELL = 6;
 const BANK = 0.3; // metres the land beside the water is higher
 const TURN_SPEED = 1; // metres per second where it is flat and wide
 
@@ -63,6 +63,12 @@ function follow({ places, levels, halves, depth, edge }) {
   return row;
 }
 
+function distanceTo(a, b, x, z) {
+  const [dx, dz] = [b.x - a.x, b.z - a.z];
+  const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+}
+
 // from: how high the pool is, to: how high the lake is
 export function createRiver(from, to) {
   const courses = [follow(STREAM), follow({ ...RIVER, levels: RIVER.drops.map((share) => from + (to - from) * share) })];
@@ -80,6 +86,17 @@ export function createRiver(from, to) {
     }
   }
 
+  // In each square only those stay that can be the closest one somewhere in it.
+  const [HALF_CELL, CORNER] = [CELL / 2, CELL / Math.SQRT2];
+  for (const [key, pieces] of near) {
+    const z = (((key % 4096) + 6144) % 4096) - 2048; // the reverse of keyOf
+    const x = (key - z) / 4096;
+    const far = pieces.map(([a, b]) => distanceTo(a, b, x * CELL + HALF_CELL, z * CELL + HALF_CELL));
+    const least = Math.min(...far);
+    if (least > REACH + CORNER) near.delete(key);
+    else near.set(key, pieces.filter((_, i) => far[i] <= least + 2 * CORNER + 0.01));
+  }
+
   // The water closest to this place, or undefined. off: metres to its middle, height: how high it is there,
   // x and z of flow: where it runs, in metres per second.
   function riverAt(x, z) {
@@ -87,14 +104,18 @@ export function createRiver(from, to) {
     let found;
     let share = 0;
     for (const piece of near.get(keyOf(x, z)) ?? []) {
-      const [a, b, isFirst, isLast] = piece;
-      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const a = piece[0];
+      const b = piece[1];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
       const along = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz);
       const t = Math.min(1, Math.max(0, along));
       const far = (x - a.x - dx * t) ** 2 + (z - a.z - dz * t) ** 2;
       if (far >= best) continue;
-      const isBeyond = (isFirst && along < 0) || (isLast && along > 1); // before the spring, or behind the end
-      [best, found, share] = [far, isBeyond ? undefined : piece, t];
+      const isBeyond = (piece[2] && along < 0) || (piece[3] && along > 1); // before the spring, or behind the end
+      best = far;
+      found = isBeyond ? undefined : piece;
+      share = t;
     }
     if (!found) return undefined;
     const off = Math.sqrt(best);
