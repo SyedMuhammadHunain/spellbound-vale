@@ -29,6 +29,23 @@ const TURN_TO_VIEWER = `
   float roll = leaf.z + atan(instanceMatrix[0].y, length(instanceMatrix[0].xz));
   mvPosition.xy += mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * across;`;
 
+// How much of its light a window still has. Broken and burnt ones are dark, see debris.js.
+const [DARK, SHINING] = [0.032, 0.046];
+export const shineOf = ({ r, g, b }) => THREE.MathUtils.smoothstep(0.3 * r + 0.55 * g + 0.15 * b, DARK, SHINING);
+
+// A pane of glass that shines warmly. windows says how much, from 0 by day to 1 at night.
+function createPane(windows) {
+  const material = createPaint({ vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.windows = windows;
+    shader.fragmentShader = `uniform float windows;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
+      vec3 glass = vColor.rgb / max(max(vColor.r, vColor.g), max(vColor.b, 0.001)); // coloured glass colours its light
+      totalEmissiveRadiance += mix(vec3(1.45, 0.72, 0.17), glass * 1.1, 0.3) * windows * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));`);
+  };
+  material.customProgramCacheKey = () => 'pane';
+  return material;
+}
+
 function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
   const material = create({ ...(map && { map, alphaTest: SEEN_FROM }), side: isTwoSided ? THREE.DoubleSide : THREE.FrontSide });
   material.onBeforeCompile = (shader) => {
@@ -53,13 +70,13 @@ function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
 }
 
 // Returns one material for each kind of shape, and the same for their shadows.
-export function createFoliage(pictures, wind, isSwaying) {
+export function createFoliage(pictures, wind, isSwaying, windows = { value: 0 }) {
   const kinds = {
     solid: {},
     leaves: { map: pictures.leaves, isLeaf: true },
     fir: { map: pictures.needles, isTwoSided: true },
   };
-  const foliage = {};
+  const foliage = { pane: createPane(windows) };
   for (const [name, kind] of Object.entries(kinds)) {
     foliage[name] = createMaterial((options) => createPaint({ ...options, vertexColors: true }), { ...kind, isSwaying, wind });
     foliage[name].shadow = createMaterial((options) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...options }), { ...kind, isSwaying, wind });

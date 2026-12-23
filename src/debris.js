@@ -11,6 +11,7 @@ const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const sway = new THREE.Vector3();
 const STILL = new THREE.Vector3();
 const CHARCOAL = new THREE.Color('#1d1a19');
+const DARK_GLASS = new THREE.Color('#151b26');
 
 const FIRST_LIMIT = 256; // pieces of one shape
 
@@ -19,7 +20,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
-// moves (while it is whole, see motion.js), isChimneyTop (see chimney-smoke.js)
+// isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js), isChimneyTop (see chimney-smoke.js)
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -28,7 +29,8 @@ export function createPiece(options) {
     color: new THREE.Color(options.color),
   };
   return {
-    shape: options.shape,
+    shape: options.isWindow ? 'pane' : options.shape,
+    isWindow: options.isWindow ?? false,
     layer: options.layer ?? 0,
     burns: options.burns ?? false,
     leaf: options.leaf ?? false,
@@ -54,7 +56,13 @@ export function createPiece(options) {
   };
 }
 
+// A window that leaves its wall shines no more.
+export function putOut(piece) {
+  if (piece.isWindow) piece.color.copy(DARK_GLASS);
+}
+
 export function loosen(piece, velocity, delay = 0) {
+  putOut(piece);
   piece.state = 'loose';
   piece.velocity.copy(velocity);
   piece.spin.set(random(6), random(6), random(6));
@@ -67,6 +75,7 @@ export function join(pieces, { direction = null, velocity = null }) {
   const part = { pieces, direction, velocity: new THREE.Vector3().copy(velocity ?? { x: 0, y: 0, z: 0 }) };
   for (const piece of pieces) {
     piece.state = 'joined';
+    putOut(piece);
     piece.part = part;
   }
 }

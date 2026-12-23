@@ -143,13 +143,14 @@ function firGeometry() {
 
 const plain = {
   box: () => new THREE.BoxGeometry(1, 1, 1),
+  pane: () => new THREE.BoxGeometry(1, 1, 1), // a window
   log: () => new THREE.CylinderGeometry(0.42, 0.5, 1, 8),
   leaves: leavesGeometry,
   fir: firGeometry,
 };
 
 // Which material of foliage.js a shape needs
-export const materialOf = (shape) => (shape === 'leaves' || shape === 'fir' ? shape : 'solid');
+export const materialOf = (shape) => (['leaves', 'fir', 'pane'].includes(shape) ? shape : 'solid');
 
 // White; a piece brings its own colour.
 function withColor(geometry) {

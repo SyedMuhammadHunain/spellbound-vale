@@ -85,6 +85,7 @@ export function createEffects(scene, storm, daylight) {
   scene.add(flash);
   const lightning = createLightning(scene);
   const marks = createMarks(scene);
+  const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
   const place = new THREE.Vector3();
@@ -151,6 +152,14 @@ export function createEffects(scene, storm, daylight) {
       flash.position.y += height;
       flash.color.set(color);
       flash.intensity = power;
+    },
+
+    // The light of a big fire. The lamp is hers when nothing else flashes. Call it for every picture.
+    fireLight(point, count) {
+      const dark = 1 - (daylight?.r ?? 1); // by day nobody would see it
+      fire.wanted = Math.min(75, 25 + count * 2) * dark;
+      if (fire.power < 1) fire.place.copy(point);
+      else fire.place.lerp(point, 0.05);
     },
 
     // A white-hot ball with flames that lick backwards. Call fly() while it flies and end() when it hits.
@@ -253,6 +262,10 @@ export function createEffects(scene, storm, daylight) {
       strokes.update(dt);
       glow.update(dt);
       flash.intensity *= Math.exp(-dt * 7);
+      // It swells and sinks slowly, so that it never flickers
+      fire.power = flash.intensity > fire.power + 5 ? 0 : fire.power + (fire.wanted - fire.power) * Math.min(1, dt * 3);
+      fire.wanted = 0;
+      if (fire.power > flash.intensity) effects.light(fire.place, '#ff8a3a', fire.power, 2.5);
       lightning.update(dt);
       marks.update(dt);
       flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);

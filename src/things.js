@@ -94,7 +94,7 @@ export const THINGS = {
     build(b) {
       b.post([0, 0], 0, 2.3, { wide: 0.13, shape: 'log' });
       b.add('box', [0.22, 2.2, 0], [0.55, 0.08, 0.08], COLORS.beam, { layer: 2, burns: true });
-      b.add('box', [0.42, 1.92, 0], [0.24, 0.32, 0.24], '#ffd98a', { layer: 2 });
+      b.add('box', [0.42, 1.92, 0], [0.24, 0.32, 0.24], '#ffd98a', { layer: 2, isWindow: true });
       b.add('log', [0.42, 2.12, 0], [0.34, 0.1, 0.34], IRON, { layer: 2 });
     },
   },

@@ -11,7 +11,7 @@ import { groundHeight, pondAt, PONDS, TOWERS, waterHeight } from '../src/ground.
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, sparks: nothing, grip: nothing, heal: nothing, leaves: nothing, mark: () => [], healMarks: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
+  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, sparks: nothing, grip: nothing, heal: nothing, leaves: nothing, mark: () => [], healMarks: nothing, fireLight: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
 };
 
 // Real spells and real buildings; only the pictures are left out.

@@ -23,22 +23,24 @@ function createStructure(kind, x, z, build) {
 
 export function createTower(x, z, roofColor) {
   return createStructure('tower', x, z, (add) => {
+    // extra: what else the pieces are, for each or for all
     function ring(layer, y, radius, count, height, color, depth = 0.6, extra = {}) {
       const width = (2 * Math.PI * radius) / count;
       for (let i = 0; i < count; i++) {
         const angle = ((i + (layer % 2) / 2) / count) * Math.PI * 2;
         const position = vec(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
         const rotation = new THREE.Euler(0, angle, 0);
-        add('box', position, vec(width, height, depth), color(i), { layer, rotation, ...extra });
+        add('box', position, vec(width, height, depth), color(i), { layer, rotation, ...(typeof extra === 'function' ? extra(i) : extra) });
       }
     }
 
     for (let layer = 0; layer < 12; layer++) {
+      const isWindow = (i) => (layer === 6 || layer === 7) && i % 5 === 0;
       ring(layer, 0.3 + layer * 0.6, 2.2, 14, 0.58, (i) => {
         if (layer < 3 && (i === 0 || i === 13)) return WOOD;
-        if ((layer === 6 || layer === 7) && i % 5 === 0) return '#2f4259';
+        if (isWindow(i)) return '#2f4259';
         return pick(STONE);
-      });
+      }, 0.6, (i) => ({ isWindow: isWindow(i) }));
     }
     ring(12, 7.4, 2.6, 16, 0.4, () => '#8e897f', 0.9);
     ring(13, 7.9, 2.8, 16, 0.6, (i) => pick(STONE), 0.4);
@@ -65,9 +67,9 @@ export function createHouse(x, z, roofColor) {
         const isDoor = i === 3 && layer < 2;
         const isWindow = (i === 1 || i === 5) && layer === 1;
         const color = isDoor ? WOOD : isWindow ? '#7cc4e8' : pick(WALL);
-        add('box', vec(px, y, depth / 2), vec(0.98, 0.88, 0.35), color, { layer, burns: true });
+        add('box', vec(px, y, depth / 2), vec(0.98, 0.88, 0.35), color, { layer, burns: true, isWindow });
         const backColor = isWindow ? '#7cc4e8' : pick(WALL);
-        add('box', vec(px, y, -depth / 2), vec(0.98, 0.88, 0.35), backColor, { layer, burns: true });
+        add('box', vec(px, y, -depth / 2), vec(0.98, 0.88, 0.35), backColor, { layer, burns: true, isWindow });
       }
       for (let i = 0; i < depth - 1; i++) {
         const pz = i - 1.5;
@@ -279,7 +281,7 @@ export const KINDS = {
           high: 0.94, layer: r, begin: (r % 2) / 2, color: r < 2 ? COLORS.stone : COLORS.plaster,
           at: (angle, i) => {
             if (r < 2 && i === 0) return { color: COLORS.door, burns: true };
-            if ((r === 3 || r === 5) && i % 4 === (r === 3 ? 0 : 2)) return { color: COLORS.window };
+            if ((r === 3 || r === 5) && i % 4 === (r === 3 ? 0 : 2)) return { color: COLORS.window, isWindow: true };
             return {};
           },
         });
@@ -324,8 +326,8 @@ export const KINDS = {
       b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.16, doors: [{ side: 1, at: 1 }] });
       for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
         const x = (i - 1) * 2 + 0.3;
-        b.add('box', [x, 1.65, side * (depth / 2 + 0.24)], [0.62, 1.3, 0.1], glass[i], { layer: 1 });
-        b.add('box', [x, 2.4, side * (depth / 2 + 0.24)], [0.44, 0.44, 0.1], glass[i], { turn: [0, 0, Math.PI / 4], layer: 2 });
+        b.add('box', [x, 1.65, side * (depth / 2 + 0.24)], [0.62, 1.3, 0.1], glass[i], { layer: 1, isWindow: true });
+        b.add('box', [x, 2.4, side * (depth / 2 + 0.24)], [0.44, 0.44, 0.1], glass[i], { turn: [0, 0, Math.PI / 4], layer: 2, isWindow: true });
       }
       b.roof({ width, depth, from: 2.7, rise: 3.6, rows: 4, color: roof, layer: 4, gable: stone, gableBurns: false, sag: 0, over: 0.4, end: 0.3, size: 1.2, thick: 0.18 });
       const middle = -width / 2 - 1; // of the tower

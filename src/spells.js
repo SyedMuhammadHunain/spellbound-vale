@@ -1,7 +1,7 @@
 // The six spells.
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
-import { explode, collapse, findBroken, isDamaged, join, loosen, rebuild } from './debris.js';
+import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
 import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
@@ -135,7 +135,10 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
     held.radius = Math.max(...held.pieces.map(({ piece, offset }) => offset.length() + piece.radius * 0.5));
     held.bottom = Math.max(...pieces.map((p) => center.y - p.position.y + p.scale.y / 2));
-    for (const p of pieces) p.state = 'held';
+    for (const p of pieces) {
+      p.state = 'held';
+      if (!isWhole) putOut(p);
+    }
     if (!isWhole) collapse(structure);
   }
 
@@ -308,6 +311,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       updateFireballs(dt);
       updateHeld(dt, time);
       updateStorm(dt, time);
+      let nearest = null; // of the big fires
       for (const structure of structures) {
         let burning = 0;
         let one = null; // of them, by chance
@@ -317,7 +321,11 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
           if (Math.random() < dt * 3) effects.flame(piece.position, piece.radius);
         }
         if (burning >= BIG_FIRE && Math.random() < dt * Math.min(24, burning * 0.3)) effects.blaze(one.position, burning);
+        if (burning < BIG_FIRE) continue;
+        const far = structure.center.distanceTo(camera.position);
+        if (!(far >= nearest?.far)) nearest = { structure, burning, far };
       }
+      if (nearest) effects.fireLight(nearest.structure.center, nearest.burning);
     },
   };
 }

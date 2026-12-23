@@ -112,3 +112,33 @@ test('smoke, dust and water take the light of the day, fire and magic shine by t
   const names = Object.keys(KINDS).filter((name) => KINDS[name].isLit);
   assert.deepEqual(names, ['smoke', 'dust', 'chimney', 'storm', 'crown', 'drop']);
 });
+
+test('a big fire lights what is round it at night, steadily, and hardly by day', () => {
+  const place = new THREE.Vector3(3, 1, 3);
+  const lampOf = (daylight) => {
+    const scene = new THREE.Scene();
+    const effects = createEffects(scene, undefined, daylight);
+    let lamp;
+    scene.traverse((part) => { if (part.isPointLight) lamp = part; });
+    let rises = 0;
+    let isRising = false;
+    for (let i = 0; i < 180; i++) {
+      const before = lamp.intensity;
+      effects.fireLight(place, 20);
+      effects.update(1 / 60);
+      const goesUp = lamp.intensity > before + 0.5;
+      if (goesUp && !isRising) rises++;
+      isRising = goesUp;
+    }
+    return { effects, lamp, rises };
+  };
+  assert.ok(lampOf(new THREE.Color('#ffffff')).lamp.intensity < 5);
+  const { effects, lamp, rises } = lampOf(new THREE.Color('#4d639c'));
+  assert.ok(lamp.intensity > 40 && lamp.position.distanceTo(place) < 4);
+  assert.equal(rises, 1, 'no flicker');
+  effects.light(here, '#ff7a1f', 130, 4); // an explosion takes the lamp for a moment
+  effects.update(1 / 60);
+  assert.ok(lamp.position.distanceTo(here) < 5);
+  for (let i = 0; i < 120; i++) effects.update(1 / 60);
+  assert.ok(lamp.intensity < 1, 'the fire is out');
+});

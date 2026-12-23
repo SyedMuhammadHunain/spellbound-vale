@@ -361,7 +361,7 @@ test('the first picture draws every village; later only what is asleep and near 
   const sites = villageSites();
   const scene = new THREE.Scene();
   const paint = () => new THREE.MeshBasicMaterial();
-  const view = createVillageView(scene, sites, { solid: paint(), leaves: paint(), fir: paint() });
+  const view = createVillageView(scene, sites, { solid: paint(), leaves: paint(), fir: paint(), pane: paint() });
   const shown = () => scene.children.filter((mesh) => mesh.visible).length;
   view.draw({ position: new THREE.Vector3(0, 0, 0) });
   assert.equal(shown(), scene.children.length);
@@ -370,7 +370,7 @@ test('the first picture draws every village; later only what is asleep and near 
   assert.ok(asleep >= 28 && asleep < scene.children.length, `${asleep} of ${scene.children.length}`);
   sites.find((s) => s.kind === 'cabin').isAwake = true;
   view.draw({ position: new THREE.Vector3(0, 0, 0) });
-  assert.equal(shown(), asleep - 1);
+  assert.equal(shown(), asleep - 2); // its walls and its windows
 });
 
 test('everything in a village can be cut and blasted, and healed again', () => {

@@ -11,7 +11,7 @@ const shapes = {}; // every shape is made once
 function shapeOf(name) {
   if (shapes[name]) return shapes[name];
   const geometry = createShapeGeometry(name, true);
-  if (materialOf(name) === 'solid') geometry.deleteAttribute('uv');
+  if (['solid', 'pane'].includes(materialOf(name))) geometry.deleteAttribute('uv');
   return shapes[name] = geometry;
 }
 

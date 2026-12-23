@@ -19,6 +19,7 @@ const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0)
 
 // look: the colours of this moment, see day.js
 export function createWorld(scene, look) {
+  const windows = { value: 0 }; // how much they shine
   const sky = createSky(scene, look);
   const skylight = new THREE.HemisphereLight();
   scene.add(skylight);
@@ -48,7 +49,7 @@ export function createWorld(scene, look) {
   const plantSites = forestSites();
   const buildingSites = villageSites();
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
-  const pieceMaterials = createFoliage(pictures, wind, false);
+  const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
   const movingSites = buildingSites.filter((site) => site.motion);
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
@@ -59,6 +60,7 @@ export function createWorld(scene, look) {
     skylight.color.copy(look.above);
     skylight.groundColor.copy(look.below);
     skylight.intensity = look.ambient;
+    windows.value = look.windows;
   }
 
   return {
