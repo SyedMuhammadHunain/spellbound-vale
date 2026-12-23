@@ -1,33 +1,35 @@
-# Plan: Wizard larki (V2, hissa 3)
+# Plan: Bari dunya aur anime andaz (V2, hissa 4)
 
-Source spec: SPEC-wizard-girl.md
-Status: manzoor (2026-12-23). Progress `tasks/todo.md` mein hai. Hissa 2 ka plan git history mein hai.
+Source spec: SPEC-open-world.md
+Status: manzoor (2026-12-23). Progress `tasks/todo.md` mein hai. Hissa 3 ka plan git history mein hai.
 
-**Tarteeb:** raftaar → model ki jaanch → peeche wala view → jadoo → haath → kapre → girna → uthna → docs
+**Tarteeb:** cheezein check → bari zameen → hazaron darakht → unhein torna → anime roshni → ghaas → phool → patte → aasman → pani → docs
 
 ## Phase 1: Pehle khatre wali cheezein
-- **1. Raftaar ka naap.** 1080p, camera ke saath, sab towers aur ghar tootte hue; aap ka Chrome band ho. 30 FPS se kam aye to wajah dhoond kar ruk jaunga aur aap ko bataunga.
-- **2. Model ki jaanch.** Quaternius ke do muft packs download: larki aur harkatein. License, ungliyon ki haddiyan, chalne/bhaagne/uthne ke clips aur size check. Sirf zaroori hissa `public/models/` mein, 5 MB tak. Kuch theek na nikle to ruk kar poochunga.
+- **1. Downloads ki jaanch.** Teen CC0 cheezein: license, size aur shakal. Sirf zaroori files `public/nature/` mein, 15 MB tak. Theek na niklein to ruk kar poochunga. Check: har file ke saath license, tasveerein.
+- **2. 1 km ki zameen.** Chhe jagahein, pahariyan 40 m tak, jheelon ke gaddhe, kinare par pahar. Har dafa wohi dunya. Physics ki zameen sirf player aur hilte tukron ke aas paas. Check: paar karna 80-100 s, kahin se neeche na gire, nayi zameen aane par 8 ms se kam ka jhatka. Files: `ground.js`, `physics.js`, `player.js`, `world.js`, tests. Pehle: koi nahi
+- **3. 2,500 darakht, 1,500 patthar.** Door wale halke "soye hue"; jagah ke hisab se kahin ghane, kahin kam. Player un se takraye. Check: pani ya ghar mein kuch na uge, jungle mein ~60 FPS. Files: `forest.js` (naya), `buildings.js`, `world.js`, `physics.js`, tests. Pehle: 2
+- **4. Sab kate, jale, toote.** Jadoo lagte hi soya darakht ya patthar asli tukron mein badle, bina hile; theek ho kar wapas so jaye; toota hua wapas aane par bhi toota mile. Check: chhe jadoo start se 400 m door, darakht aur patthar dono par. Files: `forest.js`, `debris.js`, `spells.js`, `slash.js`, tests. Pehle: 3
 
-## Phase 2: Dono view
-- **3. `V` se larki peeche se dikhe.** Khari ho, chale, bhaage; paon zameen par. Camera deewar aur zameen se bache. Check: camera ke tests, screenshots, pehla view waisa hi. Files: `view.js`, `girl.js` (naye), `player.js`, `physics.js`, `main.js`. Pehle: 2
-- **4. Chhe jadoo dono view mein.** Nishana ek hi rahe, pohanch larki se napi jaye, camera aur larki ke beech ki cheez na lage. Slash bhi. Check: dono view ke tests aur screenshots. Files: `spells.js`, `slash.js`, `main.js`, tests. Pehle: 3
-- **5. Daayan haath aap ka.** Bazu webcam ke haath ke peeche jaye, ungliyan naqal karen, jadoo aur roshni wahin se niklen. Camera ke baghair har jadoo ki harkat. Check: chhe isharon ke screenshots. Files: `girl.js`, `hand-model.js`, `main.js`. Pehle: 4
+**Checkpoint A:** dunya abhi sada dikhegi. Aap bhaag kar dekhen: size aur jagahein theek hain? 60 FPS na mile to yahin ruk kar bataunga.
 
-**Checkpoint A:** aap `V` daba kar dono view mein khelen. Camera ki doori aur haath theek hain?
+## Phase 2: Anime andaz
+- **5. Do rang ki roshni.** Zameen, imaratein, larki, haath: saaf roshan aur neela saaya, moti lakeer nahi. Check: pehle aur baad ke screenshots. Files: `paint.js` (naya), `world.js`, `debris.js`, `girl.js`, `hand-skin.js`; phir alag commit mein `girl-clothes.js`, `hand-model.js`. Pehle: 4
+- **6. Naram ghaas.** Player ke saath chale, hawa ki lehrein, ghutnon tak, kinara nazar na aaye. Kate, jale, wapas uge, aur yaad rahe. Check: tests, FPS, bhaagte hue screenshots. Files: `plants.js` (naya), `world.js`, tests. Pehle: 5
+- **7. Phool, jhaariyan, fern.** Kam se kam 5 qisam ke phool bare jhundon mein; har jagah ke apne paude. Files: `plants.js`, `world.js`, tests. Pehle: 1, 6
+- **8. Darakhton ke patte aur pattharon ki shakal.** 4 qisam ke darakht, painting jaise ghane patte. Qareeb aur door ka farq nazar na aaye. Files: `forest.js`, `buildings.js`, `debris.js`, tests. Pehle: 1, 4, 5
 
-## Phase 3: Kapre aur physics
-- **6. Hat, chogha, baal, belt.** Code se; chalne, hawa aur toofan se lehrayen, tangon mein na ghusein. Check: lehrane ke tests, aage/peeche/side ke screenshots. Files: `girl-clothes.js` (naya), `girl.js`, tests. Pehle: 5
-- **7. Dhamake se girna.** Kareeb 11 jure hue hisse, sirf girte waqt. 2 m par fireball giraye, 10 m par nahi; bara tez tukra bhi giraye. Files: `physics.js`, `spells.js`, `girl.js`, `player.js`, tests. Pehle: 6
-- **8. Uthna.** 4 s ke andar khali jagah par khari ho; us waqt chalna aur jadoo band, pakri cheez gir jaye. Pehle view mein sirf halka hilna. Check: 100 baar girane ka test. Files: `player.js`, `girl.js`, `view.js`, `main.js`, tests. Pehle: 7
+**Checkpoint B:** aap dekhen: ghaas, phool aur darakht anime jaise lagte hain?
 
-**Checkpoint B:** aap larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
+## Phase 3: Aasman, pani, pakka karna
+- **9. Aasman, badal, sooraj, dhund.** Pahari se 500 m door tak nazar aaye. Files: `sky.js` (naya), `world.js`. Pehle: 5
+- **10. Jheelein.** Kinare par firozi, beech mein neela, chamak, sarkande. Tairna aur chheente pehle jaise. Files: `water.js` (naya), `world.js`, `plants.js`, tests. Pehle: 7
+- **11. Aakhri checks aur docs.** Har jagah FPS camera ke saath, aag aur girte tower mein 45+, shuru hona 6 s mein, bahar se koi file na aaye, `SPEC.md` update. Pehle: sab
 
-## Phase 4: Pakka karna
-- **9. Aakhri checks aur docs.** Raftaar pehle aur baad (chalte 2 ms, girte 3 ms tak), production build, bahar se koi file na aye, `SPEC.md` update. Pehle: 8
+**Checkpoint C:** aap khelen: dunya vast aur khoobsurat lagti hai?
 
-Har kaam mein: pehle test, phir code, saare tests aur build, alag commit. Push nahi.
+Har kaam mein: pehle test, phir code, saare tests aur build, alag commit. Purani jagahon wale tests nayi jagah par jayenge, dheele nahi honge. Push nahi.
 
 ## Khatre
-- **Ungliyan:** 21 points ko model ki haddiyon par bithana sab se mushkil hissa hai. Isi liye haddiyan kaam 2 mein check hongi.
-- **Kapre jism mein ghusna:** thora bohat ho sakta hai; tez rehna pehle hai.
+- **Raftaar sab se bara khatra hai.** Kam pare to pehle ghaas kam, phir door ke darakht. Dunya 1 km se chhoti karni pari to pehle poochunga.
+- **Tukron ki hadd:** abhi ek waqt mein ~2,700 tukre bante hain. Bohat zyada tootne par purane, door ke tukre sada shakal mein jayenge, magar toote hi rahenge.
