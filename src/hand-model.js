@@ -55,7 +55,7 @@ function createSleeve() {
 }
 
 // A soft round shine with a white-hot middle
-function createLight() {
+export function createLight() {
   const SIZE = 64;
   const pixels = new Uint8Array(SIZE * SIZE * 4);
   for (let i = 0; i < SIZE * SIZE; i++) {
@@ -77,6 +77,7 @@ function createLight() {
   return light;
 }
 
+// The hand as seen through her eyes. It hangs in front of the camera.
 export function createHand(camera) {
   const joints = POSES.rest.map((j) => j.clone().multiplyScalar(HAND_SIZE));
   const small = joints.map((j) => j.clone()); // the same in metres, as the skin wants them
@@ -98,6 +99,7 @@ export function createHand(camera) {
   const cloth = new THREE.Vector3();
   const smallElbow = ELBOW.clone().divideScalar(HAND_SIZE);
   let kick = 0;
+  let isRaised = false;
   let move = POSES.rest;
   let isHolding = false;
   let color = SPELLS.fireball.color;
@@ -107,6 +109,10 @@ export function createHand(camera) {
     fingertip,
     light,
     joints,
+    wrist: group.position,
+    // Is the hand doing something? Otherwise it just hangs at her side in the other view.
+    get isRaised() { return isRaised; },
+    set isVisible(value) { for (const part of [group, sleeve, wraps]) part.visible = value; },
     setColor(spellColor) { color = spellColor; },
 
     // spell is what was cast; 'release' opens the hand again after holding something
@@ -119,6 +125,7 @@ export function createHand(camera) {
     update(dt, seen, isWalking, time) {
       kick = Math.max(0, kick - dt * 3);
       const follow = 1 - Math.exp(-dt * 18);
+      isRaised = Boolean(seen.wrist) || seen.gesture === 'Pinch' || kick > 0 || isHolding;
 
       // The webcam faces the player, so x and y are turned around.
       if (seen.wrist) target.set((0.5 - seen.wrist.x) * 2.1, (0.5 - seen.wrist.y) * 1.5 - 0.1, HAND_DISTANCE);

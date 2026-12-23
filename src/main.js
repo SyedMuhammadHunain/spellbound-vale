@@ -1,7 +1,10 @@
 // Puts everything together and runs the game loop.
 import * as THREE from 'three';
 import { createWorld } from './world.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createPlayer } from './player.js';
+import { createView } from './view.js';
+import { createGirl } from './girl.js';
 import { createPicture } from './glow.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
@@ -35,7 +38,17 @@ const physics = createPhysics(world.structures, {
   },
 });
 const player = createPlayer(camera, physics);
-const spells = createSpells({ scene, camera, world, effects, hand: player.hand });
+const view = createView(camera, physics);
+let girl = null; // she is there a moment after the start
+new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
+  girl = createGirl(model);
+  scene.add(girl.root, girl.palm, girl.fingertip);
+}, (error) => console.warn('The girl could not be loaded:', error));
+
+// Where spells start: her hand, or the hand on the screen
+const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
+scene.add(magicHand.palm, magicHand.fingertip);
+const spells = createSpells({ scene, camera, world, effects, hand: magicHand });
 const caster = createCaster({
   cast(spell) {
     player.hand.castMotion(spell);
@@ -87,6 +100,7 @@ addEventListener('keydown', (event) => {
     if (isLocked()) document.exitPointerLock();
     else lockMouse();
   }
+  if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
   if (event.code === 'Space') {
     event.preventDefault();
     spaceDown = true;
@@ -163,6 +177,26 @@ function updateSlash(seen, button, now, dt) {
   $('#edges').classList.toggle('charging', Boolean(slasher.line));
 }
 
+// Places the camera, and shows her or only her hand.
+function updateView(dt, now) {
+  view.update(dt, player.eyes, player.yaw, player.pitch);
+  player.hand.isVisible = view.isInEyes;
+  if (girl) {
+    const isVisible = !view.isInEyes && view.isGirlVisible;
+    for (const part of [girl.root, girl.fingertip]) part.visible = isVisible;
+    girl.setColor(player.hand.light.material.color);
+    if (!view.isInEyes) {
+      const { feet, yaw, pitch, velocity, hand } = player;
+      girl.update(dt, { feet, yaw, pitch, velocity, hand, time: now });
+    }
+  }
+  const from = view.isInEyes ? player.hand : girl;
+  for (const place of ['palm', 'fingertip']) {
+    from[place].getWorldPosition(magicHand[place].position);
+    magicHand[place].updateMatrixWorld();
+  }
+}
+
 let lastTime = performance.now() / 1000;
 renderer.setAnimationLoop(() => {
   const now = performance.now() / 1000;
@@ -175,18 +209,18 @@ renderer.setAnimationLoop(() => {
   player.hand.setColor(SPELLS[caster.selected].color);
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
   player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
-  camera.updateMatrixWorld();
+  updateView(dt, now);
   if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);
   updateStructures(world.structures, dt);
   physics.update(dt);
   drawPieces(world.structures, world.wind);
-  world.update(dt, camera.position);
+  world.update(dt, player.feet);
   effects.update(dt);
   updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.moment.purple);
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, view, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

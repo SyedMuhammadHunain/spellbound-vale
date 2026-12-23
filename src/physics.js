@@ -463,11 +463,25 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     };
   }
 
+  // How far a ball can go before it touches the ground, a building or rubble that lies still.
+  function freeWay(from, direction, distance, radius) {
+    const isStill = (collider) => {
+      const rigid = collider.parent();
+      if (!rigid) return true;
+      const { x, y, z } = rigid.linvel();
+      return Math.hypot(x, y, z) < 1;
+    };
+    const hit = world.castShape(from, NO_TURN, direction, new RAPIER.Ball(radius), 0, distance, true,
+      undefined, groups(PLAYER, GROUND | WALL | CROWN | CHUNK), undefined, undefined, isStill);
+    return hit ? hit.time_of_impact : distance;
+  }
+
   prepare(0);
   world.step(); // the first step is slow, so take it before the game begins
 
   return {
     addWalker,
+    freeWay,
 
     update(dt) {
       prepare(dt);
