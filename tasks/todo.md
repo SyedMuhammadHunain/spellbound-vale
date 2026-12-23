@@ -18,7 +18,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [ ] **Checkpoint B:** aap larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
 
 ## Phase 4: Pakka karna
-- [ ] **9. Aakhri checks aur docs.**
+- [x] **9. Aakhri checks aur docs.**
 
 ## Hissa 1 aur 2 se baqi (Checkpoint A ke saath)
 - [ ] **Slash ka test:** webcam se 10 slash, kam se kam 8 pehchane jayen; baqi 5 ishare bhi.

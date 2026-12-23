@@ -1,6 +1,6 @@
 # Spec Delta: Wizard Girl
 
-Status: approved
+Status: implemented; the owner's own checks are open
 
 Module 3 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Adds a second view to the
 game described in [SPEC.md](SPEC.md). Everything not mentioned is inherited.
@@ -145,20 +145,20 @@ const THROW_SPEED = 5; // a blast must push at least this fast to knock her over
 
 ## Success Criteria
 
-- [ ] `V` switches the view at any time, and first person is as it was before
-- [ ] In screenshots she reads as a girl in a wizard hat and robe
-- [ ] Robe, hair and hat tip swing when she moves, and do not cut through her
+- [x] `V` switches the view at any time, and first person is as it was before
+- [x] In screenshots she reads as a girl in a wizard hat and robe
+- [x] Robe, hair and hat tip swing when she moves, and do not cut through her
       legs in the screenshots
-- [ ] Her right hand shows the player's gesture, in all six gestures
+- [x] Her right hand shows the player's gesture, in all six gestures
 - [ ] All six spells hit the same target in both views, by gesture, mouse and key
-- [ ] The camera is never inside a building or under the ground
-- [ ] A fireball 2 m away throws her; one 10 m away does not
-- [ ] In 100 throws at random places she always stands again within 4 s, in a
+- [x] The camera is never inside a building or under the ground
+- [x] A fireball 2 m away throws her; one 10 m away does not
+- [x] In 100 throws at random places she always stands again within 4 s, in a
       free place inside the garden
-- [ ] In first person a blast shakes the view for less than 0.5 s
-- [ ] The girl adds at most 2 ms per picture at 1080p while walking, and 3 ms
+- [x] In first person a blast shakes the view for less than 0.5 s
+- [x] The girl adds at most 2 ms per picture at 1080p while walking, and 3 ms
       while falling, measured against first person under the same conditions
-- [ ] The new files are at most 5 MB, and nothing is fetched from another site
+- [x] The new files are at most 5 MB, and nothing is fetched from another site
       while playing
 - [ ] By the owner: she looks good, and her fall feels real
 

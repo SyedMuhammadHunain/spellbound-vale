@@ -2,12 +2,14 @@
 
 Status: approved. Details of the world are in [SPEC-green-garden.md](SPEC-green-garden.md),
 of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md), of how things
-break and fall in [SPEC-physics.md](SPEC-physics.md), and of the bare hand and
-the slash in [SPEC-hand-slash.md](SPEC-hand-slash.md).
+break and fall in [SPEC-physics.md](SPEC-physics.md), of the bare hand and the
+slash in [SPEC-hand-slash.md](SPEC-hand-slash.md), and of the girl seen from
+behind in [SPEC-wizard-girl.md](SPEC-wizard-girl.md).
 
 ## Objective
 
-A first-person 3D wizard game in the browser. The webcam sees the player's real
+A 3D wizard game in the browser, played through the wizard's eyes or from
+behind her. The webcam sees the player's real
 hand, a bare wizard hand copies it on screen, and hand gestures cast
 magic that destroys or repairs the world.
 
@@ -20,16 +22,20 @@ ahead breaks into pieces.
 ### Assumptions
 
 1. The world is a stylized green garden, not realistic and not a real place.
-2. The player sees only a bare hand with cloth wraps and a sleeve, never a full body.
+2. In first person the player sees only a bare hand with cloth wraps and a sleeve.
+   In third person (`V`) they see the whole wizard: a girl in a hat and robe.
 3. One hand is enough for every spell. This keeps detection simple and reliable.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
-5. Models are built in code from simple shapes. No downloads are required.
+5. The world is built in code from simple shapes. Only the girl's body, hair and
+   steps come from two free CC0 packs; her clothes are made in code.
 
 ### World
 
 A small green garden with 2 towers, 2 houses, 3 trees, 3 ponds, flowers, hills
 and a cartoon sun. What breaks stays broken until it is healed or the
-page is reloaded.
+page is reloaded. In third person a blast close by, also her own, or a big fast
+stone throws her over; she gets up within about 3 s. In first person it only
+shakes the view. She has no health.
 
 ### Spells
 
@@ -50,6 +56,7 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 `WASD` to walk, `Shift` to run, mouse to look and aim, hand to cast. Keys `1` to
 `6` select a spell; left click or `Space` casts it, so the game works without a
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
+`V` switches between first and third person at any time.
 
 ## Tech Stack
 
@@ -81,7 +88,10 @@ src/main.js       → scene setup and game loop
 src/ground.js     → shape of the land, where things stand
 src/world.js      → grass, flowers, ponds, sky, sun
 src/buildings.js  → towers, houses and trees, piece by piece
-src/player.js     → walking and looking
+src/player.js     → walking and looking; standing, lying and getting up
+src/view.js       → the camera: in her eyes or behind her, never in a wall
+src/girl.js       → the girl: her steps, her right arm and fingers, how she falls
+src/girl-clothes.js → hat, robe, cape, sleeves and hair, and how they swing
 src/hand-model.js → the hand on screen: poses, wraps, sleeve, light at the fingertip
 src/hand-skin.js  → the smooth skin of the hand and its bones
 src/hand.js       → webcam → current gesture; never holds up the picture
@@ -91,10 +101,10 @@ src/spells.js     → the spells and their effects
 src/slash.js      → the pinch, the drawn line, the moment before the cut, the cut
 src/glow.js       → draws the picture with a glow and the purple world, lighter on slow computers
 src/debris.js     → breaking, burning, rebuilding, drawing the pieces
-src/physics.js    → falling, colliding, floating, walking; the only user of Rapier
+src/physics.js    → falling, colliding, floating, walking, the limp body; the only user of Rapier
 src/effects.js    → particles, flashes, lightning lines, the golden line and circle
 src/menu.js       → spell buttons at the top left
-public/           → MediaPipe model and WASM files
+public/           → MediaPipe model and WASM files; the girl, with her license
 tests/            → unit tests for the pure logic
 ```
 
