@@ -190,7 +190,10 @@ function updateSlash(seen, button, now, dt) {
 function pushPlayer(push) {
   const isSeen = girl && view.isBehind && !view.isInEyes;
   if (!isSeen) view.shake(push.length());
-  else if (push.length() >= THROW_SPEED && player.canFall) player.goLimp(physics.addLimpBody(girl.limbs(), push));
+  else if (push.length() >= THROW_SPEED && player.canFall) {
+    if (player.flightMode !== 'walk') push = push.clone().add(player.velocity); // she flies on as she falls
+    player.goLimp(physics.addLimpBody(girl.limbs(), push));
+  }
 }
 
 function onBlast(point, radius, force) {

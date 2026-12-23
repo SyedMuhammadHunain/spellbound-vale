@@ -98,3 +98,91 @@ test('she cannot leave the land', () => {
   play(8, () => assert.ok(Math.hypot(player.feet.x, player.feet.z) < WALK_RADIUS));
   assert.ok(player.feet.x > WALK_RADIUS - 6);
 });
+
+// How she lies: a few limbs, enough for the physics
+const limbsAt = ({ x, y, z }) => [
+  { from: new THREE.Vector3(x, y + 1, z), to: new THREE.Vector3(x, y + 1.3, z), radius: 0.12, mass: 0.5 },
+  { from: new THREE.Vector3(x, y + 1.3, z), to: new THREE.Vector3(x, y + 1.7, z), radius: 0.12, mass: 0.5, parent: 0, joint: new THREE.Vector3(x, y + 1.3, z) },
+];
+const secondsUntil = (game, isDone, most) => {
+  let done = null;
+  game.play(most, (time) => { if (done === null && isDone()) done = time; });
+  return done;
+};
+
+test('F brings her down within 6 seconds, softly, from any height', () => {
+  for (const height of [3, 30, 140]) {
+    const game = createGame();
+    const { player, play } = game;
+    while (player.flightMode !== 'land') player.changeFlight();
+    player.feet.y += height;
+    let speed = 0;
+    const seconds = secondsUntil(game, () => {
+      if (player.flightMode === 'walk') return true;
+      speed = -player.velocity.y;
+      return false;
+    }, 6.5);
+    assert.ok(seconds !== null && seconds < 6, `${seconds} s from ${height} m`);
+    assert.ok(speed < 2.5, `touches down at ${speed} m/s`);
+    play(0.5);
+    assert.ok(Math.abs(heightOf(player)) < 0.3);
+  }
+});
+
+test('she lands on a roof, and in a lake she wades', () => {
+  const structures = buildings();
+  const roof = createGame(structures);
+  const [tower] = TOWERS;
+  while (roof.player.flightMode !== 'land') roof.player.changeFlight();
+  roof.player.feet.set(tower.x + 2.2, groundHeight(tower.x, tower.z) + 30, tower.z);
+  roof.play(5);
+  assert.equal(roof.player.flightMode, 'walk');
+  assert.ok(heightOf(roof.player) > 3, `${heightOf(roof.player)} m`);
+
+  const lake = createGame();
+  while (lake.player.flightMode !== 'land') lake.player.changeFlight();
+  lake.player.feet.set(PONDS[3].x, 30, PONDS[3].z);
+  lake.play(5);
+  assert.equal(lake.player.flightMode, 'walk');
+  assert.ok(Math.abs(heightOf(lake.player)) < 0.3);
+});
+
+test('flying gently into the ground lands her, on the broom she skims on', () => {
+  for (const [presses, mode] of [[1, 'walk'], [2, 'broom']]) {
+    const { player, press, play, lookTo } = createGame();
+    for (let i = 0; i < presses; i++) player.changeFlight();
+    play(1.5);
+    lookTo(0, -0.7);
+    press('KeyW');
+    play(1.5);
+    press();
+    play(0.5);
+    assert.equal(player.flightMode, mode);
+  }
+});
+
+test('knocked out of the air at 100 m, she stands within 4 s of touching the ground', () => {
+  for (const [x, z, push = 6] of [[40, 60, 0], [-280, 90], [PONDS[4].x, PONDS[4].z], [TOWERS[1].x, TOWERS[1].z]]) {
+    const game = createGame(buildings());
+    const { player, physics } = game;
+    player.changeFlight();
+    player.changeFlight();
+    player.feet.set(x, groundHeight(x, z) + 100, z);
+    game.play(0.1);
+    const body = physics.addLimpBody(limbsAt(player.feet), new THREE.Vector3(push, 6, 0));
+    player.goLimp(body);
+    assert.equal(player.flightMode, 'walk', 'the broom is gone');
+    let touched = null;
+    const stood = secondsUntil(game, () => {
+      if (touched === null) {
+        assert.ok(!player.isUp, 'she does not stand up in the air');
+        if (body.speed < 6 && heightOf(player) < 14 && game.player.fall) touched = 0;
+      } else touched += DT;
+      return touched !== null && player.isUp;
+    }, 14);
+    assert.ok(stood !== null && touched < 4, `at ${x}, ${z}: ${touched} s after touching`);
+    game.play(0.5);
+    assert.ok(heightOf(player) > -0.25);
+    assert.ok(physics.isFree(player.feet), 'she stands in a free place');
+  }
+});

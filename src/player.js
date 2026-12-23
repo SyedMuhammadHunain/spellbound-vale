@@ -12,6 +12,9 @@ const LOOK_SPEED = 0.0022;
 export const THROW_SPEED = 5; // a push must be at least this fast to knock her over
 const LIE_LEAST = 1.2; // seconds
 const LIE_MOST = 2;
+const DOWN_HEIGHT = 1.5; // her hips are nearer to the ground than this when she has come down
+const DOWN_SPEED = 2; // or she lies on something: slower than this
+const DOWN_STILL = 0.6; // for this many seconds; at the top of a throw she is slow only for a moment
 const RISE_TIME = 0.95;
 const SAFE_TIME = 1; // after getting up, before she can be thrown again
 
@@ -32,6 +35,7 @@ export function createPlayer(camera, physics) {
   let pitch = 0;
   let body = null; // while she lies: the limp body, see physics.js
   let lyingFor = 0;
+  let stillFor = 0;
   let rise = 1; // 0 is lying, 1 is standing
   let safeFor = 0;
 
@@ -40,8 +44,10 @@ export function createPlayer(camera, physics) {
   addEventListener('blur', () => keys.clear());
 
   function lie(dt) {
-    lyingFor += dt;
     const { x, y, z } = body.place;
+    // Up in the air nobody gets up.
+    stillFor = body.speed < DOWN_SPEED ? stillFor + dt : 0;
+    if (lyingFor > 0 || y - groundHeight(x, z) < DOWN_HEIGHT || stillFor > DOWN_STILL) lyingFor += dt;
     walker.feet.set(x, Math.max(y - 0.2, groundHeight(x, z)), z);
     if (lyingFor < LIE_LEAST || (lyingFor < LIE_MOST && body.speed > 0.5)) return;
     walker.feet.copy(physics.findPlace(body.place));
@@ -81,8 +87,9 @@ export function createPlayer(camera, physics) {
 
     goLimp(limpBody) {
       body = limpBody;
-      lyingFor = 0;
+      lyingFor = stillFor = 0;
       rise = 0;
+      flight.stop();
       walker.isThere = false;
     },
 
@@ -111,7 +118,7 @@ export function createPlayer(camera, physics) {
       const { feet } = walker;
       if (rise < 1) {
         // The view follows her softly, and does not tumble with her.
-        const follow = 1 - Math.exp(-dt * 6);
+        const follow = 1 - Math.exp(-dt * (6 + Math.max(0, (body?.speed ?? 0) - 12)));
         velocity.set(0, 0, 0);
         eyes.lerp(move.copy(feet).setY(feet.y + (body ? LYING_VIEW : EYE_HEIGHT)), follow);
         hand.update(dt, seenHand, false, time);
