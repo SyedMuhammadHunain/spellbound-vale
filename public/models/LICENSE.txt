@@ -1,0 +1,10 @@
+girl.glb was put together from two free packs by Quaternius (https://quaternius.com):
+
+- Universal Base Characters [Standard]: the female body, eyes, eyebrows and long hair
+- Universal Animation Library [Standard]: standing, walking, jogging, running, crouching
+
+Changed for this game: clothes and boots made from the body, movements moved onto
+her bones, unused bones, textures and clips left out.
+
+Both packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/

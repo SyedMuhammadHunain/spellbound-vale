@@ -4,7 +4,7 @@ Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 1: Pehle khatre wali cheezein
 - [x] **1. Raftaar ka naap.** Haath pehchanna ab Web Worker mein hai. 1080p, camera ke saath, sab kuch tootte hue 54-60 FPS (pehle 46-53), jab ke aap ka Chrome chip ka ~65% le raha tha.
-- [ ] **2. Model ki jaanch.**
+- [x] **2. Model ki jaanch.**
 ## Phase 2: Dono view
 - [ ] **3. `V` se larki peeche se dikhe.**
 - [ ] **4. Chhe jadoo dono view mein.**
