@@ -8,11 +8,12 @@ import { groundHeight, HOUSES, TOWERS, WALK_RADIUS } from './ground.js';
 
 const GRAVITY = -9.81;
 const STEP = 1 / 60;
-const MOST_STEPS = 4; // per picture; a very slow computer gets slow motion instead of a jam
+const MOST_STEPS = 3; // per picture; a very slow computer gets slow motion instead of a jam
 const DENSITY = { stone: 2.4, wood: 0.6, leaf: 0.15 }; // water is 1
 const FRICTION = 0.7;
 const BOUNCE = 0.12;
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
+const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
 const LAND_CELL = 2.2;
 const LAND_DEPTH = 2;
@@ -129,7 +130,7 @@ export function createPhysics(structures) {
     const { body, velocity, spin } = piece;
     if (!velocity.equals(body.velocity)) {
       body.rigid.setLinvel(velocity, true);
-      body.rigid.enableCcd(velocity.length() > 12); // fast things must not jump through walls
+      body.rigid.enableCcd(velocity.length() > FAST);
       body.velocity.copy(velocity);
     }
     if (!spin.equals(body.spin)) {

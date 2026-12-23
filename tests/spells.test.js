@@ -78,3 +78,37 @@ for (const spell of ['fireball', 'lightning', 'storm']) {
     assert.equal(brokenPieces(tower), 0);
   });
 }
+
+test('a storm lifts rubble that was lying still, and lets it fall again', () => {
+  const { tower, spells, aimAt, run } = setup();
+  aimAt(tower, 3);
+  spells.cast('fireball');
+  run(8);
+  const highest = () => Math.max(...tower.pieces.filter((p) => p.state !== 'solid').map((p) => p.position.y - tower.center.y));
+  const lying = highest();
+  aimAt(tower, 0.5);
+  spells.cast('storm');
+  run(3);
+  assert.ok(highest() > lying + 3, `from ${lying} to ${highest()}`);
+  run(12);
+  assert.ok(highest() < 5, `still ${highest()} high`);
+});
+
+test('a lifted block pushes loose things out of its way', () => {
+  const { tower, spells, aimAt, run } = setup();
+  aimAt(tower, 3);
+  spells.cast('fireball');
+  run(8);
+  aimAt(tower, 0.3);
+  spells.cast('telekinesis');
+  run(0.05);
+  const held = tower.pieces.filter((p) => p.state === 'held');
+  assert.ok(held.length > 0);
+  const start = held[0].position.y;
+  run(2);
+  assert.ok(held.every((p) => p.state === 'held'));
+  assert.notEqual(held[0].position.y, start);
+  spells.release(false);
+  run(4);
+  assert.ok(held.every((p) => p.position.y - tower.center.y < 6), 'falls after letting go');
+});
