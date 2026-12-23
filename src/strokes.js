@@ -15,6 +15,10 @@ const SHAPES = {
     float width = 0.72 * sqrt(min(along * 5.0, 1.0)) * pow(1.0 - along, 0.75);
     float licks = noise(vec2(place.x * 3.5 + seed, along * 4.0 - drawn * 3.0)) * 0.42 * along;
     return (width - abs(place.x + bend) - licks) * 1.9;`,
+  // A leaf with a light and a dark half
+  leaf: `
+    float side = place.x + (noise(vec2(seed, place.y)) - 0.5) * 0.12;
+    return abs(side) > 0.62 * pow(1.0 - place.y * place.y, 0.8) ? -1.0 : abs(side) < 0.06 ? 0.1 : side > 0.0 ? 1.0 : 0.3;`,
   // A round, uneven lump
   lump: `
     float angle = atan(place.y, place.x);
@@ -70,6 +74,9 @@ export const KINDS = {
   boltRing: { shape: 'ring', colors: ['#ffffff', '#8fc4ff'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   boltStar: { shape: 'star', colors: ['#ffffff', '#8fc4ff'], glow: 1.8, limit: 16, grows: [0.6, 1], tears: 0.7 },
   star: { shape: 'star', colors: ['#ffffff', '#ffe9a8'], glow: 2.4, limit: 16, grows: [0.6, 1], tears: 0.7 },
+  grip: { shape: 'tongue', colors: ['#fbf0ff', '#c77dff', '#7a2ff0'], glow: 1.8, limit: 120, long: 7, along: 1, grows: [0.5, 1], tears: 0.45 },
+  leaf: { shape: 'leaf', colors: ['#c9ffb0', '#4fdc6a', '#2f9e4c'], glow: 1.25, limit: 300, long: 1.9, along: 1, slows: 0.7, drifts: true, grows: [0.5, 1], tears: 0.7 },
+  bloom: { shape: 'ring', colors: ['#f2ffe6', '#7dff9a'], glow: 1.5, limit: 8, grows: [0.15, 1], tears: 0.5 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
 

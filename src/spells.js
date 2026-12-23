@@ -24,6 +24,9 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
+// Strokes that jump off the fingertip
+const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
+
 export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {} }) {
   const { structures, sleepers } = world;
   const fireballs = [];
@@ -130,6 +133,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const pieces = structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
+    held.radius = Math.max(...held.pieces.map(({ piece, offset }) => offset.length() + piece.radius * 0.5));
     held.bottom = Math.max(...pieces.map((p) => center.y - p.position.y + p.scale.y / 2));
     for (const p of pieces) p.state = 'held';
     if (!isWhole) collapse(structure);
@@ -159,11 +163,11 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       rebuild(broken);
       world.regrowPlants(broken.center, 11);
       effects.healMarks(broken.center, 11);
-      for (const p of broken.pieces) if (Math.random() < 0.5) effects.burst(p.position, '#7dff9a', 2, 1.5, 0.35, 1.4, -1);
+      for (const p of broken.pieces) if (Math.random() < 0.3) effects.leaves(p.position, 1);
     } else {
       growTree(point);
     }
-    effects.burst(point, '#7dff9a', 60, 4, 0.35, 1.5, -1);
+    effects.heal(point, 2.5);
     effects.light(point, '#7dff9a', 250);
   }
 
@@ -213,8 +217,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     for (const { piece, offset } of held.pieces) {
       piece.position.copy(held.center).add(offset);
       piece.changed = true;
-      if (Math.random() < dt * 3) effects.burst(piece.position, SPELLS.telekinesis.color, 1, 1, 0.3, 0.6, -1);
     }
+    effects.grip(held.center, held.radius, dt);
   }
 
   function updateStorm(dt, time) {
@@ -291,7 +295,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     cast(spell) {
       // The fireball leaves the palm; the others jump off the fingertip.
       const tip = hand.fingertip.getWorldPosition(new THREE.Vector3());
-      if (spell === 'lightning') effects.sparks(tip);
+      if (SPARKS[spell]) effects.sparks(tip, SPARKS[spell]);
       else if (spell !== 'fireball') effects.burst(tip, SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);
       casts[spell]();
     },

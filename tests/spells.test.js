@@ -11,7 +11,7 @@ import { groundHeight, pondAt, PONDS, TOWERS, waterHeight } from '../src/ground.
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, sparks: nothing, mark: () => [], healMarks: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
+  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, sparks: nothing, grip: nothing, heal: nothing, leaves: nothing, mark: () => [], healMarks: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
 };
 
 // Real spells and real buildings; only the pictures are left out.
@@ -307,4 +307,21 @@ test('on water small bolts run over the surface and stay on it', () => {
   camera.updateMatrixWorld();
   spells.cast('lightning');
   assert.equal(runs.at(-1).places.length, 0, 'none on land');
+});
+
+test('telekinesis and heal use no soft dots', () => {
+  const { spells, camera, tower } = setup();
+  let dots = 0;
+  const seen = new Set();
+  const { burst, grip, heal } = effects;
+  Object.assign(effects, { burst: () => dots++, grip: () => seen.add('grip'), heal: () => seen.add('heal') });
+  camera.lookAt(tower.center);
+  camera.updateMatrixWorld();
+  spells.cast('telekinesis');
+  for (let i = 0; i < 60; i++) spells.update(1 / 60, i / 60);
+  spells.release(false);
+  spells.cast('heal');
+  Object.assign(effects, { burst, grip, heal });
+  assert.deepEqual([...seen], ['grip', 'heal']);
+  assert.equal(dots, 0);
 });

@@ -10,7 +10,7 @@
 
 ## Phase 2: Shuru ka page aur do jadoo
 - [x] **5. Shuru ka page.** Peeche dunya nazar aaye; do buttons; teen cards: jadoo, slash (chutki, kheencho, chhoro ki 3 tasveerein), chalna aur urna. Check: 1280×720 par baghair scroll; `Enter` aur `Tab` chalein. Files: `index.html`, `style.css`, `icons.js`, `main.js`. Pehle: 2
-- [ ] **6. Uthao-phenko aur heal nokile.** Pakri cheez ke gird jamni lakeerein, heal par sabz patte ring mein uthein. Check: in dono mein koi naram gol dhabba na bache; jadoo ka asar pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: koi nahi
+- [x] **6. Uthao-phenko aur heal nokile.** Pakri cheez ke gird jamni lakeerein, heal par sabz patte ring mein uthein. Check: in dono mein koi naram gol dhabba na bache; jadoo ka asar pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: koi nahi
 
 ## Phase 3: Aakhri checks
 - [ ] **7. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab

@@ -172,9 +172,36 @@ export function createEffects(scene, storm) {
       };
     },
 
-    // Small sharp ones of lightning, at the fingertip
-    sparks(point) {
-      throwOut('boltRay', point, 12, { speed: [0.8, 2.6], size: [0.006, 0.014], life: [0.12, 0.3] });
+    // Strokes that run round something that is held in the air
+    grip(center, radius, dt) {
+      if (Math.random() > dt * (20 + radius * 14)) return; // more for a bigger thing
+      const angle = Math.random() * 6.28;
+      const tilt = random(0.5);
+      place.set(Math.cos(angle), Math.sin(angle + 1) * tilt, Math.sin(angle)).setLength(radius * between([0.95, 1.2])).add(center);
+      velocity.set(-Math.sin(angle), Math.cos(angle + 1) * tilt, Math.cos(angle)).multiplyScalar(3 + radius * 1.5);
+      strokes.add('grip', place, velocity, 0.045 + radius * 0.035, between([0.3, 0.5]));
+    },
+
+    leaves(point, count) {
+      throwOut('leaf', point, count, { spread: 0.4, speed: [0.6, 1.8], size: [0.07, 0.13], life: [0.8, 1.5], up: 1 });
+    },
+
+    // A ring of leaves that rises from the ground
+    heal(point, radius) {
+      strokes.add('bloom', point, STILL, radius * 1.3, 0.5);
+      const count = Math.round(16 + radius * 5);
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * 6.28 + random(0.15);
+        const [x, z] = [Math.cos(angle), Math.sin(angle)];
+        place.set(x, 0.1, z).multiplyScalar(radius * between([0.8, 1.05])).add(point);
+        velocity.set(-z * 1.6, between([2, 5]), x * 1.6);
+        strokes.add('leaf', place, velocity, between([0.1, 0.2]), between([1, 1.7]), Math.random() * 0.25);
+      }
+    },
+
+    // Small sharp ones, at the fingertip
+    sparks(point, kind = 'boltRay') {
+      throwOut(kind, point, 12, { speed: [0.8, 2.6], size: [0.006, 0.014], life: [0.12, 0.3] });
     },
 
     // Water that jumps up. strength is about 1 for a small thing, 10 for an explosion.

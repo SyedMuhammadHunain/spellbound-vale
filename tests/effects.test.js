@@ -75,3 +75,29 @@ test('in water an explosion is a crown of white and blue, without fire or smoke'
   assert.ok(effects.strokes.alive('drop') >= 40);
   assert.ok(effects.strokes.alive('boltRay') > 0, 'of the lightning');
 });
+
+test('what is held has purple strokes running round it', () => {
+  const effects = createEffects(new THREE.Scene());
+  const seen = [];
+  const { add } = effects.strokes;
+  effects.strokes.add = (kind, position, velocity, ...rest) => {
+    seen.push({ kind, away: position.clone().sub(here), velocity: velocity.clone() });
+    return add(kind, position, velocity, ...rest);
+  };
+  for (let i = 0; i < 60; i++) effects.grip(here, 2, 1 / 60);
+  assert.ok(seen.length > 15 && seen.length < 60, `${seen.length} in a second`);
+  for (const { kind, away, velocity } of seen) {
+    assert.equal(kind, 'grip');
+    assert.ok(Math.abs(away.length() - 2) < 0.8);
+    assert.ok(Math.abs(away.normalize().dot(velocity.normalize())) < 0.3, 'round it, not away from it');
+  }
+});
+
+test('healing lets a ring of leaves rise', () => {
+  const effects = createEffects(new THREE.Scene());
+  effects.heal(here, 3);
+  assert.ok(effects.strokes.alive('leaf') >= 20);
+  assert.equal(effects.strokes.alive('bloom'), 1);
+  const times = timesOf(effects, ['leaf'], 4);
+  assert.ok(times.leaf > 1 && times.leaf < 2.5, `leaves ${times.leaf}`);
+});
