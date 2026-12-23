@@ -62,7 +62,26 @@ function crown(each, { heaps, colors, layer, flat = 0.85 }) {
     return { shape: 'leaves', position, scale: vec(big, big * flat, big), color, layer, heap: h, burns: true, leaf: true };
   }));
 }
-export const heapsOf = (parts) => Object.values(Object.groupBy(parts.filter((p) => p.leaf), (p) => p.heap));
+export const heapsOf = (parts) => Object.values(Object.groupBy(parts.filter((p) => p.heap !== undefined), (p) => p.heap));
+
+// Long, narrow bunches that hang down all round a crown
+function curtain(count, { far, y, long, colors, layer }) {
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2;
+    const out = far * (i % 2 ? 1 : 0.72);
+    const high = long * (0.8 + 0.4 * chance(i, count, 7));
+    const color = new THREE.Color(colors[i % colors.length]).multiply(lightAt(0.1 + 0.3 * chance(i, count, 8)));
+    return { shape: 'leaves', position: vec(Math.cos(angle) * out, y - high * 0.42, Math.sin(angle) * out), scale: vec(1.15, high, 1.15), color, layer, burns: true, leaf: true };
+  });
+}
+
+// Rings of long leaves that arch down from the top of a trunk
+function fronds(rings, colors, layer) {
+  return rings.map(([x, y, wide, high], i) => ({
+    shape: 'frond', turn: new THREE.Quaternion().setFromAxisAngle(UP, i * 0.45), position: vec(x, y, 0), scale: vec(wide, high, wide),
+    color: new THREE.Color(colors[i % colors.length]).multiply(lightAt(0.35 + (0.5 * i) / rings.length)), layer, burns: true, leaf: true,
+  }));
+}
 
 // The same crown for far away: every second bunch, but larger.
 export function farCrown(leaves) {
@@ -119,6 +138,13 @@ export const KINDS = {
   maple: { reach: 3.2, height: 8.6, parts: [
     ...trunk(7, 0.7, '#5a3d33', { bend: 0.3, branches: [[3.1, 0.2, 1.4, 4.6], [3.4, 2.3, 1.3, 4.9], [3.2, 4.4, 1.4, 4.5]] }),
     ...crown(7, { heaps: [[0.3, 7.4, 0, 1.3], ...ring(3, 1, 6.2, 1.35, 1.2, 0.2), ...ring(4, 1.5, 5, 1.25, 0.2, 0.2)], colors: ['#ea6a3a', '#ef7b3c', '#e05c38', '#f08a44'], layer: 8 })] },
+  willow: { reach: 3.7, height: 7.6, parts: [
+    ...trunk(5, 0.95, '#6f5a42', { bend: 0.3, branches: [[2.2, 0.4, 1.4, 4.4], [2.5, 2.5, 1.4, 4.7], [2.3, 4.6, 1.4, 4.3]] }),
+    ...crown(7, { heaps: [[0.2, 6.2, 0, 1.45], ...ring(4, 1.4, 5.1, 1.35, 0.5, 0.2)], colors: ['#94c45a', '#a4cf62', '#86b852', '#b2d86c'], layer: 6 }),
+    ...curtain(16, { far: 2.65, y: 5, long: 3.1, colors: ['#9ccb5c', '#8abd54', '#aad566'], layer: 6 })] },
+  palm: { reach: 3.2, height: 8, parts: [
+    ...trunk(9, 0.42, '#a5825a', { bend: 1.3 }),
+    ...fronds([[1.3, 5.75, 4.6, 2.6], [1.3, 6.1, 5.8, 2.1], [1.3, 6.5, 5.6, 1.3], [1.3, 6.9, 3.8, 0.7]], ['#4f9f45', '#5fb04a', '#74c052', '#8acb5a'], 10)] },
   small: { reach: 1.4, height: 2.9, parts: [
     ...trunk(2, 0.3, '#80573c', { roots: 3 }),
     ...crown(7, { heaps: [[0, 2.3, 0, 0.72], ...ring(3, 0.45, 1.65, 0.75, 0.5)], colors: ['#86cf52', '#9adb5c', '#72c04b', '#aee36a'], layer: 3 })] },

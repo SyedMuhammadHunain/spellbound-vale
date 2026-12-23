@@ -31,7 +31,7 @@ test('roots reach into the ground, and 2 or 3 branches into the crown', () => {
     const { pieces } = plant(look);
     const roots = pieces.filter((p) => p.layer === 0);
     assert.ok(roots.length >= 3 && roots.every((p) => Math.min(end(p, 1).y, end(p, -1).y) < 0.05), look);
-    if (['pine', 'small'].includes(look)) continue;
+    if (['pine', 'palm', 'small'].includes(look)) continue;
     const branches = pieces.filter((p) => p.shape === 'log' && p.layer > 1);
     const leaves = pieces.filter((p) => p.leaf);
     assert.ok(branches.length >= 2 && branches.length <= 3, look);

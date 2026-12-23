@@ -9,6 +9,7 @@ export const LOG_TAPER = 0.84;
 export const TRUNK_TAPER = 0.94;
 const LEAF_SIZE = 0.72; // half of the picture; larger than the piece, because its edge is ragged
 const FIR_BRANCHES = 9;
+const FRONDS = 7;
 const ROCKS = [
   { name: 'stone', count: 2, sides: 13, chunks: 4 },
   { name: 'boulder', count: 2, sides: 18, chunks: 12 },
@@ -118,21 +119,20 @@ function leavesGeometry() {
   return geometry;
 }
 
-// Fir branches that hang down all around the trunk
-function firGeometry() {
+// Branches all around a trunk. rows: how far out, how far down, place in the picture.
+function branchesGeometry(count, wide, rows) {
   const points = [];
   const normals = [];
   const uvs = [];
-  for (let i = 0; i < FIR_BRANCHES; i++) {
-    const angle = (i / FIR_BRANCHES) * Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
     const [x, z] = [Math.cos(angle), Math.sin(angle)];
     const point = (out, side, down) => [x * out - z * side, 0.5 - down, z * out + x * side];
-    const rows = [[0.02, 0, 1], [0.3, 0.3, 0.55], [0.5, 1, 0]]; // out, down, place in the picture
-    for (let r = 0; r < 2; r++) {
+    for (let r = 0; r < rows.length - 1; r++) {
       const [near, far] = [rows[r], rows[r + 1]];
       const quad = [[near, -1], [near, 1], [far, 1], [near, -1], [far, 1], [far, -1]];
       for (const [[out, down, v], side] of quad) {
-        points.push(...point(out, side * 0.2, down + 0.12));
+        points.push(...point(out, side * wide, down + 0.12));
         normals.push(x * 0.75, 0.66, z * 0.75);
         uvs.push((side + 1) / 2, 1 - v);
       }
@@ -155,11 +155,12 @@ const plain = {
   log: (isWhole) => new THREE.CylinderGeometry(LOG_TAPER / 2, 0.5, 1, 8, 1, isWhole),
   trunk: (isWhole) => new THREE.CylinderGeometry(TRUNK_TAPER / 2, 0.5, 1, 8, 1, isWhole), // its parts fit on each other
   leaves: leavesGeometry,
-  fir: firGeometry,
+  fir: () => branchesGeometry(FIR_BRANCHES, 0.2, [[0.02, 0, 1], [0.3, 0.3, 0.55], [0.5, 1, 0]]),
+  frond: () => branchesGeometry(FRONDS, 0.12, [[0.02, 0.3, 1], [0.24, 0, 0.6], [0.42, 0.25, 0.25], [0.5, 0.8, 0]]), // first up, then down
 };
 
 // Which material of foliage.js a shape needs
-export const materialOf = (shape) => (['leaves', 'fir', 'pane'].includes(shape) ? shape : 'solid');
+export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane' }[shape] ?? 'solid');
 
 // White; a piece brings its own colour.
 function withColor(geometry) {

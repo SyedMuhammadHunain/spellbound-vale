@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { farCrown, heapsOf, KINDS } from '../src/tree-kinds.js';
 
-const LEAFY = Object.keys(KINDS).filter((name) => name !== 'pine');
+const LEAFY = Object.keys(KINDS).filter((name) => !['pine', 'palm'].includes(name));
 const leavesOf = (parts) => parts.filter((p) => p.shape === 'leaves');
 const SOLID = 0.55; // of a bunch's size: so far from its middle its picture has no gaps
 
@@ -56,7 +56,7 @@ test('far away a crown has half as many bunches and fills the same place', () =>
     const near = parts.filter((p) => p.leaf);
     const far = farCrown(near);
     assert.ok(far.length <= near.length * 0.55, `${name}: ${far.length} of ${near.length}`);
-    if (name === 'pine') continue;
+    if (!LEAFY.includes(name)) continue;
     for (const angle of [0, 1.2]) {
       const [a, b] = [outline(near, angle), outline(far, angle)];
       assert.ok(b.area > a.area * 0.9 && b.area < a.area * 1.2, `${name}: ${a.area} near, ${b.area} far`);

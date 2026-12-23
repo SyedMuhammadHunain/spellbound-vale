@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
-import { groundHeight, HOUSES, pondAt, regionAt, TOWERS, VILLAGES } from '../src/ground.js';
+import { groundHeight, HOUSES, pondAt, PONDS, regionAt, shoreDistance, TOWERS, VILLAGES } from '../src/ground.js';
+import { pathDistance } from '../src/paths.js';
 import { createPlant, looks } from '../src/trees.js';
 
 const sites = forestSites();
@@ -12,9 +13,9 @@ const isStone = (site) => looks[site.look].isStone;
 const trees = sites.filter((s) => !isStone(s));
 const stones = sites.filter(isStone);
 
-test('about 3000 trees of 11 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
-  assert.ok(trees.length > 2700 && trees.length < 3200, `${trees.length} trees`);
-  assert.equal(new Set(trees.map((t) => t.look)).size, 11);
+test('about 3500 trees of 13 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
+  assert.ok(trees.length > 3300 && trees.length < 3700, `${trees.length} trees`);
+  assert.equal(new Set(trees.map((t) => t.look)).size, 13);
   const heights = trees.map((t) => t.height);
   assert.ok(Math.min(...heights) >= 2 && Math.min(...heights) < 2.6 && Math.max(...heights) > 13 && Math.max(...heights) < 15, `${Math.min(...heights)} to ${Math.max(...heights)} m`);
   assert.ok(stones.length > 1250 && stones.length < 1800, `${stones.length} stones`);
@@ -43,7 +44,7 @@ test('the forest is thick, the meadow open, the stone field stony', () => {
   assert.ok(share(trees, 'forest') > 0.5, `${share(trees, 'forest')} of the trees`);
   assert.ok(share(stones, 'stones') > 0.4, `${share(stones, 'stones')} of the stones`);
   const inMeadow = trees.filter((s) => Object.values(regionAt(s.x, s.z)).every((v) => v < 0.5)).length;
-  assert.ok(inMeadow > 50 && inMeadow < 420, `${inMeadow} trees in the meadow`);
+  assert.ok(inMeadow > 50 && inMeadow < 520, `${inMeadow} trees in the meadow`);
 });
 
 test('fruit trees stand near villages and the garden, and red maples are few', () => {
@@ -56,6 +57,32 @@ test('fruit trees stand near villages and the garden, and red maples are few', (
   for (const v of places) assert.ok(trees.filter((t) => ['apple', 'orange', 'mango', 'plum'].includes(t.look) && Math.hypot(v.x - t.x, v.z - t.z) < v.r + 33).length >= 6, JSON.stringify(v));
   const maples = trees.filter((t) => t.look === 'maple').length;
   assert.ok(maples >= 8 && maples <= 50, `${maples} maples`);
+});
+
+test('in the forest crowns touch, and small trees stand between tall ones', () => {
+  const inside = trees.filter((t) => regionAt(t.x, t.z).forest > 0.9);
+  const near = (t, far) => inside.filter((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z) < far(o));
+  const touching = inside.filter((t) => near(t, (o) => o.reach + t.reach).length > 0).length / inside.length;
+  assert.ok(touching > 0.85, `${touching} touch`);
+  const small = inside.filter((t) => t.look === 'small');
+  assert.ok(small.length > 200, `${small.length} small ones`);
+  assert.ok(small.filter((t) => near(t, () => 7).some((o) => o.height > 6)).length > small.length * 0.9);
+});
+
+test('willows and palms stand at every lake, and nowhere else', () => {
+  const lakes = PONDS.filter((p) => p.wobble);
+  const own = trees.filter((t) => ['willow', 'palm'].includes(t.look));
+  for (const t of own) assert.ok(lakes.some((p) => shoreDistance(p, t.x, t.z) > -15.1), `${t.look} at ${t.x}, ${t.z}`);
+  for (const p of lakes) assert.ok(own.filter((t) => shoreDistance(p, t.x, t.z) > -15.1).length >= 8);
+  for (const look of ['willow', 'palm']) assert.ok(own.filter((t) => t.look === look).length >= 20, look);
+});
+
+test('paths, villages and the starting place stay open', () => {
+  for (const t of trees) {
+    assert.ok(pathDistance(t.x, t.z) > 2.5 || t.look === 'oak', `${t.look} on a path`);
+    assert.ok(Math.hypot(t.x, t.z - 8) > 8);
+    for (const v of Object.values(VILLAGES)) assert.ok(Math.hypot(v.x - t.x, v.z - t.z) >= v.r);
+  }
 });
 
 function setup() {

@@ -7,7 +7,7 @@
 ## Phase 2: Darakht
 - [x] **3. Ghane darakht.** Pehle jungle, bagh aur jheel ki purani raftaar naapun. Phir aaj ki 5 qismein ghani, kai dheron wali; 60 m se door kam magar bare guchhe. Check: 10 m se pattay ke beech aasman mushkil se dikhe (pine ke siwa); soya aur jaaga darakht aik jaisa; jungle mein 45+ FPS. Files: `tree-kinds.js` (nayi), `trees.js`, `forest-view.js`, tests. Pehle: koi nahi
 - [x] **4. Phal wale, laal maple aur chhote gol darakht.** Seb, malta, aam, aloo bukhara (abhi baghair phal), thore se maple, 2–3 m wale chhote darakht. Check: har qism kate, jale, uthe aur heal ho; har shuruaat par wahi dunya. Files: `tree-kinds.js`, `forest.js`, tests. Pehle: 3
-- [ ] **5. Willow, nariyal, aur ghana jungle.** Dono jheel ke kinare; kul taqreeban 3,500 darakht, 2 se 14 m; jungle mein pattay aapas mein milein. Check: raste, gaon, pani aur shuru ki jagah khaali; 45+ FPS. Files: `tree-kinds.js`, `shapes.js`, `foliage.js`, `forest.js`, tests. Pehle: 4
+- [x] **5. Willow, nariyal, aur ghana jungle.** Dono jheel ke kinare; kul taqreeban 3,500 darakht, 2 se 14 m; jungle mein pattay aapas mein milein. Check: raste, gaon, pani aur shuru ki jagah khaali; 45+ FPS. Files: `tree-kinds.js`, `shapes.js`, `foliage.js`, `forest.js`, tests. Pehle: 4
 
 - [ ] **Checkpoint A:** har darakht saabit, kata, jala aur heal hua; geeli aur safed zameen chauthai, aadhi aur poori; raftaar. Hadd toote to pehle halka karunga.
 

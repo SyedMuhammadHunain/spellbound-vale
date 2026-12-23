@@ -7,7 +7,7 @@ import { createPlant, looks } from './trees.js';
 const CELL = 5.2; // there is at most one tree or stone in a cell of this size
 
 // How likely a cell holds a tree, and how likely a stone, in each region
-const TREE_SHARE = { meadow: 0.006, hills: 0.018, stones: 0.008, wood: 0.16, forest: 0.62 };
+const TREE_SHARE = { meadow: 0.006, hills: 0.018, stones: 0.008, wood: 0.17, forest: 0.74 };
 const STONE_SHARE = { meadow: 0.013, hills: 0.05, stones: 0.52, wood: 0.02, forest: 0.03 };
 // How many of 100 trees are of which kind
 const KINDS = {
@@ -24,6 +24,15 @@ const ORCHARDS = [
     .map(([name, kinds]) => ({ ...VILLAGES[name], from: VILLAGES[name].r, to: VILLAGES[name].r + 32, share: 0.13, kinds })),
 ];
 
+// At the shore of each lake. The small ponds of the garden stay clear.
+const LAKES = PONDS.filter((pond) => pond.wobble).map((pond, i) => ({ pond, kinds: [['willow', 'palm'], ['palm'], ['willow'], ['palm', 'willow']][i] }));
+const SHORE_SHARE = 0.17;
+const SHORE = 15; // metres
+const UNDER_TREES = 0.17; // small trees between the tall ones, for each cell of the forest
+
+// Which of two kinds grows here. Close together there is mostly one of them.
+const byPatch = (kinds, x, z) => kinds[Math.floor(Math.min(0.99, Math.max(0, 0.5 + noise(x / 16, z / 16, 27) * 0.8)) * kinds.length)];
+
 // The kind for a number from 0 to 1
 function pick(kinds, share) {
   let left = share * 100;
@@ -34,8 +43,13 @@ function pick(kinds, share) {
 function fruitAt(x, z, i, j) {
   const orchard = ORCHARDS.find((o) => Math.hypot(o.x - x, o.z - z) < o.to && Math.hypot(o.x - x, o.z - z) > o.from);
   if (!orchard || chance(i, j, 26) > orchard.share) return null;
-  const patch = 0.5 + noise(x / 16, z / 16, 27) * 0.8;
-  return orchard.kinds[Math.floor(Math.min(0.99, Math.max(0, patch)) * orchard.kinds.length)];
+  return byPatch(orchard.kinds, x, z);
+}
+
+function lakeTreeAt(x, z, i, j) {
+  if (chance(i, j, 28) > SHORE_SHARE) return null;
+  const lake = LAKES.find(({ pond }) => shoreDistance(pond, x, z) > -SHORE);
+  return lake ? byPatch(lake.kinds, x, z) : null;
 }
 
 function shareOf(table, region) {
@@ -72,6 +86,7 @@ function stoneSite(x, z, i, j) {
 // Where everything stands. The same on every start.
 export function forestSites() {
   const sites = TREES.map(({ x, z }) => ({ look: 'oak', x, y: groundHeight(x, z), z, size: 1, angle: 0, tint: new THREE.Color(1, 1, 1) }));
+  const small = [];
   const cells = Math.ceil((WALK_RADIUS + 25) / CELL);
   for (let i = -cells; i <= cells; i++) {
     for (let j = -cells; j <= cells; j++) {
@@ -83,15 +98,20 @@ export function forestSites() {
       const trees = shareOf(TREE_SHARE, region) * (region.forest > 0.5 ? 1 : cluster);
       const stones = shareOf(STONE_SHARE, region) * cluster;
       const share = chance(i, j, 13);
-      const fruit = fruitAt(x, z, i, j);
-      if (fruit && isOpen(x, z, 2)) sites.push(treeSite(fruit, x, z, i, j));
+      const special = lakeTreeAt(x, z, i, j) ?? fruitAt(x, z, i, j);
+      if (special && isOpen(x, z, 1)) sites.push(treeSite(special, x, z, i, j));
       else if (share < trees) {
         const name = Object.entries(region).sort((a, b) => b[1] - a[1])[0];
         const look = pick(KINDS[name[1] > 0.3 ? name[0] : 'meadow'], chance(i, j, 20));
         if (isOpen(x, z, 2)) sites.push(treeSite(look, x, z, i, j));
       } else if (share < trees + stones && isOpen(x, z, 0) && !pondAt(x, z)) sites.push(stoneSite(x, z, i, j));
+      // A small one in the corner between four cells
+      const [cx, cz] = [(i + 0.5) * CELL, (j + 0.5) * CELL];
+      if (chance(i, j, 29) > UNDER_TREES * regionAt(cx, cz).forest || !isOpen(cx, cz, 1)) continue;
+      small.push(treeSite('small', cx, cz, i + 1000, j));
     }
   }
+  sites.push(...small.filter((own) => !sites.some((s) => Math.abs(s.x - own.x) < 2 && Math.hypot(s.x - own.x, s.z - own.z) < 2)));
   for (const site of sites) {
     const { reach, height, isStone } = looks[site.look];
     site.reach = reach * site.size * (isStone ? 1.3 : 1);
