@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { HIGHEST } from '../src/flight.js';
 import { groundHeight, PONDS, VILLAGES } from '../src/ground.js';
 import { BIG, bigAt, TRAIL_PLACES } from '../src/mountains.js';
-import { PATHS } from '../src/paths.js';
+import { forestSites } from '../src/forest.js';
+import { pathDistance, PATHS } from '../src/paths.js';
+import { looks } from '../src/trees.js';
 import { createPhysics } from '../src/physics.js';
 
 const RUN = 11;
@@ -57,4 +59,25 @@ test('she can run from the garden to the top on the path, without flying', () =>
   }
   assert.ok(walker.feet.y > groundHeight(BIG.x, BIG.z) - 3, `${walker.feet.y}`);
   assert.ok(time < 120, `${time} s`);
+});
+
+const onMountain = forestSites().filter((s) => bigAt(s.x, s.z).height > 5);
+
+test('it is wooded below and nearly bare above, mostly with pines', () => {
+  const trees = onMountain.filter((s) => !looks[s.look].isStone);
+  const high = (s) => bigAt(s.x, s.z).height > 72;
+  assert.ok(trees.length > 500, `${trees.length} trees`);
+  const above = trees.filter(high);
+  assert.ok(above.length > 3 && above.length < 60, `${above.length} above`);
+  assert.ok(trees.filter((s) => s.look === 'pine').length > trees.length * 0.35);
+  assert.ok(onMountain.filter((s) => looks[s.look].isStone).length > 80);
+});
+
+test('nothing hangs in the air on a slope, and the path and the top are clear', () => {
+  for (const { x, y, z, look, size } of onMountain) {
+    const r = looks[look].isStone ? size * 0.4 : 0.4;
+    for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) assert.ok(y <= groundHeight(x + dx, z + dz) + 0.01, `${look} at ${x}, ${z}`);
+    assert.ok(pathDistance(x, z) > 2);
+    assert.ok(Math.hypot(x - BIG.x, z - BIG.z) > 6, 'on the top');
+  }
 });

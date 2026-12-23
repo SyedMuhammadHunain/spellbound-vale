@@ -97,11 +97,11 @@ export const TRAIL_PLACES = Array.from({ length: 91 }, (_, i) => {
   return [BIG.x + Math.cos(TRAIL.from - way) * away, BIG.z + Math.sin(TRAIL.from - way) * away];
 });
 
-const onBig = { height: 0, fold: 0 };
+const onBig = { height: 0, fold: 0, plain: 0 }; // plain: the height without ridges, steps and path
 
 // The big mountain, on top of the land that is there: ridges and rock steps, and a level strip where the path runs.
 export function bigAt(x, z) {
-  onBig.height = onBig.fold = 0;
+  onBig.height = onBig.fold = onBig.plain = 0;
   const [dx, dz] = [x - BIG.x, z - BIG.z];
   const away = Math.hypot(dx, dz);
   if (away >= BIG.r) return onBig;
@@ -118,6 +118,7 @@ export function bigAt(x, z) {
     if (off < TRAIL.wide + TRAIL.edge) height = path + (height - path) * smooth(Math.max((off - TRAIL.wide) / TRAIL.edge, (TOP + 2 - away) / 2));
   }
   onBig.height = height;
+  onBig.plain = plain;
   onBig.fold = (1 - ridge) * rugged;
   return onBig;
 }

@@ -34,7 +34,7 @@ export const VILLAGES = {
 const HILLS = [{ x: -260, z: -265, r: 175, height: 38 }, { x: 320, z: 235, r: 155, height: 32 }, { x: 60, z: -405, r: 105, height: 20 }];
 const REGIONS = {
   forest: [{ x: -285, z: 85, r: 130 }, { x: 235, z: -320, r: 115 }],
-  wood: [{ x: -100, z: -150, r: 72 }, { x: 105, z: 245, r: 92 }, { x: -200, z: 330, r: 80 }],
+  wood: [{ x: -100, z: -150, r: 72 }, { x: 70, z: 190, r: 80 }, { x: -200, z: 330, r: 80 }],
   stones: [{ x: 335, z: -75, r: 92 }, { x: -30, z: 395, r: 75 }],
   hills: HILLS.map((hill) => ({ ...hill, r: hill.r * 0.85 })),
 };
@@ -105,6 +105,11 @@ export function regionAt(x, z) {
       share[name] = Math.max(share[name], smooth((1.14 - distance) / 0.28));
     }
   }
+  const { plain } = bigAt(x, z);
+  const [onSlopes, peak] = [smooth((plain - 2) / 9), smooth((plain - 58 + bend * 30) / 18)];
+  for (const name of Object.keys(share)) share[name] *= 1 - onSlopes;
+  share.slopes = onSlopes * (1 - peak); // the wooded sides of the big mountain
+  share.peak = onSlopes * peak; // its bare rock
   return share;
 }
 

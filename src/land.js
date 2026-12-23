@@ -63,7 +63,7 @@ export function createLandMap() {
       const region = regionAt(x, z);
       groundColor(x, z, heights[n], color, region).toArray(colors, n * 3);
       grass[n] = grassAt(x, z, region);
-      crowns[n] = Math.min(1, region.forest + region.wood * 0.5);
+      crowns[n] = Math.min(1, region.forest + region.slopes * 0.6 + region.wood * 0.5);
       reeds[n] = reedsAt(x, z);
       if (grass[n] === 0) continue;
       const { share, kind } = flowersAt(x, z, region, grass[n]);

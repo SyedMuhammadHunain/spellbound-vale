@@ -13,8 +13,8 @@ const isStone = (site) => looks[site.look].isStone;
 const trees = sites.filter((s) => !isStone(s));
 const stones = sites.filter(isStone);
 
-test('about 3500 trees of 13 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
-  assert.ok(trees.length > 3300 && trees.length < 3700, `${trees.length} trees`);
+test('about 4200 trees of 13 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
+  assert.ok(trees.length > 3900 && trees.length < 4500, `${trees.length} trees`);
   assert.equal(new Set(trees.map((t) => t.look)).size, 13);
   const heights = trees.map((t) => t.height);
   assert.ok(Math.min(...heights) >= 2 && Math.min(...heights) < 2.6 && Math.max(...heights) > 13 && Math.max(...heights) < 15, `${Math.min(...heights)} to ${Math.max(...heights)} m`);

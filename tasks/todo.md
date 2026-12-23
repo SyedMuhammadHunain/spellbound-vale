@@ -8,7 +8,7 @@
 - [ ] **Checkpoint A:** bagh, hawa aur choti se tasveer; purani aur nayi raftaar baari baari. Hadd toote to pehle door ki zameen halki karunga.
 
 ## Phase 2: Paharon mein jaan
-- [ ] **4. Bare pahar ka jungle.** Neeche ghana jungle, phir pine, jhaariyan aur pathar, phir chattan. Check: darakht aur pathar katein, jalein, uthein, heal hon; rasta khaali; khari dhalan par kuch hawa mein na latke. Files: `forest.js`, `meadow.js`, tests. Pehle: 3
+- [x] **4. Bare pahar ka jungle.** Neeche ghana jungle, phir pine, jhaariyan aur pathar, phir chattan. Check: darakht aur pathar katein, jalein, uthein, heal hon; rasta khaali; khari dhalan par kuch hawa mein na latke. Files: `forest.js`, `meadow.js`, tests. Pehle: 3
 - [ ] **5. Door ka jungle, baadal aur dhund.** Kinare ke paharon par sada darakht (sirf dekhne ke liye), chotiyon ke beech behte patle baadal, subah wadiyon mein dhund. Check: subah, shaam, raat, baarish aur barf mein theek; barf upar se neeche aaye. Files: `far-forest.js` (nayi), `sky.js`, `land.js`, tests. Pehle: 2
 
 ## Phase 3: Nadi

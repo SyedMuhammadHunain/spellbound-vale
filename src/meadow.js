@@ -15,8 +15,8 @@ export const PICTURED = 5; // the first kinds are drawn from a picture: peach, v
 export const FLOWER_NAMES = ['peach', 'violet', 'pink', 'red', 'yellow', 'daisies', 'tulips', 'bellflowers', 'lavender'];
 const PATCH = 29; // metres from one patch of flowers to the next
 const LONELY = 0.05; // flowers between the patches
-const FLOWERS = { meadow: [0, 5, 2, 6, 3, 5, 4, 6, 1], hills: [8, 3, 5, 8, 4], wood: [2, 7, 0, 7, 1], forest: [7, 1, 0], stones: [8, 4] };
-const GRASS = { meadow: 1, hills: 0.62, wood: 0.75, forest: 0.4, stones: 0.22 };
+const FLOWERS = { meadow: [0, 5, 2, 6, 3, 5, 4, 6, 1], hills: [8, 3, 5, 8, 4], wood: [2, 7, 0, 7, 1], forest: [7, 1, 0], stones: [8, 4], slopes: [7, 3, 8, 5], peak: [8, 3] };
+const GRASS = { meadow: 1, hills: 0.62, wood: 0.75, forest: 0.4, stones: 0.22, slopes: 0.55, peak: 0 };
 
 // How thick and high the grass is here, from 0 to 1.
 export function grassAt(x, z, region = regionAt(x, z)) {
@@ -55,28 +55,28 @@ export function flowersAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, r
 
 // Tall grass with ears stands in patches of the open land, fine short grass on the hills.
 export function earsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
-  const open = Math.max(0, 1 - 1.6 * (region.forest + region.stones + region.wood * 0.6) - region.hills * 0.6);
+  const open = Math.max(0, 1 - 1.6 * (region.forest + region.stones + region.slopes + region.wood * 0.6) - region.hills * 0.6);
   return smooth(grass * 6 - 3) * offPath(x, z) * smooth(noise(x / 13, z / 13, 63) * 4 - 1.5) * open;
 }
 
 export function fineAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
-  return smooth(grass * 5) * smooth(region.hills * 1.6 - 0.2);
+  return smooth(grass * 5) * smooth((region.hills + region.slopes * 0.5) * 1.6 - 0.2);
 }
 
 export function fernsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
-  return smooth(grass * 5) * smooth(noise(x / 9, z / 9, 50) * 2.4 - 0.7) * (region.forest * 0.9 + region.wood * 0.35);
+  return smooth(grass * 5) * smooth(noise(x / 9, z / 9, 50) * 2.4 - 0.7) * (region.forest * 0.9 + region.slopes * 0.6 + region.wood * 0.35);
 }
 
 export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
   const edge = 4 * region.forest * (1 - region.forest);
-  const wild = 0.2 * (1 - region.stones) + 0.7 * region.wood + 0.7 * edge;
+  const wild = 0.2 * (1 - region.stones) + 0.7 * region.wood + 0.4 * region.slopes + 0.7 * edge;
   return smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
 }
 
 // Bushes of one kind stand together.
 export const BUSH_NAMES = ['bushes', 'berries', 'broad', 'low'];
 const BUSH_PATCH = 26; // metres
-const BUSHES = { meadow: [3, 0, 1], hills: [3, 3, 1], wood: [1, 2, 0, 2], forest: [2, 1, 2], stones: [0, 3] };
+const BUSHES = { meadow: [3, 0, 1], hills: [3, 3, 1], wood: [1, 2, 0, 2], forest: [2, 1, 2], stones: [0, 3], slopes: [3, 1, 2, 3], peak: [3] };
 export function bushKindAt(x, z, region = regionAt(x, z)) {
   const place = Object.entries(region).find(([, share]) => share > 0.5)?.[0] ?? 'meadow';
   const [ci, cj] = [Math.round(x / BUSH_PATCH), Math.round(z / BUSH_PATCH)];
@@ -98,7 +98,7 @@ export function cloverAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, re
 }
 
 export function mushroomsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
-  return smooth(grass * 6) * offPath(x, z) * smooth(noise(x / 5, z / 5, 61) * 3 - 1.5) * Math.min(1, region.forest + region.wood * 0.25) * 0.6;
+  return smooth(grass * 6) * offPath(x, z) * smooth(noise(x / 5, z / 5, 61) * 3 - 1.5) * Math.min(1, region.forest + region.slopes * 0.5 + region.wood * 0.25) * 0.6;
 }
 
 // Small stones on both edges of the paths

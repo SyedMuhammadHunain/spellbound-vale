@@ -78,7 +78,7 @@ test('ferns grow in the forest, bushes in the wood, and neither in water', () =>
     for (let z = -WALK_RADIUS; z < WALK_RADIUS; z += 5) {
       if (pondAt(x, z)) { assert.equal(fernsAt(x, z) + bushesAt(x, z), 0); continue; }
       const region = regionAt(x, z);
-      sum.ferns[region.forest > 0.5 ? 'forest' : 'other'] += fernsAt(x, z);
+      sum.ferns[region.forest + region.slopes > 0.5 ? 'forest' : 'other'] += fernsAt(x, z);
       if (region.wood > 0.9) sum.bushes.wood += bushesAt(x, z);
       if (region.stones > 0.9) sum.bushes.stones += bushesAt(x, z);
     }
