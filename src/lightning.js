@@ -15,7 +15,7 @@ function jag(from, to, crooked, times) {
     points = points.flatMap((point, n) => {
       if (n === 0) return [point];
       const last = points[n - 1];
-      const aside = new THREE.Vector3(between(-1, 1), between(-0.3, 0.3), between(-1, 1)).multiplyScalar(last.distanceTo(point) * crooked);
+      const aside = new THREE.Vector3(between(-1, 1), between(-0.3, 0.3), between(-1, 1)).multiplyScalar(last.distanceTo(point) * crooked * (i === 0 ? 0.5 : 1));
       return [last.clone().lerp(point, between(0.35, 0.65)).add(aside), point];
     });
   }

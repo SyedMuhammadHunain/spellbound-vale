@@ -269,6 +269,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   });
   scene.add(...fields);
   const ahead = new THREE.Vector3();
+  let drawn = 0;
 
   return {
     meadow,
@@ -290,6 +291,11 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
     draw(camera) {
       camera.getWorldDirection(ahead).setY(0).normalize();
       for (const field of fields) field.follow(camera.position, ahead);
+      // The first change of a part of this picture makes the graphics card wait.
+      // Done once behind the menu, it does not stop the game at the first burnt grass.
+      if (++drawn !== 2) return;
+      scarMap.value.addUpdateRange(0, 4);
+      scarMap.value.needsUpdate = true;
     },
   };
 }
