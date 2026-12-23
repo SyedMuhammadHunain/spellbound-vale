@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createPlayer } from './player.js';
 import { createView } from './view.js';
 import { createGirl } from './girl.js';
+import { groundHeight } from './ground.js';
 import { createPicture } from './glow.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
@@ -42,7 +43,7 @@ const view = createView(camera, physics);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
-  scene.add(girl.root, girl.palm, girl.fingertip);
+  scene.add(girl.root, girl.clothes, girl.palm, girl.fingertip);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 // Where spells start: her hand, or the hand on the screen
@@ -183,11 +184,11 @@ function updateView(dt, now) {
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;
-    for (const part of [girl.root, girl.fingertip]) part.visible = isVisible;
+    for (const part of [girl.root, girl.clothes, girl.fingertip]) part.visible = isVisible;
     girl.setColor(player.hand.light.material.color);
     if (!view.isInEyes) {
       const { feet, yaw, pitch, velocity, hand } = player;
-      girl.update(dt, { feet, yaw, pitch, velocity, hand, time: now });
+      girl.update(dt, { feet, yaw, pitch, velocity, hand, time: now, wind: world.wind, floorAt: groundHeight });
     }
   }
   const from = view.isInEyes ? player.hand : girl;

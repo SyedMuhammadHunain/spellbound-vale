@@ -1,5 +1,6 @@
 // The player's own character: her body, how she walks, and her right arm.
 import * as THREE from 'three';
+import { createClothes, ROBE_COLOR } from './girl-clothes.js';
 import { createLight } from './hand-model.js';
 
 // The speed at which the feet of each clip do not slip
@@ -11,12 +12,14 @@ const LIGHT_SIZE = 0.13;
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
 const UP = new THREE.Vector3(0, 1, 0);
+const CALM = { time: 0, storm: new THREE.Vector4() };
 
 // Puts simple materials on her, like everything else in the garden has.
 function prepare(root) {
   root.traverse((part) => {
     if (!part.isMesh) return;
-    const { map, color } = part.material;
+    const { map } = part.material;
+    const color = part.name === 'clothes' ? ROBE_COLOR : part.material.color;
     part.material = new THREE.MeshLambertMaterial({ map, color, side: part.name === 'hair' ? THREE.DoubleSide : THREE.FrontSide });
     part.castShadow = true;
     part.receiveShadow = true;
@@ -28,6 +31,11 @@ export function createGirl({ scene: root, animations }) {
   prepare(root);
   root.rotation.order = 'YXZ';
   const bone = Object.fromEntries(root.getObjectByName('root').getObjectsByProperty('isBone', true).map((b) => [b.name, b]));
+  root.getObjectByProperty('isSkinnedMesh', true).skeleton.pose();
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0);
+  root.updateMatrixWorld(true);
+  const clothes = createClothes(bone);
   const mixer = new THREE.AnimationMixer(root);
   const actions = GAITS.map(([name]) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play());
 
@@ -169,16 +177,19 @@ export function createGirl({ scene: root, animations }) {
   return {
     root,
     bone,
+    clothes: clothes.group,
     palm,
     fingertip,
     setColor(color) { light.material.color.set(color); },
 
-    // feet, velocity: in the world. yaw, pitch: where the player looks.
-    update(dt, { feet, yaw, pitch, velocity, hand, time }) {
+    // feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y }) {
       root.position.copy(feet);
       walk(dt, velocity, yaw, time);
       turnBody(yaw, pitch);
       moveArm(dt, hand, yaw, pitch);
+      root.updateMatrixWorld(true);
+      clothes.update(dt, wind, floorAt);
       palm.position.setFromMatrixPosition(bone.hand_r.matrixWorld).lerp(a.setFromMatrixPosition(bone.middle_01_r.matrixWorld), 0.6);
       bone.index_04_leaf_r.getWorldPosition(fingertip.position);
     },

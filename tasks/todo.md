@@ -12,7 +12,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [ ] **Checkpoint A:** aap `V` daba kar dono view mein khelen. Camera ki doori aur haath theek hain?
 
 ## Phase 3: Kapre aur physics
-- [ ] **6. Hat, chogha, baal, belt.**
+- [x] **6. Hat, chogha, baal, belt.**
 - [ ] **7. Dhamake se girna.**
 - [ ] **8. Uthna.**
 - [ ] **Checkpoint B:** aap larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
