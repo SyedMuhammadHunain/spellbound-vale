@@ -1,6 +1,7 @@
 // The player's own character: her body, how she walks and flies, and her right arm.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
+import { createFace } from './face.js';
 import { createClothes, ROBE_COLOR } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
@@ -23,6 +24,8 @@ const GATHERED = [0.1, 0.72]; // how far her robe closes around her legs: hoveri
 const SEAT = 0.11; // the broom is this far below her hips
 const GRIP = 0.46; // where her left hand holds it, in front of her
 const SIT_BEND = 0.32; // how far she bends over it, and more when fast
+const FACE_GLOW = 0.22; // her face is never quite dark
+const CHIN_UP = 0.2; // the clips let her head hang a little
 const HEAD_MOST = 1.2; // how far she lifts her head to look ahead
 
 // Her limbs while she falls: the bone each one moves, where it starts and ends, how thick and heavy
@@ -52,11 +55,13 @@ const CALM = { time: 0, storm: new THREE.Vector4() };
 function prepare(root) {
   root.traverse((part) => {
     if (!part.isMesh) return;
-    const { map } = part.material;
+    const { map, transparent, alphaTest } = part.material;
     const color = part.name === 'clothes' ? ROBE_COLOR : part.material.color;
-    part.material = createPaint({ map, color, side: part.name === 'hair' ? THREE.DoubleSide : THREE.FrontSide });
-    part.castShadow = true;
-    part.receiveShadow = true;
+    part.material = createPaint({ map, color, transparent, alphaTest, side: part.name === 'hair' ? THREE.DoubleSide : THREE.FrontSide });
+    part.castShadow = part.name !== 'lines'; // brows and lashes
+    const isFace = part.name === 'face' || part.name === 'lines';
+    part.receiveShadow = !isFace; // the hat would keep her eyes in the dark
+    if (isFace) part.material.setValues({ emissive: '#ffffff', emissiveMap: map, emissiveIntensity: FACE_GLOW });
     part.frustumCulled = false;
   });
 }
@@ -70,6 +75,7 @@ export function createGirl({ scene: root, animations }) {
   root.rotation.set(0, 0, 0);
   root.updateMatrixWorld(true);
   const clothes = createClothes(bone);
+  const face = createFace(['face', 'lines'].map((name) => root.getObjectByName(name)));
   const mixer = new THREE.AnimationMixer(root);
   const actions = GAITS.map(([name]) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play());
 
@@ -316,7 +322,7 @@ export function createGirl({ scene: root, animations }) {
     const headUp = air === 0 ? 0 : THREE.MathUtils.clamp(lean + bent + pitch * 0.25, -HEAD_MOST, HEAD_MOST);
     turnInWorld(bone.spine_03, rotation.setFromAxisAngle(c, pitch * 0.25 * (1 - air) + headUp * 0.15));
     turnInWorld(bone.neck_01, rotation.setFromAxisAngle(c, pitch * 0.25 + headUp * 0.35));
-    turnInWorld(bone.Head, rotation.setFromAxisAngle(c, pitch * 0.25 + headUp * 0.4));
+    turnInWorld(bone.Head, rotation.setFromAxisAngle(c, pitch * 0.25 + headUp * 0.4 + CHIN_UP));
     bone.spine_03.updateMatrixWorld(true);
   }
 
@@ -390,7 +396,8 @@ export function createGirl({ scene: root, animations }) {
     // mode: how she moves, see flight.js
     // fall: null while she is up, else { body, rise }, see player.js
     // feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
-    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0 }) {
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false }) {
+      face.update(dt, { isThrown: Boolean(fall?.body), isCasting });
       const isInAir = mode !== 'walk' && !fall;
       const isRiding = isInAir && mode === 'broom';
       flySpeed = velocity.length();

@@ -57,6 +57,7 @@ function paint(color, edge = 0) {
 // the last, angle once around it. A stiff end hardly swings.
 const oval = (x, y, z, wide, deep, angle) => [x + Math.sin(angle) * wide, y, z + Math.cos(angle) * deep];
 
+const HAT_BACK = 0.3; // the hat sits on the back of her head, so that her face is seen
 const HAT = [ // height, radius, how far back
   [1.685, 0.285, 0], [1.71, 0.21, 0], [1.722, 0.14, 0], [1.8, 0.118, -0.01], [1.89, 0.092, -0.025], [1.98, 0.068, -0.05],
   [2.06, 0.047, -0.09], [2.115, 0.032, -0.145], [2.135, 0.018, -0.205], [2.12, 0.004, -0.26],
@@ -121,7 +122,8 @@ const PARTS = {
     shape(t, angle) {
       const [height, radius, back] = HAT[Math.round(t * (HAT.length - 1))];
       const wave = radius > 0.2 ? 0.018 * Math.cos(angle * 2 + 0.6) : 0;
-      return oval(0, height + wave, back - 0.02, radius, radius * 1.1, angle);
+      const [x, y, z] = oval(0, height + wave, back - 0.02, radius, radius * 1.1, angle);
+      return [x, y + 0.012 + z * HAT_BACK, z - (y - 1.7) * HAT_BACK];
     },
   },
   hair: {
@@ -363,10 +365,11 @@ function createTube(name, part, bones, bind) {
 // Things that do not swing: belt, hat band, and the strips of cloth around her wrists
 function addFixedParts(bones) {
   const solid = (color) => createPaint({ color });
-  const ring = (bone, radius, thickness, [x, y, z], [wide, deep, high], material) => {
+  const ring = (bone, radius, thickness, [x, y, z], [wide, deep, high], material, back = 0) => {
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 7, 26).rotateX(Math.PI / 2), material);
     mesh.position.set(x, y, z);
     mesh.scale.set(wide, high, deep);
+    mesh.rotation.x = -Math.atan(back);
     mesh.castShadow = true;
     mesh.updateMatrixWorld();
     bones[bone].attach(mesh);
@@ -374,7 +377,7 @@ function addFixedParts(bones) {
   };
   const [leather, gold, cloth] = [solid(LEATHER), solid(GOLD), solid('#e6dcc6')];
   ring('pelvis', 0.15, 0.017, [0, 1.085, -0.012], [1.08, 0.92, 2], leather);
-  ring('Head', 0.133, 0.011, [0, 1.735, -0.021], [1, 1.1, 2], gold);
+  ring('Head', 0.133, 0.011, [0, 1.741, -0.032], [1, 1.1, 2], gold, HAT_BACK);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.02), gold);
   buckle.position.set(0, 1.085, 0.143);
   buckle.updateMatrixWorld();

@@ -17,7 +17,7 @@ test('the model has everything the game needs, and is small', () => {
       for (const part of [1, 2, 3]) assert.ok(nodes.includes(`${finger}_0${part}_${side}`), finger);
     }
   }
-  for (const mesh of ['skin', 'clothes', 'boots', 'hair', 'eyes']) assert.ok(nodes.includes(mesh), mesh);
+  for (const mesh of ['skin', 'clothes', 'boots', 'hair', 'face', 'lines']) assert.ok(nodes.includes(mesh), mesh);
   assert.deepEqual(model.animations.map((clip) => clip.name).sort(), ['crouch', 'jog', 'run', 'stand', 'walk']);
   assert.ok(file.length < 5e6);
 });

@@ -16,7 +16,7 @@
 - [x] **Checkpoint B:** har jadoo hawa se, dono view mein. Raftaar chalne ke muqable mein 5 FPS se zyada kam na ho.
 
 ## Phase 3: Chehra aur aakhri checks
-- [ ] **8. Anime chehra.** Bari aankhein, do rang ki jild, palkein jhapakna, jadoo par munh thora khulna, girte hue aankhein band. Hat aur baal theek baithen. Check: qareeb se tasveerein, saamne, side aur neeche se. Files: `face.js` (naya), `girl.js`, `public/models/`, tests. Pehle: 1, 7
+- [x] **8. Anime chehra.** Bari aankhein, do rang ki jild, palkein jhapakna, jadoo par munh thora khulna, girte hue aankhein band. Hat aur baal theek baithen. Check: qareeb se tasveerein, saamne, side aur neeche se. Files: `face.js` (naya), `girl.js`, `public/models/`, tests. Pehle: 1, 7
 - [ ] **9. Aakhri checks aur docs.** Camera ke saath FPS (40 m/s par aur 100 m oonchai se), bahar se koi file na aaye, production build, `SPEC.md` update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: urna maza deta hai? Chehra khoobsurat hai?
