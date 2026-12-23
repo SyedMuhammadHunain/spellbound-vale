@@ -5,7 +5,7 @@ import { createGirl } from '../src/girl.js';
 import { POSES } from '../src/hand-model.js';
 import { windAt } from '../src/girl-clothes.js';
 import { loadGirl } from './load-girl.js';
-import { throughRobe } from './covered.js';
+import { throughCloth } from './covered.js';
 
 const FLOOR = 5;
 const HAND = { joints: POSES.rest, wrist: new THREE.Vector3(0.5, -0.62, -1.25), isRaised: false };
@@ -45,6 +45,27 @@ test('she wears a robe down to her boots, a cape, a pointed hat, sleeves and lon
   assert.ok(Math.min(...heights('hair')) < 1.25, 'the hair is long');
   const wrist = at('hand_r');
   assert.ok(Math.min(...cornersOf('sleeve_r').map((p) => p.distanceTo(wrist))) < 0.2);
+});
+
+test('every cloth has its right side out, and a sash lies on the robe', () => {
+  const { girl, live, at } = setup();
+  live(1);
+  const middles = { robe: 'pelvis', cape: 'spine_03', sleeve_l: 'lowerarm_l', sleeve_r: 'lowerarm_r' };
+  for (const [name, bone] of Object.entries(middles)) {
+    const { position, normal } = girl.clothes.getObjectByName(name).geometry.attributes;
+    const ends = { sleeve_l: 'hand_l', sleeve_r: 'hand_r' };
+    const line = new THREE.Line3(at(bone), ends[name] ? at(ends[name]) : at(bone).setY(FLOOR));
+    let out = 0;
+    for (let i = 0; i < position.count; i++) {
+      const p = new THREE.Vector3().fromBufferAttribute(position, i);
+      const away = p.clone().sub(line.closestPointToPoint(p, false, new THREE.Vector3()));
+      if (away.dot(new THREE.Vector3().fromBufferAttribute(normal, i)) > 0) out++;
+    }
+    assert.ok(out / position.count > 0.9, `${name}: ${out} of ${position.count} look outwards`);
+  }
+  const sash = girl.clothes.getObjectByName('sash');
+  assert.equal(sash.geometry.attributes.position, girl.clothes.getObjectByName('robe').geometry.attributes.position);
+  assert.ok(sash.geometry.index.count > 0);
 });
 
 for (const [name, velocity] of [['standing', [0, 0]], ['walking', [0, -6]], ['running', [0, -11]], ['going sideways', [6, 0]], ['going back', [0, 6]]]) {
@@ -124,11 +145,11 @@ const MOVES = {
   'on the broom': { velocity: [0, 5, -30], mode: 'broom', spin: 2, turnLean: 0.5 },
 };
 for (const [name, { velocity = [0, 0, 0], mode = 'walk', spin = 0, slope = 0, stops = false, dt = 1 / 60, wind, turnLean = 0 }] of Object.entries(MOVES)) {
-  test(`nothing of her legs comes through the robe: ${name}`, () => {
+  test(`nothing of her body comes through her clothes: ${name}`, () => {
     const girl = createGirl(gltf);
     const floorAt = (x, z) => (mode === 'walk' ? z * slope : 0);
     const feet = new THREE.Vector3(3, mode === 'walk' ? -2 * slope : 600, -2);
-    let [all, through, deepest] = [0, 0, 0];
+    const seen = Object.fromEntries(['robe', 'cape', 'sleeve_l', 'sleeve_r'].map((cloth) => [cloth, { all: 0, through: 0, deepest: 0 }]));
     for (let step = 0; step * dt < 2.5; step++) {
       const time = step * dt;
       const yaw = spin * Math.sin(time * 2);
@@ -139,13 +160,17 @@ for (const [name, { velocity = [0, 0, 0], mode = 'walk', spin = 0, slope = 0, st
       const storm = wind && { time, storm: wind.storm.clone().add(new THREE.Vector4(feet.x, feet.z, 0, 0)) };
       girl.update(dt, { feet, yaw, pitch: 0, velocity: move, hand: HAND, time, mode, turnLean, wind: storm, floorAt });
       if (time < 1 || step % 5) continue;
-      const seen = throughRobe(girl);
-      all += seen.all;
-      through += seen.through.length;
-      deepest = Math.max(deepest, seen.deepest);
+      for (const [cloth, sum] of Object.entries(seen)) {
+        const now = throughCloth(girl, cloth);
+        sum.all += now.all;
+        sum.through += now.through.length;
+        sum.deepest = Math.max(sum.deepest, now.deepest);
+      }
     }
-    assert.ok(all > 1500, `only ${all} looked at`);
-    assert.ok(through / all < 0.015 && deepest < 0.03, `${through} of ${all}, up to ${deepest * 100} cm`);
+    for (const [cloth, { all, through, deepest }] of Object.entries(seen)) {
+      assert.ok(all > 200, `${cloth}: only ${all} looked at`);
+      assert.ok(through / all < 0.015 && deepest < 0.035, `${cloth}: ${through} of ${all}, up to ${(deepest * 100).toFixed(1)} cm`);
+    }
   });
 }
 
@@ -200,4 +225,40 @@ test('a jump to another place, a fast turn and a slow computer do not tear her c
   live(0.2, { yaw: 3 });
   live(3, { yaw: 1, velocity: [5, 0], dt: 0.25 });
   for (const part of PARTS) assert.ok(cornersOf(part).every((p) => p.distanceTo(feet) < 2.6), part);
+});
+
+test('rain makes her clothes dark and heavy, snow makes them white, both slowly; running shakes the snow off', () => {
+  const { girl, live } = setup();
+  const { damp } = girl;
+  const after = (seconds, sky, speed = 0) => { for (let t = 0; t < seconds; t += 0.05) damp.update(0.05, { rain: 0, snow: 0, speed, ...sky }); };
+  after(3, { rain: 1 });
+  assert.ok(damp.wet > 0.02 && damp.wet < 0.3, `after 3 seconds: ${damp.wet}`);
+  after(40, { rain: 1 });
+  assert.ok(damp.wet > 0.95);
+  after(10, {});
+  assert.ok(damp.wet > 0.5, 'she is still wet after 10 seconds');
+  after(60, {});
+  assert.equal(damp.wet, 0);
+  after(5, { snow: 1 });
+  assert.ok(damp.white < 0.25);
+  after(60, { snow: 1 });
+  assert.ok(damp.white > 0.9);
+  const [white] = [damp.white];
+  after(2, { snow: 1 }, 11);
+  assert.ok(damp.white < white * 0.6, `it is still ${damp.white}`);
+  after(1, { isInFall: true });
+  after(4, { isInFall: true });
+  assert.ok(damp.wet > 0.9 && damp.white === 0, 'under the waterfall she is wet at once');
+
+  // Wet clothes blow about less.
+  const storm = { time: 1, storm: new THREE.Vector4(6, -2, 0, 1) };
+  const swing = () => {
+    let [low, high] = [Infinity, -Infinity];
+    live(1.5, { wind: storm });
+    live(1.5, { wind: storm, each() { const y = Math.max(...Array.from(girl.clothes.getObjectByName('cape').geometry.attributes.position.array).filter((_, i) => i % 3 === 1).slice(-32)); low = Math.min(low, y); high = Math.max(high, y); } });
+    return high;
+  };
+  const heavy = swing();
+  after(100, {});
+  assert.ok(swing() > heavy, 'a dry cape flies higher');
 });

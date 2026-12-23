@@ -168,6 +168,7 @@ export function createWaterfall(scene, groundUniforms, look) {
     spray,
     gaps,
     hole,
+    get isOverHer() { return sources.includes('her'); },
 
     // An explosion. Returns whether it was in the water.
     hit(point, radius) {

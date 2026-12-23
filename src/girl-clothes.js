@@ -22,8 +22,13 @@ const TOES = 1.5; // her boots go on in front of the last bone, in lengths of th
 const SOFT = 0.4; // how much a piece of the robe hangs like the pieces beside it
 
 export const ROBE_COLOR = '#4b2a86';
+const FOLD_COLOR = '#432578';
+const SKIRT_COLOR = '#a78bd4';
 const GOLD = '#d9a441';
 const HAIR_COLOR = '#4a2d1e';
+const INSIDE = new THREE.Color('#8a68c8');
+const SASH_COLOR = '#f0dfae';
+const SASH = [{ from: 5, rows: 6 }, { from: 7, rows: 4 }]; // its two ends: columns and rows of the robe
 const LEATHER = '#4a2f1d';
 
 const { lerp, clamp } = THREE.MathUtils;
@@ -41,18 +46,106 @@ export function windAt(place, { time, storm }, push) {
   return push;
 }
 
-// One colour, with a golden edge at the end if wanted
-function paint(color, edge = 0) {
-  const SIZE = 64;
-  const pixels = new Uint8Array(SIZE * 4);
-  for (let i = 0; i < SIZE; i++) {
-    const { r, g, b } = new THREE.Color(i / SIZE > 1 - edge ? GOLD : color).convertLinearToSRGB();
+// A painted cloth. draw(u, t) gives the colour: u goes from 0 at the front to 1 at the back, the
+// same on both sides of her, and t from the first ring to the last. Seen from inside it is lighter.
+function paint(draw) {
+  const [wide, high] = [96, 192];
+  const pixels = new Uint8Array(wide * high * 4);
+  const color = new THREE.Color();
+  const known = {};
+  const read = (name) => (known[name] ??= new THREE.Color(name));
+  for (let i = 0; i < wide * high; i++) {
+    // The middle of nine looks at the pattern, so that its edges are smooth
+    color.setRGB(0, 0, 0);
+    for (let k = 0; k < 9; k++) {
+      const u = ((i % wide) + (k % 3) / 3 + 0.17) / wide;
+      const t = (Math.floor(i / wide) + Math.floor(k / 3) / 3 + 0.17) / high;
+      color.add(read(draw(u, t)));
+    }
+    const { r, g, b } = color.multiplyScalar(1 / 9).convertLinearToSRGB();
     pixels.set([r * 255, g * 255, b * 255, 255], i * 4);
   }
-  const map = new THREE.DataTexture(pixels, 1, SIZE);
+  const map = new THREE.DataTexture(pixels, wide, high);
   map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.anisotropy = 4;
   map.needsUpdate = true;
-  return createPaint({ map, side: THREE.DoubleSide });
+  const cloth = createPaint({ map, side: THREE.DoubleSide });
+  cloth.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${INSIDE.toArray().map((c) => c.toFixed(3))}), 0.55);`);
+  };
+  return cloth;
+}
+
+// A golden edge at the end, and above it a thin line with a row of stars between them.
+// around: how many stars from the front to the back. size: how high the row is.
+function goldAt(u, t, { edge, around = 0, size = 0 }) {
+  if (t > 1 - edge) return true;
+  if (!around) return false;
+  const from = 1 - edge - size;
+  if (t > from - edge * 0.3 && t < from) return true; // the thin line
+  const across = Math.abs(((u * around) % 1) - 0.5) * 2;
+  const up = Math.abs((t - from) / size - 0.5) * 2;
+  return t > from && Math.sqrt(across) + Math.sqrt(up) < 0.93; // a star with four points
+}
+const plain = (color) => () => createPaint({ color, side: THREE.DoubleSide });
+const trimmed = (gold) => () => paint((u, t) => (goldAt(u, t, gold) ? GOLD : ROBE_COLOR));
+
+// The robe is open at the front over a lighter skirt, with a golden border.
+function drawRobe(u, t) {
+  const open = 0.05 + 0.07 * t;
+  if (u < open) return t > 0.965 ? GOLD : SKIRT_COLOR;
+  if (u < open + 0.014) return GOLD;
+  if (goldAt(u, t, { edge: 0.04, around: 9, size: 0.1 })) return GOLD;
+  return Math.cos(u * Math.PI * 10) < -0.55 && t > 0.15 ? FOLD_COLOR : ROBE_COLOR; // darker deep in the folds
+}
+
+// How wet she is and how much snow lies on her, both from 0 to 1. It comes and goes slowly.
+const SOAKED_IN = 25; // seconds of rain
+const SOAKED_IN_FALL = 1.5; // under the waterfall
+const DRY_IN = 45;
+const WHITE_IN = 40; // seconds of snow
+const MELTED_IN = 20;
+const SHAKEN_OFF = 0.045; // for each metre she runs
+
+const SNOWY = ['hat', 'cape'];
+
+export function createDamp() {
+  const wet = { value: 0 };
+  const white = { value: 0 };
+  return {
+    get wet() { return wet.value; },
+    get white() { return white.value; },
+    // rain, snow: how much falls on her. speed: metres per second
+    update(dt, { rain, snow, speed, isInFall = false }) {
+      const soaks = isInFall ? 1 / SOAKED_IN_FALL : rain > 0 ? rain / SOAKED_IN : -1 / DRY_IN;
+      wet.value = clamp(wet.value + soaks * dt, 0, 1);
+      const shaken = Math.max(0, speed - 4) * SHAKEN_OFF;
+      const melts = isInFall ? 5 : rain > 0 ? 0.5 : snow > 0 ? 0 : 1 / MELTED_IN;
+      white.value = clamp(white.value + (snow / WHITE_IN - shaken - melts) * dt, 0, 1);
+    },
+    // Lets a material of her clothes show it. Snow stays only on her hat and shoulders.
+    show(material, holdsSnow = false) {
+      const before = material.onBeforeCompile;
+      material.onBeforeCompile = (shader, renderer) => {
+        before.call(material, shader, renderer);
+        Object.assign(shader.uniforms, { herWet: wet, herWhite: white });
+        shader.fragmentShader = `uniform float herWet;\nuniform float herWhite;\n${shader.fragmentShader}`.replace('#include <lights_toon_fragment>', `
+          float upward = (vec4(normal, 0.0) * viewMatrix).y;
+          float soaked = smoothstep(0.0, 0.7, herWet * 1.7 - 0.5 + 0.5 * upward);
+          diffuseColor.rgb *= 1.0 - 0.42 * soaked;
+          ${holdsSnow ? `float snowed = smoothstep(0.0, 0.14, upward - 1.02 + herWhite * 0.62) * step(0.01, herWhite);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), snowed);` : ''}
+          #include <lights_toon_fragment>`);
+      };
+      const own = material.customProgramCacheKey();
+      material.customProgramCacheKey = () => `${own} damp ${holdsSnow}`;
+    },
+  };
 }
 
 // The shapes, for a girl with stretched arms who looks along z. t goes from the first ring to
@@ -67,18 +160,23 @@ const HAT = [ // height, radius, how far back
 
 const sleeve = (side) => ({
   bone: `lowerarm_${side}`,
+  up: [side === 'l' ? -1 : 1, 0, 0],
   rows: 7,
   columns: 20,
   chains: 10,
   stiff: 0.03,
-  material: () => paint(ROBE_COLOR, 0.09),
+  material: trimmed({ edge: 0.09 }),
   avoid: [['lowerarm', 'hand', 0.05]].map(([a, b, r]) => [`${a}_${side}`, `${b}_${side}`, r]),
   shape(t, angle) {
     const radius = lerp(0.066, 0.165, t ** 1.4);
-    return [(side === 'l' ? 1 : -1) * lerp(0.35, 0.625, t), 1.42 + Math.sin(angle) * radius, -0.055 + Math.cos(angle) * radius];
+    const way = side === 'l' ? 1 : -1; // both sleeves have their right side out
+    return [way * lerp(0.35, 0.625, t), 1.42 + way * Math.sin(angle) * radius, -0.055 + Math.cos(angle) * radius];
   },
 });
 
+// up: from the last ring to the first, while she stands with stretched arms.
+// over: 0 is cloth around a leg or an arm, which pushes it straight outwards; 1 is cloth that lies over her arms.
+// isLoose: it only hangs next to her, not around her.
 const PARTS = {
   robe: {
     bone: 'pelvis',
@@ -86,41 +184,44 @@ const PARTS = {
     columns: 40,
     chains: 20,
     stiff: 0.035,
-    isAround: true, // the legs can never get to the other side of it
-    material: () => paint(ROBE_COLOR, 0.045),
+    isLong: true, // it hangs around her legs: closed at the inside, and gathered in the air
+    material: () => paint(drawRobe),
     avoid: ['l', 'r'].flatMap((side) => [
       [`thigh_${side}`, `calf_${side}`, 0.15], [`calf_${side}`, `foot_${side}`, 0.15], [`foot_${side}`, `ball_${side}`, 0.1, TOES],
     ]),
     shape(t, angle) {
-      const fold = 1 + 0.09 * t * Math.cos(angle * 10);
+      const fold = 1 + 0.11 * t * Math.cos(angle * 10);
       const open = t ** 0.6;
       return oval(0, lerp(1.09, 0.13, t), -0.02, lerp(0.158, 0.43, open) * fold, lerp(0.132, 0.41, open) * fold, angle);
     },
   },
   cape: {
     bone: 'spine_03',
+    over: 1,
     rows: 7,
     columns: 32,
     chains: 16,
     stiff: 0.06,
-    material: () => paint(ROBE_COLOR, 0.1),
+    material: trimmed({ edge: 0.07, around: 8, size: 0.2 }),
     avoid: [
       ['upperarm_l', 'upperarm_r', 0.12], ['spine_02', 'spine_03', 0.16],
       ['upperarm_l', 'lowerarm_l', 0.085], ['upperarm_r', 'lowerarm_r', 0.085],
     ],
     shape(t, angle) {
       const open = Math.sin((t * Math.PI) / 2);
-      return oval(0, lerp(1.54, 1.2, t), lerp(-0.045, -0.02, t), lerp(0.085, 0.31, open), lerp(0.085, 0.19, open), angle);
+      const fold = 1 + 0.07 * t * Math.cos(angle * 8);
+      return oval(0, lerp(1.54, 1.2, t), lerp(-0.045, -0.02, t), lerp(0.085, 0.31, open) * fold, lerp(0.085, 0.19, open) * fold, angle);
     },
   },
   hat: {
     bone: 'Head',
+    isLoose: true,
     rows: HAT.length,
     columns: 28,
     chains: 1,
     pinned: 4,
     stiff: 0.05,
-    material: () => paint(ROBE_COLOR),
+    material: plain(ROBE_COLOR),
     avoid: [],
     shape(t, angle) {
       const [height, radius, back] = HAT[Math.round(t * (HAT.length - 1))];
@@ -131,11 +232,12 @@ const PARTS = {
   },
   hair: {
     bone: 'Head',
+    isLoose: true,
     rows: 9,
     columns: 14,
     chains: 1,
     stiff: 0.03,
-    material: () => paint(HAIR_COLOR),
+    material: plain(HAIR_COLOR),
     avoid: [['upperarm_l', 'upperarm_r', 0.17], ['spine_01', 'spine_03', 0.21]],
     shape(t, angle) {
       const width = 0.115 * (1 - clamp((t - 0.5) * 2, 0, 1) ** 2 * 0.93);
@@ -148,7 +250,7 @@ const PARTS = {
 };
 
 function createTube(name, part, bones, bind) {
-  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, isAround } = part;
+  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, isLong, isLoose, over = 0, up = [0, 1, 0] } = part;
   const bone = bones[part.bone];
   const corner = (row, column) => new THREE.Vector3(...shape(row / (rows - 1), (column / columns) * Math.PI * 2));
   const rest = []; // the corners, seen from the bone
@@ -171,7 +273,7 @@ function createTube(name, part, bones, bind) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
   const normals = new Float32Array(rest.length * 3);
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3).setUsage(THREE.DynamicDrawUsage));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(rest.flatMap((_, i) => [0.5, Math.floor(i / columns) / (rows - 1)]), 2));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(rest.flatMap((_, i) => [1 - Math.abs(1 - (2 * (i % columns)) / columns), Math.floor(i / columns) / (rows - 1)]), 2));
   const index = [];
   for (let row = 0; row < rows - 1; row++) {
     for (let column = 0; column < columns; column++) {
@@ -185,9 +287,28 @@ function createTube(name, part, bones, bind) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
 
+  // The two ends of her sash lie on the robe: the same corners, drawn a little further out.
+  let sash = null;
+  if (isLong) {
+    const ends = geometry.clone();
+    for (const name of ['position', 'normal']) ends.setAttribute(name, geometry.attributes[name]);
+    ends.setIndex(SASH.flatMap(({ from, rows: length }) => index.filter((_, i) => {
+      const [row, column] = [Math.floor(i / 6 / columns), Math.floor(i / 6) % columns];
+      return row < length && column >= from && column < from + 2;
+    })));
+    const material = createPaint({ color: SASH_COLOR, side: THREE.DoubleSide });
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.014;');
+    };
+    sash = new THREE.Mesh(ends, material);
+    sash.name = 'sash';
+    sash.castShadow = sash.receiveShadow = true;
+    sash.frustumCulled = false;
+  }
+
   // A piece of cloth across the inside of the robe, so that nobody can look up into it
   let lining = null;
-  if (isAround) {
+  if (isLong) {
     const inside = new THREE.BufferGeometry();
     inside.setAttribute('position', new THREE.BufferAttribute(new Float32Array((columns + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
     inside.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((columns + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -216,9 +337,11 @@ function createTube(name, part, bones, bind) {
   const move = new THREE.Vector3();
   const outward = new THREE.Vector3();
   const axis = new THREE.Vector3(); // along her body: straight up while she stands
-  const boneAxis = new THREE.Vector3(0, 1, 0).transformDirection(bind.get(bone));
+  const boneAxis = new THREE.Vector3(...up).transformDirection(bind.get(bone));
   const fromAxis = (to, point) => to.subVectors(point, place).addScaledVector(axis, -to.dot(axis));
   const side = new THREE.Vector3();
+  // Which way the cloth gives way at a point
+  const findOutward = (point) => fromAxis(outward, point).normalize().addScaledVector(axis, over).normalize();
   const toLine = ([from, to, radius, longer = 1]) => ({ from: bones[from], to: bones[to], radius, longer, line: new THREE.Line3() });
   const lines = avoid.map(toLine);
   const reaches = new Float32Array(chains);
@@ -278,7 +401,7 @@ function createTube(name, part, bones, bind) {
   const pushed = new THREE.Vector3();
   function coverBetween(first, second) {
     middle.addVectors(now[first], now[second]).multiplyScalar(0.5);
-    fromAxis(outward, pushed.addVectors(target[first], target[second]).multiplyScalar(0.5)).normalize();
+    findOutward(pushed.addVectors(target[first], target[second]).multiplyScalar(0.5));
     pushed.copy(middle);
     for (const { line, radius } of lines) keepOutside(pushed, line, radius);
     pushed.sub(middle);
@@ -289,7 +412,7 @@ function createTube(name, part, bones, bind) {
   function cover() {
     for (let i = pinned * chains; i < now.length; i++) offset[i].subVectors(now[i], before[i]);
     for (let i = pinned * chains; i < now.length; i++) {
-      fromAxis(outward, target[i]).normalize();
+      findOutward(target[i]);
       for (const { line, radius } of lines) keepOutside(now[i], line, radius);
       coverBetween(i - chains, i);
       const next = (i + 1) % chains === 0 ? i + 1 - chains : i + 1;
@@ -311,9 +434,9 @@ function createTube(name, part, bones, bind) {
       const above = now[i - chains];
       move.subVectors(point, above).setLength(lengths[i]);
       point.addVectors(above, move);
-      if (isAround) fromAxis(outward, target[i]).normalize();
+      if (!isLoose) findOutward(target[i]);
       for (const { line, radius } of lines) {
-        if (isAround) {
+        if (!isLoose) {
           keepOutside(point, line, radius);
           continue;
         }
@@ -323,7 +446,7 @@ function createTube(name, part, bones, bind) {
       }
       point.y = Math.max(point.y, floor.height + (point.x - floor.x) * floor.slopeX + (point.z - floor.z) * floor.slopeZ + FLOOR_GAP);
     }
-    if (!isAround) return;
+    if (isLoose) return;
     for (let row = pinned; row < rows; row++) smooth(row, gathered);
     if (isLast) for (let sweep = 0; sweep < 2; sweep++) cover();
   }
@@ -365,7 +488,7 @@ function createTube(name, part, bones, bind) {
   }
 
   return {
-    meshes: lining ? [mesh, lining] : [mesh],
+    meshes: [mesh, lining, sash].filter(Boolean),
     // gathered: how far the robe closes around her legs, from 0 on land to 1
     update(dt, steps, push, floor, gathered) {
       hung.forEach((point, i) => target[i].copy(point).applyMatrix4(bone.matrixWorld));
@@ -374,7 +497,7 @@ function createTube(name, part, bones, bind) {
       axis.copy(boneAxis).transformDirection(bone.matrixWorld);
       target.forEach((point, i) => {
         wanted[i].copy(point);
-        if (isAround) wanted[i].addScaledVector(fromAxis(side, point), (-gathered * Math.floor(i / chains)) / (rows - 1));
+        if (isLong) wanted[i].addScaledVector(fromAxis(side, point), (-gathered * Math.floor(i / chains)) / (rows - 1));
       });
       if (isNew || place.distanceTo(lastPlace) > JUMP || facing.angleTo(lastFacing) > 1.5) {
         target.forEach((point, i) => { now[i].copy(point); before[i].copy(point); });
@@ -382,8 +505,8 @@ function createTube(name, part, bones, bind) {
       } else {
         const carried = move.subVectors(place, lastPlace);
         const way = carried.length();
-        const slip = way > 0 ? Math.min(1 - CARRIED, ((isAround ? lerp(SLIP_MOST, SLIP_ROBE, gathered) : SLIP_MOST) * dt) / way) : 0;
-        const upwards = isAround ? Math.min(0, carried.dot(axis)) * slip * (1 - RISE) : 0; // she sinks: the robe stays down
+        const slip = way > 0 ? Math.min(1 - CARRIED, ((isLong ? lerp(SLIP_MOST, SLIP_ROBE, gathered) : SLIP_MOST) * dt) / way) : 0;
+        const upwards = isLong ? Math.min(0, carried.dot(axis)) * slip * (1 - RISE) : 0; // she sinks: the robe stays down
         carried.multiplyScalar(1 - slip).addScaledVector(axis, upwards);
         for (const points of [now, before]) for (const point of points) point.add(carried);
       }
@@ -423,6 +546,21 @@ function addFixedParts(bones) {
   buckle.position.set(0, 1.085, 0.143);
   buckle.updateMatrixWorld();
   bones.pelvis.attach(buckle);
+  // A standing collar, open at the front, and a clasp with a stone that holds the cape
+  const attach = (bone, mesh, x, y, z) => {
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.updateMatrixWorld();
+    bones[bone].attach(mesh);
+  };
+  const purple = createPaint({ color: ROBE_COLOR, side: THREE.DoubleSide });
+  const [gap, round] = [0.75, Math.PI * 2];
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.082, 0.07, 24, 1, true, gap, round - gap * 2), purple);
+  attach('spine_03', collar, 0, 1.535, -0.045);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.006, 6, 24, round - gap * 2).rotateX(Math.PI / 2).rotateY(-gap - Math.PI / 2), gold);
+  attach('spine_03', rim, 0, 1.57, -0.045);
+  attach('spine_03', new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.014, 20).rotateX(1.1), gold), 0, 1.485, 0.142);
+  attach('spine_03', new THREE.Mesh(new THREE.OctahedronGeometry(0.02).scale(1, 1.2, 0.8), createPaint({ color: '#c04bd8', emissive: '#7a2a9a' })), 0, 1.485, 0.152);
   for (const side of ['l', 'r']) {
     for (let i = 0; i < 4; i++) {
       const strip = new THREE.Mesh(new THREE.TorusGeometry(0.031 + i * 0.002, 0.009, 6, 16).rotateY(Math.PI / 2), cloth);
@@ -435,12 +573,15 @@ function addFixedParts(bones) {
 }
 
 // Call this while she stands as the model came: at the middle of the world, with stretched arms.
-export function createClothes(bones) {
+export function createClothes(bones, damp = createDamp()) {
   const bind = new Map(Object.values(bones).map((bone) => [bone, bone.matrixWorld.clone().invert()]));
   addFixedParts(bones);
   const group = new THREE.Group();
   const tubes = Object.entries(PARTS).map(([name, part]) => createTube(name, part, bones, bind));
   group.add(...tubes.flatMap((tube) => tube.meshes));
+  const materials = new Set();
+  for (const part of [group, bones.pelvis]) part.traverse((mesh) => { if (mesh.isMesh) materials.add(mesh.material); });
+  materials.forEach((material) => damp.show(material, SNOWY.some((name) => group.getObjectByName(name).material === material)));
   const push = new THREE.Vector3();
   const place = new THREE.Vector3();
   let unspent = 0;
@@ -455,7 +596,8 @@ export function createClothes(bones) {
       const { x, z } = place.setFromMatrixPosition(bones.pelvis.matrixWorld);
       const height = floorAt(x, z);
       const floor = { x, z, height, slopeX: (floorAt(x + 0.5, z) - height) * 2, slopeZ: (floorAt(x, z + 0.5) - height) * 2 };
-      windAt(place, wind, push);
+      windAt(place, wind, push).multiplyScalar(1 - 0.5 * damp.wet);
+      push.y -= GRAVITY * 0.7 * damp.wet; // wet cloth is heavy
       for (const tube of tubes) tube.update(dt, steps, push, floor, gathered);
     },
   };

@@ -315,6 +315,9 @@ function updateView(dt, now) {
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
   view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned });
   windLines.update(dt, player.eyes, player.velocity);
+  const isDry = weather.dryRadius > 1; // a roof keeps rain and snow off
+  const { rain, snow } = day.look;
+  girl?.damp.update(dt, { rain: isDry ? 0 : rain, snow: isDry ? 0 : snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;

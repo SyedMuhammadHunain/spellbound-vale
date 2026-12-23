@@ -1,9 +1,10 @@
-// Finds what of her legs comes through her robe.
+// Finds what of her body comes through her clothes.
 import * as THREE from 'three';
 
 const v = () => new THREE.Vector3();
 const [edge1, edge2, across, from, turned, way, near] = Array.from({ length: 7 }, v);
 const line = new THREE.Line3();
+const piece = new THREE.Triangle();
 
 // The corners that are drawn of some meshes of her body, in the world, each with the bone it hangs on most.
 // wanted: which bones count. every: 1 looks at all corners, 5 at each fifth.
@@ -43,46 +44,41 @@ function crosses(a, b, [p, q, r]) {
   return t >= 0 && t <= 1;
 }
 
-const LEG = ['thigh', 'calf', 'foot', 'ball'];
+// What each piece of cloth covers: the bones whose corners must stay behind it
+const COVERS = {
+  robe: { meshes: ['clothes', 'boots'], bones: /thigh|calf|foot|ball/ },
+  cape: { meshes: ['clothes'], bones: /spine_03|clavicle|upperarm/ },
+  sleeve_l: { meshes: ['clothes'], bones: /lowerarm_l/ },
+  sleeve_r: { meshes: ['clothes'], bones: /lowerarm_r/ },
+};
 
-// The corners of her legs that are on the other side of the robe. A boot that looks out
-// under the hem is not one of them: the way along her leg did not go through the cloth.
-export function throughRobe(girl, every = 5) {
+// The corners of her body that are on the other side of a piece of cloth. A boot that looks out
+// under the hem is not one of them: the way along her bones to it does not go through the cloth.
+export function throughCloth(girl, name, every = 5) {
+  const { meshes, bones } = COVERS[name];
   girl.root.updateMatrixWorld(true);
-  const robe = girl.clothes.getObjectByName('robe');
-  const { position } = robe.geometry.attributes;
+  const { index, attributes: { position } } = girl.clothes.getObjectByName(name).geometry;
   const corners = Array.from({ length: position.count }, (_, i) => v().fromBufferAttribute(position, i));
-  const { index } = robe.geometry;
   const cloth = Array.from({ length: index.count / 3 }, (_, i) => [0, 1, 2].map((k) => corners[index.getX(i * 3 + k)]));
-  const count = (a, b) => cloth.reduce((sum, piece) => sum + crosses(a, b, piece), 0);
-  const places = {};
-  for (const side of ['l', 'r']) places[side] = LEG.map((name) => girl.bone[`${name}_${side}`].getWorldPosition(v()));
+  const count = (a, b) => cloth.reduce((sum, corner) => sum + crosses(a, b, corner), 0);
 
-  const points = bodyPoints(girl.root, ['clothes', 'boots'], /thigh|calf|foot|ball/, every);
-  const through = points.filter(({ bone, point }) => {
-    const [name, side] = bone.split('_');
-    const leg = places[side];
-    const at = LEG.indexOf(name);
-    let crossed = 0;
-    for (let i = 0; i < at; i++) crossed += count(leg[i], leg[i + 1]);
-    const start = leg[at];
-    if (at < 3) line.set(start, leg[at + 1]).closestPointToPoint(point, true, near);
-    else near.copy(start);
-    const middle = near.clone();
-    return (crossed + count(start, middle) + count(middle, point)) % 2 === 1;
-  });
-  const deepest = Math.max(0, ...through.map(({ point }) => depth(girl, point)));
-  return { all: points.length, through, deepest };
-}
-
-// How far a point is from the cloth of the robe
-export function depth(girl, point) {
-  const { index, attributes: { position } } = girl.clothes.getObjectByName('robe').geometry;
-  const piece = new THREE.Triangle();
-  let least = Infinity;
-  for (let i = 0; i < index.count; i += 3) {
-    piece.setFromAttributeAndIndices(position, index.getX(i), index.getX(i + 1), index.getX(i + 2));
-    least = Math.min(least, piece.closestPointToPoint(point, near).distanceTo(point));
+  // From the first of these bones that she has, along the others, to each bone
+  const ways = {};
+  function wayTo(bone) {
+    if (ways[bone.name]) return ways[bone.name];
+    const place = bone.getWorldPosition(v());
+    const above = bones.test(bone.parent.name) ? wayTo(bone.parent) : null;
+    ways[bone.name] = { place, crossed: above ? above.crossed + count(above.place, place) : 0 };
+    return ways[bone.name];
   }
-  return least;
+  const points = bodyPoints(girl.root, meshes, bones, every);
+  const through = points.filter(({ bone, point }) => {
+    const { place, crossed } = wayTo(girl.bone[bone]);
+    const next = /spine|clavicle/.test(bone) ? null : girl.bone[bone].children.find((child) => child.isBone);
+    const middle = place.clone();
+    if (next) line.set(place, next.getWorldPosition(v())).closestPointToPoint(point, true, middle);
+    return (crossed + count(place, middle) + count(middle, point)) % 2 === 1;
+  });
+  const depth = (point) => Math.min(...cloth.map(([a, b, c]) => piece.set(a, b, c).closestPointToPoint(point, near).distanceTo(point)));
+  return { all: points.length, through, deepest: Math.max(0, ...through.map(({ point }) => depth(point))) };
 }

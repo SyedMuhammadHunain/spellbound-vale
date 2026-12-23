@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { createFace } from './face.js';
-import { createClothes, ROBE_COLOR } from './girl-clothes.js';
+import { createClothes, createDamp, ROBE_COLOR } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
 
@@ -93,7 +93,9 @@ export function createGirl({ scene: root, animations }) {
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0);
   root.updateMatrixWorld(true);
-  const clothes = createClothes(bone);
+  const damp = createDamp();
+  const clothes = createClothes(bone, damp);
+  for (const name of ['clothes', 'boots', 'hair']) damp.show(root.getObjectByName(name).material);
   const face = createFace(['face', 'lines'].map((name) => root.getObjectByName(name)));
   const mixer = new THREE.AnimationMixer(root);
   const actions = GAITS.map(([name]) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play());
@@ -404,6 +406,7 @@ export function createGirl({ scene: root, animations }) {
     root,
     bone,
     clothes: clothes.group,
+    damp, // how wet and how snowy she is
     broom,
     // The two ends of the straight part of the broom, in the world
     handle: () => ({ from: broom.localToWorld(new THREE.Vector3(0, 0, HANDLE.back)), to: broom.localToWorld(new THREE.Vector3(0, 0, 0.6)) }),
