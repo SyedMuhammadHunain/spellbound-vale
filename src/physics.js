@@ -45,6 +45,8 @@ const PLAYER_WIDTH = 0.9;
 const PLAYER_MASS = 1; // stone blocks weigh 1 to 2, wooden ones much less
 const STEP_UP = 0.65; // one block of a tower can simply be walked onto
 const LIMP_SPRING = 25; // how much her joints pull back to how she stood
+const LIMP_BACK = 30; // how quickly a leg turned too far comes back, for each radian
+const HIPS_TAKE = 0.8; // the share of that which turns her hips instead of the leg
 const LIMP_DAMPING = 6;
 const LIMP_FASTEST = 22;
 const LIMP_TUMBLE = 0.13; // she lands on her back or front, not on her head
@@ -458,7 +460,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const rest = () => ({ position: position.clone(), rotation: new THREE.Quaternion() });
       return { rigid, start: position, before: rest(), after: rest(), ...rest() };
     });
-    limbs.forEach(({ parent, joint, hinge }, i) => {
+    limbs.forEach(({ parent, joint, hinge, swing = Infinity }, i) => {
       if (parent === undefined) return;
       const anchors = [parent, i].map((k) => joint.clone().sub(made[k].start));
       const data = hinge ? RAPIER.JointData.revolute(...anchors, hinge.axis) : RAPIER.JointData.spherical(...anchors);
@@ -466,7 +468,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (hinge) {
         link.setLimits(hinge.least, hinge.most);
         link.configureMotorVelocity(0, LIMP_DAMPING / 2);
-      } else made[i].hangsOn = made[parent];
+      } else Object.assign(made[i], { hangsOn: made[parent], swing });
     });
     limp = {
       limbs: made, // where each limb is now, and how it has turned since the start
@@ -481,13 +483,24 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   // A soft spring in her joints, so that arms, legs and neck do not turn all the way round.
-  function pullBack({ rigid, after, hangsOn }) {
+  function pullBack({ rigid, after, hangsOn, swing }) {
     turned.copy(hangsOn.after.rotation).invert().premultiply(after.rotation); // how far it is turned away
     if (turned.w < 0) turned.set(-turned.x, -turned.y, -turned.z, -turned.w);
     const spin = jolt.copy(rigid.angvel());
     const away = place.set(turned.x, turned.y, turned.z).multiplyScalar(2 * LIMP_SPRING); // about the angle
     away.addScaledVector(spin, LIMP_DAMPING).addScaledVector(parentSpin.copy(hangsOn.rigid.angvel()), -LIMP_DAMPING);
-    rigid.setAngvel(spin.addScaledVector(away, -STEP), true);
+    spin.addScaledVector(away, -STEP);
+    const beyond = 2 * Math.acos(Math.min(1, turned.w)) - swing;
+    if (beyond > 0) { // a hip has an end, unlike a spring
+      const around = place.set(turned.x, turned.y, turned.z).normalize();
+      parentSpin.copy(hangsOn.rigid.angvel());
+      const back = parentSpin.dot(around) - spin.dot(around) - beyond * LIMP_BACK;
+      if (back < 0) {
+        spin.addScaledVector(around, back * (1 - HIPS_TAKE));
+        hangsOn.rigid.setAngvel(parentSpin.addScaledVector(around, -back * HIPS_TAKE), true);
+      }
+    }
+    rigid.setAngvel(spin, true);
   }
 
   function moveLimp() {

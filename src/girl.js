@@ -44,6 +44,7 @@ const HEAD_MOST = 1.2; // how far she lifts her head to look ahead
 
 // Her limbs while she falls: the bone each one moves, where it starts and ends, how thick and heavy
 // it is, and which one it hangs on. Knees and elbows are hinges; +1 bends forwards.
+// swing: how far, in radians, it can turn away from how it was when the fall began.
 const LIMBS = [
   { bone: 'pelvis', to: 'spine_02', radius: 0.12, mass: 0.22 },
   { bone: 'spine_02', to: 'neck_01', radius: 0.13, mass: 0.24, parent: 0 },
@@ -53,7 +54,7 @@ const LIMBS = [
     { bone: `lowerarm_${side}`, to: `hand_${side}`, longer: 1.3, radius: 0.045, mass: 0.03, parent: 3 + i * 2, hinge: 1 },
   ]),
   ...['l', 'r'].flatMap((side, i) => [
-    { bone: `thigh_${side}`, to: `calf_${side}`, radius: 0.075, mass: 0.1, parent: 0 },
+    { bone: `thigh_${side}`, to: `calf_${side}`, radius: 0.075, mass: 0.1, parent: 0, swing: 0.9 },
     { bone: `calf_${side}`, to: `foot_${side}`, longer: 1.1, radius: 0.06, mass: 0.07, parent: 7 + i * 2, hinge: -1 },
   ]),
 ];
@@ -202,10 +203,10 @@ export function createGirl({ scene: root, animations }) {
     root.updateMatrixWorld(true);
     const where = (name) => bone[name].getWorldPosition(new THREE.Vector3());
     const right = new THREE.Vector3(-1, 0, 0).applyQuaternion(root.quaternion);
-    const made = LIMBS.map(({ bone: name, to, longer = 1, radius, mass, parent, hinge }) => {
+    const made = LIMBS.map(({ bone: name, to, longer = 1, radius, mass, parent, hinge, swing }) => {
       const from = where(name);
       const end = where(to).sub(from).multiplyScalar(longer).add(from);
-      const limb = { from, to: end, radius, mass, parent, joint: from };
+      const limb = { from, to: end, radius, mass, parent, joint: from, swing };
       if (hinge) limb.hinge = { axis: right.clone().multiplyScalar(hinge) };
       return limb;
     });
@@ -233,7 +234,15 @@ export function createGirl({ scene: root, animations }) {
 
   // Lays her bones where the limp body is.
   function followBody({ limbs: now }) {
-    now.forEach(({ position, rotation }, i) => {
+    const drawn = [];
+    now.forEach(({ position, rotation: turned }, i) => {
+      const { parent, swing, hinge } = LIMBS[i];
+      const rotation = drawn[i] = turned.clone();
+      // A hard hit pushes a leg past its end for a moment. It is not drawn there, and the shin goes with it.
+      if (swing) {
+        const angle = drawn[parent].angleTo(rotation);
+        if (angle > swing) rotation.slerpQuaternions(drawn[parent], turned, swing / angle);
+      } else if (hinge) rotation.premultiply(view.copy(now[parent].rotation).invert()).premultiply(drawn[parent]);
       view.multiplyQuaternions(rotation, limbTurns[i]);
       if (i === 0) moveHips(c.copy(hipOffset).applyQuaternion(rotation).add(position), view);
       else setWorldTurn(bone[LIMBS[i].bone], view);

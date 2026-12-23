@@ -21,12 +21,12 @@ Source spec: `SPEC-living-girl.md`.
 - [x] **8. Chari haath mein.** Dono view, ungliyan us ke gird; webcam ke haath ki jagah aur ghumao; paanch jadoo nok se, har aik ki apni harkat; girte aur urte hue bhi haath mein. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `wand.js` (nayi), `hand-model.js`, `girl.js`, `spells.js`, tests. Pehle: 1
 - [x] **9. Slash par chari hat jaye.** `6` ya chutki par 0.2 s mein chingariyan, khali haath, slash ke baad wapas. Check: slash ke saare purane tests bina badle pass. Files: `wand.js`, `hand-model.js`, `main.js`, tests. Pehle: 8
 
-- [ ] **Checkpoint B:** har jadoo dono view mein, tasveerein aur raftaar. Kaam nahi rukega.
+- [x] **Checkpoint B:** har jadoo dono view mein, tasveerein aur raftaar. Kaam nahi rukega.
 
 ## Phase 4: Roshni, icons aur aakhir
 - [x] **10. Zinda roshni.** Nok par ya ungli par: sholay, bijli, ghere, hawa, pattay, sunehri zarre; haath hilane par lakeer; jadoo tayyar na ho to madham, raat ko tez. Files: `tip-glow.js` (nayi), `hand-model.js`, `girl.js`, tests. Pehle: 9
 - [x] **11. Chhe naye icons.** Roshni aur saaye ke saath; chuna hua hilta hai, tayyar hone par chamak. Check: 40 pixel par aasman, barf aur raat ke upar pehchane jayen. Files: `icons.js`, `style.css`, `menu.js`, tests. Pehle: koi nahi
-- [ ] **12. Raftaar aur docs.** 1080p, camera ke saath, third person: bagh aur jungle 45+; 1 MB tak izafa; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
+- [x] **12. Raftaar aur docs.** 1080p, camera ke saath, third person: bagh aur jungle 45+; 1 MB tak izafa; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: kapre theek hain? Chari aur slash asli webcam se aaram se chalte hain? Larki zinda lagti hai?
 

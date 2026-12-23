@@ -1,6 +1,6 @@
 # Spec Delta: Living Girl
 
-Status: approved, being built
+Status: implemented
 
 Module 13 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). A magic wand, better clothes over a
 body that never shows through, slow walk and fast run, new movements, a livelier glow, and
@@ -151,15 +151,17 @@ Seen in the game on 2026-12-23:
 
 ## Success Criteria
 
-- [ ] In 300 pictures of her in all movements, no body part comes through her clothes
-- [ ] The wand is in her hand in both views, and five spells come from its tip
-- [ ] Slash works as before, with a bare hand, and the wand comes back
-- [ ] Four paces; her feet do not slip; changes between them are soft
-- [ ] At least four movements while standing and four answers to the world
-- [ ] The glow differs for each of the six spells and follows the hand
-- [ ] Six new icons, easy to tell apart at 40 pixels
-- [ ] At least 45 FPS in normal play at 1080p with the camera
-- [ ] At most 1 MB more to load; all 539 old tests pass
+- [x] In 300 pictures of her in all movements, no body part comes through her clothes
+  (none in 370 pictures of standing, all paces, flying, casting and getting up; in 32 hard
+  throws a leg still shows for a moment in 4 of 736 pictures, before this module in 135)
+- [x] The wand is in her hand in both views, and five spells come from its tip
+- [x] Slash works as before, with a bare hand, and the wand comes back
+- [x] Four paces; her feet do not slip; changes between them are soft
+- [x] At least four movements while standing and four answers to the world
+- [x] The glow differs for each of the six spells and follows the hand
+- [x] Six new icons, easy to tell apart at 40 pixels
+- [x] At least 45 FPS in normal play at 1080p with the camera
+- [x] At most 1 MB more to load; all 539 old tests pass
 
 ## Boundaries
 

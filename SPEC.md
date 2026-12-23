@@ -10,7 +10,8 @@ Status: approved. The details are in their own files: the land in
 [SPEC-flight.md](SPEC-flight.md), the villages in
 [SPEC-villages.md](SPEC-villages.md), day, night and weather in
 [SPEC-day-weather.md](SPEC-day-weather.md), and mountains, river, waterfalls and
-stones in [SPEC-mountains.md](SPEC-mountains.md).
+stones in [SPEC-mountains.md](SPEC-mountains.md). Her wand, clothes, paces and small
+movements are in [SPEC-living-girl.md](SPEC-living-girl.md).
 
 ## Objective
 
@@ -28,7 +29,8 @@ ahead breaks into pieces.
 ### Assumptions
 
 1. The world is a soft anime land, not realistic and not a real place.
-2. In first person the player sees only a bare hand with cloth wraps and a sleeve.
+2. In first person the player sees only a hand with a wand, cloth wraps and a sleeve.
+   For the slash the hand is bare.
    In third person (`V`) they see the whole wizard: a girl in a hat and robe.
 3. One hand is enough for every spell. This keeps detection simple and reliable.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
@@ -87,7 +89,8 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 
 ### Controls
 
-`WASD` to walk, `Shift` to run, mouse to look and aim, hand to cast. Keys `1` to
+`WASD` for an easy run (6 m/s), `Shift` for a run (11 m/s, after 1.5 seconds 14), `C` for
+a slow walk (1.6 m/s) and back, mouse to look and aim, hand to cast. Keys `1` to
 `6` select a spell; left click or `Space` casts it, so the game works without a
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
 `V` switches between first and third person at any time. `T` goes on to the next
@@ -103,6 +106,10 @@ All spells work from the air. A strong blast in third person knocks her down.
 
 In third person the mouse turns the camera round her while she stands or hovers,
 so her face can be seen. When she moves or casts she turns to where it looks.
+
+She holds a wand. The first five spells start at its tip; for the slash it dissolves
+into sparks and comes back afterwards. She is never quite still: she looks round, holds
+her hat in a storm, rubs her arms in snow, and follows a bird with her eyes.
 
 ## Tech Stack
 
@@ -185,10 +192,13 @@ src/flight.js     → pure logic: flying, the broom, landing, how high she can g
 src/broom.js      → the broom and its trail of lights
 src/wind-lines.js → lines of wind at the edge of the picture in fast flight
 src/view.js       → the camera: in her eyes or round her, never in a wall
-src/girl.js       → the girl: her steps, her poses in the air, her right arm and fingers, how she falls
-src/face.js       → blinking, shutting her eyes, opening her mouth
-src/girl-clothes.js → hat, robe, cape, sleeves and hair, and how they swing
-src/hand-model.js → the hand on screen: poses, wraps, sleeve, light at the fingertip
+src/girl.js       → the girl: her steps, her poses in the air, her arms and fingers, how she falls
+src/girl-moves.js → pure logic: what she does by herself, and her answers to weather, water, birds and blasts
+src/wand.js       → the wand, how it lies in a hand, how it dissolves, its move for each spell
+src/tip-glow.js   → the living light at its tip, or at the finger: its parts for each spell, and its trail
+src/face.js       → blinking, shutting her eyes, opening her mouth, smiling
+src/girl-clothes.js → hat, robe, cape, sleeves and hair, how they swing, stay outside her body and get wet
+src/hand-model.js → the hand on screen: poses, the wand in it, wraps, sleeve
 src/hand-skin.js  → the smooth skin of the hand and its bones
 src/hand.js       → webcam → current gesture; never holds up the picture
 src/hand-worker.js → MediaPipe on its own thread; may not send anything out
@@ -246,7 +256,7 @@ function updateReturning(piece, dt) {
 
 - [ ] Camera on → fireball → collapsing tower is possible within 30 seconds
 - [ ] All six spells work by gesture and by key
-- [ ] The on-screen hand follows the real hand's position and finger pose
+- [ ] The on-screen hand follows the real hand's position and turn; for the slash also its fingers
 - [ ] A fireball breaks a tower into at least 30 separately moving pieces
 - [ ] Broken buildings stay broken; Heal rebuilds them
 - [ ] At least 30 FPS at 1080p on the owner's laptop with the camera on

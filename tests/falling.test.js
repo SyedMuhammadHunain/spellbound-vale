@@ -7,6 +7,7 @@ import { createHouse, createTower } from '../src/buildings.js';
 import { createPiece, loosen, pushOf } from '../src/debris.js';
 import { createView } from '../src/view.js';
 import { groundHeight, HOUSES, TOWERS, WALK_RADIUS } from '../src/ground.js';
+import { throughCloth } from './covered.js';
 import { loadGirl } from './load-girl.js';
 
 globalThis.addEventListener ??= () => {};
@@ -107,6 +108,33 @@ test('she gets up within 3 seconds, and stands where she landed', () => {
   assert.ok(Math.hypot(player.feet.x - lying.x, player.feet.z - lying.z) < 0.5);
   live(0.5);
   assert.ok(above(at('Head')) > 1.4 && above(at('ball_l')) < 0.12);
+});
+
+// Hard throws in all directions, as from a fireball beside her
+const THROWS = [[8, 5, 2], [8, 4, 0], [-7, 5, 4], [0, 5, 9], [3, 6, -8]];
+
+test('however hard she is thrown, her legs do not turn further than a body can, and her robe covers them', () => {
+  for (const speed of THROWS) {
+    const { player, live, at, push, girl } = setup();
+    live(0.5);
+    push(...speed);
+    const down = () => at('pelvis').sub(at('spine_01')).normalize();
+    let [pictures, bare, picture, lowest] = [0, 0, 0, 0];
+    live(3.4, () => {
+      for (const side of ['l', 'r']) {
+        const angle = at(`calf_${side}`).sub(at(`thigh_${side}`)).angleTo(down());
+        if (player.fall?.body) lowest = Math.min(lowest, above(at(`foot_${side}`)));
+        assert.ok(!player.fall?.body || angle < 1.55, `${speed}: her leg is turned by ${Math.round(angle * 57.3)} degrees`);
+      }
+      if (picture++ % 9) return;
+      const { all, through, deepest } = throughCloth(girl, 'robe', 8);
+      pictures++;
+      const leg = through.filter(({ bone }) => /thigh|calf/.test(bone)); // a boot may kick out below the hem
+      if (leg.length / all > 0.015 && deepest > 0.045) bare++;
+    });
+    assert.ok(lowest > -0.2, `${speed}: a foot is ${-lowest} m in the ground`);
+    assert.ok(bare <= 1, `${speed}: a leg comes through in ${bare} of ${pictures} pictures`);
+  }
 });
 
 test('getting up is one smooth movement', () => {
