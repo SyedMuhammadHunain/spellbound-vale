@@ -33,8 +33,8 @@ export function createPiece(options) {
     radius: Math.min(home.scale.x, home.scale.y, home.scale.z) / 2,
     velocity: new THREE.Vector3(),
     spin: new THREE.Vector3(),
-    state: 'solid', // solid, sliding, loose, resting, held, returning
-    slideTime: 0,
+    state: 'solid', // solid, joined, loose, resting, held, returning
+    part: null, // see join()
     delay: 0,
     burning: 0,
     charred: false,
@@ -50,20 +50,14 @@ export function loosen(piece, velocity, delay = 0) {
   piece.delay = delay;
 }
 
-// Moves together with everything else that was cut off, and then falls.
-export function slide(piece, velocity, seconds) {
-  piece.state = 'sliding';
-  piece.velocity.copy(velocity);
-  piece.slideTime = seconds;
-}
-
-function updateSliding(piece, dt) {
-  piece.position.addScaledVector(piece.velocity, dt);
-  piece.changed = true;
-  piece.slideTime -= dt;
-  if (piece.slideTime > 0) return;
-  const wobble = new THREE.Vector3(random(1.2), random(0.5), random(1.2));
-  loosen(piece, wobble.add(piece.velocity));
+// Pieces that were cut off together fall as one body, leaning over in a direction,
+// until something hits them hard.
+export function join(pieces, direction) {
+  const part = { pieces, direction };
+  for (const piece of pieces) {
+    piece.state = 'joined';
+    piece.part = part;
+  }
 }
 
 // Drops every layer that has lost too much of the layer below it.
@@ -184,7 +178,6 @@ export function updateStructures(structures, dt) {
   for (const structure of structures) {
     for (const piece of structure.pieces) {
       if (piece.state === 'returning') updateReturning(piece, dt);
-      else if (piece.state === 'sliding') updateSliding(piece, dt);
       if (piece.burning > 0) updateFire(piece, structure, dt);
     }
   }

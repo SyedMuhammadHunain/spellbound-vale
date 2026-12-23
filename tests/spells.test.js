@@ -84,7 +84,7 @@ test('a storm lifts rubble that was lying still, and lets it fall again', () => 
   aimAt(tower, 3);
   spells.cast('fireball');
   run(8);
-  const highest = () => Math.max(...tower.pieces.filter((p) => p.state !== 'solid').map((p) => p.position.y - tower.center.y));
+  const highest = () => Math.max(...tower.pieces.filter((p) => p.state !== 'solid').map((p) => p.position.y - groundHeight(p.position.x, p.position.z)));
   const lying = highest();
   aimAt(tower, 0.5);
   spells.cast('storm');

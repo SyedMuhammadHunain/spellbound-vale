@@ -9,7 +9,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [ ] **Checkpoint A:** purane jadoo sab chalen, tests pass, build theek. Aap tower tor kar dekhen.
 
 ## Phase 2: Bari tabahi
-- [ ] **4. Kata tower jhuk kar gire.**
+- [x] **4. Kata tower jhuk kar gire.**
 - [ ] **5. Jis par gire wo bhi toote.**
 - [ ] **Checkpoint B:** aap tower kaat kar ghar par girayen. Asli lagta hai? Girne ki raftaar aur zor yahan set honge.
 

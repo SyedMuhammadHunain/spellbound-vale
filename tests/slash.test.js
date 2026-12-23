@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSlasher, cut, isPinching, toScreen } from '../src/slash.js';
-import { createTower, createHouse } from '../src/buildings.js';
-import { isDamaged, rebuild, updateStructures } from '../src/debris.js';
+import { createTower, createHouse, createTree } from '../src/buildings.js';
+import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
 
@@ -85,20 +85,52 @@ test('heal restores a cut tower exactly', () => {
   assert.ok(tower.pieces.every((p) => isStanding(p) && p.position.distanceTo(p.home.position) < 1e-6));
 });
 
-test('the cut part slides in one piece before it falls apart', () => {
+// How far the cut-off part leans, in degrees, and whether it is still in one piece
+function lean(pieces) {
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(pieces[0].rotation.clone().multiply(pieces[0].home.rotation.clone().invert()));
+  return THREE.MathUtils.radToDeg(up.angleTo(new THREE.Vector3(0, 1, 0)));
+}
+const isWhole = (pieces) => pieces.every((p) => p.state === 'joined');
+
+for (const [name, left, right] of [['level', 4, 4], ['slanted', 3, 6], ['low', 2, 2]]) {
+  test(`after a ${name} cut the top tips over in one piece, and breaks when it lands`, () => {
+    const tower = redTower();
+    slashAt([tower], tower, left, right);
+    const top = tower.pieces.filter((p) => p.state === 'joined');
+    assert.ok(top.length > 60, `${top.length} in the top`);
+    let steepest = 0;
+    let time = 0;
+    for (; time < 10 && isWhole(top); time += 1 / 60) {
+      steepest = Math.max(steepest, lean(top));
+      const gap = top[0].position.distanceTo(top.at(-1).position);
+      assert.ok(Math.abs(gap - top[0].home.position.distanceTo(top.at(-1).home.position)) < 0.02, 'keeps its shape');
+      run([tower], 1 / 60);
+    }
+    assert.ok(steepest > 45, `leaned ${steepest.toFixed(0)} degrees`);
+    assert.ok(time > 0.8 && time < 6, `broke after ${time.toFixed(1)} s`);
+    run([tower], 8);
+    assert.ok(top.every((p) => p.state === 'resting' || p.state === 'loose'));
+    assert.ok(new Set(top.map((p) => p.position.y.toFixed(1))).size > 5, 'lies in pieces');
+  });
+}
+
+test('a felled tree lies on the ground in one piece', () => {
+  const tree = createTree(9, 2);
+  slashAt([tree], tree, 1, 1, 3);
+  run([tree], 8);
+  const top = tree.pieces.filter((p) => p.state !== 'solid');
+  assert.ok(top.length > 25 && isWhole(top));
+  assert.ok(lean(top) > 45, `leans ${lean(top)}`);
+});
+
+test('a blast breaks up a part that is still falling', () => {
   const tower = redTower();
-  slashAt([tower], tower, 4, 7);
-  const cutOff = tower.pieces.filter((p) => !isStanding(p));
-  const spread = () => cutOff.map((p) => p.position.clone().sub(p.home.position));
-  run([tower], 0.4);
-  const moved = spread();
-  assert.ok(moved[0].length() > 0.4, `moved ${moved[0].length()}`);
-  assert.ok(cutOff.every((p) => p.rotation.angleTo(p.home.rotation) < 1e-6), 'does not tumble yet');
-  assert.ok(moved[0].y < 0 && moved[0].y > -0.8, `slides down, ${moved[0].y}, but does not drop`);
-  assert.ok(moved.every((m) => m.distanceTo(moved[0]) < 1e-6), 'moves as one');
-  run([tower], 1.5);
-  const later = spread();
-  assert.ok(later.some((m) => m.distanceTo(later[0]) > 1), 'falls apart later');
+  slashAt([tower], tower, 4, 4);
+  run([tower], 0.3);
+  const top = tower.pieces.filter((p) => p.state === 'joined');
+  explode([tower], top[0].position.clone(), 3, 10, false);
+  run([tower], 0.1);
+  assert.ok(top.every((p) => p.state === 'loose'));
 });
 
 // Draws a line from one point to another in half a second, then lets go.

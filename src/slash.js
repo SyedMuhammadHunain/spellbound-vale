@@ -1,6 +1,6 @@
 // The slash: cutting things along a line drawn across the view.
 import * as THREE from 'three';
-import { collapse, loosen, slide } from './debris.js';
+import { collapse, join, loosen } from './debris.js';
 
 const PINCH_GAP = 0.35; // between thumb and index tips, compared with the palm
 const PINCH_GAP_PULLING = 0.55; // more forgiving once the pull has begun
@@ -11,7 +11,6 @@ const LOST_TIME = 0.25; // the camera may lose the hand this long
 const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const DOWNHILL = 3; // extra speed when the cut is slanted
-const SLIDE_TIME = 0.5;
 
 // joints are MediaPipe's 21 hand points: 0 wrist, 4 thumb tip, 8 index tip, 9 middle knuckle.
 // gesture is what MediaPipe itself saw. It has no pinch, so a pinch is 'None' there.
@@ -96,11 +95,18 @@ export function cut(structures, eyes, from, to) {
   const push = to.clone().sub(from).normalize().multiplyScalar(PUSH);
   if (push.dot(downhill) < 0) push.negate(); // nothing slides uphill
   push.addScaledVector(downhill, DOWNHILL);
+  // The top falls away from a slanted cut, and to the side of the pull after a level one.
+  const lean = push.clone().addScaledVector(plane.normal, DOWNHILL).setY(0).normalize();
   const touched = [];
 
   for (const structure of structures) {
-    const solid = structure.pieces.filter((p) => p.state === 'solid');
     const size = (p) => Math.max(p.scale.x, p.scale.y, p.scale.z) / 2;
+    // Cut again, a part that is already falling breaks up.
+    const falling = structure.pieces.filter((p) => p.state === 'joined' && plane.isCrossed(p.position, size(p)));
+    for (const piece of falling) loosen(piece, push);
+    touched.push(...falling);
+
+    const solid = structure.pieces.filter((p) => p.state === 'solid');
     const onSheet = solid.filter((p) => Math.abs(plane.height(p.position)) < size(p));
     const crossed = onSheet.filter((p) => plane.isCrossed(p.position, size(p)));
     if (crossed.length === 0) continue;
@@ -110,7 +116,7 @@ export function cut(structures, eyes, from, to) {
     const isThrough = crossed.length > onSheet.length / 2;
     if (isThrough) {
       const top = solid.filter((p) => plane.height(p.position) > 0);
-      for (const piece of top) slide(piece, push, SLIDE_TIME);
+      if (top.length > 0) join(top, lean);
     } else {
       for (const piece of crossed) loosen(piece, push);
     }

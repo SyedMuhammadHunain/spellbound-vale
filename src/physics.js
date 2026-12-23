@@ -4,6 +4,7 @@
 // This file gives it a matching body, and writes back where the body went.
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { loosen } from './debris.js';
 import { groundHeight, HOUSES, TOWERS, WALK_RADIUS } from './ground.js';
 
 const GRAVITY = -9.81;
@@ -15,6 +16,9 @@ const BOUNCE = 0.12;
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
+const TIP_ENERGY = 1.5; // 1 is just enough to roll over the edge
+const BREAK_JOLT = 3; // a sudden change of speed that breaks a falling part
+const BREAK_JOLT_TREE = 11; // a felled tree stays in one piece
 const LAND_CELL = 2.2;
 const LAND_DEPTH = 2;
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
@@ -29,6 +33,10 @@ const LEAF = 16; // fallen leaves
 const EVERYTHING = 0xffff;
 const groups = (is, touches) => (is << 16) | touches;
 
+const UP = new THREE.Vector3(0, 1, 0);
+const place = new THREE.Vector3();
+const turned = new THREE.Quaternion();
+
 await RAPIER.init();
 
 export const materialOf = (piece) => (piece.leaf ? 'leaf' : piece.burns ? 'wood' : 'stone');
@@ -37,6 +45,13 @@ function createShape({ shape, scale, leaf }, shrink) {
   if (shape === 'ball') return RAPIER.ColliderDesc.ball((leaf ? 0.25 : 0.5) * scale.y);
   if (shape === 'log') return RAPIER.ColliderDesc.cylinder((scale.y / 2) * shrink, scale.x * 0.46 * shrink);
   return RAPIER.ColliderDesc.cuboid((scale.x / 2) * shrink, (scale.y / 2) * shrink, (scale.z / 2) * shrink);
+}
+
+function createCollider(piece, shrink) {
+  // Leaves only touch what stands still, because a crown is full of leaves inside each other.
+  const touches = piece.leaf ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
+  return createShape(piece, shrink).setCollisionGroups(touches)
+    .setDensity(DENSITY[materialOf(piece)]).setFriction(FRICTION).setRestitution(BOUNCE);
 }
 
 // The land is made of thick three-sided blocks, because on a thin sheet big piles
@@ -73,7 +88,8 @@ function addLand(world) {
 function wantedBody(piece) {
   if (piece.state === 'returning' || piece.scale.x < 0.01) return 'none';
   if (piece.state === 'solid' || piece.delay > 0) return 'fixed';
-  if (piece.state === 'held' || piece.state === 'sliding') return 'carried';
+  if (piece.state === 'held') return 'carried';
+  if (piece.state === 'joined') return 'joined';
   return 'moving';
 }
 
@@ -81,7 +97,8 @@ export function createPhysics(structures) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
   addLand(world);
-  const moving = new Set();
+  const moving = new Set(); // pieces
+  const parts = new Set(); // made by join() in debris.js
   let unspent = 0;
   let stillTime = 0;
 
@@ -98,18 +115,14 @@ export function createPhysics(structures) {
     const { position, rotation, velocity, spin, leaf } = piece;
     const body = { kind, damping: leaf ? 1.2 : 0.1 };
     piece.body = body;
-    if (kind === 'none') return;
-    const shape = createShape(piece, kind === 'fixed' ? 1 : SHRINK)
-      .setDensity(DENSITY[materialOf(piece)]).setFriction(FRICTION).setRestitution(BOUNCE);
-
+    if (kind === 'none' || kind === 'joined') return;
+    const shape = createCollider(piece, kind === 'fixed' ? 1 : SHRINK);
     if (kind === 'fixed') {
       shape.setTranslation(position.x, position.y, position.z).setRotation(rotation);
       shape.setCollisionGroups(groups(leaf ? CROWN : WALL, EVERYTHING));
       body.collider = world.createCollider(shape);
       return;
     }
-    // Leaves only touch what stands still, because a crown is full of leaves inside each other.
-    shape.setCollisionGroups(leaf ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF));
     const description = kind === 'moving'
       ? RAPIER.RigidBodyDesc.dynamic().setLinearDamping(body.damping).setAngularDamping(body.damping * 3)
       : RAPIER.RigidBodyDesc.kinematicPositionBased();
@@ -139,10 +152,60 @@ export function createPhysics(structures) {
     }
   }
 
+  function addPart(part) {
+    const { pieces, direction } = part;
+    pieces.forEach(removeBody);
+    const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
+    const rigid = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(center.x, center.y, center.z));
+    for (const piece of pieces) {
+      const offset = piece.position.clone().sub(center);
+      piece.body = { kind: 'joined', offset, turn: piece.rotation.clone() };
+      world.createCollider(createCollider(piece, SHRINK)
+        .setTranslation(offset.x, offset.y, offset.z).setRotation(piece.rotation), rigid);
+    }
+    part.rigid = rigid;
+    part.breakJolt = pieces.some((p) => p.leaf) ? BREAK_JOLT_TREE : BREAK_JOLT;
+    part.from = { position: center.clone(), rotation: new THREE.Quaternion() };
+    part.to = { position: center.clone(), rotation: new THREE.Quaternion() };
+    part.velocity = new THREE.Vector3();
+    part.spin = new THREE.Vector3();
+    parts.add(part);
+
+    // Roll it over its own edge: fast enough to get past the highest point, not faster.
+    const height = Math.max(...pieces.map((p) => -p.body.offset.y));
+    const edge = Math.max(...pieces.map((p) => p.body.offset.dot(direction)));
+    const reach = Math.hypot(height, edge);
+    const speed = Math.sqrt((2 * -GRAVITY * (reach - height) * TIP_ENERGY) / (reach * reach * 1.35));
+    part.velocity.copy(direction).multiplyScalar(speed * height).setY(speed * edge);
+    part.spin.crossVectors(UP, direction).multiplyScalar(speed);
+    rigid.setLinvel(part.velocity, true);
+    rigid.setAngvel(part.spin, true);
+  }
+
+  // Ends a part. What is still joined goes on by itself, as fast as it was going.
+  function breakPart(part) {
+    const { position, rotation } = part.to;
+    for (const piece of part.pieces) {
+      if (piece.state !== 'joined' || piece.part !== part) continue;
+      const { offset, turn } = piece.body;
+      const arm = offset.clone().applyQuaternion(rotation);
+      piece.position.copy(position).add(arm);
+      piece.rotation.multiplyQuaternions(rotation, turn);
+      loosen(piece, part.spin.clone().cross(arm).add(part.velocity).multiplyScalar(0.7));
+      piece.spin.multiplyScalar(0.4).add(part.spin);
+    }
+    world.removeRigidBody(part.rigid);
+    parts.delete(part);
+  }
+
   function prepare(dt) {
+    for (const part of parts) {
+      if (part.pieces.some((p) => p.state !== 'joined' || p.part !== part)) breakPart(part);
+    }
     for (const structure of structures) {
       for (const piece of structure.pieces) {
         if (piece.delay > 0) piece.delay -= dt;
+        if (piece.state === 'joined' && !piece.part.rigid) addPart(piece.part);
         const kind = wantedBody(piece);
         if (piece.body?.kind !== kind) {
           removeBody(piece);
@@ -163,8 +226,24 @@ export function createPhysics(structures) {
     if (Math.hypot(x, z) > EDGE) rigid.setLinvel({ x: 0, y: rigid.linvel().y, z: 0 }, true);
   }
 
+  function movePart(part) {
+    const { rigid, from, to, velocity, spin } = part;
+    from.position.copy(to.position);
+    from.rotation.copy(to.rotation);
+    to.position.copy(rigid.translation());
+    to.rotation.copy(rigid.rotation());
+    const jolt = velocity.distanceTo(rigid.linvel());
+    if (jolt > part.breakJolt) {
+      breakPart(part);
+      return;
+    }
+    velocity.copy(rigid.linvel());
+    spin.copy(rigid.angvel());
+  }
+
   function step() {
     world.step();
+    parts.forEach(movePart);
     let fastest = 0;
     for (const { body } of moving) {
       const { rigid, from, to } = body;
@@ -182,14 +261,24 @@ export function createPhysics(structures) {
   }
 
   // Pictures come between two steps, so draw the pieces between two places.
-  function writeBack(part) {
+  function writeBack(share) {
+    for (const part of parts) {
+      if (part.rigid.isSleeping()) continue;
+      place.lerpVectors(part.from.position, part.to.position, share);
+      turned.slerpQuaternions(part.from.rotation, part.to.rotation, share);
+      for (const piece of part.pieces) {
+        piece.position.copy(piece.body.offset).applyQuaternion(turned).add(place);
+        piece.rotation.multiplyQuaternions(turned, piece.body.turn);
+        piece.changed = true;
+      }
+    }
     for (const piece of moving) {
       const { rigid, from, to, velocity, spin } = piece.body;
       const isAsleep = rigid.isSleeping();
       if (isAsleep && piece.state === 'resting') continue;
       piece.state = isAsleep ? 'resting' : 'loose';
-      piece.position.lerpVectors(from.position, to.position, isAsleep ? 1 : part);
-      piece.rotation.slerpQuaternions(from.rotation, to.rotation, isAsleep ? 1 : part);
+      piece.position.lerpVectors(from.position, to.position, isAsleep ? 1 : share);
+      piece.rotation.slerpQuaternions(from.rotation, to.rotation, isAsleep ? 1 : share);
       piece.velocity.copy(velocity.copy(rigid.linvel()));
       piece.spin.copy(spin.copy(rigid.angvel()));
       piece.changed = true;

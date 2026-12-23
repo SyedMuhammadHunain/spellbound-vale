@@ -222,7 +222,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
         const dz = piece.position.z - position.z;
         const distance = Math.hypot(dx, dz);
         if (distance > STORM_RADIUS || piece.state === 'held' || piece.state === 'returning') continue;
-        if (piece.state === 'solid') {
+        if (piece.state === 'solid' || piece.state === 'joined') {
           if (distance > 4.5 || Math.random() > dt * 1.2) continue;
           loosen(piece, step.set(0, 4, 0));
           ripped = true;
