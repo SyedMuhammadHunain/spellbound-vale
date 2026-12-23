@@ -1,6 +1,6 @@
 # Capability Map: Wizard Hands V2
 
-Status: approved; modules 1 to 8 are built
+Status: approved; modules 1 to 9 are built
 
 What the owner asked for in the interview of 2026-12-23: the game should look
 like the videos they shared, and everything in it should break, fall and move

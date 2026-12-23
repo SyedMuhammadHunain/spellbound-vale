@@ -13,10 +13,10 @@
 - [x] **6. Barf.** Urte gaale; 30 s mein zameen, ghaas, chhatein aur darakht upar se safed; saaf hone par 60 s mein pighle; aag aur fireball ki jagah foran pighle. Check: larki, haath aur jhaaru safed na hon; gaalon aur zameen par jadoo saaf nazar aaye. Files: `weather.js`, `paint.js`, `plants.js`, `foliage.js`, `meadow.js`, tests. Pehle: 4
 - [x] **7. Mausam khud badle.** Saaf 3–6 minute, baarish ya barf 1.5–3; `G` ke baad kam se kam 3 minute wahi; neeche line mein naam ("Raat", "Barf"); shuru ke page par dono buttons. Check: 12 ke 12 mel button se aur khud bhi. Files: `day.js`, `hint.js`, `main.js`, `index.html`, tests. Pehle: 3, 6
 
-- [ ] **Checkpoint B:** 12 mel ki tasveerein; slash, fireball aur bijli raat mein aur barf par dekhe hue.
+- [x] **Checkpoint B:** 12 mel ki tasveerein; slash, fireball aur bijli raat mein aur barf par dekhe hue.
 
 ## Phase 3: Aakhri checks
-- [ ] **8. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab
+- [x] **8. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: har waqt aur mausam khoobsurat aur anime jaisa hai? Raat mein khelna aasan hai?
 

@@ -7,8 +7,9 @@ Status: approved. The details are in their own files: the land in
 [SPEC-physics.md](SPEC-physics.md), the bare hand and the slash in
 [SPEC-hand-slash.md](SPEC-hand-slash.md), and the girl seen from behind in
 [SPEC-wizard-girl.md](SPEC-wizard-girl.md), flying in
-[SPEC-flight.md](SPEC-flight.md), and the villages in
-[SPEC-villages.md](SPEC-villages.md).
+[SPEC-flight.md](SPEC-flight.md), the villages in
+[SPEC-villages.md](SPEC-villages.md), and day, night and weather in
+[SPEC-day-weather.md](SPEC-day-weather.md).
 
 ## Objective
 
@@ -45,6 +46,11 @@ page is reloaded. In third person a blast close by, also her own, or a big fast
 stone throws her over; she gets up within about 3 s. In first person it only
 shakes the view. She has no health.
 
+A whole day takes 12 minutes: morning, day, evening, and a night with a moon and
+shining windows. It is clear, rains or snows, in any mix with the time. Rain makes
+the land wet and puts fire out sooner; snow turns the upper sides of everything
+white in 30 s, and fire melts it. Both change by themselves or by key.
+
 ### Spells
 
 | Gesture | Spell | Effect | Key |
@@ -64,7 +70,8 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 `WASD` to walk, `Shift` to run, mouse to look and aim, hand to cast. Keys `1` to
 `6` select a spell; left click or `Space` casts it, so the game works without a
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
-`V` switches between first and third person at any time.
+`V` switches between first and third person at any time. `T` goes on to the next
+time of day, `G` to the next weather.
 
 Round icons at the top left show the spells, one line at the bottom says how to
 cast the chosen one, by hand or by mouse. The webcam picture is never shown; a
@@ -111,8 +118,10 @@ src/meadow.js     → what grows where; remembers burnt and cut plants
 src/plants.js     → draws grass, flowers, ferns, bushes and reeds near the player
 src/ground-shader.js → how shaders read the land; the wind
 src/water.js      → ponds, lakes and rings on the water
-src/sky.js        → sky, sun, painted clouds, haze
-src/paint.js      → the two-tone anime light
+src/day.js        → time and weather as plain numbers and colours, for everything else
+src/sky.js        → sky, sun, moon, stars, painted clouds, haze
+src/weather.js    → falling rain and snow
+src/paint.js      → the two-tone anime light; wet and snowy things
 src/foliage.js    → materials of leaves and branches
 src/shapes.js     → the shapes that pieces are made of
 src/trees.js      → kinds of trees and stones, piece by piece
