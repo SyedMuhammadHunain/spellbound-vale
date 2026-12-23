@@ -11,7 +11,7 @@ import { groundHeight } from '../src/ground.js';
 import { looks } from '../src/trees.js';
 
 const nothing = () => {};
-const effects = { burst: nothing, puff: nothing, flame: nothing, light: nothing, bolt: nothing, smoke: { add: nothing } };
+const effects = { burst: nothing, puff: nothing, flame: nothing, light: nothing, bolt: nothing, fireball: () => ({ fly: nothing, end: nothing }), smoke: { add: nothing } };
 const all = forestSites();
 const isAlone = (site) => all.every((s) => s === site || Math.hypot(s.x - site.x, s.z - site.z) > 11);
 const isFar = (site) => Math.hypot(site.x, site.z) > 400 && Math.hypot(site.x, site.z) < 480;
@@ -38,7 +38,7 @@ function setup(site) {
   camera.lookAt(middle);
   camera.updateMatrixWorld();
   const world = { structures, sleepers: forest, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
-  const spells = createSpells({ scene: new THREE.Scene(), camera, aimStart: (p) => p.copy(camera.position), world, effects, hand: { palm: camera, fingertip: camera } });
+  const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects, hand: { palm: camera, fingertip: camera } });
   let time = 0;
   const far = new THREE.Vector3(0, groundHeight(0, 8), 8); // she is not here, only her magic is
   const find = () => structures.find((s) => s.site?.x === site.x && s.site.z === site.z);

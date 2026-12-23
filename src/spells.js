@@ -21,7 +21,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
-export function createSpells({ scene, camera, aimStart, world, effects, hand, onBlast = () => {} }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {} }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
@@ -29,8 +29,6 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   const moment = createSlashMoment();
   const direction = new THREE.Vector3();
   const step = new THREE.Vector3();
-  const ballGeometry = new THREE.SphereGeometry(0.32, 14, 10);
-  const ballMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd257').multiplyScalar(3) });
 
   // Sleeping things are found too, see sleepers.js.
   function pieceNear(point, reach, isAllowed = () => true) {
@@ -80,11 +78,9 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
 
   function castFireball() {
     const target = aim().point;
-    const mesh = new THREE.Mesh(ballGeometry, ballMaterial);
-    hand.palm.getWorldPosition(mesh.position);
-    scene.add(mesh);
-    const velocity = target.sub(mesh.position).normalize().multiplyScalar(FIREBALL_SPEED);
-    fireballs.push({ mesh, velocity, life: 3 });
+    const position = hand.palm.getWorldPosition(new THREE.Vector3());
+    const velocity = target.sub(position).normalize().multiplyScalar(FIREBALL_SPEED);
+    fireballs.push({ position, velocity, life: 3, look: effects.fireball(position, velocity) });
   }
 
   function castLightning() {
@@ -153,7 +149,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   function updateFireballs(dt) {
     for (const ball of [...fireballs]) {
       ball.life -= dt;
-      const { position } = ball.mesh;
+      const { position } = ball;
       let isDone = ball.life <= 0;
       // Small steps, so a fast ball cannot jump through a wall.
       for (let i = 0; i < 3 && !isDone; i++) {
@@ -166,11 +162,10 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
         }
       }
       if (isDone) {
-        scene.remove(ball.mesh);
+        ball.look.end();
         fireballs.splice(fireballs.indexOf(ball), 1);
       } else {
-        for (let i = 0; i < 4; i++) effects.flame(position);
-        effects.light(position, '#ff8a2b', 60);
+        ball.look.fly(position);
       }
     }
   }

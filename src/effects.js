@@ -1,6 +1,7 @@
-// Particles, flashes and lightning lines.
+// Fireballs, particles, flashes and lightning lines. Strokes are drawn in strokes.js.
 import * as THREE from 'three';
 import { groundHeight } from './ground.js';
+import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -74,6 +75,7 @@ function createParticles(scene, count, blending, opacity = 1) {
 }
 
 export function createEffects(scene) {
+  const strokes = createStrokes(scene);
   const glow = createParticles(scene, 2500, THREE.AdditiveBlending);
   const smoke = createParticles(scene, 2000, THREE.NormalBlending, 0.6);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
@@ -114,6 +116,25 @@ export function createEffects(scene) {
       flash.intensity = power;
     },
 
+    // A white-hot ball with flames that lick backwards. Call fly() while it flies and end() when it hits.
+    fireball(from, speed) {
+      const parts = [
+        strokes.add('core', from, speed, 0.4, 9),
+        strokes.add('comet', from, speed, 0.62, 9),
+        strokes.add('comet', from, speed, 0.45, 9),
+      ];
+      return {
+        fly(position) {
+          for (let i = 0; i < 2; i++) {
+            place.copy(position).add(velocity.set(random(0.25), random(0.25), random(0.25)));
+            strokes.add('trail', place, velocity.copy(speed).multiplyScalar(-0.06), 0.2 + Math.random() * 0.2, 0.09 + Math.random() * 0.08);
+          }
+          effects.light(position, '#ff8a2b', 60);
+        },
+        end() { for (const part of parts) part.end(); },
+      };
+    },
+
     bolt(from, to, color) {
       const points = [];
       for (let i = 0; i <= 16; i++) {
@@ -131,6 +152,7 @@ export function createEffects(scene) {
     },
 
     update(dt) {
+      strokes.update(dt);
       glow.update(dt);
       smoke.update(dt);
       flash.intensity *= Math.exp(-dt * 7);

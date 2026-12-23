@@ -62,7 +62,7 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
 // Where spells start: her hand, or the hand on the screen
 const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
 scene.add(magicHand.palm, magicHand.fingertip);
-const spells = createSpells({ scene, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast });
+const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -275,5 +275,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, view, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

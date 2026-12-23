@@ -1,0 +1,189 @@
+// Magic drawn as brush strokes: flat shapes with hard edges and 2 or 3 colours,
+// whose outline jumps 12 times a second, as in drawn animation.
+// The graphics card moves them: a stroke is written down once and then left alone.
+import * as THREE from 'three';
+
+// What a stroke looks like. x is across, y along it, both from -1 to 1. Above 0 is inside.
+const SHAPES = {
+  // A tongue with a sharp tip at y = 1
+  tongue: `
+    float along = place.y * 0.5 + 0.5;
+    float bend = (noise(vec2(along * 2.2 - drawn * 1.7, seed)) - 0.5) * 1.1 * along;
+    float width = 0.72 * smoothstep(0.0, 0.22, along) * pow(1.0 - along, 0.75);
+    float licks = noise(vec2(place.x * 3.5 + seed, along * 4.0 - drawn * 3.0)) * 0.42 * along;
+    return (width - abs(place.x + bend) - licks) * 1.9;`,
+  // A round, uneven lump
+  lump: `
+    float angle = atan(place.y, place.x);
+    float edge = noise(vec2(cos(angle), sin(angle)) * 1.6 + seed + drawn * 0.9);
+    return 1.0 - length(place) - edge * 0.45;`,
+};
+const shapeNames = Object.keys(SHAPES);
+
+// colors go from the middle to the edge. glow makes them brighter than white, see glow.js.
+// Sizes are half widths in metres; long is how much longer than wide; grows from birth to end.
+// along: 1 points where it flies, -1 backwards; without it, it stands upright.
+// foot: 1 begins at its place instead of lying around it.
+const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
+// Later ones are drawn over earlier ones at the same place.
+export const KINDS = {
+  comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },
+  trail: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 200, long: 2.2, along: 1, grows: [1, 0.35], tears: 0.35 },
+  core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
+};
+
+const VERTEX = `
+  attribute vec3 from;
+  attribute vec3 velocity;
+  attribute vec4 timing; // birth, life, size, seed
+  uniform float clock;
+  uniform float stretch;
+  uniform float along;
+  uniform float foot;
+  uniform float slows;
+  uniform float falls;
+  uniform vec2 grows;
+  varying vec2 place;
+  varying float age;
+  varying float seed;
+  varying float drawn;
+  void main() {
+    float time = clock - timing.x;
+    age = time / timing.y;
+    seed = timing.w;
+    place = position.xy;
+    if (time < 0.0 || age >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    drawn = floor(time * 12.0) + seed;
+    float way = slows > 0.0 ? (1.0 - exp(-slows * time)) / slows : time;
+    vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0);
+    vec4 seen = viewMatrix * vec4(now, 1.0);
+    float size = timing.z * mix(grows.x, grows.y, 1.0 - pow(1.0 - age, 3.0));
+    vec2 up = vec2(0.0, 1.0);
+    float length_ = stretch;
+    if (along != 0.0) {
+      // Seen from behind it is short, seen from the side it is long
+      vec3 flies = normalize(mat3(viewMatrix) * velocity + 1e-5);
+      vec2 flat_ = flies.xy - seen.xy / min(seen.z, -0.1) * flies.z;
+      float side = clamp(length(flat_), 0.0, 1.0);
+      up = side > 0.02 ? normalize(flat_) * along : up;
+      length_ = mix(1.0, stretch, side);
+    }
+    vec2 corner = vec2(up.y, -up.x) * position.x + up * (position.y + foot * 0.8) * length_;
+    seen.xy += corner * size;
+    gl_Position = projectionMatrix * seen;
+  }`;
+
+const FRAGMENT = `
+  uniform vec3 colors[3];
+  uniform int shape;
+  uniform float tears;
+  varying vec2 place;
+  varying float age;
+  varying float seed;
+  varying float drawn;
+  float dice(vec2 at) {
+    at = fract(at * vec2(0.1231, 0.4562));
+    at += dot(at, at + 45.32);
+    return fract(at.x * at.y * 97.0);
+  }
+  float noise(vec2 at) {
+    vec2 cell = floor(at);
+    vec2 t = fract(at);
+    t = t * t * (3.0 - 2.0 * t);
+    return mix(mix(dice(cell), dice(cell + vec2(1.0, 0.0)), t.x),
+      mix(dice(cell + vec2(0.0, 1.0)), dice(cell + vec2(1.0, 1.0)), t.x), t.y);
+  }
+  ${shapeNames.map((name) => `float ${name}() {${SHAPES[name]}\n  }`).join('\n')}
+  void main() {
+    float inside = 0.0;
+    ${shapeNames.map((name, i) => `if (shape == ${i}) inside = ${name}();`).join('\n    ')}
+    // Holes grow in it until nothing is left
+    float gone = (age - tears) / (1.0 - tears);
+    if (inside < 0.0 || noise(place * 3.0 + seed * 3.0) < gone) discard;
+    vec3 color = inside > 0.5 ? colors[0] : inside > 0.22 ? colors[1] : colors[2];
+    gl_FragColor = vec4(color, 1.0);
+    #include <colorspace_fragment>
+  }`;
+
+function createKind(scene, kind, order, clock) {
+  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], tears = 0.5 } = kind;
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const attributes = {
+    from: new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3),
+    velocity: new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3),
+    timing: new THREE.InstancedBufferAttribute(new Float32Array(limit * 4).fill(-1), 4),
+  };
+  for (const [name, attribute] of Object.entries(attributes)) geometry.setAttribute(name, attribute.setUsage(THREE.DynamicDrawUsage));
+  geometry.instanceCount = limit;
+  const shades = [0, 1, 2].map((i) => {
+    const color = new THREE.Color(colors[Math.min(i, colors.length - 1)]);
+    return color.multiplyScalar(1 + (glow - 1) * (1 - i / 2)); // the middle glows most
+  });
+  const material = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    uniforms: {
+      clock, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
+      along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
+    },
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = order;
+  scene.add(mesh);
+
+  const ends = new Float64Array(limit).fill(-1); // when each stroke is over
+  const numbers = new Uint32Array(limit); // so that an old handle cannot end a newer stroke
+  let next = 0;
+  let last = -1;
+
+  return {
+    alive: () => ends.reduce((sum, end) => sum + (end > clock.value ? 1 : 0), 0),
+    add(position, velocity, size, life) {
+      const i = next;
+      next = (next + 1) % limit;
+      const number = ++numbers[i];
+      position.toArray(attributes.from.array, i * 3);
+      velocity.toArray(attributes.velocity.array, i * 3);
+      attributes.timing.array.set([clock.value, life, size, Math.random() * 40], i * 4);
+      for (const attribute of Object.values(attributes)) {
+        attribute.addUpdateRange(i * attribute.itemSize, attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
+      ends[i] = clock.value + life;
+      last = Math.max(last, ends[i]);
+      const isAlive = () => numbers[i] === number && ends[i] > clock.value;
+      return {
+        isAlive,
+        end() {
+          if (!isAlive()) return;
+          ends[i] = -1;
+          attributes.timing.array[i * 4 + 1] = 0.0001;
+          attributes.timing.addUpdateRange(i * 4, 4);
+          attributes.timing.needsUpdate = true;
+        },
+      };
+    },
+    show(isFirst) { mesh.visible = isFirst || last > clock.value; },
+  };
+}
+
+export function createStrokes(scene) {
+  const clock = { value: 0 };
+  const kinds = Object.fromEntries(Object.entries(KINDS).map(([name, kind], order) => [name, createKind(scene, kind, order, clock)]));
+  let isFirst = true;
+  return {
+    // Returns { isAlive(), end() }.
+    add: (kind, position, velocity, size, life) => kinds[kind].add(position, velocity, size, life),
+    alive: (kind) => kinds[kind].alive(),
+    update(dt) {
+      clock.value += dt;
+      // The first picture, behind the menu, prepares them all, so that no spell stops the game.
+      for (const kind of Object.values(kinds)) kind.show(isFirst);
+      isFirst = false;
+    },
+  };
+}

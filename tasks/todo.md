@@ -1,7 +1,7 @@
 # Kaam: Anime jadoo
 
 ## Phase 1: Brush stroke, aag aur dhuan
-- [ ] **1. Fireball naye strokes mein.** Ek material jo saare strokes banata hai (saaf kinare, 2–3 rang, phat kar khatam), aur us se fireball: safed beech, laptein, nokili dum. Check: strokes ki list apni hadd se na barhe; pehla fireball game na atkaye (35 ms). Files: `strokes.js` (naya), `effects.js`, `spells.js`, tests. Pehle: koi nahi
+- [x] **1. Fireball naye strokes mein.** Ek material jo saare strokes banata hai (saaf kinare, 2–3 rang, phat kar khatam), aur us se fireball: safed beech, laptein, nokili dum. Check: strokes ki list apni hadd se na barhe; pehla fireball game na atkaye (35 ms). Files: `strokes.js` (naya), `effects.js`, `spells.js`, tests. Pehle: koi nahi
 - [ ] **2. Dhamaka.** Safed sitara, phailta ring, teen rang ki aag, dhuan. Check: aag ~0.6 s, dhuan ~2.5 s; taqat aur fasla pehle jaise; screen poori safed na ho. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
 - [ ] **3. Jalti cheezein.** Nokili laptein jo cheez par khari hon, hawa aur toofan mein jhukein; jalte cabin par oonchi laptein, chingariyan. Check: jalne ka waqt pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
 - [ ] **4. Dhuan har jagah.** Do rang ke mote gole: aag, gard, chimney aur toofan. Camera ke qareeb chote aur halke. Check: toofan aur jalta cabin pehle se sust nahi. Files: `strokes.js`, `effects.js`, `chimney-smoke.js`, `spells.js`, tests. Pehle: 2, 3

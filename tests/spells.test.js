@@ -11,7 +11,7 @@ import { groundHeight, TOWERS } from '../src/ground.js';
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, light: nothing, bolt: nothing, smoke: { add: nothing },
+  burst: nothing, puff: nothing, flame: nothing, light: nothing, bolt: nothing, fireball: () => ({ fly: nothing, end: nothing }), smoke: { add: nothing },
 };
 
 // Real spells and real buildings; only the pictures are left out.
@@ -29,7 +29,7 @@ function setup({ isBehind = false } = {}) {
     const distance = isBehind ? eyes.clone().sub(camera.position).dot(forward) : 0;
     return point.copy(camera.position).addScaledVector(forward, distance);
   };
-  const spells = createSpells({ scene: new THREE.Scene(), camera, aimStart, world, effects, hand: { palm: camera, fingertip: camera } });
+  const spells = createSpells({ camera, aimStart, world, effects, hand: { palm: camera, fingertip: camera } });
   const physics = createPhysics(structures);
   let time = 0;
   return {
@@ -143,7 +143,6 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
   fingertip.updateMatrixWorld();
   const places = [];
   const spells = createSpells({
-    scene: new THREE.Scene(),
     camera,
     aimStart: (point) => point.copy(camera.position),
     world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest },
