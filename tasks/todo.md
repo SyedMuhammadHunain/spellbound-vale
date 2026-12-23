@@ -9,7 +9,7 @@
 - [ ] **Checkpoint A:** icons, naam aur ishara roshan aasman, jamni lamhe aur dono view mein parhe jayen. Tasveerein dekh kar khud theek karunga, kaam nahi rukega.
 
 ## Phase 2: Shuru ka page aur do jadoo
-- [ ] **5. Shuru ka page.** Peeche dunya nazar aaye; do buttons; teen cards: jadoo, slash (chutki, kheencho, chhoro ki 3 tasveerein), chalna aur urna. Check: 1280×720 par baghair scroll; `Enter` aur `Tab` chalein. Files: `index.html`, `style.css`, `icons.js`, `main.js`. Pehle: 2
+- [x] **5. Shuru ka page.** Peeche dunya nazar aaye; do buttons; teen cards: jadoo, slash (chutki, kheencho, chhoro ki 3 tasveerein), chalna aur urna. Check: 1280×720 par baghair scroll; `Enter` aur `Tab` chalein. Files: `index.html`, `style.css`, `icons.js`, `main.js`. Pehle: 2
 - [ ] **6. Uthao-phenko aur heal nokile.** Pakri cheez ke gird jamni lakeerein, heal par sabz patte ring mein uthein. Check: in dono mein koi naram gol dhabba na bache; jadoo ka asar pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: koi nahi
 
 ## Phase 3: Aakhri checks

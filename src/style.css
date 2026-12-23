@@ -28,10 +28,24 @@ body { margin: 0; overflow: hidden; background: #8fd3f5; color: #fff; font: 16px
 #hand-sign.seen { opacity: 1; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 7px #ffd24a); }
 #camera { display: none; }
 
-#start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: #10291ecc; }
-#start h1 { margin: 0; font-size: 52px; }
-#start p { margin: 0; max-width: 620px; }
-#start button { width: 280px; padding: 14px; border: 0; border-radius: 10px; background: #ffb13d; color: #24180a; font: 700 17px system-ui, sans-serif; cursor: pointer; }
-#start #without-camera { background: #d8ecd9; }
-#start .keys { font-size: 14px; }
+#start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; text-align: center; text-shadow: 0 1px 5px #000a; background: radial-gradient(ellipse at 50% 45%, #140d2299, #140d2247 75%); }
+#start h1 { margin: 0; font: 600 68px/1 var(--serif); letter-spacing: .04em; color: #fff3d0; text-shadow: 0 0 28px #ffb13d99, 0 3px 10px #000; }
+#start p { margin: 0; }
+#start .lead { font: 21px/1.3 var(--serif); }
+#start .choices { display: flex; gap: 14px; margin: 8px 0 12px; }
+#start button { width: 260px; padding: 14px; border: 2px solid #ffe9a6; border-radius: 30px; background: linear-gradient(#ffc65a, #f0932b); color: #2a1606; font: 700 17px system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px #0007; transition: scale .12s; }
+#start #without-camera { background: linear-gradient(#54407f, #33245a); border-color: #c98f35; color: #fff; }
+#start button:hover { scale: 1.04; }
+#start button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#start .cards { display: grid; grid-template-columns: repeat(3, 300px); gap: 14px; }
+#start section { padding: 14px 16px 16px; border: 1px solid #c98f3599; border-radius: 14px; background: #1a1230cc; font-size: 15px; }
+#start section p + p { margin-top: 9px; }
+#start h2 { margin: 0 0 10px; font: 600 19px/1 var(--serif); letter-spacing: .1em; color: #ffd98a; }
+#start kbd { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 5px; background: #fff2; box-shadow: 0 0 0 1px #fff4; font: 700 13px/20px system-ui, sans-serif; }
+#start .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; font-size: 13px; }
+#start .steps svg { display: block; width: 100%; }
+#start .private { font-size: 14px; }
+@media (max-width: 980px) { #start .cards { grid-template-columns: minmax(0, 420px); } #start { overflow: auto; } }
 #start.hidden { display: none; }
+/* Nothing of the game's own signs before it starts */
+body:has(#start:not(.hidden)) :is(#menu, #crosshair) { visibility: hidden; }

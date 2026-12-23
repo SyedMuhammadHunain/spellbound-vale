@@ -17,7 +17,7 @@ import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createHint } from './hint.js';
-import { handSign } from './icons.js';
+import { handSign, slashSteps } from './icons.js';
 import { createWindLines } from './wind-lines.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -134,7 +134,11 @@ addEventListener('resize', resize);
 resize();
 
 addEventListener('keydown', (event) => {
-  if (!isPlaying) return;
+  if (!isPlaying) {
+    // On a button, Enter presses that button
+    if (event.code === 'Enter' && document.activeElement === document.body) start();
+    return;
+  }
   if (event.code === 'Tab') {
     event.preventDefault();
     if (isLocked()) document.exitPointerLock();
@@ -185,6 +189,9 @@ function start() {
   document.activeElement?.blur();
   lockMouse();
 }
+
+const STEP_NAMES = ['1. Chutki', '2. Kheencho', '3. Chhoro'];
+$('#start .steps').innerHTML = slashSteps.map((step, i) => `<div>${step}${STEP_NAMES[i]}</div>`).join('');
 
 $('#without-camera').addEventListener('click', start);
 $('#with-camera').addEventListener('click', async () => {

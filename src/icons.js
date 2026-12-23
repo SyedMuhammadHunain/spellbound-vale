@@ -27,7 +27,7 @@ const PICTURES = {
     <path fill="none" stroke="#ffd24a" stroke-width="2.2" stroke-linecap="round" d="m30 30 6 5M35 26l4 2M18 17l-6-5M14 22l-4-2"/>`,
 };
 
-const svg = (inside, size = 48) => `<svg viewBox="0 0 ${size} 48" aria-hidden="true">${inside}</svg>`;
+const svg = (inside, width = 48) => `<svg viewBox="0 0 ${width} 48" aria-hidden="true">${inside}</svg>`;
 
 export const spellIcon = (id) => svg(PICTURES[id]);
 
@@ -37,3 +37,28 @@ export const handSign = () => svg(`
       <path stroke="#ffd98a" stroke-width="6" d="M17 28V13M24 27V8M31 28V11M37.5 31V18M17 33 8 26"/>
       <path fill="#ffd98a" stroke="#ffd98a" stroke-width="6" d="M17 28h20.5v5c0 6-4 9-10 9s-9-4-10.5-9z"/>
     </g>`);
+
+// The slash step by step: pinch, pull, let go. 80 wide.
+const SKIN = '#ffd98a';
+const DARK = '#1a1230';
+// Every finger first a little wider and dark, so that each can be told from the next
+const finger = (d) => `<path d="${d}" stroke="${DARK}" stroke-width="8.5"/><path d="${d}" stroke="${SKIN}" stroke-width="5.5"/>`;
+const hand = (x, y, fingers) => `
+    <g transform="translate(${x} ${y})" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      ${['M40 26V15', 'M33 24V8', 'M26 24V6', ...fingers].map(finger).join('')}
+      <path fill="${SKIN}" d="M17 25h25.5v7c0 8-5 12-12 12-8 0-13.5-6-13.5-13z"/>
+    </g>`;
+const PINCHED = ['M20 27C19 15 10 10 5 19', 'M20 37C13 37 7 31 5 23'];
+const OPEN = ['M19 25 15 8', 'M20 37 6 27'];
+const spark = (x, y) => `
+    <circle cx="${x}" cy="${y}" r="9" fill="#ffd24a" opacity=".4"/>
+    <path fill="#fff6cf" d="m${x} ${y - 9} 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>`;
+
+export const slashSteps = [
+  svg(hand(20, 2, PINCHED) + spark(25, 23), 80),
+  svg(`<path fill="#ffd24a" d="M1 45 38 15l2 4z"/><path fill="#fff6cf" d="M8 40 38 16l1 2z"/>${hand(35, -3, PINCHED)}${spark(40, 18)}`, 80),
+  svg(`
+    <path fill="#8f88a8" d="M10 27 24 21v23H10z"/>
+    <g transform="translate(6 -3) rotate(14 17 20)"><path fill="#c9c4da" d="M10 14h14v5L10 25z"/><path fill="#d1493f" d="m7 14 10-10 10 10z"/></g>
+    <path fill="#ffd24a" d="M0 32 38 14 2 35z"/>${hand(35, 2, OPEN)}`, 80),
+];
