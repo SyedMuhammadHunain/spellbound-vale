@@ -9,7 +9,7 @@ Source spec: `SPEC-living-girl.md`.
 - [x] **2. Naye kapre aur theek jism.** Fold, halka andar ka skirt, collar, latakti patti, sunehri kaam, cape ka clasp; pajama; gardan aur kandhon mein koi khali jagah nahi. Check: samne, side, peeche aur neeche se tasveer; wahi larki lage. Files: `girl-clothes.js`, `girl.js`, tests. Pehle: 1
 - [x] **3. Geele aur barfeele kapre.** Baarish mein aahista gehre aur bhari, barf mein topi aur kandhon par safedi jo daurne se jhare. Files: `girl-clothes.js`, `paint.js`, tests. Pehle: 2
 
-- [ ] **Checkpoint A:** 300 tasveeron mein jism bahar nahi; purani aur nayi raftaar. Kaam nahi rukega.
+- [x] **Checkpoint A:** 300 tasveeron mein jism bahar nahi; purani aur nayi raftaar. Kaam nahi rukega.
 
 ## Phase 2: Chaal aur harkatein
 - [x] **4. Harkaton ka pack.** `Universal Animation Library[Standard].zip` download (15 MB, project se bahar), andar ki harkaton ki list, kaam ki harkatein `girl.glb` mein (1 MB tak izafa), license file. Jo na mile wo code se. Check: purani 5 harkatein waisi hi. Files: `girl.glb`, `LICENSE.txt`, tests. Pehle: koi nahi
