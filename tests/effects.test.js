@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createEffects } from '../src/effects.js';
+
+globalThis.innerHeight = 720;
+const here = new THREE.Vector3(0, 5, 0);
+
+// Lets the effects run and tells for how many seconds each of the kinds was there.
+function timesOf(effects, kinds, seconds) {
+  const times = Object.fromEntries(kinds.map((kind) => [kind, 0]));
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    effects.update(1 / 60);
+    for (const kind of kinds) if (effects.strokes.alive(kind) > 0) times[kind] = t;
+  }
+  return times;
+}
+
+test('an explosion is a short star, a ring, a ball of fire and then thick smoke', () => {
+  const effects = createEffects(new THREE.Scene());
+  effects.explosion(here, 'fire');
+  const times = timesOf(effects, ['star', 'ring', 'fire', 'smoke'], 4);
+  assert.ok(times.star > 0.05 && times.star < 0.2, `star ${times.star}`);
+  assert.ok(times.ring > times.star && times.ring < 0.5, `ring ${times.ring}`);
+  assert.ok(times.fire > 0.45 && times.fire < 0.75, `fire ${times.fire}`);
+  assert.ok(times.smoke > 2 && times.smoke < 3, `smoke ${times.smoke}`);
+});
+
+test('the blast of a lightning has no fire', () => {
+  const effects = createEffects(new THREE.Scene());
+  effects.explosion(here, 'lightning');
+  assert.equal(effects.strokes.alive('fire'), 0);
+  assert.ok(effects.strokes.alive('boltRay') > 0);
+  assert.ok(effects.strokes.alive('smoke') > 0);
+});

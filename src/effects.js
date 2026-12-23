@@ -5,6 +5,8 @@ import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
+const between = ([least, most]) => least + Math.random() * (most - least);
+const STILL = new THREE.Vector3();
 
 function createParticles(scene, count, blending, opacity = 1) {
   const geometry = new THREE.BufferGeometry();
@@ -84,7 +86,17 @@ export function createEffects(scene) {
   const velocity = new THREE.Vector3();
   const place = new THREE.Vector3();
 
+  // Strokes that fly away from a point in all directions. speed, size, life and delay are [least, most].
+  function throwOut(kind, point, count, { spread = 0, speed, size, life, up = 0.3, delay = [0, 0] }) {
+    for (let i = 0; i < count; i++) {
+      velocity.set(random(1), random(1) + up, random(1)).normalize();
+      place.copy(point).addScaledVector(velocity, spread * Math.random());
+      strokes.add(kind, place, velocity.multiplyScalar(between(speed)), between(size), between(life), between(delay));
+    }
+  }
+
   const effects = {
+    strokes,
     glow,
     smoke,
 
@@ -133,6 +145,16 @@ export function createEffects(scene) {
         },
         end() { for (const part of parts) part.end(); },
       };
+    },
+
+    // kind is fire or lightning
+    explosion(point, kind) {
+      const isFire = kind === 'fire';
+      strokes.add('star', point, STILL, isFire ? 4.4 : 3.4, 0.15);
+      strokes.add('ring', point, STILL, isFire ? 6 : 4.5, 0.32);
+      throwOut(isFire ? 'ray' : 'boltRay', point, isFire ? 26 : 34, { speed: [9, 22], size: [0.09, 0.2], life: [0.35, 0.8] });
+      if (isFire) throwOut('fire', point, 22, { spread: 1.2, speed: [3, 13], size: [0.7, 1.5], life: [0.3, 0.55], delay: [0.03, 0.1] });
+      throwOut('smoke', point, isFire ? 22 : 10, { spread: 1.4, speed: [1.5, 5.5], size: [0.7, 1.5], life: [1.3, 2.2], up: 0.7, delay: [0.12, 0.35] });
     },
 
     bolt(from, to, color) {

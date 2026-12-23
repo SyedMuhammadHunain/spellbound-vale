@@ -2,6 +2,9 @@
 // whose outline jumps 12 times a second, as in drawn animation.
 // The graphics card moves them: a stroke is written down once and then left alone.
 import * as THREE from 'three';
+import { SUN_DIRECTION } from './sky.js';
+
+const WIND = new THREE.Vector3(0.5, 0, 0.2); // metres per second, for smoke
 
 // What a stroke looks like. x is across, y along it, both from -1 to 1. Above 0 is inside.
 const SHAPES = {
@@ -17,6 +20,22 @@ const SHAPES = {
     float angle = atan(place.y, place.x);
     float edge = noise(vec2(cos(angle), sin(angle)) * 1.6 + seed + drawn * 0.9);
     return 1.0 - length(place) - edge * 0.45;`,
+  // A lump with a light and a dark side
+  puff: `
+    float inside = lump();
+    float light = dot(place, toSun) + (noise(place * 2.2 + seed) - 0.5) * 0.4;
+    return inside < 0.0 ? inside : light > 0.12 ? 1.0 : 0.1;`,
+  // A star with long, sharp rays of different length
+  star: `
+    float turn = (atan(place.y, place.x) / 6.2832 + 0.5) * 13.0;
+    float ray = abs(fract(turn) - 0.5) * 2.0;
+    float far = 0.45 + 0.55 * dice(vec2(floor(turn), floor(drawn)));
+    return mix(far, 0.2, sqrt(ray)) - length(place);`,
+  // A thin ring, here and there thinner
+  ring: `
+    float angle = atan(place.y, place.x);
+    float thick = 0.01 + 0.06 * noise(vec2(cos(angle), sin(angle)) * 2.5 + seed) * (1.0 - age);
+    return (thick - abs(length(place) - 0.88)) * 9.0;`,
 };
 const shapeNames = Object.keys(SHAPES);
 
@@ -24,15 +43,23 @@ const shapeNames = Object.keys(SHAPES);
 // Sizes are half widths in metres; long is how much longer than wide; grows from birth to end.
 // along: 1 points where it flies, -1 backwards; without it, it stands upright.
 // foot: 1 begins at its place instead of lying around it.
+// drifts: goes with the wind.
 const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
 // Later ones are drawn over earlier ones at the same place.
 export const KINDS = {
+  smoke: { shape: 'puff', colors: ['#8d8791', '#4b4550'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
+  fire: { shape: 'lump', colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
+  ray: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 200, long: 5, along: 1, slows: 2, falls: 9, grows: [1, 0.5], tears: 0.7 },
+  boltRay: { shape: 'tongue', colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
+  ring: { shape: 'ring', colors: ['#ffffff', '#fff1cf'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },
   trail: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 200, long: 2.2, along: 1, grows: [1, 0.35], tears: 0.35 },
+  star: { shape: 'star', colors: ['#ffffff', '#ffe9a8'], glow: 2.4, limit: 16, grows: [0.6, 1], tears: 0.7 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
 
 const VERTEX = `
+  const float MOST = 0.32; // of the distance to the eyes
   attribute vec3 from;
   attribute vec3 velocity;
   attribute vec4 timing; // birth, life, size, seed
@@ -43,6 +70,9 @@ const VERTEX = `
   uniform float slows;
   uniform float falls;
   uniform vec2 grows;
+  uniform vec3 drift;
+  uniform vec3 sun;
+  varying vec2 toSun;
   varying vec2 place;
   varying float age;
   varying float seed;
@@ -52,12 +82,17 @@ const VERTEX = `
     age = time / timing.y;
     seed = timing.w;
     place = position.xy;
-    if (time < 0.0 || age >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    if (!(age >= 0.0 && age < 1.0)) { // not yet, no more, or an empty place:
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     drawn = floor(time * 12.0) + seed;
     float way = slows > 0.0 ? (1.0 - exp(-slows * time)) / slows : time;
-    vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0);
+    vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0) + drift * time;
     vec4 seen = viewMatrix * vec4(now, 1.0);
     float size = timing.z * mix(grows.x, grows.y, 1.0 - pow(1.0 - age, 3.0));
+    size = min(size, -seen.z * MOST); // never fills the picture
+    toSun = normalize((viewMatrix * vec4(sun, 0.0)).xy + vec2(0.0, 0.4));
     vec2 up = vec2(0.0, 1.0);
     float length_ = stretch;
     if (along != 0.0) {
@@ -77,6 +112,7 @@ const FRAGMENT = `
   uniform vec3 colors[3];
   uniform int shape;
   uniform float tears;
+  varying vec2 toSun;
   varying vec2 place;
   varying float age;
   varying float seed;
@@ -106,14 +142,14 @@ const FRAGMENT = `
   }`;
 
 function createKind(scene, kind, order, clock) {
-  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], tears = 0.5 } = kind;
+  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, tears = 0.5 } = kind;
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
   const attributes = {
     from: new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3),
     velocity: new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3),
-    timing: new THREE.InstancedBufferAttribute(new Float32Array(limit * 4).fill(-1), 4),
+    timing: new THREE.InstancedBufferAttribute(new Float32Array(limit * 4), 4),
   };
   for (const [name, attribute] of Object.entries(attributes)) geometry.setAttribute(name, attribute.setUsage(THREE.DynamicDrawUsage));
   geometry.instanceCount = limit;
@@ -128,6 +164,7 @@ function createKind(scene, kind, order, clock) {
     uniforms: {
       clock, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
+      drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: SUN_DIRECTION },
     },
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -142,18 +179,18 @@ function createKind(scene, kind, order, clock) {
 
   return {
     alive: () => ends.reduce((sum, end) => sum + (end > clock.value ? 1 : 0), 0),
-    add(position, velocity, size, life) {
+    add(position, velocity, size, life, delay) {
       const i = next;
       next = (next + 1) % limit;
       const number = ++numbers[i];
       position.toArray(attributes.from.array, i * 3);
       velocity.toArray(attributes.velocity.array, i * 3);
-      attributes.timing.array.set([clock.value, life, size, Math.random() * 40], i * 4);
+      attributes.timing.array.set([clock.value + delay, life, size, Math.random() * 40], i * 4);
       for (const attribute of Object.values(attributes)) {
         attribute.addUpdateRange(i * attribute.itemSize, attribute.itemSize);
         attribute.needsUpdate = true;
       }
-      ends[i] = clock.value + life;
+      ends[i] = clock.value + delay + life;
       last = Math.max(last, ends[i]);
       const isAlive = () => numbers[i] === number && ends[i] > clock.value;
       return {
@@ -177,7 +214,7 @@ export function createStrokes(scene) {
   let isFirst = true;
   return {
     // Returns { isAlive(), end() }.
-    add: (kind, position, velocity, size, life) => kinds[kind].add(position, velocity, size, life),
+    add: (kind, position, velocity, size, life, delay = 0) => kinds[kind].add(position, velocity, size, life, delay),
     alive: (kind) => kinds[kind].alive(),
     update(dt) {
       clock.value += dt;

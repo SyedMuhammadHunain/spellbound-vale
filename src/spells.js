@@ -57,7 +57,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     return { point };
   }
 
-  function blast(point, radius, force, color) {
+  function blast(point, radius, force, kind) {
     const pond = pondAt(point.x, point.z);
     const isWater = pond && point.y < waterHeight(pond) + 0.5;
     if (isWater) {
@@ -70,10 +70,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     sleepers.wakeNear(point, radius);
     explode(structures, point, radius, force, true);
     onBlast(point, radius, force);
-    effects.burst(point, color, 110, 13, 0.6);
-    effects.burst(point, '#fff3c4', 40, 6, 0.9, 0.4, 0);
-    if (!isWater) effects.puff(point, '#5b5450', 22, 1.6, 2.2);
-    effects.light(point, color, 700);
+    effects.explosion(point, kind);
+    effects.light(point, kind === 'fire' ? '#ff7a1f' : '#7cc8ff', 700);
   }
 
   function castFireball() {
@@ -88,7 +86,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
     effects.bolt(sky, point, '#d9f0ff');
     effects.bolt(sky, point, '#7cc8ff');
-    blast(point, LIGHTNING_RADIUS, 8, '#7cc8ff');
+    blast(point, LIGHTNING_RADIUS, 8, 'lightning');
   }
 
   function castTelekinesis() {
@@ -157,7 +155,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
         const hitPiece = pieceNear(position, 0.55, (p) => p.state === 'solid');
         const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z);
         if (hitPiece || hitGround) {
-          blast(position.clone(), FIREBALL_RADIUS, 11, '#ff7a1f');
+          blast(position.clone(), FIREBALL_RADIUS, 11, 'fire');
           isDone = true;
         }
       }
