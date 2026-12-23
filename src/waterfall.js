@@ -5,6 +5,7 @@ import { extend } from './ground-shader.js';
 import { FALL } from './mountains.js';
 import { createPaint } from './paint.js';
 import { BUMPS } from './river-view.js';
+import { createSpray } from './spray.js';
 
 const GRAVITY = 9.8;
 const LEAP = 4.6; // metres per second away from the rock
@@ -58,9 +59,9 @@ export function sheetGeometry(layer) {
 }
 
 // Clear and blue at the ledge; further down the air tears it into white strands.
-function createSheetMaterial(groundUniforms, layer) {
+function createSheetMaterial(uniforms, layer) {
   const seed = (layer * 17.3).toFixed(1);
-  return extend(createPaint({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), groundUniforms, {
+  return extend(createPaint({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), uniforms, {
     weather: 'water',
     vertexHead: 'attribute vec2 fall; varying vec2 drop; varying vec3 spot;',
     replaceInVertex: {
@@ -74,6 +75,8 @@ function createSheetMaterial(groundUniforms, layer) {
     fragmentHead: `
       varying vec2 drop;
       varying vec3 spot;
+      uniform vec3 bow;
+      uniform float moon;
       ${BUMPS}`,
     replaceInFragment: {
       normal_fragment_maps: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', // light from the sky, on both sides alike
@@ -91,16 +94,21 @@ function createSheetMaterial(groundUniforms, layer) {
         float body = mix(0.92, 0.5, torn);
         float gaps = smoothstep(0.24 * torn, 0.24 * torn + 0.16, strands);
         diffuseColor.a = ${LAYERS[layer].thick.toFixed(2)} * rim * max(body * gaps, white * 0.95);`,
+      emissivemap_fragment: `
+        float spark = smoothstep(0.8, 0.9, bumps(vec2(drop.x * 7.0 + bend, gone * 3.0)));
+        totalEmissiveRadiance += bow * moon * white * (0.8 + 3.0 * spark * seen); // under the moon`,
     },
   });
 }
 
-export function createWaterfall(scene, groundUniforms) {
+// look: the colours of this moment, see day.js
+export function createWaterfall(scene, groundUniforms, look) {
+  const spray = createSpray(scene, groundUniforms, look, fallAt(FALL_TIME, 0), HALF);
   const sheets = LAYERS.map((_, layer) => {
-    const sheet = new THREE.Mesh(sheetGeometry(layer), createSheetMaterial(groundUniforms, layer));
+    const sheet = new THREE.Mesh(sheetGeometry(layer), createSheetMaterial(spray.uniforms, layer));
     sheet.renderOrder = 2;
     scene.add(sheet);
     return sheet;
   });
-  return { sheets };
+  return { sheets, spray, update: spray.update };
 }

@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { explode, join, loosen } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
+import { createDay } from '../src/day.js';
 import { courses, groundHeight, pondAt, PONDS } from '../src/ground.js';
 import { BIG, FALL } from '../src/mountains.js';
+import { createSpray } from '../src/spray.js';
 import { looks } from '../src/trees.js';
 import { fallAt, FALL_TIME, sheetGeometry } from '../src/waterfall.js';
 
@@ -85,4 +87,42 @@ test('the water runs free between the rocks', () => {
       }
     }
   }
+});
+
+function spraySetup() {
+  const day = createDay();
+  const landing = fallAt(FALL_TIME, 0);
+  const spray = createSpray(new THREE.Scene(), {}, day.look, landing, 4);
+  return { day, spray, landing, storm: new THREE.Vector4() };
+}
+
+test('foam, drops, mist and a rainbow are there when she is near, and cost nothing when she is far', () => {
+  const { spray, landing, storm } = spraySetup();
+  spray.update(landing, storm);
+  assert.ok(Object.values(spray.parts).every((mesh) => mesh.visible));
+  spray.update({ x: landing.x + 300, z: landing.z }, storm);
+  assert.ok(Object.values(spray.parts).every((mesh) => !mesh.visible));
+});
+
+test('the foam stays inside the pool', () => {
+  const { position } = spraySetup().spray.parts.foam.geometry.attributes;
+  for (let i = 0; i < position.count; i++) assert.equal(pondAt(position.getX(i), position.getZ(i)), pool);
+});
+
+test('clouds take the rainbow away, and the moon makes a pale one', () => {
+  const { day, spray, landing, storm } = spraySetup();
+  spray.update(landing, storm);
+  const byDay = spray.uniforms.bow.value.clone();
+  assert.ok(byDay.r > 0.2 && spray.uniforms.moon.value === 0);
+  day.nextTime();
+  day.nextTime();
+  for (let t = 0; t < 8; t += 0.1) day.update(0.1);
+  assert.equal(day.time, 'night');
+  spray.update(landing, storm);
+  assert.ok(spray.parts.rainbow.visible && spray.uniforms.moon.value > 0.9);
+  assert.ok(spray.uniforms.bow.value.b > spray.uniforms.bow.value.r, 'blue like the moon');
+  while (day.weather !== 'rain') day.nextWeather();
+  for (let t = 0; t < 20; t += 0.1) day.update(0.1);
+  spray.update(landing, storm);
+  assert.ok(!spray.parts.rainbow.visible);
 });

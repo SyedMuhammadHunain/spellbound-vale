@@ -44,7 +44,7 @@ export function createWorld(scene, look) {
   const mountainClouds = createMountainClouds(scene, look);
 
   const water = createWater(scene, plants.groundUniforms, look);
-  createWaterfall(scene, plants.groundUniforms);
+  const waterfall = createWaterfall(scene, plants.groundUniforms, look);
 
   const structures = [
     createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f'),
@@ -121,6 +121,7 @@ export function createWorld(scene, look) {
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
       water.update(dt, wind.time.value);
+      waterfall.update(playerPosition, wind.storm.value);
       land.update(playerPosition);
       farLand.update(playerPosition);
       shine();
