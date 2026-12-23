@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, join, loosen, rebuild } from './debris.js';
-import { createCutPlane, cut } from './slash.js';
+import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './buildings.js';
 import { SPELLS } from './gestures.js';
 
@@ -23,6 +23,7 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   const fireballs = [];
   let storm = null;
   let held = null;
+  const moment = createSlashMoment();
   const direction = new THREE.Vector3();
   const step = new THREE.Vector3();
   const ballGeometry = new THREE.SphereGeometry(0.32, 14, 10);
@@ -224,9 +225,18 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   }
 
   // from and to are points in the world, on the two ends of the drawn line.
+  // Returns how many seconds it takes until the cut. Only grass is cut at once.
   function slash(from, to) {
-    world.cutPlants(createCutPlane(camera.position, from, to));
-    const touched = cut(structures, camera.position, from, to);
+    const eyes = camera.position.clone(); // the player may walk on before the cut
+    const target = findTarget(structures, eyes, from, to);
+    if (target) moment.start(() => cutNow(eyes, from, to));
+    else cutNow(eyes, from, to);
+    return target ? CUT_AT : 0;
+  }
+
+  function cutNow(eyes, from, to) {
+    world.cutPlants(createCutPlane(eyes, from, to));
+    const touched = cut(structures, eyes, from, to);
     for (const piece of touched) {
       effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);
       if (Math.random() < 0.3) effects.puff(piece.position, '#b5aca0', 1, 0.5, 1.2);
@@ -250,8 +260,10 @@ export function createSpells({ scene, camera, world, effects, hand }) {
     },
     release,
     slash,
+    moment,
 
     update(dt, time) {
+      moment.update(dt);
       updateFireballs(dt);
       updateHeld(dt, time);
       updateStorm(dt, time);

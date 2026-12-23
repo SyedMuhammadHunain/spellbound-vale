@@ -49,10 +49,11 @@ const caster = createCaster({
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
-  if (!caster.spend('slash', performance.now() / 1000)) return;
+  const now = performance.now() / 1000;
+  if (!caster.spend('slash', now)) return;
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
-  spells.slash(inWorld(from), inWorld(to));
+  caster.pauseUntil(now + spells.slash(inWorld(from), inWorld(to)));
   slashLine.flash(from, to);
 });
 let mouseLine = null; // where the mouse has drawn to, while slash is held

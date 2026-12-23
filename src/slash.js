@@ -8,6 +8,9 @@ const REACH = 1.4; // the hand need not go to the very edge of the camera pictur
 const SHORTEST_PULL = 0.2; // part of the screen
 const OPEN_TIME = 0.07; // fingers must be open this long, so a flicker does not end the pull
 const LOST_TIME = 0.25; // the camera may lose the hand this long
+const PURPLE_IN = 0.15; // seconds after letting go
+export const CUT_AT = 0.6;
+const PURPLE_OUT = 0.5;
 const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const THROUGH = 0.35; // a building falls when the line cuts this much of the wall
@@ -65,6 +68,34 @@ export function createSlasher(onCut) {
   };
 }
 
+// What happens between letting go and the cut. Values go from 0 to 1.
+export function createSlashMoment() {
+  let age = Infinity;
+  let onCut = null;
+  const { clamp, smoothstep } = THREE.MathUtils;
+  const fade = () => clamp(1 - (age - CUT_AT) / PURPLE_OUT, 0, 1);
+
+  return {
+    get isWaiting() { return onCut !== null; },
+    get purple() { return Math.min(age / PURPLE_IN, fade()); },
+    get circle() { return Math.min(smoothstep(age, PURPLE_IN, CUT_AT), fade()); },
+    get sinceCut() { return age - CUT_AT; },
+
+    start(cutNow) {
+      age = OPEN_TIME; // the fingers have been open this long already
+      onCut = cutNow;
+    },
+
+    update(dt) {
+      age += dt;
+      if (!onCut || age < CUT_AT) return;
+      const cutNow = onCut;
+      onCut = null;
+      cutNow();
+    },
+  };
+}
+
 // The flat sheet from the player's eyes through both ends of the line.
 export function createCutPlane(eyes, from, to) {
   const a = from.clone().sub(eyes).normalize();
@@ -106,6 +137,17 @@ function fold(pieces, direction) {
   }
 }
 
+const sizeOf = (piece) => Math.max(piece.scale.x, piece.scale.y, piece.scale.z) / 2;
+
+// The building or tree that the line crosses, the nearest one if there are several
+export function findTarget(structures, eyes, from, to) {
+  const plane = createCutPlane(eyes, from, to);
+  const isHit = (p) => (p.state === 'solid' || p.state === 'joined') && plane.isCrossed(p.position, sizeOf(p));
+  return structures
+    .filter((s) => s.pieces.some(isHit))
+    .sort((a, b) => a.center.distanceTo(eyes) - b.center.distanceTo(eyes))[0] ?? null;
+}
+
 // Returns the pieces the line went through, so sparks can fly there.
 export function cut(structures, eyes, from, to) {
   const plane = createCutPlane(eyes, from, to);
@@ -119,15 +161,14 @@ export function cut(structures, eyes, from, to) {
   const touched = [];
 
   for (const structure of structures) {
-    const size = (p) => Math.max(p.scale.x, p.scale.y, p.scale.z) / 2;
     // Cut again, a part that is already falling breaks up.
-    const falling = structure.pieces.filter((p) => p.state === 'joined' && plane.isCrossed(p.position, size(p)));
+    const falling = structure.pieces.filter((p) => p.state === 'joined' && plane.isCrossed(p.position, sizeOf(p)));
     for (const piece of falling) loosen(piece, push);
     touched.push(...falling);
 
     const solid = structure.pieces.filter((p) => p.state === 'solid');
-    const onSheet = solid.filter((p) => Math.abs(plane.height(p.position)) < size(p));
-    const crossed = onSheet.filter((p) => plane.isCrossed(p.position, size(p)));
+    const onSheet = solid.filter((p) => Math.abs(plane.height(p.position)) < sizeOf(p));
+    const crossed = onSheet.filter((p) => plane.isCrossed(p.position, sizeOf(p)));
     if (crossed.length === 0) continue;
     touched.push(...crossed);
 

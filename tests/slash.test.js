@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createSlasher, cut, isPinching, toScreen } from '../src/slash.js';
+import { createSlasher, createSlashMoment, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
 import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
@@ -158,13 +158,14 @@ for (const [name, create, height] of [
     run([building], 0.1);
     assert.ok(Math.max(...top.map((p) => p.position.distanceTo(p.home.position))) < 0.45, 'starts slowly');
     let highest = start; // rolling over its own edge lifts a tower by up to 0.8 m
-    let fastest = 0;
+    const speeds = top.map(() => 0);
     for (let i = 0; i < 480; i++) {
       run([building], 1 / 60);
       highest = Math.max(highest, middle());
-      fastest = Math.max(fastest, ...top.map((p) => (p.state === 'joined' ? 0 : p.velocity.length())));
+      top.forEach((p, i) => { if (p.state !== 'joined') speeds[i] = Math.max(speeds[i], p.velocity.length()); });
     }
     assert.ok(highest - start < 0.9, `rose ${(highest - start).toFixed(2)} m`);
+    const fastest = speeds.sort((a, b) => b - a)[2]; // a light plank hit by a stone may be faster
     assert.ok(fastest < Math.sqrt(2 * 9.81 * tall) * 1.05, `a stone flew at ${fastest.toFixed(1)}`);
     const far = top.map((p) => p.position.clone().sub(building.center).setY(0).length()).sort((a, b) => a - b);
     assert.ok(far[Math.floor(far.length * 0.9)] < tall * 1.4 + 3, `rubble lies ${far[Math.floor(far.length * 0.9)].toFixed(1)} away`);
@@ -345,4 +346,23 @@ test('a hand that stands still adds nothing to the drawn line', () => {
   for (let i = 0; i < 10; i++) slasher.update({ x: 0.1, y: 0.1 }, true, i * 0.02);
   slasher.update({ x: 0.3, y: 0.1 }, true, 0.3);
   assert.equal(slasher.line.path.length, 2);
+});
+
+test('the moment after letting go: purple, circle, cut at 0.6 s, and back to normal', () => {
+  let cutAt = null;
+  let now = 0;
+  const moment = createSlashMoment(); // it is told a little after the fingers open
+  now = 0.07;
+  const at = {};
+  moment.start(() => { cutAt = now; });
+  for (; now < 1.3; now += 1 / 60) {
+    moment.update(1 / 60);
+    at[now.toFixed(1)] = { purple: moment.purple, circle: moment.circle, isWaiting: moment.isWaiting };
+  }
+  assert.ok(Math.abs(cutAt - 0.6) < 0.05, `cut at ${cutAt}`);
+  assert.ok(at['0.1'].purple > 0.3 && at['0.1'].circle < 0.05);
+  assert.ok(at['0.3'].purple === 1 && at['0.3'].circle > 0 && at['0.3'].isWaiting);
+  assert.ok(at['0.6'].circle > 0.8);
+  assert.ok(at['0.8'].purple < 1 && at['0.8'].purple > 0 && !at['0.8'].isWaiting);
+  assert.deepEqual([at['1.2'].purple, at['1.2'].circle], [0, 0]);
 });

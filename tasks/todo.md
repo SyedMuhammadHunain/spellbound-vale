@@ -8,7 +8,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [ ] **Checkpoint A:** chhe jadoo chalen, tests aur build theek. Aap webcam se haath dekhen aur 10 slash karen. 8 se kam chalen to chutki ki hadein yahin theek hongi.
 
 ## Phase 2: Slash ka bara lamha
-- [ ] **3. Kat 0.6 second baad.**
+- [x] **3. Kat 0.6 second baad.**
 - [ ] **4. Jamni duniya.**
 - [ ] **5. Sunehra jadui circle.**
 - [ ] **Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.

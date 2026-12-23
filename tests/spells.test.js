@@ -19,11 +19,12 @@ function setup() {
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   const tree = createTree(8, 0);
   const structures = [tower, tree];
-  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing };
+  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
   const spells = createSpells({ scene: new THREE.Scene(), camera, world, effects, hand: { palm: camera, fingertip: camera } });
   const physics = createPhysics(structures);
   let time = 0;
   return {
+    camera,
     tower,
     tree,
     spells,
@@ -131,4 +132,31 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
     spells.cast(spell);
     assert.equal(places.filter((p) => p.equals(fingertip.position)).length, expected, spell);
   }
+});
+
+// The ends of a line drawn across the view
+const lineOn = (camera, height = 0) => [-0.5, 0.5].map((x) => new THREE.Vector3(x, height, 0.5).unproject(camera));
+
+test('a slash cuts after 0.6 seconds, where the line was, even if the player turns away', () => {
+  const { camera, tower, spells, aimAt, run } = setup();
+  aimAt(tower, 4);
+  const [from, to] = lineOn(camera);
+  assert.ok(spells.slash(from, to) > 0.5, 'says how long it takes');
+  aimAt(tower, 9);
+  camera.position.x += 2;
+  camera.updateMatrixWorld();
+  run(0.5);
+  assert.equal(brokenPieces(tower), 0);
+  run(0.2);
+  const standing = tower.pieces.filter((p) => p.state === 'solid').map((p) => p.home.position.y - tower.center.y);
+  assert.ok(Math.abs(Math.max(...standing) - 4) < 0.8, `cut at ${Math.max(...standing)}`);
+});
+
+test('a slash over empty grass has no purple moment', () => {
+  const { camera, tower, spells, aimAt } = setup();
+  aimAt(tower, -9);
+  camera.rotateY(1.2);
+  camera.updateMatrixWorld();
+  assert.equal(spells.slash(...lineOn(camera)), 0);
+  assert.equal(spells.moment.purple, 0);
 });

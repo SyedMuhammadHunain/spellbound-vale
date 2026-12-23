@@ -118,3 +118,13 @@ test('a fist right after a flicker of pinch still picks things up', () => {
   show('Closed_Fist');
   assert.deepEqual(log, ['telekinesis']);
 });
+
+test('nothing is cast while a slash is on its way', () => {
+  const { log, caster, show } = setup();
+  caster.pauseUntil(10.6);
+  show('Victory', 0.5);
+  show(null, 0.02, true);
+  assert.deepEqual(log, []);
+  show('Victory', 0.4);
+  assert.deepEqual(log, ['lightning']);
+});

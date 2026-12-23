@@ -6,7 +6,7 @@ export const SPELLS = {
   telekinesis: { key: '3', name: 'Uthao, phenko', icon: '🌀', color: '#b86bff', cooldown: 0.5, hint: 'Mutthi ✊' },
   storm: { key: '4', name: 'Toofan', icon: '🌪️', color: '#dfe7ee', cooldown: 8, hint: 'Ungli upar ☝️' },
   heal: { key: '5', name: 'Jorna, ugana', icon: '🌿', color: '#5fe37a', cooldown: 2.5, hint: 'Thumbs up 👍' },
-  slash: { key: '6', name: 'Slash', icon: '⚔️', color: '#ffd24a', cooldown: 1, hint: 'Chutki 🤏 + kheencho' },
+  slash: { key: '6', name: 'Slash', icon: '⚔️', color: '#ffd24a', cooldown: 1.5, hint: 'Chutki 🤏 + kheencho' },
 };
 
 const SHORTCUTS = {
@@ -29,6 +29,7 @@ export function createCaster({ cast, release }) {
   let blocked = false; // after a throw, the new gesture must not cast
   let buttonWasDown = false;
   let lastPinch = -Infinity;
+  let pausedUntil = 0;
   let holding = null; // 'hand' or 'button' while telekinesis is active
 
   // Starts the cooldown. Returns false if the spell is not ready yet.
@@ -40,7 +41,7 @@ export function createCaster({ cast, release }) {
 
   function tryCast(spell, source, now) {
     if (spell === 'slash') return; // needs a drawn line, see slash.js
-    if (holding || !spend(spell, now)) return;
+    if (holding || now < pausedUntil || !spend(spell, now)) return;
     if (spell === 'telekinesis') holding = source;
     cast(spell);
   }
@@ -56,6 +57,9 @@ export function createCaster({ cast, release }) {
     get selected() { return selected; },
 
     spend,
+
+    // No spell starts before this time.
+    pauseUntil(time) { pausedUntil = time; },
 
     select(spell) { selected = spell; },
 
