@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSpells } from '../src/spells.js';
 import { updateStructures } from '../src/debris.js';
-import { createForest, forestSites } from '../src/forest.js';
+import { forestSites } from '../src/forest.js';
+import { createSleepers } from '../src/sleepers.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight } from '../src/ground.js';
 import { looks } from '../src/trees.js';
@@ -28,7 +29,7 @@ const farBoulder = all.find((s) => isFar(s) && looks[s.look].isStone && s.size >
 function setup(site) {
   const structures = [];
   let physics;
-  const forest = createForest(structures, forestSites(), { onSleep: (s) => physics.forget(s) });
+  const forest = createSleepers(structures, forestSites(), { onSleep: (s) => physics.forget(s) });
   physics = createPhysics(structures, { wakeNear: forest.wakeNear });
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(site.x + 10, 0, site.z);
@@ -36,7 +37,7 @@ function setup(site) {
   const middle = new THREE.Vector3(site.x, site.y + (looks[site.look].isStone ? site.size * 0.3 : 1.6), site.z);
   camera.lookAt(middle);
   camera.updateMatrixWorld();
-  const world = { structures, forest, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
+  const world = { structures, sleepers: forest, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
   const spells = createSpells({ scene: new THREE.Scene(), camera, aimStart: (p) => p.copy(camera.position), world, effects, hand: { palm: camera, fingertip: camera } });
   let time = 0;
   const far = new THREE.Vector3(0, groundHeight(0, 8), 8); // she is not here, only her magic is

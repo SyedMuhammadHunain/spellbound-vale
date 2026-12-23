@@ -8,8 +8,11 @@ import { createSky, SUN_DIRECTION } from './sky.js';
 import { createWater } from './water.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
-import { createForest, forestSites } from './forest.js';
+import { forestSites } from './forest.js';
 import { createForestView } from './forest-view.js';
+import { createSleepers } from './sleepers.js';
+import { villageSites } from './villages.js';
+import { createVillageView } from './village-view.js';
 
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
@@ -39,13 +42,17 @@ export function createWorld(scene) {
   ];
 
   let forget = () => {};
-  const forest = createForest(structures, forestSites(), { onSleep: (structure) => forget(structure) });
-  const forestView = createForestView(scene, forest.sites, createFoliage(pictures, wind, true));
+  const plantSites = forestSites();
+  const buildingSites = villageSites();
+  const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
+  const pieceMaterials = createFoliage(pictures, wind, false);
+  const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
+  const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
   return {
     structures,
-    forest,
-    pieceMaterials: createFoliage(pictures, wind, false),
+    sleepers,
+    pieceMaterials,
     set onSleep(listener) { forget = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
@@ -63,12 +70,13 @@ export function createWorld(scene) {
     draw(camera) {
       sky.draw(camera);
       forestView.draw(camera);
+      villageView.draw(camera);
       plants.draw(camera);
     },
 
     update(dt, playerPosition, playerVelocity) {
       wind.time.value += dt;
-      forest.update(dt, playerPosition, playerVelocity);
+      sleepers.update(dt, playerPosition, playerVelocity);
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createHouse, createTower } from '../src/buildings.js';
-import { createForest, forestSites } from '../src/forest.js';
+import { forestSites } from '../src/forest.js';
+import { createSleepers } from '../src/sleepers.js';
 import { chance, groundHeight, HOUSES, PONDS, TOWERS, WALK_RADIUS } from '../src/ground.js';
 import { createPhysics } from '../src/physics.js';
 
@@ -191,7 +192,7 @@ test('knocked out of the air at 100 m, she stands within 4 s of touching the gro
 test('at full speed through the thick forest she never goes through a trunk', () => {
   const structures = [];
   let physics = null;
-  const forest = createForest(structures, forestSites(), { onSleep: (s) => physics.forget(s) });
+  const forest = createSleepers(structures, forestSites(), { onSleep: (s) => physics.forget(s) });
   const game = createGame(structures);
   physics = game.physics;
   const { player, press, play, lookTo } = game;

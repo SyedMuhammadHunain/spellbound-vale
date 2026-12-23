@@ -688,7 +688,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     addWalker,
     freeWay,
     heightOver,
-    // This structure is not awake any more, see forest.js.
+    // This structure is not awake any more, see sleepers.js.
     forget({ pieces }) { pieces.forEach(removeBody); },
     addLimpBody,
     findPlace,

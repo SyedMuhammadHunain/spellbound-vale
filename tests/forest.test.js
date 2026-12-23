@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
-import { createForest, forestSites } from '../src/forest.js';
+import { forestSites } from '../src/forest.js';
+import { createSleepers } from '../src/sleepers.js';
 import { groundHeight, HOUSES, pondAt, regionAt, TOWERS } from '../src/ground.js';
 import { createPlant, looks } from '../src/trees.js';
 
@@ -46,7 +47,7 @@ test('the forest is thick, the meadow open, the stone field stony', () => {
 function setup() {
   const structures = [];
   const forgotten = [];
-  const forest = createForest(structures, forestSites(), { onSleep: (s) => forgotten.push(s) });
+  const forest = createSleepers(structures, forestSites(), { onSleep: (s) => forgotten.push(s) });
   const play = (seconds, place) => {
     for (let t = 0; t < seconds; t += 0.05) { updateStructures(structures, 0.05); forest.update(0.05, place); }
   };

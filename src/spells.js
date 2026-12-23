@@ -22,7 +22,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
 export function createSpells({ scene, camera, aimStart, world, effects, hand, onBlast = () => {} }) {
-  const { structures, forest } = world;
+  const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
   let held = null;
@@ -32,9 +32,9 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
   const ballGeometry = new THREE.SphereGeometry(0.32, 14, 10);
   const ballMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd257').multiplyScalar(3) });
 
-  // Sleeping trees and stones are found too, see forest.js.
+  // Sleeping things are found too, see sleepers.js.
   function pieceNear(point, reach, isAllowed = () => true) {
-    for (const structure of [...structures, ...forest.asleepNear(point, reach)]) {
+    for (const structure of [...structures, ...sleepers.asleepNear(point, reach)]) {
       if (structure.center.distanceTo(point) > 45) continue;
       const piece = structure.pieces.find((p) => isAllowed(p) && p.position.distanceTo(point) < reach + p.radius);
       if (piece) return { structure, piece };
@@ -50,7 +50,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
       point.addScaledVector(direction, 0.4);
       const hit = pieceNear(point, 0.45, (p) => p.scale.x > 0.01);
       if (hit) {
-        forest.wake(hit.structure);
+        sleepers.wake(hit.structure);
         return { point, ...hit };
       }
       if (point.y < groundHeight(point.x, point.z) || isUnderwater(point.x, point.y, point.z)) return { point };
@@ -69,7 +69,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
       world.burnPlants(point, radius * 0.7);
     }
-    forest.wakeNear(point, radius);
+    sleepers.wakeNear(point, radius);
     explode(structures, point, radius, force, true);
     onBlast(point, radius, force);
     effects.burst(point, color, 110, 13, 0.6);
@@ -139,7 +139,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
 
   function growTree(point) {
     const grown = structures.filter((s) => s.kind === 'tree' && !s.site?.isAwake);
-    const isTooClose = forest.asleepNear(point, 0).length > 0 || structures.some((s) => Math.hypot(s.center.x - point.x, s.center.z - point.z) < (s.kind === 'house' || s.kind === 'tower' ? 5 : 2));
+    const isTooClose = sleepers.asleepNear(point, 0).length > 0 || structures.some((s) => Math.hypot(s.center.x - point.x, s.center.z - point.z) < (s.kind === 'house' || s.kind === 'tower' ? 5 : 2));
     if (grown.length >= MAX_TREES || isTooClose || pondAt(point.x, point.z) || Math.hypot(point.x, point.z) > WALK_RADIUS) return;
     const tree = createTree(point.x, point.z);
     for (const p of tree.pieces) {
@@ -198,7 +198,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
     position.addScaledVector(storm.velocity, dt);
     position.y = groundHeight(position.x, position.z);
     world.setStorm(position, Math.min(1, storm.life));
-    forest.wakeNear(position, 4.5);
+    sleepers.wakeNear(position, 4.5);
 
     for (let i = 0; i < 1000 * dt; i++) {
       const height = Math.random() * 16;
@@ -240,7 +240,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand, on
     const eyes = camera.position.clone(); // the player may walk on before the cut
     const nearest = aimStart(new THREE.Vector3()).distanceTo(eyes);
     const plane = createCutPlane(eyes, from, to, nearest);
-    forest.wakeWhere(plane.comesNear.bind(plane));
+    sleepers.wakeWhere(plane.comesNear.bind(plane));
     const target = findTarget(structures, eyes, from, to, nearest);
     if (target) moment.start(() => cutNow(eyes, from, to, nearest), { eyes, from, to, target });
     else cutNow(eyes, from, to, nearest);

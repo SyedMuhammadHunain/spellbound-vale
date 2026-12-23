@@ -21,7 +21,7 @@ function setup({ isBehind = false } = {}) {
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   const tree = createTree(8, 0);
   const structures = [tower, tree];
-  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing, forest: noForest };
+  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing, sleepers: noForest };
   const eyes = camera.position.clone();
   // As in view.js: aiming begins level with her.
   const aimStart = (point) => {
@@ -134,7 +134,7 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
     scene: new THREE.Scene(),
     camera,
     aimStart: (point) => point.copy(camera.position),
-    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, forest: noForest },
+    world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest },
     effects: { ...effects, burst: (place) => places.push(place.clone()) },
     hand: { palm: camera, fingertip },
   });

@@ -1,0 +1,170 @@
+// What buildings are made of: walls, beams, roofs, legs and chimneys, piece by piece.
+// Everything is about one metre big, because spells find a piece by its middle.
+import * as THREE from 'three';
+import { chance } from './ground.js';
+
+export const COLORS = {
+  plaster: ['#f7e8c8', '#f2dfb8', '#fbeed4'], stone: ['#b9b3a6', '#a9a498', '#c7c1b3', '#9f9a90'],
+  boards: ['#a9744a', '#9c6a42', '#b47f54'], logs: ['#8f5d38', '#9b6840', '#84532f'], beam: '#6b4128',
+  window: '#ffd27a', door: '#7a4a28',
+};
+const ROW = 0.9; // height of one row of a wall
+
+const { lerp } = THREE.MathUtils;
+
+// How a roof goes up. out is 0 at the ridge and 1 above the wall; the result is 0 at the wall and 1 at the ridge.
+export const ROOF_LINES = {
+  swept: (out) => (1 - out) ** 1.3, // flat at the edge and steep at the top, as in a fairy tale
+  bent: (out) => (out > 0.6 ? (1 - out) * 1.65 : 0.66 + (0.6 - out) * 0.567), // the wide roof of a barn
+  lean: (out) => 1 - out,
+};
+
+// Collects parts: { shape, position, rotation, scale, color, layer, ... }. The same seed always gives the same building.
+export function createBuilder(seed) {
+  const parts = [];
+  let count = 0;
+  const random = () => chance(seed, count++, 77);
+  const pick = (list) => (Array.isArray(list) ? list[Math.floor(random() * list.length)] : list);
+
+  function add(shape, [x, y, z], [wide, high, deep], color, { turn = [0, 0, 0], ...extra } = {}) {
+    parts.push({
+      shape, position: new THREE.Vector3(x, y, z), scale: new THREE.Vector3(wide, high, deep),
+      rotation: new THREE.Euler(...turn), color: new THREE.Color(pick(color)).offsetHSL(0, 0, (random() - 0.5) * 0.03), ...extra,
+    });
+  }
+
+  // A row of pieces from one place to another. at(share, i) can give other options for one piece, or null for a gap.
+  function row([x0, y0, z0], [x1, y1, z1], { size = 1, high, deep, color, at = () => ({}), ...extra }) {
+    const long = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+    const pieces = Math.max(1, Math.round(long / size));
+    const turn = [0, Math.atan2(-(z1 - z0), x1 - x0), Math.asin((y1 - y0) / long)];
+    for (let i = 0; i < pieces; i++) {
+      const share = (i + 0.5) / pieces;
+      const own = at(share, i, pieces);
+      if (!own) continue;
+      const { color: ownColor = color, ...rest } = own;
+      add('box', [lerp(x0, x1, share), lerp(y0, y1, share), lerp(z0, z1, share)], [(long / pieces) * 0.995, high, deep], ownColor, { turn, ...extra, ...rest });
+    }
+  }
+
+  // A post made of short logs or beams, one on top of the other
+  function post([x, z], from, to, { wide = 0.24, color = COLORS.beam, shape = 'box', layer = 0, size = 0.9, lean = [0, 0], ...extra }) {
+    const pieces = Math.max(1, Math.round((to - from) / size));
+    const high = (to - from) / pieces;
+    for (let i = 0; i < pieces; i++) {
+      const up = (i + 0.5) * high;
+      const back = to - from - up;
+      add(shape, [x + lean[0] * back, from + up, z + lean[1] * back], [wide, high * 0.995, wide], color, { layer: layer + i, burns: true, ...extra });
+    }
+  }
+
+  // Four walls. door and windows are lists of { side, at }: side 0 is the front (+z), 1 right, 2 back, 3 left;
+  // at counts metres from the left end.
+  function walls({ width, depth, from = 0, rows, color, thick = 0.34, layer = 0, burns = false, doors = [], windows = [], windowRow = 1, frame = COLORS.beam, shutters }) {
+    const corners = [[-width / 2, depth / 2], [width / 2, depth / 2], [width / 2, -depth / 2], [-width / 2, -depth / 2]];
+    corners.forEach(([x0, z0], side) => {
+      const [x1, z1] = corners[(side + 1) % 4];
+      const isIn = (list, i) => list.some((o) => o.side === side && Math.floor(o.at) === i);
+      for (let r = 0; r < rows; r++) {
+        const y = from + (r + 0.5) * ROW;
+        row([x0, y, z0], [x1, y, z1], {
+          high: ROW * 0.99, deep: thick, color, layer: layer + r, burns,
+          at: (share, i) => {
+            if (r < 2 && isIn(doors, i)) return { color: COLORS.door, burns: true };
+            if (r === windowRow && isIn(windows, i)) return { color: COLORS.window, isWindow: true };
+            return {};
+          },
+        });
+      }
+      const long = Math.hypot(x1 - x0, z1 - z0);
+      const step = long / Math.round(long);
+      const [ax, az] = [(x1 - x0) / long, (z1 - z0) / long]; // along the wall
+      const [ox, oz] = [-az, ax].map((v) => -v * (thick / 2 + 0.03)); // out of it
+      const turn = [0, Math.atan2(-az, ax), 0];
+      const on = (along, y, size, paint, extra) => add('box', [x0 + ax * along - ox, y, z0 + az * along - oz], size, paint, { turn, burns: true, ...extra });
+      for (const { side: s, at } of windows) {
+        if (s !== side) continue;
+        const along = (Math.floor(at) + 0.5) * step;
+        const y = from + (windowRow + 0.5) * ROW;
+        on(along, y - ROW * 0.47, [step * 1.15, 0.12, 0.2], frame, { layer: layer + windowRow });
+        on(along, y + ROW * 0.47, [step * 1.1, 0.12, 0.12], frame, { layer: layer + windowRow });
+        on(along, y, [0.07, ROW * 0.85, 0.08], frame, { layer: layer + windowRow });
+        if (shutters) for (const way of [-1, 1]) on(along + way * step * 0.66, y, [0.36, ROW * 0.92, 0.09], shutters, { layer: layer + windowRow });
+      }
+      for (const { side: s, at } of doors) {
+        if (s !== side) continue;
+        const along = (Math.floor(at) + 0.5) * step;
+        for (const way of [-1, 1]) on(along + way * step * 0.55, from + ROW, [0.16, ROW * 2, 0.14], frame, { layer });
+        on(along, from + ROW * 2 + 0.06, [step * 1.4, 0.18, 0.3], frame, { layer: layer + 1 });
+      }
+    });
+  }
+
+  // Dark beams on the outside: posts at the corners and every few metres, and one along the top.
+  function timber({ width, depth, from = 0, rows, layer = 0, color = COLORS.beam, every = 2, wide = 0.22 }) {
+    const out = 0.09;
+    const [w, d] = [width / 2 + out, depth / 2 + out];
+    for (const [x0, z0, x1, z1] of [[-w, d, w, d], [w, d, w, -d], [w, -d, -w, -d], [-w, -d, -w, d]]) {
+      const long = Math.hypot(x1 - x0, z1 - z0);
+      const posts = Math.max(1, Math.round(long / every));
+      for (let i = 0; i < posts; i++) {
+        post([lerp(x0, x1, i / posts), lerp(z0, z1, i / posts)], from, from + rows * ROW, { wide, color, layer });
+      }
+      const y = from + rows * ROW;
+      row([x0, y, z0], [x1, y, z1], { size: 1.3, high: wide, deep: wide, color, layer: layer + rows - 1, burns: true });
+    }
+  }
+
+  // A roof with its ridge along x, and the walls under its two ends.
+  // sides: which slopes it has. sag: how far the old ridge hangs down in the middle.
+  function roof({ width, depth, from, rise, line = 'swept', over = 0.55, end = 0.4, rows = 4, color, thick = 0.2, layer, sag = 0.12, gable, gableBurns = true, burns = true, ridge = COLORS.beam, sides = [-1, 1], size = 1 }) {
+    const heightAt = (out) => { // out in metres from the ridge
+      const share = out / (depth / 2);
+      return share <= 1 ? rise * ROOF_LINES[line](share) : (1 - share) * (depth / 2) * 0.42;
+    };
+    const half = depth / 2 + over;
+    const columns = Math.round((width + 2 * end) / size);
+    const step = (width + 2 * end) / columns;
+    const hang = (x) => sag * Math.cos((x / (width / 2 + end)) * (Math.PI / 2));
+    for (const side of sides) {
+      for (let r = 0; r < rows; r++) {
+        const [out0, out1] = [half * (1 - r / rows), half * (1 - (r + 1) / rows)];
+        const [y0, y1] = [heightAt(out0), heightAt(out1)];
+        const slope = Math.atan2(y1 - y0, out0 - out1);
+        const paint = new THREE.Color(pick(color)).offsetHSL(0, 0, r % 2 ? 0.035 : 0); // so that the rows can be seen
+        for (let i = 0; i < columns; i++) {
+          const x = (i + 0.5) * step - width / 2 - end;
+          const y = from + (y0 + y1) / 2 + thick * 0.6 - hang(x) + (random() - 0.5) * 0.05;
+          add('box', [x, y, side * ((out0 + out1) / 2)], [step * 0.99, thick, Math.hypot(out0 - out1, y1 - y0) * 1.12], paint,
+            { turn: [side * (slope - 0.05) + (random() - 0.5) * 0.05, 0, (random() - 0.5) * 0.04], layer: layer + r, burns });
+        }
+      }
+    }
+    if (ridge) {
+      for (let i = 0; i < columns; i++) {
+        const x = (i + 0.5) * step - width / 2 - end;
+        add('box', [x, from + rise + thick * 1.1 - hang(x), 0], [step, 0.2, 0.34], ridge, { layer: layer + rows - 1, burns: true });
+      }
+    }
+    if (!gable) return;
+    const steps = Math.max(2, Math.round(rise / 0.6));
+    for (let r = 0; r < steps; r++) {
+      const y = ((r + 0.5) / steps) * rise;
+      let out = 0;
+      while (out < depth / 2 && heightAt(out + 0.05) > y) out += 0.05;
+      const edges = sides.length === 2 ? [-out, out] : [Math.min(0, sides[0] * out), Math.max(0, sides[0] * out)];
+      if (edges[1] - edges[0] < 0.2) continue;
+      for (const x of [-width / 2, width / 2]) {
+        row([x, from + y, edges[0]], [x, from + y, edges[1]], { high: (rise / steps) * 0.99, deep: 0.3, color: gable, layer: layer - 1, burns: gableBurns });
+      }
+    }
+  }
+
+  // Goes up through the roof. Its smoke begins at smokeAt.
+  function chimney([x, z], from, to, { wide = 0.66, color = COLORS.stone, layer }) {
+    post([x, z], from, to, { wide, color, layer, size: 0.55, burns: false });
+    add('box', [x, to + 0.07, z], [wide * 1.3, 0.18, wide * 1.3], color, { layer: layer + 1, isChimneyTop: true });
+  }
+
+  return { parts, add, row, post, walls, timber, roof, chimney, random, pick };
+}

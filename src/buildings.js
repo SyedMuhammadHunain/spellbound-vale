@@ -1,7 +1,9 @@
-// Towers and houses, described piece by piece.
+// The kinds of buildings. The towers and houses of the garden are described piece by piece,
+// those of the villages are put together from parts, see building-parts.js.
 import * as THREE from 'three';
-import { groundHeight } from './ground.js';
+import { COLORS, createBuilder } from './building-parts.js';
 import { createPiece } from './debris.js';
+import { groundHeight } from './ground.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -101,4 +103,37 @@ export function createHouse(x, z, roofColor) {
       add('box', vec(2, 4.4 + i * 0.5, -1), vec(0.7, 0.5, 0.7), '#a65f4a', { layer: 5 + i });
     }
   });
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+// Each kind has a width along x and a depth along z, a reach to the sides, a height, and build(builder, site), which adds its parts around 0, 0, 0.
+// Its front looks towards +z.
+export const KINDS = {
+  farmhouse: {
+    width: 7, depth: 5, reach: 5.6, height: 7,
+    build(b, { roof, width, depth }) {
+      b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, shutters: roof,
+        doors: [{ side: 0, at: Math.floor(width / 2) }],
+        windows: [{ side: 0, at: 1 }, { side: 0, at: width - 2 }, { side: 2, at: 1 }, { side: 2, at: width - 2 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
+      b.timber({ width, depth, rows: 3 });
+      b.roof({ width, depth, from: 2.7, rise: 2.8, color: roof, layer: 4, gable: COLORS.boards });
+      b.chimney([width / 2 - 1.4, -0.9], 4, 6.2, { layer: 6 });
+    },
+  },
+};
+
+export function createBuilding(site) {
+  const { kind, x, y, z, turn, seed } = site;
+  const builder = createBuilder(seed + Math.round(x * 7 + z * 13));
+  KINDS[kind].build(builder, site);
+  const center = vec(x, y, z);
+  const rotation = new THREE.Quaternion().setFromAxisAngle(UP, turn);
+  const pieces = builder.parts.map((part) => {
+    const piece = createPiece({ ...part, position: part.position.applyQuaternion(rotation).add(center) });
+    piece.rotation.premultiply(rotation);
+    piece.home.rotation.copy(piece.rotation);
+    return piece;
+  });
+  return { kind: 'house', center, pieces, site };
 }

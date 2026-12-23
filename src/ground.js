@@ -20,6 +20,10 @@ export const PONDS = [
   { x: -150, z: 215, r: 44, wobble: 0.2, edge: 50 },
   { x: -95, z: -335, r: 36, wobble: 0.24, edge: 45 },
 ];
+// Level places for the villages. What stands there is in villages.js.
+export const VILLAGES = {
+  farm: { x: -100, z: 120, r: 27, edge: 26 },
+};
 const HILLS = [{ x: -260, z: -265, r: 175, height: 38 }, { x: 320, z: 235, r: 155, height: 32 }, { x: 60, z: -405, r: 105, height: 20 }];
 const REGIONS = {
   forest: [{ x: -285, z: 85, r: 130 }, { x: 235, z: -320, r: 115 }],
@@ -61,7 +65,7 @@ function hills(x, z) {
   return height;
 }
 
-const flatSites = [...TOWERS, ...HOUSES, ...PONDS].map((s) => (
+const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES)].map((s) => (
   { ...s, r: s.r * (1 + (s.wobble ?? 0)), edge: s.edge ?? SITE_EDGE, height: hills(s.x, s.z) }));
 PONDS.forEach((pond) => { pond.height = hills(pond.x, pond.z) - WATER_DROP; });
 

@@ -41,7 +41,7 @@ const physics = createPhysics(world.structures, {
     world.addRings(point, speed);
   },
   onPlayerHit: (push) => pushPlayer(push),
-  wakeNear: world.forest.wakeNear,
+  wakeNear: world.sleepers.wakeNear,
 });
 world.onSleep = (structure) => {
   physics.forget(structure);
