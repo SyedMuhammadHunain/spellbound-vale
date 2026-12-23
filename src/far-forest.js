@@ -21,7 +21,7 @@ export function farTrees() {
       const [x, z] = [(i + chance(i, j, 210)) * CELL, (j + chance(i, j, 211)) * CELL];
       const far = Math.hypot(x, z);
       if (far < FROM || far > TO) continue;
-      const share = smooth((far - FROM) / 30) * smooth(noise(x / 45, z / 45, 212) * 2.5 + 1.3) * (1 - 0.4 * smooth((far - 640) / 150));
+      const share = smooth((far - FROM) / 30) * smooth(noise(x / 45, z / 45, 212) * 2.5 + 1.3) * (1 - 0.6 * smooth((far - 640) / 120));
       if (chance(i, j, 213) > share) continue;
       const height = edgeAt(x, z).height + noise(x / 18, z / 18, 214) * 10;
       if (height < 3 || height > HIGHEST) continue;
@@ -44,7 +44,7 @@ function shaded(parts) {
 const cone = (wide, high, y) => new THREE.ConeGeometry(wide, high, 6, 1, true).translate(0, y, 0);
 const pine = () => shaded([cone(3.3, 6, 4), cone(2.4, 5.5, 8)]);
 const heap = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 0).translate(x, y, z);
-const round = () => shaded([heap(3.4, 1.2, 4.4, 0.6), heap(3, -1.7, 5, -0.5), heap(2.4, 0.3, 7.4, -0.3)]);
+const round = () => shaded([heap(3.4, 1.2, 4.4, 0.6), heap(3, -1.6, 6, -0.5)]);
 
 export function createFarForest() {
   const forest = new THREE.Group();

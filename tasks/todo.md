@@ -5,14 +5,14 @@
 - [x] **2. Kinare ke pahar.** 90–190 m ki nokili chotiyan, 2–3 qataron mein, beech mein wadiyan; neeche sabz, upar chattan, sab se unchi chotiyon par barf. Check: bagh se kam az kam 5 alag chotiyan dikhein; andar ki zameen, gaon aur jheelen na hilein. Files: `mountains.js` (nayi), `ground.js`, `land.js`, tests. Pehle: koi nahi
 - [x] **3. Bara pahar.** x 130, z 330 par 120 m uncha, 300 m chaura; ghoomta rasta choti tak, upar hamwar jagah; urne ki hadd upar. Check: test mein larki zameen se choti tak paidal pahunche; rasta kahin itna khara nahi ke wo ruk jaye; choti ke upar se ur sake. Files: `mountains.js`, `ground.js`, `paths.js`, `flight.js`, tests. Pehle: 2
 
-- [ ] **Checkpoint A:** bagh, hawa aur choti se tasveer; purani aur nayi raftaar baari baari. Hadd toote to pehle door ki zameen halki karunga.
+- [x] **Checkpoint A:** bagh, hawa aur choti se tasveer; purani aur nayi raftaar baari baari. Hadd toote to pehle door ki zameen halki karunga.
 
 ## Phase 2: Paharon mein jaan
 - [x] **4. Bare pahar ka jungle.** Neeche ghana jungle, phir pine, jhaariyan aur pathar, phir chattan. Check: darakht aur pathar katein, jalein, uthein, heal hon; rasta khaali; khari dhalan par kuch hawa mein na latke. Files: `forest.js`, `meadow.js`, tests. Pehle: 3
 - [x] **5. Door ka jungle, baadal aur dhund.** Kinare ke paharon par sada darakht (sirf dekhne ke liye), chotiyon ke beech behte patle baadal, subah wadiyon mein dhund. Check: subah, shaam, raat, baarish aur barf mein theek; barf upar se neeche aaye. Files: `far-forest.js` (nayi), `sky.js`, `land.js`, tests. Pehle: 2
 
 ## Phase 3: Nadi
-- [ ] **6. Nadi ka rasta aur behta pani.** Pahar ke daaman se jheel (x 205, z 60) tak 250 m, 5–8 m chauri, ghutnon tak gehri; tang jagah tez aur safed, chauri jagah sukoon. Check: har jagah neeche hi jaye; kisi gaon se na guzre; us ke andar kuch na uge. Files: `river.js` (nayi), `ground.js`, `water.js`, `forest.js`, tests. Pehle: 3
+- [x] **6. Nadi ka rasta aur behta pani.** Pahar ke daaman se jheel (x 205, z 60) tak 250 m, 5–8 m chauri, ghutnon tak gehri; tang jagah tez aur safed, chauri jagah sukoon. Check: har jagah neeche hi jaye; kisi gaon se na guzre; us ke andar kuch na uge. Files: `river.js` (nayi), `ground.js`, `water.js`, `forest.js`, tests. Pehle: 3
 - [ ] **7. Nadi jawab de.** Phal, pattay aur lakri beh kar jheel tak jayein; chheente, aag bujhna aur bijli jheel ki tarah; paar jane ke pathar; kinare par sarkanday aur willow. Check: test mein seb jheel tak pahunche; talaab aur jheelen pehle jaisi. Files: `physics.js`, `spells.js`, `falling-leaves.js`, `river.js`, tests. Pehle: 6
 
 - [ ] **Checkpoint B:** pahar se nadi ke saath jheel tak chal kar tasveerein aur raftaar. Kaam nahi rukega.

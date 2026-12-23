@@ -1,0 +1,117 @@
+// The running water: a small stream on the big mountain, and the river from the pool below the waterfall to the lake.
+import { FALL } from './mountains.js';
+import { noise, smooth } from './noise.js';
+
+const STEP = 2; // metres between two places of a course
+const REACH = 24; // further away nobody needs to know the river
+const CELL = 12;
+const BANK = 0.3; // metres the land beside the water is higher
+const TURN_SPEED = 1; // metres per second where it is flat and wide
+
+const onFall = (away, side = 0) => [FALL.x(away, side), FALL.z(away, side)];
+
+// Through these places. level: how high the water is, half: half of its width; both at the places.
+const STREAM = {
+  places: [onFall(56, 2), onFall(63, 0), onFall(70, 1.5), onFall(78, 0), onFall(86, 0), onFall(FALL.lip, 0)],
+  levels: [57.6, 55.5, 55.1, 54.6, FALL.top + 0.15, FALL.top], halves: [0.7, 1, 1.4, 1.6, 3.4, 4], depth: 0.35, edge: 3,
+};
+const RIVER = {
+  places: [onFall(118), onFall(128, 1), [151, 195], [168, 185], [189, 187], [204, 175], [201, 156], [180, 147], [160, 137], [160, 118], [177, 106], [190, 97], [199, 86]],
+  // how much of the way down it has come. It falls down a step where two places differ much.
+  drops: [0, 0.03, 0.22, 0.3, 0.36, 0.44, 0.5, 0.56, 0.74, 0.8, 0.88, 0.97, 1], halves: [3.2, 2.6, 2.7, 3.4, 4, 3.6, 3, 3.7, 2.5, 3.2, 3.9, 3.6, 4.4], depth: 0.6, edge: 4,
+};
+
+// A smooth curve through the values, that never swings beyond them
+function between(values, at) {
+  const i = Math.min(values.length - 2, Math.floor(at));
+  return values[i] + (values[i + 1] - values[i]) * smooth(at - i);
+}
+function curve(places, at, axis) {
+  const i = Math.min(places.length - 2, Math.floor(at));
+  const t = at - i;
+  const p = (n) => places[Math.min(places.length - 1, Math.max(0, n))][axis];
+  const [a, b, c, d] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
+  return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+}
+
+// The course as a row of places about STEP metres apart
+function follow({ places, levels, halves, depth, edge }) {
+  const row = [];
+  const fine = (places.length - 1) * 60;
+  let way = STEP;
+  let last = null;
+  for (let i = 0; i <= fine; i++) {
+    const at = (i / fine) * (places.length - 1);
+    const [x, z] = [curve(places, at, 0), curve(places, at, 1)];
+    if (last) way += Math.hypot(x - last[0], z - last[1]);
+    last = [x, z];
+    if (way < STEP && i < fine) continue;
+    way = 0;
+    row.push({ x, z, level: between(levels, at), half: between(halves, at) * (1 + noise(x / 6, z / 6, 260) * 0.12), depth, edge });
+  }
+  let travel = 0; // seconds since the spring
+  row.forEach((place, i) => {
+    const [before, after] = [row[Math.max(0, i - 1)], row[Math.min(row.length - 1, i + 1)]];
+    const long = Math.hypot(after.x - before.x, after.z - before.z);
+    place.dx = (after.x - before.x) / long;
+    place.dz = (after.z - before.z) / long;
+    place.slope = (before.level - after.level) / long;
+    place.speed = (TURN_SPEED + 9 * Math.min(0.35, place.slope)) * Math.min(1.5, 3.3 / place.half);
+    if (i > 0) travel += Math.hypot(place.x - row[i - 1].x, place.z - row[i - 1].z) / place.speed;
+    place.travel = travel;
+  });
+  return row;
+}
+
+// from: how high the pool is, to: how high the lake is
+export function createRiver(from, to) {
+  const courses = [follow(STREAM), follow({ ...RIVER, levels: RIVER.drops.map((share) => from + (to - from) * share) })];
+  const near = new Map(); // square of land → pieces of water
+  const keyOf = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
+  for (const row of courses) {
+    for (let i = 1; i < row.length; i++) {
+      const [a, b] = [row[i - 1], row[i]];
+      const keys = new Set();
+      for (let x = a.x - REACH; x <= a.x + REACH + CELL; x += CELL) for (let z = a.z - REACH; z <= a.z + REACH + CELL; z += CELL) keys.add(keyOf(x, z));
+      for (const key of keys) {
+        if (!near.has(key)) near.set(key, []);
+        near.get(key).push([a, b, i === 1, i === row.length - 1]);
+      }
+    }
+  }
+
+  // The water closest to this place, or undefined. off: metres to its middle, height: how high it is there,
+  // x and z of flow: where it runs, in metres per second.
+  function riverAt(x, z) {
+    let best = REACH ** 2;
+    let found;
+    let share = 0;
+    for (const piece of near.get(keyOf(x, z)) ?? []) {
+      const [a, b, isFirst, isLast] = piece;
+      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const along = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz);
+      const t = Math.min(1, Math.max(0, along));
+      const far = (x - a.x - dx * t) ** 2 + (z - a.z - dz * t) ** 2;
+      if (far >= best) continue;
+      const isBeyond = (isFirst && along < 0) || (isLast && along > 1); // before the spring, or behind the end
+      [best, found, share] = [far, isBeyond ? undefined : piece, t];
+    }
+    if (!found) return undefined;
+    const mix = (name) => found[0][name] + (found[1][name] - found[0][name]) * share;
+    return { off: Math.sqrt(best), half: mix('half'), height: mix('level'), depth: found[0].depth, edge: found[0].edge, flow: { x: mix('dx') * mix('speed'), z: mix('dz') * mix('speed') }, isRiver: true };
+  }
+
+  return {
+    courses,
+    riverAt,
+    // Digs the bed into the land, and brings the land beside it to the height of the water.
+    dig(x, z, height) {
+      const river = riverAt(x, z);
+      if (!river) return height;
+      const { off, half, height: level, depth, edge } = river;
+      if (off < half) return level - depth * (1 - (off / half) ** 2);
+      const bank = level + BANK * smooth(off - half);
+      return bank + (height - bank) * smooth((off - half - 0.8) / Math.min(REACH - half - 1, edge + Math.abs(height - bank) * 1.6));
+    },
+  };
+}

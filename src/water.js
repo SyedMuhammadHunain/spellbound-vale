@@ -4,6 +4,7 @@ import { lightDirection } from './day.js';
 import { pondAt, pondRadius, PONDS, waterHeight, waveHeight } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
+import { createRiverView } from './river-view.js';
 
 const RING_COUNT = 12;
 const RING_TIME = 2.2;
@@ -139,6 +140,7 @@ export function createWater(scene, groundUniforms, look) {
     scene.add(surface);
     return surface;
   });
+  createRiverView(scene, groundUniforms, look.glint);
   return {
     addRings: rings.add,
     update(dt, time) {

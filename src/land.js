@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BUSH_NAMES, bushesAt, bushKindAt, cloverAt, earsAt, fernsAt, fineAt, FLOWER_NAMES, flowersAt, grassAt, mushroomsAt, pebblesAt, PICTURED, reedsAt } from './meadow.js';
 import { pathAt } from './paths.js';
 import { bigAt, edgeAt } from './mountains.js';
-import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
+import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
 export const TILE = 64; // cells
@@ -13,7 +13,7 @@ export const MAP_SIZE = CELLS + 1; // points along each side of the maps
 
 const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
-  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', high: '#5f9a4c', woods: '#3f7f4a', rock: '#8597b4', shade: '#566c95', top: '#eef3fa',
+  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', gravel: '#c3bda6', high: '#5f9a4c', woods: '#3f7f4a', rock: '#8597b4', shade: '#566c95', top: '#eef3fa',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
 
 // Green feet, bluish rock with darker folds, snow on the highest tops
@@ -32,14 +32,23 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
   if (Math.hypot(x, z) > 510) paintMountain(x, z, height, edgeAt(x, z).fold, 112, color);
   const big = bigAt(x, z);
-  if (big.height > 0) paintMountain(x, z, big.height, big.fold, 104, color);
+  if (big.height > 0) {
+    paintMountain(x, z, big.height, big.fold, 104, color);
+    const steep = Math.hypot(groundHeight(x + 1, z) - height, groundHeight(x, z + 1) - height);
+    color.lerp(noise(x / 5, z / 5, 72) > 0.1 ? COLORS.rock : COLORS.shade, smooth((steep - 1.15) / 0.5)); // cliffs
+  }
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
+  const river = riverAt(x, z);
+  if (river) {
+    color.lerp(COLORS.gravel, smooth((river.half + 1.9 + noise(x / 5, z / 5, 73) * 1.2 - river.off) / 1.2));
+    if (river.off < river.half) color.lerp(COLORS.mud, 0.75);
+  }
   for (const pond of PONDS) {
     const shore = shoreDistance(pond, x, z);
-    const beach = pond.wobble ? 5 : 1.2;
+    const beach = pond.beach ?? (pond.wobble ? 5 : 1.2);
     if (shore < -beach * 2) continue;
     const isWet = height < waterHeight(pond) - 0.1;
-    color.lerp(COLORS.sand, smooth(1 + (shore + noise(x / 9, z / 9, 9) * beach * 0.6) / beach));
+    color.lerp(pond.beach ? COLORS.gravel : COLORS.sand, smooth(1 + (shore + noise(x / 9, z / 9, 9) * beach * 0.6) / beach));
     if (isWet) color.lerp(COLORS.mud, smooth((waterHeight(pond) - height) / 1.3));
     break;
   }

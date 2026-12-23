@@ -59,6 +59,15 @@ const TOP = 8; // metres, half of the level place
 const TRAIL = { from: -1.78, turns: 1.45, low: 5, wide: 2.6, edge: 4.5 }; // from: the angle where it begins, beside the waterfall
 const TRAIL_HIGH = BIG.height * (1 - TOP / BIG.r) ** SHAPE;
 
+// The near waterfall, on the side towards the garden. x and z: places by their distance from the middle of the
+// mountain and to the side. lip: where the water leaves the rock, pool: the middle of the pool. All in metres.
+const FALL_TURN = -1.43;
+export const FALL = {
+  x: (away, side = 0) => BIG.x + Math.cos(FALL_TURN) * away - Math.sin(FALL_TURN) * side,
+  z: (away, side = 0) => BIG.z + Math.sin(FALL_TURN) * away + Math.cos(FALL_TURN) * side,
+  lip: 92, pool: 113, top: 53, level: 8, wide: 8,
+};
+
 const slopeAt = (away) => BIG.height * Math.max(0, 1 - Math.max(away, TOP) / BIG.r) ** SHAPE;
 const awayAt = (height) => BIG.r * (1 - (height / BIG.height) ** (1 / SHAPE));
 const TURN = Math.PI * 2;
@@ -117,6 +126,10 @@ export function bigAt(x, z) {
     const off = Math.abs(away - awayAt(path));
     if (off < TRAIL.wide + TRAIL.edge) height = path + (height - path) * smooth(Math.max((off - TRAIL.wide) / TRAIL.edge, (TOP + 2 - away) / 2));
   }
+  // The rock that carries the waterfall stands out from the slope.
+  const [out, side] = [dx * Math.cos(FALL_TURN) + dz * Math.sin(FALL_TURN), dz * Math.cos(FALL_TURN) - dx * Math.sin(FALL_TURN)];
+  const carries = smooth((15 - Math.abs(side)) / 7) * smooth((out - 74) / 8) * smooth((FALL.lip + 5 - out) / 3);
+  if (carries > 0) height = Math.max(height, height + (FALL.top - 4.6 - height) * carries);
   onBig.height = height;
   onBig.plain = plain;
   onBig.fold = (1 - ridge) * rugged;

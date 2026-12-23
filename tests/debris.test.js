@@ -25,7 +25,7 @@ function hitTower() {
 }
 
 test('the garden has the promised number of things', () => {
-  assert.deepEqual([TOWERS, HOUSES, TREES, PONDS].map((l) => l.length), [2, 2, 3, 7]);
+  assert.deepEqual([TOWERS, HOUSES, TREES, PONDS].map((l) => l.length), [2, 2, 3, 8]);
 });
 
 test('one fireball breaks a tower into at least 30 pieces', () => {

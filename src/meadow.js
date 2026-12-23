@@ -1,6 +1,6 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
-import { chance, groundHeight, HOUSES, LAND_SIZE, noise, PONDS, regionAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
+import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
 import { pathAt } from './paths.js';
 import { wallDistance } from './villages.js';
 
@@ -27,6 +27,8 @@ export function grassAt(x, z, region = regionAt(x, z)) {
     const shore = shoreDistance(pond, x, z);
     if (shore > -12) grass *= smooth((-shore - (pond.wobble ? 1.5 : 0.2)) / (pond.wobble ? 5 : 1));
   }
+  const river = riverAt(x, z);
+  if (river) grass *= smooth((river.off - river.half - 1.1 - noise(x / 4, z / 4, 31) * 0.6) / 2);
   for (const s of TOWERS) grass *= smooth(Math.hypot(x - s.x, z - s.z) - 2.4);
   for (const s of HOUSES) grass *= smooth(Math.max(Math.abs(x - s.x) - 3.4, Math.abs(z - s.z) - 2.5));
   grass *= smooth(wallDistance(x, z)) * (1 - pathAt(x, z));
@@ -107,7 +109,7 @@ export function pebblesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, r
   return smooth(grass * 12) * smooth(path * 4 - 1.2) * smooth((0.95 - path) * 8) * (0.4 + 0.8 * noise(x / 7, z / 7, 62));
 }
 
-// Reeds at the edge of the lakes. The small ponds of the garden stay clear.
+// Reeds at the edge of the lakes, and here and there in the slow water beside the river. The small ponds of the garden stay clear.
 export function reedsAt(x, z) {
   for (const pond of PONDS) {
     if (!pond.wobble) continue;
@@ -115,7 +117,9 @@ export function reedsAt(x, z) {
     if (shore < -0.8 || shore > 3) continue;
     return smooth(noise(x / 11, z / 11, 52) * 5 - 1.7) * smooth((3 - shore) / 1.5);
   }
-  return 0;
+  const river = riverAt(x, z);
+  if (!river || river.edge < 4 || pondAt(x, z) || Math.abs(river.off - river.half) > 1.2) return 0;
+  return smooth(noise(x / 9, z / 9, 53) * 5 - 1);
 }
 
 // Remembers for every metre how high the plants stand and whether they are burnt.

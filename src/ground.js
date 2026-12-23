@@ -1,6 +1,7 @@
 // The shape of the land and what grows where. Everything asks groundHeight() where the floor is.
-import { bigAt, edgeAt } from './mountains.js';
+import { bigAt, edgeAt, FALL } from './mountains.js';
 import { chance, noise, smooth } from './noise.js';
+import { createRiver } from './river.js';
 
 export { chance, noise, smooth };
 
@@ -15,6 +16,7 @@ const SITE_EDGE = 6; // from a flat place to the land around it
 export const TOWERS = [{ x: -9, z: -20, r: 5 }, { x: 13, z: -27, r: 5 }];
 export const HOUSES = [{ x: 21, z: -5, r: 6 }, { x: -23, z: 0, r: 6 }];
 export const TREES = [{ x: -4, z: -31, r: 1 }, { x: 9, z: -3.5, r: 1 }, { x: -13, z: -7, r: 1 }];
+// level: how high the water is, if not as high as the land there. beach: metres of level land around it.
 // wobble: how far the shore is from being a circle. edge: how far around it the land is made flat.
 export const PONDS = [
   { x: 3, z: -11, r: 4 }, { x: -15, z: 17, r: 5 }, { x: 19, z: 19, r: 4.5 },
@@ -22,6 +24,7 @@ export const PONDS = [
   { x: 205, z: 60, r: 42, wobble: 0.25, edge: 50 },
   { x: -150, z: 215, r: 44, wobble: 0.2, edge: 50 },
   { x: -95, z: -335, r: 36, wobble: 0.24, edge: 45 },
+  { x: FALL.x(FALL.pool), z: FALL.z(FALL.pool), r: 11, level: FALL.level, beach: 4 }, // below the waterfall
 ];
 // Level places for the villages. What stands there is in villages.js. shore: it is as high as the land around this lake.
 export const VILLAGES = {
@@ -50,8 +53,11 @@ function hills(x, z) {
 }
 
 const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES)].map((s) => (
-  { ...s, r: s.r * (1 + (s.wobble ?? 0)), edge: s.edge ?? SITE_EDGE, height: hills((s.shore ?? s).x, (s.shore ?? s).z) }));
-PONDS.forEach((pond) => { pond.height = hills(pond.x, pond.z) - WATER_DROP; });
+  { ...s, r: s.r * (1 + (s.wobble ?? 0)) + (s.beach ?? 0), edge: s.edge ?? SITE_EDGE, height: s.level ? s.level + WATER_DROP : hills((s.shore ?? s).x, (s.shore ?? s).z) }));
+PONDS.forEach((pond) => { pond.height = pond.level ?? hills(pond.x, pond.z) - WATER_DROP; });
+
+const river = createRiver(PONDS.at(-1).height, PONDS[4].height); // from the pool to a lake
+export const { courses, riverAt } = river;
 
 export function groundHeight(x, z) {
   let height = hills(x, z);
@@ -60,8 +66,10 @@ export function groundHeight(x, z) {
     if (distance < site.r + site.edge) height = site.height + (height - site.height) * smooth((distance - site.r) / site.edge);
   }
   const pond = pondAt(x, z);
-  if (pond) height -= LAKE_DEPTH * (pond.wobble ? smooth(shoreDistance(pond, x, z) / LAKE_SHORE) : 1 - ((pond.r - shoreDistance(pond, x, z)) / pond.r) ** 2);
-  return height;
+  if (!pond) return river.dig(x, z, height);
+  height -= LAKE_DEPTH * (pond.wobble ? smooth(shoreDistance(pond, x, z) / LAKE_SHORE) : 1 - ((pond.r - shoreDistance(pond, x, z)) / pond.r) ** 2);
+  const running = riverAt(x, z);
+  return running?.off < running?.half ? Math.min(height, river.dig(x, z, height)) : height; // no bar where the river comes in
 }
 
 // How far the edge of a pond is from its middle, in a direction

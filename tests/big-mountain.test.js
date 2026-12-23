@@ -18,7 +18,7 @@ test('it is about 120 m high, and stands clear of lakes and villages', () => {
   const top = groundHeight(BIG.x, BIG.z);
   assert.ok(top > 112 && top < 132, `${top}`);
   assert.equal(bigAt(BIG.x + BIG.r, BIG.z).height, 0);
-  for (const { x, z, r } of [...PONDS, ...Object.values(VILLAGES)]) assert.ok(Math.hypot(x - BIG.x, z - BIG.z) > BIG.r + r + 20);
+  for (const { x, z, r } of [...PONDS.filter((p) => !p.level), ...Object.values(VILLAGES)]) assert.ok(Math.hypot(x - BIG.x, z - BIG.z) > BIG.r + r + 20);
 });
 
 test('on the top there is a level place, and she can fly well above it', () => {

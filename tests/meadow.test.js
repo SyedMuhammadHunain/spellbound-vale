@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { BUSH_NAMES, bushesAt, bushKindAt, createMeadow, fernsAt, FLOWER_NAMES, flowersAt, grassAt, reedsAt } from '../src/meadow.js';
-import { groundHeight, HOUSES, pondAt, PONDS, regionAt, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
+import { groundHeight, HOUSES, pondAt, PONDS, regionAt, riverAt, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 import { createCutPlane } from '../src/slash.js';
 
 test('grass is thick in the meadow, thin in the forest and between stones, and nowhere in water or buildings', () => {
@@ -93,7 +93,7 @@ test('reeds stand in the shallow edge of the lakes, not in the middle and not in
     for (let x = lake.x - 90; x < lake.x + 90; x += 2) {
       for (let z = lake.z - 90; z < lake.z + 90; z += 2) {
         const share = reedsAt(x, z);
-        if (!share) continue;
+        if (!share || riverAt(x, z)) continue;
         reeds++;
         const depth = waterHeight(lake) - groundHeight(x, z);
         assert.ok(depth > -0.6 && depth < 1.4, `${depth} m deep at ${x}, ${z}`);

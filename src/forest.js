@@ -1,7 +1,7 @@
 // Where the thousands of trees and stones stand. They sleep until something comes near, see sleepers.js.
 import * as THREE from 'three';
-import { chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
-import { BIG } from './mountains.js';
+import { chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { BIG, FALL } from './mountains.js';
 import { pathDistance } from './paths.js';
 import { createPlant, looks } from './trees.js';
 
@@ -53,7 +53,9 @@ function fruitAt(x, z, i, j) {
 function lakeTreeAt(x, z, i, j) {
   if (chance(i, j, 28) > SHORE_SHARE) return null;
   const lake = LAKES.find(({ pond }) => shoreDistance(pond, x, z) > -SHORE);
-  return lake ? byPatch(lake.kinds, x, z) : null;
+  if (lake) return byPatch(lake.kinds, x, z);
+  const river = riverAt(x, z);
+  return river?.edge > 3 && river.off - river.half < 9 ? 'willow' : null; // not up on the mountain
 }
 
 function shareOf(table, region) {
@@ -74,6 +76,9 @@ function isOpen(x, z, room) {
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
   if (Math.hypot(x - BIG.x, z - BIG.z) < 9) return false; // the view from the top
+  const river = riverAt(x, z);
+  if (river && river.off - river.half < 1.5 + room) return false;
+  if (Math.hypot(x - FALL.x(FALL.pool), z - FALL.z(FALL.pool)) < 19 + room) return false; // the waterfall is seen from all sides
   return !PONDS.some((p) => shoreDistance(p, x, z) > -2.5 - room);
 }
 

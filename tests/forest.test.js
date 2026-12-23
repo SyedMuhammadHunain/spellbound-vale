@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
-import { groundHeight, HOUSES, pondAt, PONDS, regionAt, shoreDistance, TOWERS, VILLAGES } from '../src/ground.js';
+import { groundHeight, HOUSES, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, VILLAGES } from '../src/ground.js';
 import { pathDistance } from '../src/paths.js';
 import { createPlant, looks } from '../src/trees.js';
 
@@ -69,11 +69,11 @@ test('in the forest crowns touch, and small trees stand between tall ones', () =
   assert.ok(small.filter((t) => near(t, () => 7).some((o) => o.height > 6)).length > small.length * 0.9);
 });
 
-test('willows and palms stand at every lake, and nowhere else', () => {
+test('willows and palms stand at every lake, willows at the river too, and nowhere else', () => {
   const lakes = PONDS.filter((p) => p.wobble);
   const own = trees.filter((t) => ['willow', 'palm'].includes(t.look));
-  for (const t of own) assert.ok(lakes.some((p) => shoreDistance(p, t.x, t.z) > -15.1), `${t.look} at ${t.x}, ${t.z}`);
-  for (const p of lakes) assert.ok(own.filter((t) => shoreDistance(p, t.x, t.z) > -15.1).length >= 8);
+  for (const t of own) assert.ok(lakes.some((p) => shoreDistance(p, t.x, t.z) > -15.1) || (t.look === 'willow' && riverAt(t.x, t.z)?.off < 16), `${t.look} at ${t.x}, ${t.z}`);
+  for (const p of lakes) assert.ok(own.filter((t) => shoreDistance(p, t.x, t.z) > -15.1) || (t.look === 'willow' && riverAt(t.x, t.z)?.off < 16).length >= 8);
   for (const look of ['willow', 'palm']) assert.ok(own.filter((t) => t.look === look).length >= 20, look);
 });
 
