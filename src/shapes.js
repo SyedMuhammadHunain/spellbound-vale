@@ -2,6 +2,7 @@
 // a piece's scale gives its real size.
 import * as THREE from 'three';
 import { chance } from './ground.js';
+import { markSurface } from './surface.js';
 
 const LEAF_SIZE = 0.72; // half of the picture; larger than the piece, because its edge is ragged
 const FIR_BRANCHES = 9;
@@ -159,9 +160,9 @@ function withColor(geometry) {
 }
 
 export function createShapeGeometry(name, isWhole = false) {
-  if (solids[name]) return withColor(solidGeometry(solids[name], isWhole));
-  const geometry = plain[name]();
-  return withColor(geometry.index ? geometry.toNonIndexed() : geometry);
+  const made = solids[name] ? solidGeometry(solids[name], isWhole) : plain[name]();
+  const geometry = withColor(made.index ? made.toNonIndexed() : made);
+  return materialOf(name) === 'solid' ? markSurface(geometry) : geometry;
 }
 
 // The corners of a rock piece, for the physics engine. null for all other shapes.

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createPiece } from './debris.js';
 import { chance, groundHeight } from './ground.js';
 import { rocks } from './shapes.js';
+import { matterNumber } from './surface.js';
 
 const GOLDEN = 2.4; // this angle spreads leaves evenly
 const UP = new THREE.Vector3(0, 1, 0);
@@ -14,7 +15,7 @@ function trunk(count, thickness, color, { bend = 0, thinner = 0.5 } = {}) {
   return Array.from({ length: count }, (_, i) => {
     const wide = thickness * (1 - (thinner * i) / count);
     const x = Math.sin(i) * 0.08 * thickness + bend * (i / count) ** 2;
-    return { shape: 'log', position: vec(x, 0.35 + i * 0.7, 0), scale: vec(wide, 0.75, wide), color, layer: i, burns: true };
+    return { shape: 'log', position: vec(x, 0.35 + i * 0.7, 0), scale: vec(wide, 0.75, wide), color, layer: i, burns: true, matter: 'bark' };
   });
 }
 
@@ -66,6 +67,9 @@ for (const [name, chunks] of Object.entries(rocks)) {
   const parts = chunks.map(({ shape, position, size }, i) => (
     { shape, position: position.clone().setY(position.y + 0.3), scale: size, color: GREYS[i % 4], layer: Math.floor((position.y + 0.45) * layers) }));
   LOOKS[name] = { reach: 0.5, height: 0.75, parts, isStone: true };
+}
+for (const { parts, isStone } of Object.values(LOOKS)) {
+  for (const part of parts) if (!part.leaf) part.matter = matterNumber(isStone ? 'rock' : part.matter, part.position);
 }
 export const looks = LOOKS;
 

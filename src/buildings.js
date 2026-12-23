@@ -115,7 +115,7 @@ export const KINDS = {
   farmhouse: {
     width: 7, depth: 5, reach: 5.6, height: 7,
     build(b, { roof, width, depth, plaster = COLORS.plaster, rise = 2.8 }) {
-      b.walls({ width, depth, rows: 3, color: plaster, burns: true, shutters: roof,
+      b.walls({ width, depth, rows: 3, color: plaster, burns: true, matter: 'plaster', shutters: roof,
         doors: [{ side: 0, at: Math.floor(width / 2) }],
         windows: [{ side: 0, at: 1 }, { side: 0, at: width - 2 }, { side: 2, at: 1 }, { side: 2, at: width - 2 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
       b.timber({ width, depth, rows: 3 });
@@ -156,7 +156,7 @@ export const KINDS = {
       const slope = Math.atan2(1.15, depth);
       for (let r = 0; r < 4; r++) for (let i = 0; i < width + 1; i++) {
         const z = (r + 0.5) * 1.02 - depth / 2 - 0.5;
-        b.add('box', [i - width / 2, 1.95 + (z + depth / 2) * (1.15 / depth) + 0.12, z], [0.98, 0.16, 1.12], roof, { turn: [-slope, 0, 0], layer: 3 + r, burns: true });
+        b.add('box', [i - width / 2, 1.95 + (z + depth / 2) * (1.15 / depth) + 0.12, z], [0.98, 0.16, 1.12], roof, { turn: [-slope, Math.PI, 0], layer: 3 + r, burns: true, matter: 'tiles' });
       }
     },
   },
@@ -176,9 +176,9 @@ export const KINDS = {
       const slope = Math.atan2(0.75, depth + 0.8);
       for (let i = 0; i < 7; i++) for (let r = 0; r < 3; r++) {
         const z = (r - 1) * 0.98 + 0.1;
-        b.add('box', [(i - 3) * 0.5, 2.42 - z * 0.27 + 0.1, z], [0.5, 0.07, 1.02], i % 2 ? '#fbf3e2' : roof, { turn: [slope, 0, 0], layer: 3, burns: true });
+        b.add('box', [(i - 3) * 0.5, 2.42 - z * 0.27 + 0.1, z], [0.5, 0.07, 1.02], i % 2 ? '#fbf3e2' : roof, { turn: [slope, 0, 0], layer: 3, burns: true, matter: 'plain' });
       }
-      for (let i = 0; i < 7; i++) b.add('box', [(i - 3) * 0.5, 1.92, 1.6], [0.48, 0.34, 0.05], i % 2 ? '#fbf3e2' : roof, { layer: 3, burns: true });
+      for (let i = 0; i < 7; i++) b.add('box', [(i - 3) * 0.5, 1.92, 1.6], [0.48, 0.34, 0.05], i % 2 ? '#fbf3e2' : roof, { layer: 3, burns: true, matter: 'plain' });
     },
   },
   stiltHouse: { // on legs in the water, with a porch in front
@@ -224,7 +224,7 @@ export const KINDS = {
       const slope = Math.atan2(0.5, 1.7);
       for (const share of [0, 1]) {
         b.row([-width / 2 - 0.5, 2.36 + share * 0.27, out + 0.1 - share * 0.9], [width / 2 + 0.5, 2.36 + share * 0.27, out + 0.1 - share * 0.9],
-          { size: 1.15, high: 0.14, deep: 1, color: roof, layer: 3 + share, burns: true, at: () => ({ turn: [slope, 0, 0] }) });
+          { size: 1.15, high: 0.14, deep: 1, color: roof, layer: 3 + share, burns: true, matter: 'tiles', at: () => ({ turn: [slope, 0, 0] }) });
       }
       for (const way of [-1, 1]) b.row([way * width / 2, 0.85, out], [way, 0.85, out], { size: 2, high: 0.12, deep: 0.12, color: COLORS.beam, layer: 0, burns: true });
     },
@@ -280,7 +280,7 @@ export const KINDS = {
         b.ring(radius, 0.47 + r * 0.94, 14 - Math.floor(r / 2), {
           high: 0.94, layer: r, begin: (r % 2) / 2, color: r < 2 ? COLORS.stone : COLORS.plaster,
           at: (angle, i) => {
-            if (r < 2 && i === 0) return { color: COLORS.door, burns: true };
+            if (r < 2 && i === 0) return { color: COLORS.door, burns: true, matter: 'wood' };
             if ((r === 3 || r === 5) && i % 4 === (r === 3 ? 0 : 2)) return { color: COLORS.window, isWindow: true };
             return {};
           },
@@ -288,7 +288,7 @@ export const KINDS = {
       }
       b.ring(2.05, 7.6, 12, { high: 0.22, deep: 0.7, color: COLORS.beam, layer: rows, burns: true });
       [12, 10, 8, 5, 3].forEach((count, r) => {
-        b.ring(1.95 - r * 0.42, 8 + r * 0.55, count, { high: 0.6, deep: 0.75, color: roof, layer: rows + 1 + r, burns: true });
+        b.ring(1.95 - r * 0.42, 8 + r * 0.55, count, { high: 0.6, deep: 0.75, color: roof, layer: rows + 1 + r, burns: true, matter: 'tiles' });
       });
       // Four sails on one axle: each has a long beam and cloth on one side of it
       const [, y, z] = hub;
@@ -297,12 +297,12 @@ export const KINDS = {
       for (let sail = 0; sail < 4; sail++) {
         const angle = (sail * Math.PI) / 2;
         const [up, side] = [[-Math.sin(angle), Math.cos(angle)], [Math.cos(angle), Math.sin(angle)]];
-        const part = (along, out, size, color, dz = 0) => b.add('box',
+        const part = (along, out, size, color, dz = 0, extra = {}) => b.add('box',
           [up[0] * along + side[0] * out, y + up[1] * along + side[1] * out, z + dz], size, color,
-          { ...own, turn: [0, 0, angle], layer: rows + 7 });
+          { ...own, turn: [0, 0, angle], layer: rows + 7, ...extra });
         for (let i = 0; i < 4; i++) part(0.65 + i * 1.3, 0, [0.17, 1.29, 0.15], COLORS.beam);
         for (let i = 0; i < 3; i++) {
-          part(2 + i * 1.18, 0.55, [0.92, 1.16, 0.05], cloth, -0.03);
+          part(2 + i * 1.18, 0.55, [0.92, 1.16, 0.05], cloth, -0.03, { matter: 'plain' });
           part(1.45 + i * 1.18, 0.55, [1.05, 0.09, 0.12], COLORS.beam);
         }
       }
@@ -348,7 +348,7 @@ export const KINDS = {
       b.add('log', [middle, top - 1, 0], [0.92, 0.16, 0.92], '#c98f1f', { layer: 10 });
       [2.9, 2, 1.1].forEach((wide, r) => {
         for (const x of [-1, 1]) for (const z of [-1, 1]) {
-          b.add('box', [middle + (x * wide) / 4, top + 0.35 + r * 0.68, (z * wide) / 4], [wide / 2, 0.68, wide / 2], roof, { layer: 11 + r, burns: true });
+          b.add('box', [middle + (x * wide) / 4, top + 0.35 + r * 0.68, (z * wide) / 4], [wide / 2, 0.68, wide / 2], roof, { layer: 11 + r, burns: true, matter: 'tiles' });
         }
       });
       b.add('log', [middle, top + 2.25, 0], [0.22, 0.6, 0.22], '#e0a92e', { layer: 14 });
@@ -376,7 +376,7 @@ export const KINDS = {
       const [x, z] = [-Math.sin(side) * 2.3, -Math.cos(side) * 2.3];
       const top = Math.floor(heightAt(side + Math.PI)) * 0.85;
       b.post([x, z], top, top + 3, { shape: 'log', wide: 0.14, layer: Math.floor(tall), size: 1 });
-      for (let i = 0; i < 3; i++) b.add('box', [x + 0.38 + i * 0.52, top + 2.5 - i * 0.1, z], [0.52, 0.9 - i * 0.22, 0.05], flag, { layer: Math.floor(tall) + 2, burns: true });
+      for (let i = 0; i < 3; i++) b.add('box', [x + 0.38 + i * 0.52, top + 2.5 - i * 0.1, z], [0.52, 0.9 - i * 0.22, 0.05], flag, { layer: Math.floor(tall) + 2, burns: true, matter: 'plain' });
     },
   },
   gate: { // two square towers, and an arch between them

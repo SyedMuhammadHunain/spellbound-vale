@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { motionOf } from './motion.js';
+import { drawnScale, markSurface } from './surface.js';
 import { createShapeGeometry, materialOf } from './shapes.js';
 
 const THINGS_SEEN = 190; // metres; barrels and fences are too small to be seen from further away
@@ -19,8 +20,12 @@ function shapeOf(name) {
 function joinPieces(pieces, middle) {
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
-  return mergeGeometries(pieces.map(({ shape, position, rotation, scale, color }) => {
-    const geometry = shapeOf(shape).clone().applyMatrix4(matrix.compose(place.copy(position).sub(middle), rotation, scale));
+  const size = new THREE.Vector3();
+  return mergeGeometries(pieces.map(({ shape, position, rotation, scale, color, matter, leaf: isLeaf }) => {
+    const geometry = shapeOf(shape).clone();
+    drawnScale(scale, isLeaf, size);
+    if (materialOf(shape) === 'solid') markSurface(geometry, size, matter);
+    geometry.applyMatrix4(matrix.compose(place.copy(position).sub(middle), rotation, size));
     const { color: colors, leaf } = geometry.attributes;
     for (let i = 0; i < colors.count; i++) {
       colors.setXYZ(i, color.r, color.g, color.b);

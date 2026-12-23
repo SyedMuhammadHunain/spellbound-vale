@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createShapeGeometry, materialOf } from './shapes.js';
+import { drawnScale, markSurface } from './surface.js';
 import { looks } from './trees.js';
 
 const NEAR = 60; // metres; further away trunks are simple and nothing throws a shadow
@@ -14,8 +15,12 @@ function wholeGeometry(parts) {
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
   const still = new THREE.Quaternion();
-  return mergeGeometries(parts.map(({ shape, position, scale, color: paint }) => {
-    const geometry = createShapeGeometry(shape, true).applyMatrix4(matrix.compose(position, still, scale));
+  const size = new THREE.Vector3();
+  return mergeGeometries(parts.map(({ shape, position, scale, color: paint, matter, leaf: isLeaf }) => {
+    const geometry = createShapeGeometry(shape, true);
+    drawnScale(scale, isLeaf, size);
+    if (materialOf(shape) === 'solid') markSurface(geometry, size, matter);
+    geometry.applyMatrix4(matrix.compose(position, still, size));
     color.set(paint);
     const { color: colors, leaf, uv } = geometry.attributes;
     for (let i = 0; i < colors.count; i++) {

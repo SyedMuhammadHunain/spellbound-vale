@@ -1,6 +1,7 @@
 // Every building and tree is a list of pieces. This file makes them
 // break, burn and go back home. physics.js moves what is broken.
 import * as THREE from 'three';
+import { drawnScale, matterNumber } from './surface.js';
 import { createShapeGeometry, materialOf as materialFor } from './shapes.js';
 
 const REBUILD_TIME = 0.9;
@@ -22,7 +23,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
-// isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js), isChimneyTop (see chimney-smoke.js)
+// matter (what it is made of, see surface.js), isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js), isChimneyTop (see chimney-smoke.js)
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -31,6 +32,7 @@ export function createPiece(options) {
     color: new THREE.Color(options.color),
   };
   return {
+    matter: typeof options.matter === 'number' ? options.matter : matterNumber(options.matter ?? 'plain', home.position),
     shape: options.isWindow ? 'pane' : options.shape,
     isWindow: options.isWindow ?? false,
     layer: options.layer ?? 0,
@@ -253,9 +255,11 @@ export function createPieceRenderer(scene, materials) {
   const drawn = {}; // shape name → { mesh, free }
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
+  const size = new THREE.Vector3();
   const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function createMesh(geometry, material, limit) {
+    makeRoom(geometry, limit);
     const mesh = new THREE.InstancedMesh(geometry, material, limit);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3);
     mesh.count = 0;
@@ -265,6 +269,15 @@ export function createPieceRenderer(scene, materials) {
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
+  }
+
+  // What each piece is made of, one number for each of them
+  function makeRoom(geometry, limit) {
+    const { inside, matter } = geometry.attributes;
+    if (!inside) return; // leaves and windows
+    const longer = new THREE.InstancedBufferAttribute(new Float32Array(limit), 1);
+    if (matter) longer.array.set(matter.array);
+    geometry.setAttribute('matter', longer);
   }
 
   // A place in the list for one more piece. A full list is replaced by one twice as long.
@@ -290,10 +303,16 @@ export function createPieceRenderer(scene, materials) {
         const isTree = structure.kind === 'tree';
         for (const piece of structure.pieces) {
           if (!piece.changed && !(isTree && piece.state === 'solid')) continue;
+          const isNew = piece.index === undefined;
           piece.index ??= takePlace(piece.shape);
           const { mesh } = drawn[piece.shape];
+          const { matter } = mesh.geometry.attributes;
+          if (isNew && matter) {
+            matter.array[piece.index] = piece.matter;
+            matter.needsUpdate = true;
+          }
           place.copy(piece.position).add(swayOf(piece, structure, time, storm));
-          matrix.compose(place, piece.rotation, piece.scale);
+          matrix.compose(place, piece.rotation, drawnScale(piece.scale, piece.leaf, size));
           mesh.setMatrixAt(piece.index, matrix);
           mesh.setColorAt(piece.index, piece.color);
           mesh.instanceMatrix.needsUpdate = true;

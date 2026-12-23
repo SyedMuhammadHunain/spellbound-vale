@@ -2,6 +2,7 @@
 // turn towards the viewer; that looks full and costs almost nothing.
 import * as THREE from 'three';
 import { createPaint, weathered } from './paint.js';
+import { painted } from './surface.js';
 
 const SEEN_FROM = 0.4; // more transparent parts of a picture are left out
 
@@ -52,6 +53,7 @@ function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
   const material = create({ ...(map && { map, alphaTest: SEEN_FROM }), side: isTwoSided ? THREE.DoubleSide : THREE.FrontSide });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { time: wind.time, storm: wind.storm });
+    if (material.isMeshToonMaterial && !map) painted(shader);
     if (material.isMeshToonMaterial) weathered(shader);
     shader.vertexShader = `${isSwaying ? SWAY : ''}\n${isLeaf ? 'attribute vec3 leaf; varying vec3 puff;' : ''}\n${shader.vertexShader}`
       .replace('#include <project_vertex>', `${place(isSwaying)}

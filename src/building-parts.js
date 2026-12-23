@@ -9,6 +9,12 @@ export const COLORS = {
   boards: ['#a9744a', '#9c6a42', '#b47f54'], logs: ['#8f5d38', '#9b6840', '#84532f'], beam: '#6b4128',
   moss: ['#7f9a58', '#8fa565', '#74904f'], window: '#ffd27a', door: '#7a4a28',
 };
+// What a part is made of, where nobody says it
+const MATTER = new Map([[COLORS.plaster, 'plaster'], [COLORS.stone, 'stone'], [COLORS.moss, 'stone']]);
+const matterOf = (shape, color, { burns, dry, leaf }) => {
+  const own = MATTER.get(color) ?? (burns && !dry && !leaf ? 'wood' : 'plain');
+  return shape !== 'log' ? own : { wood: 'round', stone: 'rock' }[own] ?? own;
+};
 const ROW = 0.9; // height of one row of a wall
 const BURNS_DOWN_TIME = 9; // seconds for one piece, so that a burning house can be watched
 
@@ -31,9 +37,12 @@ export function createBuilder(seed, groundAt = () => 0) {
   const pick = (list) => (Array.isArray(list) ? list[Math.floor(random() * list.length)] : list);
 
   function add(shape, [x, y, z], [wide, high, deep], color, { turn = [0, 0, 0], ...extra } = {}) {
+    const matter = extra.matter ?? matterOf(shape, color, extra);
+    const paint = matter === 'plaster' ? new THREE.Color(Array.isArray(color) ? color[0] : color) // one smooth wall
+      : new THREE.Color(pick(color)).offsetHSL(0, 0, (random() - 0.5) * 0.03);
     parts.push({
       shape, position: new THREE.Vector3(x, y, z), scale: new THREE.Vector3(wide, high, deep),
-      rotation: new THREE.Euler(...turn), color: new THREE.Color(pick(color)).offsetHSL(0, 0, (random() - 0.5) * 0.03), ...extra,
+      rotation: new THREE.Euler(...turn), color: paint, ...extra, matter,
     });
   }
 
@@ -64,7 +73,7 @@ export function createBuilder(seed, groundAt = () => 0) {
 
   // Four walls. door and windows are lists of { side, at }: side 0 is the front (+z), 1 right, 2 back, 3 left;
   // at counts pieces from the left end.
-  function walls({ width, depth, from = 0, rows, color, thick = 0.34, layer = 0, burns = false, doors = [], windows = [], windowRow = 1, size = 1, frame = COLORS.beam, shutters }) {
+  function walls({ width, depth, from = 0, rows, color, thick = 0.34, layer = 0, burns = false, doors = [], windows = [], windowRow = 1, size = 1, frame = COLORS.beam, shutters, matter }) {
     const corners = [[-width / 2, depth / 2], [width / 2, depth / 2], [width / 2, -depth / 2], [-width / 2, -depth / 2]];
     corners.forEach(([x0, z0], side) => {
       const [x1, z1] = corners[(side + 1) % 4];
@@ -72,10 +81,10 @@ export function createBuilder(seed, groundAt = () => 0) {
       for (let r = 0; r < rows; r++) {
         const y = from + (r + 0.5) * ROW;
         row([x0, y, z0], [x1, y, z1], {
-          size, high: ROW * 0.99, deep: thick, color, layer: layer + r, burns,
+          size, high: ROW * 0.99, deep: thick, color, layer: layer + r, burns, matter,
           at: (share, i) => {
-            if (r < 2 && isIn(doors, i)) return { color: COLORS.door, burns: true };
-            if (r === windowRow && isIn(windows, i)) return { color: COLORS.window, isWindow: true };
+            if (r < 2 && isIn(doors, i)) return { color: COLORS.door, burns: true, matter: 'wood' };
+            if (r === windowRow && isIn(windows, i)) return { color: COLORS.window, isWindow: true, matter: 'plain' };
             return {};
           },
         });
@@ -175,7 +184,7 @@ export function createBuilder(seed, groundAt = () => 0) {
           const x = (i + 0.5) * step - width / 2 - end;
           const y = from + (y0 + y1) / 2 + thick * 0.6 - hang(x) + (random() - 0.5) * 0.05;
           add('box', [x, y, side * ((out0 + out1) / 2)], [step * 0.99, thick, Math.hypot(out0 - out1, y1 - y0) * 1.12], paint,
-            { turn: [side * (slope - 0.05) + (random() - 0.5) * 0.05, 0, (random() - 0.5) * 0.04], layer: layer + r, burns });
+            { turn: [side * (slope - 0.05) + (random() - 0.5) * 0.05, side < 0 ? Math.PI : 0, (random() - 0.5) * 0.04], layer: layer + r, burns, matter: 'tiles' }); // its +z looks down the roof
         }
       }
     }

@@ -5,6 +5,7 @@ import { createTexture, extend } from './ground-shader.js';
 import { MAP_SIZE } from './land.js';
 import { createMeadow, SCAR_SIZE } from './meadow.js';
 import { createPaint, weather } from './paint.js';
+import { landHeights } from './surface.js';
 
 const AHEAD = 0.55; // of the reach
 
@@ -263,6 +264,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
     scarMap,
     time: wind.time,
   };
+  landHeights.value = uniforms.heightMap.value;
 
   const plants = { flowers, ferns, bushes, reeds };
   const fields = FIELDS.map((look) => {

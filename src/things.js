@@ -131,7 +131,7 @@ export const THINGS = {
       if (sail) {
         for (let i = 0; i < 3; i++) add([0.75, 0.45 + i, 0], [0.12, 1, 0.12], COLORS.beam, { layer: 3 + i });
         for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) {
-          add([0.55 - (i + 0.5) * 0.62, 1.15 + r * 0.66, 0.05], [0.61, 0.65, 0.05], r % 2 ? '#fbf3e2' : sail, { layer: 4 + r });
+          add([0.55 - (i + 0.5) * 0.62, 1.15 + r * 0.66, 0.05], [0.61, 0.65, 0.05], r % 2 ? '#fbf3e2' : sail, { layer: 4 + r, matter: 'plain' });
         }
       } else {
         for (const way of [-1, 1]) add([-0.2, 0.5, way * 0.5], [2.1, 0.07, 0.09], COLORS.logs, { turn: [0, way * 0.12, 0], layer: 2 });
