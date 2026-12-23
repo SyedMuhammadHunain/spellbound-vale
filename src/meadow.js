@@ -60,6 +60,23 @@ export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, re
   return smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
 }
 
+const offPath = (x, z) => 1 - smooth(pathAt(x, z) * 2);
+
+export function cloverAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  const open = Math.max(0, 1 - 2 * (region.forest + region.stones) - region.wood * 0.7);
+  return smooth(grass * 5 - 1) * offPath(x, z) * smooth(noise(x / 8, z / 8, 60) * 4 - 2.2) * open;
+}
+
+export function mushroomsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  return smooth(grass * 6) * offPath(x, z) * smooth(noise(x / 5, z / 5, 61) * 3 - 1.5) * Math.min(1, region.forest + region.wood * 0.25) * 0.6;
+}
+
+// Small stones on both edges of the paths
+export function pebblesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  const path = pathAt(x, z);
+  return smooth(grass * 12) * smooth(path * 4 - 1.2) * smooth((0.95 - path) * 8) * (0.4 + 0.8 * noise(x / 7, z / 7, 62));
+}
+
 // Reeds at the edge of the lakes. The small ponds of the garden stay clear.
 export function reedsAt(x, z) {
   for (const pond of PONDS) {
