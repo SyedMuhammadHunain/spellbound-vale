@@ -58,13 +58,14 @@ export function createBroom(scene, effects) {
 
   return {
     // under: the broom she sits on, or null when nobody sees her.
-    update(dt, { isRiding, under, eyes, yaw, velocity, lean }) {
+    update(dt, { isRiding, under, eyes, yaw, pitch, velocity, lean }) {
       size += ((isRiding ? 1 : 0) - size) * (1 - Math.exp(-dt * GROW));
       seen.visible = !under && size > 0.05;
       if (under) under.visible = size > 0.05;
       if (size <= 0.05) return;
       const climb = Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z) + 4);
-      seen.rotation.set(-climb * 0.5, yaw + Math.PI, lean * 0.6);
+      // It points where she flies, but dips when she looks down, so that it never covers what she aims at.
+      seen.rotation.set(-Math.min(climb * 0.5, pitch), yaw + Math.PI, lean * 0.6);
       seen.position.set(0, -SEEN_BELOW, SEEN_AHEAD).applyEuler(seen.rotation).add(eyes);
       const broom = under ?? seen;
       broom.scale.setScalar(size);

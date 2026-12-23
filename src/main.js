@@ -230,7 +230,7 @@ function updateView(dt, now) {
   broom.update(dt, {
     isRiding: player.flightMode === 'broom',
     under: view.isInEyes ? null : girl.broom,
-    eyes: player.eyes, yaw: player.yaw, velocity: player.velocity, lean: player.lean,
+    eyes: player.eyes, yaw: player.yaw, pitch: player.pitch, velocity: player.velocity, lean: player.lean,
   });
   const from = view.isInEyes ? player.hand : girl;
   for (const place of ['palm', 'fingertip']) {
