@@ -1,5 +1,5 @@
 // The shape of the land and what grows where. Everything asks groundHeight() where the floor is.
-import { edgeAt } from './mountains.js';
+import { bigAt, edgeAt } from './mountains.js';
 import { chance, noise, smooth } from './noise.js';
 
 export { chance, noise, smooth };
@@ -46,7 +46,7 @@ function hills(x, z) {
     const distance = Math.hypot(x - hill.x, z - hill.z);
     if (distance < hill.r) height += smooth(1 - distance / hill.r) * hill.height * (1 + noise(x / 60, z / 60, 2) * 0.12);
   }
-  return height + edgeAt(x, z).height;
+  return height + edgeAt(x, z).height + bigAt(x, z).height;
 }
 
 const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES)].map((s) => (

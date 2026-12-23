@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { forestSites } from '../src/forest.js';
 import { groundHeight, HOUSES, pondAt, TOWERS, TREES, VILLAGES } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
+import { BIG } from '../src/mountains.js';
 import { pathAt, pathDistance, PATHS } from '../src/paths.js';
 import { villageSites } from '../src/villages.js';
 
@@ -12,11 +13,12 @@ const walks = Object.entries(PATHS).map(([name, places]) => {
   return { name, places, points: curve.getSpacedPoints(Math.round(curve.getLength())) };
 });
 
-test('a path leads from the garden to every village', () => {
-  assert.deepEqual(Object.keys(PATHS).sort(), Object.keys(VILLAGES).sort());
+test('a path leads from the garden to every village, and up the mountain', () => {
+  const ends = { ...VILLAGES, mountain: BIG };
+  assert.deepEqual(Object.keys(PATHS).sort(), Object.keys(ends).sort());
   for (const { name, places } of walks) {
     const [end, start] = [places.at(-1), places[0]];
-    assert.ok(Math.hypot(end[0] - VILLAGES[name].x, end[1] - VILLAGES[name].z) < 10, name);
+    assert.ok(Math.hypot(end[0] - ends[name].x, end[1] - ends[name].z) < 10, name);
     const isInGarden = Math.hypot(...start) < 10;
     const others = walks.filter((w) => w.name !== name).flatMap((w) => w.places);
     assert.ok(isInGarden || others.some((p) => p[0] === start[0] && p[1] === start[1]), `${name} begins on nothing`);

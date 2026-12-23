@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BUSH_NAMES, bushesAt, bushKindAt, cloverAt, earsAt, fernsAt, fineAt, FLOWER_NAMES, flowersAt, grassAt, mushroomsAt, pebblesAt, PICTURED, reedsAt } from './meadow.js';
 import { pathAt } from './paths.js';
-import { edgeAt } from './mountains.js';
+import { bigAt, edgeAt } from './mountains.js';
 import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
@@ -17,12 +17,12 @@ const COLORS = Object.fromEntries(Object.entries({
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
 
 // Green feet, bluish rock with darker folds, snow on the highest tops
-function paintMountain(x, z, height, fold, color) {
+function paintMountain(x, z, height, fold, snow, color) {
   const rough = noise(x / 20, z / 20, 8) * 9 + noise(x / 7, z / 7, 9) * 5;
   color.lerp(COLORS.high, smooth(height / 25)).lerp(COLORS.woods, smooth((height - 20 + rough) / 14) * 0.8);
   color.lerp(COLORS.rock, smooth((height - 54 + rough + fold * 14) / 5));
   color.lerp(COLORS.shade, smooth((height - 52 + rough) / 6) * smooth((fold - 0.42) * 6 + rough * 0.06) * 0.8);
-  color.lerp(COLORS.top, smooth((height - 112 + rough - fold * 34) / 4));
+  color.lerp(COLORS.top, smooth((height - snow + rough - fold * 34) / 4));
 }
 
 // The colour of the ground. Grass takes it too, so nobody sees where the grass ends.
@@ -30,7 +30,9 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   color.copy(COLORS.meadow).lerp(COLORS.dry, smooth(noise(x / 38, z / 38, 7) * 0.7 + 0.2) * 0.7);
   color.lerp(COLORS.deep, smooth(noise(x / 19, z / 19, 70) * 2.6 - 0.9) * 0.75); // wide, soft patches
   for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
-  if (Math.hypot(x, z) > 510) paintMountain(x, z, height, edgeAt(x, z).fold, color);
+  if (Math.hypot(x, z) > 510) paintMountain(x, z, height, edgeAt(x, z).fold, 112, color);
+  const big = bigAt(x, z);
+  if (big.height > 0) paintMountain(x, z, big.height, big.fold, 104, color);
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   for (const pond of PONDS) {
     const shore = shoreDistance(pond, x, z);

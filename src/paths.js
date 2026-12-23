@@ -1,5 +1,6 @@
-// Trodden paths: from the garden to every village, and from its middle to every door.
+// Trodden paths: from the garden to every village and up the big mountain, and from its middle to every door.
 import * as THREE from 'three';
+import { TRAIL_PLACES } from './mountains.js';
 import { noise, pondAt, smooth, VILLAGES } from './ground.js';
 import { villageSites } from './villages.js';
 
@@ -13,6 +14,7 @@ export const PATHS = {
   forest: [[-47, 64], [-88, 60], [-145, 74], [-205, 60], [-262, 66], [-281, 67], [-295, 73]],
   hill: [[0, 5], [-14, 7], [-34, 8], [-54, -12], [-66, -52], [-120, -84], [-178, -128], [-212, -186], [-247, -224], [-255, -241], [-260, -258]],
   lake: [[0, 5], [16, 6], [34, 6], [54, -14], [76, -44], [120, -58], [154, -80], [168, -102], [161, -121]],
+  mountain: [[34, 6], [52, 34], [74, 74], [88, 122], [105, 158], [109, 184], ...TRAIL_PLACES],
   fort: [[34, 6], [84, 6], [134, -14], [190, -28], [250, -52], [292, -60], [316, -60]],
 };
 

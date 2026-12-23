@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { BIG } from '../src/mountains.js';
 import { groundHeight, HOUSES, pondAt, PONDS, regionAt, regionName, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 
 const EYES = 1.75;
@@ -23,7 +24,7 @@ test('hills and mountains leave most of the sky visible from the start', () => {
     for (let r = 20; r <= 640; r += 5) {
       const height = groundHeight(Math.cos(angle) * r, Math.sin(angle) * r);
       const degrees = (Math.atan2(height - eyes, r) * 180) / Math.PI;
-      assert.ok(degrees < 17, `${degrees} degrees at distance ${r}`);
+      assert.ok(degrees < 18, `${degrees} degrees at distance ${r}`);
     }
   }
 });
@@ -35,9 +36,10 @@ test('mountains rise where the player has to stop', () => {
   }
 });
 
-test('there are high hills, and all of them can be walked up', () => {
+test('there are high hills, and all of them can be walked up; only the big mountain has steep rock', () => {
   let highest = -Infinity;
   for (const [x, z] of places(4)) {
+    if (Math.hypot(x - BIG.x, z - BIG.z) < BIG.r) continue;
     const height = groundHeight(x, z);
     highest = Math.max(highest, height);
     if (pondAt(x, z)) continue;

@@ -51,3 +51,73 @@ export function edgeAt(x, z) {
   found.height = (feet + best + second * 0.12 + rough) * smooth(far / 60);
   return found;
 }
+
+// The big mountain that she can climb. A path winds up around it to a level place on the top.
+export const BIG = { x: 130, z: 330, r: 150, height: 130 };
+const SHAPE = 1.5; // more than 1: steep above, gentle below
+const TOP = 8; // metres, half of the level place
+const TRAIL = { from: -1.78, turns: 1.45, low: 5, wide: 2.6, edge: 4.5 }; // from: the angle where it begins, beside the waterfall
+const TRAIL_HIGH = BIG.height * (1 - TOP / BIG.r) ** SHAPE;
+
+const slopeAt = (away) => BIG.height * Math.max(0, 1 - Math.max(away, TOP) / BIG.r) ** SHAPE;
+const awayAt = (height) => BIG.r * (1 - (height / BIG.height) ** (1 / SHAPE));
+const TURN = Math.PI * 2;
+
+const WHOLE = TRAIL.turns * TURN; // radians the path goes around
+const STEPS = 700;
+
+// How high the path is after each step around the mountain, if it climbs equally steeply all the way.
+function climb(steepness) {
+  const heights = [TRAIL.low];
+  for (let i = 0; i < STEPS; i++) heights.push(heights[i] + steepness * awayAt(heights[i]) * (WHOLE / STEPS));
+  return heights;
+}
+function findSteepness() {
+  let [low, high] = [0.05, 0.4];
+  for (let i = 0; i < 30; i++) {
+    const middle = (low + high) / 2;
+    if (climb(middle).at(-1) < TRAIL_HIGH) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+const trailHeights = climb(findSteepness());
+
+// The height of the path after this many radians
+function trailHeight(way) {
+  const at = Math.min(STEPS - 0.001, (way / WHOLE) * STEPS);
+  const i = Math.floor(at);
+  return trailHeights[i] + (trailHeights[i + 1] - trailHeights[i]) * (at - i);
+}
+
+// Places on the path, from the foot to the top
+export const TRAIL_PLACES = Array.from({ length: 91 }, (_, i) => {
+  const way = (i / 90) * WHOLE;
+  const away = awayAt(trailHeight(way));
+  return [BIG.x + Math.cos(TRAIL.from - way) * away, BIG.z + Math.sin(TRAIL.from - way) * away];
+});
+
+const onBig = { height: 0, fold: 0 };
+
+// The big mountain, on top of the land that is there: ridges and rock steps, and a level strip where the path runs.
+export function bigAt(x, z) {
+  onBig.height = onBig.fold = 0;
+  const [dx, dz] = [x - BIG.x, z - BIG.z];
+  const away = Math.hypot(dx, dz);
+  if (away >= BIG.r) return onBig;
+  const angle = Math.atan2(dz, dx);
+  const plain = slopeAt(away);
+  const ridge = ridgeAt(angle, 0.6, away / 90);
+  const rugged = smooth(plain / 40) * smooth((away - TOP) / 14);
+  const step = noise(x / 17, z / 17, 81) * 6 + noise(x / 8, z / 8, 82) * 2.2;
+  let height = plain + ((ridge - 0.55) * 20 + step) * rugged;
+  const past = ((TRAIL.from - angle) % TURN + TURN) % TURN; // how far the path has come here, in its first turn
+  for (let way = past; way <= WHOLE; way += TURN) {
+    const path = trailHeight(way);
+    const off = Math.abs(away - awayAt(path));
+    if (off < TRAIL.wide + TRAIL.edge) height = path + (height - path) * smooth(Math.max((off - TRAIL.wide) / TRAIL.edge, (TOP + 2 - away) / 2));
+  }
+  onBig.height = height;
+  onBig.fold = (1 - ridge) * rugged;
+  return onBig;
+}

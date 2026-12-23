@@ -4,7 +4,7 @@ import { groundHeight, LAND_CELL, pondAt, WALK_RADIUS, waterHeight } from './gro
 
 const FLY = { slow: 10, fast: 20, stopTime: 1 }; // metres per second, seconds
 const BROOM = { slow: 22, fast: 40, stopTime: 2 };
-const ABOVE_LOWEST = 150; // metres she can rise above the lowest land
+const ABOVE_LOWEST = 185; // metres she can rise above the lowest land
 const LIFT = 2; // metres she rises when she takes off
 const LIFT_PACE = 4;
 const EDGE_PACE = 1.6; // how softly she is slowed at the edges of the world
