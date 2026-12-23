@@ -2,6 +2,7 @@
 // a piece's scale gives its real size.
 import * as THREE from 'three';
 import { chance } from './ground.js';
+import { packRocks } from './rocks.js';
 import { markSurface } from './surface.js';
 
 // How wide the upper end is, compared with the lower one
@@ -93,6 +94,16 @@ for (const { name, count, sides, chunks } of ROCKS) {
   for (let i = 0; i < count; i++) rocks[name + i] = crackRock(name + i, sides, chunks, 20 + i * 7 + sides);
 }
 
+const modelled = {}; // the pieces of the stones from the pack
+for (const { pieces } of Object.values(packRocks)) for (const piece of pieces) modelled[piece.shape] = piece;
+
+function modelledGeometry({ geometry, outer }, isWhole) {
+  if (!isWhole) return geometry.clone();
+  const seen = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) seen.setAttribute(name, new THREE.BufferAttribute(geometry.attributes[name].array.slice(0, outer * 3), 3));
+  return seen;
+}
+
 // isWhole leaves out the sides that touch the next piece.
 function solidGeometry(sides, isWhole) {
   const points = [];
@@ -180,10 +191,15 @@ function withColor(geometry) {
 }
 
 export function createShapeGeometry(name, isWhole = false) {
-  const made = solids[name] ? solidGeometry(solids[name], isWhole) : plain[name](isWhole);
+  const own = () => (solids[name] ? solidGeometry(solids[name], isWhole) : plain[name](isWhole));
+  const made = modelled[name] ? modelledGeometry(modelled[name], isWhole) : own();
   const geometry = withColor(made.index ? made.toNonIndexed() : made);
   return materialOf(name) === 'solid' ? markSurface(geometry) : geometry;
 }
 
 // The corners of a rock piece, for the physics engine. null for all other shapes.
-export const cornersOf = (name) => solids[name]?.flatMap((side) => side.corners) ?? null;
+export function cornersOf(name) {
+  if (!modelled[name]) return solids[name]?.flatMap((side) => side.corners) ?? null;
+  const { position } = modelled[name].geometry.attributes;
+  return Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i));
+}

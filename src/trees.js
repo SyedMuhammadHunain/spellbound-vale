@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
+import { packRocks } from './rocks.js';
 import { rocks } from './shapes.js';
 import { matterNumber } from './surface.js';
 import { KINDS } from './tree-kinds.js';
@@ -16,6 +17,17 @@ for (const [name, chunks] of Object.entries(rocks)) {
   const parts = chunks.map(({ shape, position, size }, i) => (
     { shape, position: position.clone().setY(position.y + 0.3), scale: size, color: GREYS[i % 4], layer: Math.floor((position.y + 0.45) * layers) }));
   LOOKS[name] = { reach: 0.5, height: 0.75, parts, isStone: true };
+}
+// Those from the pack stand on the ground, and a size of 1 makes them 1 m long or high.
+const SINK = 0.05;
+const PACK_GREY = '#a9afb6'; // one for all pieces, so that nobody sees where it will break
+for (const [name, { near, far, pieces }] of Object.entries(packRocks)) {
+  near.computeBoundingBox();
+  const { max } = near.boundingBox;
+  const layers = Math.max(1, Math.round(pieces.length / 2.5));
+  const parts = pieces.map(({ shape, position, size }) => (
+    { shape, position: position.clone().setY(position.y - SINK), scale: size, color: PACK_GREY, layer: Math.floor((position.y / max.y) * layers) }));
+  LOOKS[name] = { reach: Math.max(max.x, max.z), height: max.y - SINK, parts, isStone: true, whole: { near, far }, sink: SINK };
 }
 for (const { parts, isStone } of Object.values(LOOKS)) {
   for (const part of parts) if (!part.leaf) part.matter = matterNumber(isStone ? 'rock' : part.matter, part.position);

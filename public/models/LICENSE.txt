@@ -44,3 +44,17 @@ in a file format of the game's own.
 
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
+
+
+rocks.bin
+---------
+
+16 stones from "Stylized Rock Pack" by ElijahCobden
+(https://elijahcobden.itch.io/stylized-rock-pack), CC BY 4.0
+
+Changed for this game: from about 800 triangles to at most 600 near and 60 to 120 far away;
+each stone cut into closed pieces; the pictures left out, the colours are the game's own;
+a file format of the game's own.
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/

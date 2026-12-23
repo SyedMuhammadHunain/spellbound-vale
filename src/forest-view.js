@@ -9,6 +9,7 @@ import { looks } from './trees.js';
 const NEAR = 60; // metres; further away trunks are simple and nothing throws a shadow
 const SHADOW_REACH = 55; // things behind the camera can still throw a shadow into the picture
 const STONE_SEEN = 130; // metres for each metre of its size
+const STONE_SIMPLE = 9; // metres for each metre of its size; further away it has few sides
 const FADE = 0.2; // the last part of that way, where a stone shrinks into the ground
 
 // All parts of a tree or stone that share a material, as one geometry. Their colours are in the corners.
@@ -31,6 +32,13 @@ function wholeGeometry(parts) {
     if (uv && materialOf(shape) === 'solid') geometry.deleteAttribute('uv');
     return geometry;
   }));
+}
+
+// A stone from the pack has its own simple shape for far away.
+function stoneGeometry(shape, { parts: [{ matter, color }], sink }) {
+  const geometry = markSurface(shape.clone().translate(0, -sink, 0), undefined, matter);
+  const grey = new THREE.Color(color).toArray();
+  return geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: geometry.attributes.position.count }, () => grey).flat(), 3));
 }
 
 // From far away a trunk is one simple pole.
@@ -71,7 +79,11 @@ export function createForestView(scene, sites, materials) {
     return mesh;
   }
   for (const [look, amount] of Object.entries(count)) {
-    const { parts, isStone } = looks[look];
+    const { parts, isStone, whole } = looks[look];
+    if (whole) {
+      lists[look] = { near: createMesh(stoneGeometry(whole.near, looks[look]), materials.solid, amount, true), far: createMesh(stoneGeometry(whole.far, looks[look]), materials.solid, amount, false) };
+      continue;
+    }
     const isCrown = ({ shape }) => materialOf(shape) !== 'solid';
     const logs = parts.filter((p) => !isCrown(p));
     const leaves = parts.filter(isCrown);
@@ -124,9 +136,9 @@ export function createForestView(scene, sites, materials) {
           if (!frustum.intersectsSphere(ball)) continue;
         }
         const list = lists[site.look];
-        const isNear = distance < NEAR || !list.far;
+        const isNear = distance < (list.far && !list.crownFar ? Math.max(SHADOW_REACH, STONE_SIMPLE * site.size) : NEAR) || !list.far;
         put(isNear ? list.near : list.far, site, Math.min(1, (site.seen - distance) / (site.seen * FADE)));
-        if (list.far) put(isNear ? list.crownNear : list.crownFar, site, 1);
+        if (list.crownFar) put(isNear ? list.crownNear : list.crownFar, site, 1);
       }
       meshes.forEach(sendToChip);
     },
