@@ -9,6 +9,8 @@ const LYING_VIEW = 1.2;
 const WALK_SPEED = 6;
 const RUN_SPEED = 11;
 const LOOK_SPEED = 0.0022;
+const TURN_PACE = 15; // how quickly she turns to where the player looks
+const MOVES_FROM = 1; // metres per second; slower than this she counts as still
 export const THROW_SPEED = 5; // a push must be at least this fast to knock her over
 const LIE_LEAST = 1.2; // seconds
 const LIE_MOST = 2;
@@ -33,6 +35,8 @@ export function createPlayer(camera, physics) {
   // Start by looking at the first tower, so the first fireball hits something.
   let yaw = Math.atan2(eyes.x - TOWERS[0].x, eyes.z - TOWERS[0].z);
   let pitch = 0;
+  let facing = yaw; // where she herself looks
+  let isSteered = false; // a key moves her
   let body = null; // while she lies: the limp body, see physics.js
   let lyingFor = 0;
   let stillFor = 0;
@@ -76,6 +80,7 @@ export function createPlayer(camera, physics) {
     velocity, // how fast the player really moves; up and down counts only in the air
     get yaw() { return yaw; },
     get pitch() { return pitch; },
+    get facing() { return facing; },
 
     get flightMode() { return flight.mode; }, // see flight.js
     get lean() { return flight.lean; }, // to her right, on the broom
@@ -94,6 +99,13 @@ export function createPlayer(camera, physics) {
       walker.isThere = false;
     },
 
+    // Turns her to where the player looks, if she moves or mustTurn is set. Else she stays as she is.
+    face(dt, mustTurn) {
+      if (!mustTurn && !isSteered && Math.hypot(velocity.x, velocity.z) < MOVES_FROM) return;
+      const rest = Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing));
+      facing += rest * (1 - Math.exp(-dt * TURN_PACE));
+    },
+
     look(dx, dy) {
       yaw -= dx * LOOK_SPEED;
       pitch = THREE.MathUtils.clamp(pitch - dy * LOOK_SPEED, -1.4, 1.4);
@@ -109,6 +121,7 @@ export function createPlayer(camera, physics) {
         if (rise === 1) safeFor = SAFE_TIME;
       }
       if (rise < 1) move.set(0, 0, 0);
+      isSteered = move.lengthSq() > 0;
       const isInAir = rise === 1 && flight.isFlying;
       const isWalking = !isInAir && move.lengthSq() > 0;
       if (isWalking) {

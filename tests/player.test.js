@@ -215,3 +215,37 @@ test('at full speed through the thick forest she never goes through a trunk', ()
     assert.ok(player.feet.x > -330, `stuck at ${player.feet.x}`);
   }
 });
+
+const turned = ({ yaw, facing }) => Math.abs(Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)));
+
+test('while she stands or hovers, the player looks around her and she stays as she is', () => {
+  for (const presses of [0, 1, 2]) {
+    const { player, play } = createGame();
+    for (let i = 0; i < presses; i++) player.changeFlight();
+    play(3, () => player.face(DT, false));
+    const before = player.facing;
+    player.look(-1200, 0);
+    play(1, () => player.face(DT, false));
+    assert.equal(player.facing, before);
+    assert.ok(turned(player) > 2);
+  }
+});
+
+test('moving or casting turns her to the camera within 0.3 s, the short way round', () => {
+  for (const start of ['walk', 'cast']) {
+    for (const way of [2.9, -2.9, 9]) {
+      const { player, press, play } = createGame();
+      player.look(-way / 0.0022, 0);
+      if (start === 'walk') press('KeyW');
+      let most = 0;
+      let last = player.facing;
+      play(0.3, () => {
+        player.face(DT, start === 'cast');
+        most += Math.abs(player.facing - last);
+        last = player.facing;
+      });
+      assert.ok(turned(player) < 0.1, `${turned(player)} left`);
+      assert.ok(most < Math.PI + 0.1, 'not the long way');
+    }
+  }
+});

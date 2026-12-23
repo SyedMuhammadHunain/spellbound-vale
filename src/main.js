@@ -15,9 +15,11 @@ import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
+import { createWindLines } from './wind-lines.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#game');
+const CAST_TIME = 1.2; // seconds she goes on facing her target after a spell
 const NO_HAND = { gesture: null, wrist: null, fingertips: null, joints: null };
 
 const renderer = new THREE.WebGLRenderer({ canvas });
@@ -48,6 +50,7 @@ world.onSleep = (structure) => {
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
 const broom = createBroom(scene, effects);
+const windLines = createWindLines(scene);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
@@ -58,8 +61,10 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
 const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
 scene.add(magicHand.palm, magicHand.fingertip);
 const spells = createSpells({ scene, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast });
+let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
+    lastCast = performance.now() / 1000;
     player.hand.castMotion(spell);
     spells.cast(spell);
   },
@@ -74,6 +79,7 @@ const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
   const now = performance.now() / 1000;
   if (!caster.spend('slash', now)) return;
+  lastCast = now;
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
   caster.pauseUntil(now + spells.slash(inWorld(from), inWorld(to)));
@@ -205,15 +211,20 @@ function onBlast(point, radius, force) {
 
 // Places the camera, and shows her or only her hand.
 function updateView(dt, now) {
-  view.update(dt, player.eyes, player.yaw, player.pitch);
+  const isCasting = caster.isHolding || slasher.line || mouseLine || now - lastCast < CAST_TIME;
+  player.face(dt, !view.isBehind || isCasting);
+  const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
+  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned });
+  windLines.update(dt, player.eyes, player.velocity);
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;
     for (const part of [girl.root, girl.clothes, girl.fingertip]) part.visible = isVisible;
     girl.setColor(player.hand.light.material.color);
     if (!view.isInEyes) {
-      const { feet, yaw, pitch, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
-      girl.update(dt, { feet, yaw, pitch, velocity, hand, fall, mode, turnLean, time: now, wind: world.wind, floorAt: groundHeight });
+      const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
+      const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, time: now, wind: world.wind, floorAt: groundHeight });
     }
   }
   broom.update(dt, {

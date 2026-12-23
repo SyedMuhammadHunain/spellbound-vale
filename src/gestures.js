@@ -55,6 +55,7 @@ export function createCaster({ cast, release }) {
 
   return {
     get selected() { return selected; },
+    get isHolding() { return Boolean(holding); },
 
     spend,
 

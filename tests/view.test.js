@@ -75,3 +75,21 @@ test('aiming begins next to her, not at the camera', () => {
   const ray = new THREE.Ray(camera.position, forward(camera));
   assert.ok(ray.distanceToPoint(start) < 1e-6, 'on the line through the middle of the screen');
 });
+
+test('fast flight moves the camera back and widens the picture, but not in her eyes', () => {
+  const { camera, view } = setup();
+  const eyes = new THREE.Vector3(0, 80, 0);
+  const fly = (speed) => { for (let i = 0; i < 180; i++) view.update(1 / 60, eyes, 0, 0, { speed }); };
+  const { fov } = camera;
+  fly(40);
+  assert.equal(camera.fov, fov);
+  view.toggle();
+  fly(0);
+  const near = camera.position.distanceTo(eyes);
+  assert.equal(camera.fov, fov);
+  fly(40);
+  assert.ok(camera.position.distanceTo(eyes) > near + 0.8);
+  assert.ok(camera.fov > fov + 4 && camera.fov < fov + 12);
+  fly(0);
+  assert.ok(Math.abs(camera.position.distanceTo(eyes) - near) < 0.05 && Math.abs(camera.fov - fov) < 0.1);
+});
