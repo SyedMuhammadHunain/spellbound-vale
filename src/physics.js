@@ -649,8 +649,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   // Is there a wall or a roof overhead? Leaves let the rain through.
+  // A small ball looks for it, because a ray slips through the cracks between the pieces.
   function isUnderRoof({ x, y, z }) {
-    return world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: 1, z: 0 }), 16, true, undefined, groups(PLAYER, WALL | CHUNK)) !== null;
+    return world.castShape({ x, y, z }, NO_TURN, { x: 0, y: 1, z: 0 }, new RAPIER.Ball(0.15), 0, 16, true,
+      undefined, groups(PLAYER, WALL | CHUNK)) !== null;
   }
 
   // How far a ball can go before it touches the ground, a building or rubble that lies still.

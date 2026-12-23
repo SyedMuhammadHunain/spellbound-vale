@@ -31,9 +31,10 @@ const KINDS = {
         vec3 at = eyes + mod(seat.xyz * BOX + moved - eyes, BOX) - BOX * 0.5;
         vec3 along = normalize(way);
         float far = length(at - eyes);
+        bool isHidden = isLeftOut(at) || far < 2.0; // asked for the middle, so that no stroke is torn apart
         vec3 side = normalize(cross(along, at - eyes));
         at += along * position.y * (0.22 + 0.3 * fract(seat.w * 13.0)) + side * position.x * max(0.004, far * 0.001);
-        gl_Position = isLeftOut(at) || far < 2.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(at, 1.0);
+        gl_Position = isHidden ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(at, 1.0);
       }`,
     fragment: 'float shown = 0.5 * (1.0 - abs(place.y)) + 0.12;',
   },

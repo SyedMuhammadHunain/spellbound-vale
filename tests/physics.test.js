@@ -254,3 +254,11 @@ test('a wall or roof overhead keeps the rain off, leaves do not', () => {
   const under = (x) => physics.isUnderRoof(new THREE.Vector3(x, groundHeight(x, 0) + 1.7, 0));
   assert.deepEqual([under(0), under(10), under(20)], [true, false, false]);
 });
+
+test('a crack between two pieces of a roof lets no rain in', () => {
+  const half = (x) => block(x, 4, 0, [2, 0.3, 4]);
+  const physics = createPhysics([group(half(-1.02), half(1.02))]);
+  physics.update(1 / 60);
+  const under = (x) => physics.isUnderRoof(new THREE.Vector3(x, groundHeight(x, 0) + 1.7, 0));
+  assert.deepEqual([under(0), under(1), under(3)], [true, true, false]);
+});
