@@ -9,9 +9,27 @@ const RUN_STRIDE = 6.4;
 const MOST_TURN = 1.2; // how far the legs turn towards a sideways step
 const ELBOW_SIDE = new THREE.Vector3(0.55, -1, 0.25); // the elbow points down and outwards
 const LIGHT_SIZE = 0.13;
+
+// Her limbs while she falls: the bone each one moves, where it starts and ends, how thick and heavy
+// it is, and which one it hangs on. Knees and elbows are hinges; +1 bends forwards.
+const LIMBS = [
+  { bone: 'pelvis', to: 'spine_02', radius: 0.12, mass: 0.22 },
+  { bone: 'spine_02', to: 'neck_01', radius: 0.13, mass: 0.24, parent: 0 },
+  { bone: 'neck_01', to: 'Head', longer: 2.4, radius: 0.1, mass: 0.08, parent: 1 },
+  ...['l', 'r'].flatMap((side, i) => [
+    { bone: `upperarm_${side}`, to: `lowerarm_${side}`, radius: 0.05, mass: 0.04, parent: 1 },
+    { bone: `lowerarm_${side}`, to: `hand_${side}`, longer: 1.3, radius: 0.045, mass: 0.03, parent: 3 + i * 2, hinge: 1 },
+  ]),
+  ...['l', 'r'].flatMap((side, i) => [
+    { bone: `thigh_${side}`, to: `calf_${side}`, radius: 0.075, mass: 0.1, parent: 0 },
+    { bone: `calf_${side}`, to: `foot_${side}`, longer: 1.1, radius: 0.06, mass: 0.07, parent: 7 + i * 2, hinge: -1 },
+  ]),
+];
+const MOST_BEND = 2.3;
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
 const UP = new THREE.Vector3(0, 1, 0);
+const { smoothstep } = THREE.MathUtils;
 const CALM = { time: 0, storm: new THREE.Vector4() };
 
 // Puts simple materials on her, like everything else in the garden has.
@@ -48,8 +66,14 @@ export function createGirl({ scene: root, animations }) {
   const spine = [bone.spine_01, bone.spine_02, bone.spine_03];
   const fingerBones = FINGERS.map((finger) => [1, 2, 3].map((i) => bone[`${finger}_0${i}_r`]));
   const arm = [bone.upperarm_r, bone.lowerarm_r, bone.hand_r, ...fingerBones.flat()];
-  // Bones that are moved by hand. Their pose from the clips is put back before the next step.
-  const adjusted = new Map([...spine, bone.neck_01, bone.Head, ...arm].map((b) => [b, b.quaternion.clone()]));
+  // The pose from the clips. It is put back before the next step, because bones are also moved by hand.
+  const copyPose = () => Object.values(bone).map((part) => ({ part, position: part.position.clone(), quaternion: part.quaternion.clone() }));
+  const clean = copyPose();
+  const cleanTurn = new Map(clean.map(({ part, quaternion }) => [part, quaternion]));
+  const crouch = mixer.clipAction(THREE.AnimationClip.findByName(animations, 'crouch')).play();
+  let lying = null; // the pose she lay in, and where her hips were in the world
+  let limbTurns = []; // how the bones of her limbs were turned when the fall began
+  let hipOffset = new THREE.Vector3();
 
   let speed = 0;
   let turn = 0;
@@ -75,7 +99,69 @@ export function createGirl({ scene: root, animations }) {
     turnInWorld(part, rotation.setFromUnitVectors(a, wanted));
   }
 
-  function walk(dt, velocity, yaw, time) {
+  function setWorldTurn(part, wanted) {
+    part.parent.getWorldQuaternion(parentTurn);
+    part.quaternion.copy(parentTurn.invert()).multiply(wanted);
+    part.updateWorldMatrix(false, false);
+  }
+
+  // Her limbs as they are now, for physics.js
+  function limbs() {
+    root.updateMatrixWorld(true);
+    const where = (name) => bone[name].getWorldPosition(new THREE.Vector3());
+    const right = new THREE.Vector3(-1, 0, 0).applyQuaternion(root.quaternion);
+    const made = LIMBS.map(({ bone: name, to, longer = 1, radius, mass, parent, hinge }) => {
+      const from = where(name);
+      const end = where(to).sub(from).multiplyScalar(longer).add(from);
+      const limb = { from, to: end, radius, mass, parent, joint: from };
+      if (hinge) limb.hinge = { axis: right.clone().multiplyScalar(hinge) };
+      return limb;
+    });
+    for (const limb of made) {
+      if (!limb.hinge) continue;
+      const above = made[limb.parent];
+      const upper = above.to.clone().sub(above.from).normalize();
+      const lower = limb.to.clone().sub(limb.from).normalize();
+      const bend = upper.angleTo(lower);
+      if (bend > 0.15) limb.hinge.axis.crossVectors(upper, lower).normalize();
+      limb.hinge.least = -bend;
+      limb.hinge.most = Math.max(0.05, MOST_BEND - bend);
+    }
+    limbTurns = LIMBS.map(({ bone: name }) => bone[name].getWorldQuaternion(new THREE.Quaternion()));
+    hipOffset = made[0].from.clone().sub(made[0].from.clone().lerp(made[0].to, 0.5));
+    return made;
+  }
+
+  function moveHips(place, turnTo) {
+    const hips = bone.pelvis;
+    hips.parent.updateWorldMatrix(true, false);
+    hips.position.copy(hips.parent.worldToLocal(place));
+    setWorldTurn(hips, turnTo);
+  }
+
+  // Lays her bones where the limp body is.
+  function followBody({ limbs: now }) {
+    now.forEach(({ position, rotation }, i) => {
+      view.multiplyQuaternions(rotation, limbTurns[i]);
+      if (i === 0) moveHips(c.copy(hipOffset).applyQuaternion(rotation).add(position), view);
+      else setWorldTurn(bone[LIMBS[i].bone], view);
+    });
+    lying = { pose: copyPose(), place: bone.pelvis.getWorldPosition(new THREE.Vector3()), turn: bone.pelvis.getWorldQuaternion(new THREE.Quaternion()) };
+  }
+
+  // From how she lay into the pose of the clips. share goes from 0 to 1.
+  function leaveGround(share) {
+    if (!lying) return;
+    for (const { part, quaternion } of lying.pose) {
+      if (part !== bone.pelvis && part !== bone.root) part.quaternion.slerpQuaternions(quaternion, rotation.copy(part.quaternion), share);
+    }
+    bone.pelvis.getWorldPosition(target).lerpVectors(lying.place, elbow.copy(target), share);
+    bone.pelvis.getWorldQuaternion(view).slerpQuaternions(lying.turn, rotation.copy(view), share);
+    moveHips(target, view);
+  }
+
+  // crouching: 0 stands, 1 sits on her heels
+  function walk(dt, velocity, yaw, time, crouching) {
     const follow = 1 - Math.exp(-dt * 10);
     a.copy(velocity).applyAxisAngle(UP, -yaw);
     speed += (Math.hypot(a.x, a.z) - speed) * follow;
@@ -95,7 +181,7 @@ export function createGirl({ scene: root, animations }) {
     let strideLength = 0;
     actions.forEach((action, k) => {
       const weight = k === i ? share : k === i - 1 ? 1 - share : 0;
-      action.setEffectiveWeight(weight);
+      action.setEffectiveWeight(weight * (1 - crouching));
       if (k === 0) return;
       const natural = GAITS[k][0] === 'run' ? RUN_STRIDE : GAITS[k][1];
       strideLength += weight * natural * action.getClip().duration;
@@ -106,9 +192,17 @@ export function createGirl({ scene: root, animations }) {
       const { duration } = action.getClip();
       action.time = k === 0 ? time % duration : stride * duration;
     });
-    for (const [part, pose] of adjusted) part.quaternion.copy(pose);
+    crouch.setEffectiveWeight(crouching);
+    crouch.time = time % crouch.getClip().duration;
+    for (const { part, position, quaternion } of clean) {
+      part.position.copy(position);
+      part.quaternion.copy(quaternion);
+    }
     mixer.update(0);
-    for (const [part, pose] of adjusted) pose.copy(part.quaternion);
+    for (const { part, position, quaternion } of clean) {
+      position.copy(part.position);
+      quaternion.copy(part.quaternion);
+    }
   }
 
   function turnBody(yaw, pitch) {
@@ -170,7 +264,7 @@ export function createGirl({ scene: root, animations }) {
         pointAt(part, part.children[0], elbow);
       });
     });
-    for (const part of arm) part.quaternion.slerpQuaternions(adjusted.get(part), rotation.copy(part.quaternion), raised);
+    for (const part of arm) part.quaternion.slerpQuaternions(cleanTurn.get(part), rotation.copy(part.quaternion), raised);
     upper.updateMatrixWorld(true);
   }
 
@@ -178,16 +272,26 @@ export function createGirl({ scene: root, animations }) {
     root,
     bone,
     clothes: clothes.group,
+    limbs,
     palm,
     fingertip,
     setColor(color) { light.material.color.set(color); },
 
+    // fall: null while she is up, else { body, rise }, see player.js
     // feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
-    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y }) {
-      root.position.copy(feet);
-      walk(dt, velocity, yaw, time);
-      turnBody(yaw, pitch);
-      moveArm(dt, hand, yaw, pitch);
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null }) {
+      if (fall?.body) followBody(fall.body);
+      else {
+        const rise = fall?.rise ?? 1;
+        root.position.copy(feet);
+        walk(dt, velocity, yaw, time, 1 - smoothstep(rise, 0.45, 1));
+        turnBody(yaw, pitch);
+        if (rise < 1) leaveGround(smoothstep(rise, 0, 0.6));
+        else {
+          lying = null;
+          moveArm(dt, hand, yaw, pitch);
+        }
+      }
       root.updateMatrixWorld(true);
       clothes.update(dt, wind, floorAt);
       palm.position.setFromMatrixPosition(bone.hand_r.matrixWorld).lerp(a.setFromMatrixPosition(bone.middle_01_r.matrixWorld), 0.6);

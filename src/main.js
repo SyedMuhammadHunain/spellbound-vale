@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createPlayer } from './player.js';
+import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
 import { createGirl } from './girl.js';
 import { groundHeight } from './ground.js';
@@ -11,7 +11,7 @@ import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
-import { createPieceRenderer, updateStructures } from './debris.js';
+import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 
@@ -37,6 +37,7 @@ const physics = createPhysics(world.structures, {
     effects.burst(point, '#8fdcff', Math.min(40, 6 + speed * 3), speed * 0.7, 0.25, 1, 14);
     world.addRings(point, speed);
   },
+  onPlayerHit: (push) => pushPlayer(push),
 });
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
@@ -49,7 +50,7 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
 // Where spells start: her hand, or the hand on the screen
 const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
 scene.add(magicHand.palm, magicHand.fingertip);
-const spells = createSpells({ scene, camera, aimStart: view.aimStart, world, effects, hand: magicHand });
+const spells = createSpells({ scene, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast });
 const caster = createCaster({
   cast(spell) {
     player.hand.castMotion(spell);
@@ -178,6 +179,19 @@ function updateSlash(seen, button, now, dt) {
   $('#edges').classList.toggle('charging', Boolean(slasher.line));
 }
 
+// Something pushed the player this fast. Seen from behind, a strong push throws her over.
+// Through her eyes it only shakes, because a tumbling view makes people sick.
+function pushPlayer(push) {
+  const isSeen = girl && view.isBehind && !view.isInEyes;
+  if (!isSeen) view.shake(push.length());
+  else if (push.length() >= THROW_SPEED && player.canFall) player.goLimp(physics.addLimpBody(girl.limbs(), push));
+}
+
+function onBlast(point, radius, force) {
+  const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
+  if (push.length() > 0) pushPlayer(push);
+}
+
 // Places the camera, and shows her or only her hand.
 function updateView(dt, now) {
   view.update(dt, player.eyes, player.yaw, player.pitch);
@@ -187,8 +201,8 @@ function updateView(dt, now) {
     for (const part of [girl.root, girl.clothes, girl.fingertip]) part.visible = isVisible;
     girl.setColor(player.hand.light.material.color);
     if (!view.isInEyes) {
-      const { feet, yaw, pitch, velocity, hand } = player;
-      girl.update(dt, { feet, yaw, pitch, velocity, hand, time: now, wind: world.wind, floorAt: groundHeight });
+      const { feet, yaw, pitch, velocity, hand, fall } = player;
+      girl.update(dt, { feet, yaw, pitch, velocity, hand, fall, time: now, wind: world.wind, floorAt: groundHeight });
     }
   }
   const from = view.isInEyes ? player.hand : girl;
@@ -204,8 +218,15 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
   lastTime = now;
 
-  const seen = lookAtHand(now);
-  const button = mouseDown || spaceDown;
+  let seen = lookAtHand(now);
+  let button = mouseDown || spaceDown;
+  if (!player.isUp) { // she lies on the ground: no spells
+    caster.stop(now);
+    slasher.cancel();
+    mouseLine = null;
+    seen = NO_HAND;
+    button = false;
+  }
   if (isPlaying) caster.update(seen.gesture, button, now);
   player.hand.setColor(SPELLS[caster.selected].color);
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.

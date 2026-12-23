@@ -13,8 +13,8 @@ Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 3: Kapre aur physics
 - [x] **6. Hat, chogha, baal, belt.**
-- [ ] **7. Dhamake se girna.**
-- [ ] **8. Uthna.**
+- [x] **7. Dhamake se girna.**
+- [x] **8. Uthna.**
 - [ ] **Checkpoint B:** aap larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
 
 ## Phase 4: Pakka karna

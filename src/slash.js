@@ -50,6 +50,7 @@ export function createSlasher(onCut) {
 
   return {
     get line() { return line; },
+    cancel() { line = null; },
 
     // mirrored: the line grows from the middle of the screen to both sides
     update(point, isHeld, now, mirrored = false) {

@@ -35,6 +35,10 @@ const PLAYER_HEIGHT = 1.8;
 const PLAYER_WIDTH = 0.9;
 const PLAYER_MASS = 1; // stone blocks weigh 1 to 2, wooden ones much less
 const STEP_UP = 0.65; // one block of a tower can simply be walked onto
+const LIMP_SPRING = 25; // how much her joints pull back to how she stood
+const LIMP_DAMPING = 6;
+const LIMP_FASTEST = 22;
+const LIMP_TUMBLE = 0.13; // she lands on her back or front, not on her head
 const LAND_CELL = 2.2;
 const LAND_DEPTH = 2;
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
@@ -47,13 +51,16 @@ const CROWN = 4; // leaves on a standing tree
 const CHUNK = 8; // broken pieces
 const LEAF = 16; // fallen leaves
 const PLAYER = 32;
+const LIMP = 64; // the girl while she falls
 const EVERYTHING = 0xffff;
 const groups = (is, touches) => (is << 16) | touches;
 
 const UP = new THREE.Vector3(0, 1, 0);
+const DOWN = new THREE.Vector3(0, -1, 0);
 const NO_TURN = { x: 0, y: 0, z: 0, w: 1 };
 const place = new THREE.Vector3();
 const turned = new THREE.Quaternion();
+const parentSpin = new THREE.Vector3();
 
 await RAPIER.init();
 
@@ -115,13 +122,17 @@ const jolt = new THREE.Vector3();
 
 // onHit(point, strength) is called when something heavy lands,
 // onSplash(point, speed) when something falls into a pond.
-export function createPhysics(structures, { onHit = () => {}, onSplash = () => {} } = {}) {
+export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
   addLand(world);
   const moving = new Set(); // pieces
   const owners = new Map(); // which standing piece a collider belongs to
   let hits = [];
+  const movers = new Map(); // which moving piece or part a rigid body belongs to
+  let playerHit = null; // the hardest hit since the last picture
+  let walkerCollider = null;
+  let limp = null;
   const parts = new Set(); // made by join() in debris.js
   let unspent = 0;
   let stillTime = 0;
@@ -130,7 +141,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   function removeBody(piece) {
     const { body } = piece;
     if (!body) return;
-    if (body.rigid) world.removeRigidBody(body.rigid);
+    if (body.rigid) {
+      movers.delete(body.rigid.handle);
+      world.removeRigidBody(body.rigid);
+    }
     if (body.collider) owners.delete(body.collider.handle);
     if (body.collider) world.removeCollider(body.collider, true);
     moving.delete(piece);
@@ -158,11 +172,13 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     world.createCollider(shape, body.rigid);
     if (kind === 'carried') return;
     body.before = velocity.clone(); // one step ago
+    body.earlier = velocity.clone(); // two steps ago
     body.velocity = new THREE.Vector3(); // what the engine last said
     body.spin = new THREE.Vector3();
     body.from = { position: position.clone(), rotation: rotation.clone() }; // one step ago
     body.to = { position: position.clone(), rotation: rotation.clone() };
     moving.add(piece);
+    movers.set(body.rigid.handle, body);
     tell(piece);
   }
 
@@ -174,6 +190,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       body.rigid.enableCcd(velocity.length() > FAST);
       body.velocity.copy(velocity);
       body.before.copy(velocity);
+      body.earlier.copy(velocity);
     }
     if (!spin.equals(body.spin)) {
       body.rigid.setAngvel(spin, true);
@@ -193,6 +210,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         .setTranslation(offset.x, offset.y, offset.z).setRotation(piece.rotation), rigid);
     }
     part.rigid = rigid;
+    movers.set(rigid.handle, part);
     part.home = structures.filter((s) => pieces.some((p) => s.pieces.includes(p)));
     part.breakJolt = pieces.some((p) => p.leaf) ? BREAK_JOLT_TREE : BREAK_JOLT;
     part.from = { position: center.clone(), rotation: new THREE.Quaternion() };
@@ -200,6 +218,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     part.spin = new THREE.Vector3();
     parts.add(part);
     part.stillTime = 0;
+    part.earlier = part.velocity.clone(); // one step before velocity
     if (direction) tipOver(part);
     rigid.setLinvel(part.velocity, true);
     rigid.setAngvel(part.spin, true);
@@ -258,6 +277,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       loosen(piece, part.spin.clone().cross(arm).add(part.velocity).multiplyScalar(0.7));
       piece.spin.multiplyScalar(0.4).add(part.spin);
     }
+    movers.delete(part.rigid.handle);
     world.removeRigidBody(part.rigid);
     parts.delete(part);
   }
@@ -369,14 +389,111 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       wet += float(rigid, piece, place) / part.pieces.length;
     }
     if (pondAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
+    part.earlier.copy(velocity);
     velocity.copy(rigid.linvel());
     spin.copy(rigid.angvel());
     if (part.tip) keepTipping(part);
   }
 
+  // Was the player hit by something? The heavier and faster it is, the more it pushes.
+  function noticePlayerHit() {
+    if (!walkerCollider?.isEnabled()) return;
+    world.contactPairsWith(walkerCollider, (other) => {
+      const mover = movers.get(other.parent()?.handle);
+      if (!mover) return;
+      const { rigid } = mover;
+      const velocity = mover.earlier; // from before the hit; the touch itself slows it down at once
+      const towards = place.copy(walkerCollider.translation()).sub(rigid.translation()).dot(velocity);
+      const speed = velocity.length() * (rigid.mass() / (rigid.mass() + PLAYER_MASS));
+      if (towards <= 0 || speed <= (playerHit?.length() ?? 0)) return;
+      world.contactPair(walkerCollider, other, (contact) => {
+        if (contact.numContacts() > 0) playerHit = velocity.clone().setLength(speed);
+      });
+    });
+  }
+
+  // Somebody who has gone limp: a few stiff limbs that hang together.
+  // Each limb has two ends, a radius, a mass, the limb it hangs on and the joint between them.
+  // A joint with a hinge bends around that axis only, from least to most.
+  function addLimpBody(limbs, velocity) {
+    limp?.remove();
+    const middle = limbs[0].from;
+    const spin = new THREE.Vector3().crossVectors(UP, velocity).multiplyScalar(LIMP_TUMBLE);
+    const made = limbs.map(({ from, to, radius, mass }) => {
+      const position = from.clone().lerp(to, 0.5);
+      const along = to.clone().sub(from);
+      const speed = spin.clone().cross(position.clone().sub(middle)).add(velocity).clampLength(0, LIMP_FASTEST);
+      const rigid = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(position.x, position.y, position.z).setLinearDamping(0.1).setAngularDamping(1.2).setCcdEnabled(true));
+      rigid.setLinvel(speed, true);
+      rigid.setAngvel(spin, true);
+      world.createCollider(RAPIER.ColliderDesc.capsule(along.length() / 2, radius)
+        .setRotation(turned.setFromUnitVectors(UP, along.normalize())).setMass(mass)
+        .setFriction(0.9).setCollisionGroups(groups(LIMP, GROUND | WALL | CHUNK)), rigid);
+      const rest = () => ({ position: position.clone(), rotation: new THREE.Quaternion() });
+      return { rigid, start: position, before: rest(), after: rest(), ...rest() };
+    });
+    limbs.forEach(({ parent, joint, hinge }, i) => {
+      if (parent === undefined) return;
+      const anchors = [parent, i].map((k) => joint.clone().sub(made[k].start));
+      const data = hinge ? RAPIER.JointData.revolute(...anchors, hinge.axis) : RAPIER.JointData.spherical(...anchors);
+      const link = world.createImpulseJoint(data, made[parent].rigid, made[i].rigid, true);
+      if (hinge) {
+        link.setLimits(hinge.least, hinge.most);
+        link.configureMotorVelocity(0, LIMP_DAMPING / 2);
+      } else made[i].hangsOn = made[parent];
+    });
+    limp = {
+      limbs: made, // where each limb is now, and how it has turned since the start
+      get place() { return made[0].position; },
+      get speed() { return Math.max(...made.map(({ rigid }) => jolt.copy(rigid.linvel()).length())); },
+      remove() {
+        for (const { rigid } of made) world.removeRigidBody(rigid);
+        if (limp === this) limp = null;
+      },
+    };
+    return limp;
+  }
+
+  // A soft spring in her joints, so that arms, legs and neck do not turn all the way round.
+  function pullBack({ rigid, after, hangsOn }) {
+    turned.copy(hangsOn.after.rotation).invert().premultiply(after.rotation); // how far it is turned away
+    if (turned.w < 0) turned.set(-turned.x, -turned.y, -turned.z, -turned.w);
+    const spin = jolt.copy(rigid.angvel());
+    const away = place.set(turned.x, turned.y, turned.z).multiplyScalar(2 * LIMP_SPRING); // about the angle
+    away.addScaledVector(spin, LIMP_DAMPING).addScaledVector(parentSpin.copy(hangsOn.rigid.angvel()), -LIMP_DAMPING);
+    rigid.setAngvel(spin.addScaledVector(away, -STEP), true);
+  }
+
+  function moveLimp() {
+    for (const limb of limp.limbs) {
+      const { rigid, before, after } = limb;
+      before.position.copy(after.position);
+      before.rotation.copy(after.rotation);
+      after.position.copy(rigid.translation());
+      after.rotation.copy(rigid.rotation());
+      if (limb.hangsOn) pullBack(limb);
+      const { x, z } = after.position;
+      keepInside(rigid, after.position);
+      const speed = jolt.copy(rigid.linvel());
+      const far = Math.hypot(x, z);
+      const outwards = (speed.x * x + speed.z * z) / (far + 0.001);
+      if (far > WALK_RADIUS - 1 && outwards > 0) { // the edge of the garden
+        speed.x -= (outwards * x) / far;
+        speed.z -= (outwards * z) / far;
+        rigid.setLinvel(speed, true);
+      }
+      const pond = pondAt(x, z);
+      const isWet = Boolean(pond) && after.position.y < waveHeight(pond, time);
+      if (pond) slowInWater(limb, after.position, isWet ? 1 : 0);
+    }
+  }
+
   function step() {
     time += STEP;
     world.step();
+    noticePlayerHit();
+    if (limp) moveLimp();
     parts.forEach(movePart);
     let fastest = 0;
     for (const piece of moving) {
@@ -388,6 +505,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       keepInside(rigid, to.position);
       noticeHit(rigid, body.before, []);
       slowInWater(body, to.position, float(rigid, piece, to.position));
+      body.earlier.copy(body.before);
       body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());
       to.rotation.copy(rigid.rotation());
@@ -400,6 +518,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
   // Pictures come between two steps, so draw the pieces between two places.
   function writeBack(share) {
+    for (const { before, after, position, rotation } of limp?.limbs ?? []) {
+      position.lerpVectors(before.position, after.position, share);
+      rotation.slerpQuaternions(before.rotation, after.rotation, share);
+    }
     for (const part of parts) {
       if (part.rigid.isSleeping()) continue;
       place.lerpVectors(part.from.position, part.to.position, share);
@@ -431,6 +553,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const shape = RAPIER.ColliderDesc.capsule(PLAYER_HEIGHT / 2 - radius, radius)
       .setTranslation(feet.x, feet.y + middle, feet.z).setCollisionGroups(groups(PLAYER, CHUNK));
     const collider = world.createCollider(shape);
+    walkerCollider = collider;
     const inner = new RAPIER.Capsule(PLAYER_HEIGHT / 2 - radius, radius * 0.6); // is something inside the player?
     const control = world.createCharacterController(0.02);
     control.enableAutostep(STEP_UP, 0.2, true);
@@ -443,6 +566,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
     return {
       feet,
+      // While she lies on the ground, nobody stands there.
+      set isThere(value) { collider.setEnabled(value); falling = 0; },
       move(dx, dz, dt) {
         const at = { x: feet.x, y: feet.y + middle, z: feet.z };
         // A wall can close around the player. Then only the ground counts, so they can walk out.
@@ -476,12 +601,39 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     return hit ? hit.time_of_impact : distance;
   }
 
+  // Is there room to stand here?
+  const standing = new RAPIER.Capsule(PLAYER_HEIGHT / 2 - 0.3, 0.27);
+  function isFree({ x, y, z }) {
+    const middle = { x, y: y + PLAYER_HEIGHT / 2 + 0.1, z };
+    return !world.intersectionWithShape(middle, NO_TURN, standing, undefined, groups(PLAYER, WALL | CHUNK));
+  }
+
+  // The nearest place where somebody can stand
+  function findPlace(near) {
+    const from = new THREE.Vector3();
+    for (let far = 0; far < 12; far += 0.5) {
+      for (let i = 0; i < (far ? 10 : 1); i++) {
+        from.set(near.x + Math.sin(i * 0.628) * far, 0, near.z + Math.cos(i * 0.628) * far);
+        if (Math.hypot(from.x, from.z) > WALK_RADIUS - 0.5) continue;
+        const ground = groundHeight(from.x, from.z);
+        from.y = Math.max(near.y, ground) + 0.8;
+        const floor = from.y - freeWay(from, DOWN, from.y - ground, 0.25) - 0.25;
+        from.y = Math.max(floor, ground);
+        if (isFree(from)) return from;
+      }
+    }
+    return from.set(0, groundHeight(0, 8), 8); // where the game begins
+  }
+
   prepare(0);
   world.step(); // the first step is slow, so take it before the game begins
 
   return {
     addWalker,
     freeWay,
+    addLimpBody,
+    findPlace,
+    isFree,
 
     update(dt) {
       prepare(dt);
@@ -493,6 +645,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         unspent -= STEP;
       }
       writeBack(unspent / STEP);
+      if (playerHit) onPlayerHit(playerHit);
+      playerHit = null;
     },
   };
 }

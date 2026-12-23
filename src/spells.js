@@ -19,7 +19,8 @@ const MAX_TREES = 28;
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
-export function createSpells({ scene, camera, aimStart, world, effects, hand }) {
+// onBlast(point, radius, force) is called for every explosion, because it can throw the player.
+export function createSpells({ scene, camera, aimStart, world, effects, hand, onBlast = () => {} }) {
   const { structures } = world;
   const fireballs = [];
   let storm = null;
@@ -64,6 +65,7 @@ export function createSpells({ scene, camera, aimStart, world, effects, hand }) 
       world.burnPlants(point, radius * 0.7);
     }
     explode(structures, point, radius, force, true);
+    onBlast(point, radius, force);
     effects.burst(point, color, 110, 13, 0.6);
     effects.burst(point, '#fff3c4', 40, 6, 0.9, 0.4, 0);
     if (!isWater) effects.puff(point, '#5b5450', 22, 1.6, 2.2);

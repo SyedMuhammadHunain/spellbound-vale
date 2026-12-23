@@ -81,6 +81,16 @@ export function collapse(structure, push = new THREE.Vector3()) {
   }
 }
 
+// How fast a blast pushes somebody who stands at a place. Beyond its radius nothing is felt.
+export function pushOf(point, radius, force, place) {
+  const push = place.clone().sub(point);
+  const distance = push.length();
+  if (distance > radius) return push.set(0, 0, 0);
+  push.normalize().multiplyScalar(force * (0.35 + 1 - distance / radius));
+  push.y += force * 0.2;
+  return push;
+}
+
 export function explode(structures, point, radius, force, fire) {
   const away = new THREE.Vector3();
   for (const structure of structures) {

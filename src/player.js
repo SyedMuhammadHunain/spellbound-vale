@@ -4,9 +4,15 @@ import { groundHeight, TOWERS } from './ground.js';
 import { createHand } from './hand-model.js';
 
 const EYE_HEIGHT = 1.75;
+const LYING_VIEW = 1.2;
 const WALK_SPEED = 6;
 const RUN_SPEED = 11;
 const LOOK_SPEED = 0.0022;
+export const THROW_SPEED = 5; // a push must be at least this fast to knock her over
+const LIE_LEAST = 1.2; // seconds
+const LIE_MOST = 2;
+const RISE_TIME = 0.95;
+const SAFE_TIME = 1; // after getting up, before she can be thrown again
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -21,10 +27,25 @@ export function createPlayer(camera, physics) {
   // Start by looking at the first tower, so the first fireball hits something.
   let yaw = Math.atan2(eyes.x - TOWERS[0].x, eyes.z - TOWERS[0].z);
   let pitch = 0;
+  let body = null; // while she lies: the limp body, see physics.js
+  let lyingFor = 0;
+  let rise = 1; // 0 is lying, 1 is standing
+  let safeFor = 0;
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
   addEventListener('blur', () => keys.clear());
+
+  function lie(dt) {
+    lyingFor += dt;
+    const { x, y, z } = body.place;
+    walker.feet.set(x, Math.max(y - 0.2, groundHeight(x, z)), z);
+    if (lyingFor < LIE_LEAST || (lyingFor < LIE_MOST && body.speed > 0.5)) return;
+    walker.feet.copy(physics.findPlace(body.place));
+    walker.isThere = true;
+    body.remove();
+    body = null;
+  }
 
   return {
     hand,
@@ -34,6 +55,18 @@ export function createPlayer(camera, physics) {
     get yaw() { return yaw; },
     get pitch() { return pitch; },
 
+    get isUp() { return !body && rise === 1; },
+    get canFall() { return this.isUp && safeFor <= 0; },
+    // How far down she is, or null while she stands
+    get fall() { return this.isUp ? null : { body, rise }; },
+
+    goLimp(limpBody) {
+      body = limpBody;
+      lyingFor = 0;
+      rise = 0;
+      walker.isThere = false;
+    },
+
     look(dx, dy) {
       yaw -= dx * LOOK_SPEED;
       pitch = THREE.MathUtils.clamp(pitch - dy * LOOK_SPEED, -1.4, 1.4);
@@ -42,13 +75,28 @@ export function createPlayer(camera, physics) {
     update(dt, seenHand, time) {
       before.copy(walker.feet);
       move.set(keys.has('KeyD') - keys.has('KeyA'), 0, keys.has('KeyS') - keys.has('KeyW'));
+      safeFor -= dt;
+      if (body) lie(dt);
+      else if (rise < 1) {
+        rise = Math.min(1, rise + dt / RISE_TIME);
+        if (rise === 1) safeFor = SAFE_TIME;
+      }
+      if (rise < 1) move.set(0, 0, 0);
       const isWalking = move.lengthSq() > 0;
       if (isWalking) {
         const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN_SPEED : WALK_SPEED;
         move.normalize().applyAxisAngle(UP, yaw).multiplyScalar(speed * dt);
       }
-      walker.move(move.x, move.z, dt);
+      if (!body) walker.move(move.x, move.z, dt);
       const { feet } = walker;
+      if (rise < 1) {
+        // The view follows her softly, and does not tumble with her.
+        const follow = 1 - Math.exp(-dt * 6);
+        velocity.set(0, 0, 0);
+        eyes.lerp(move.copy(feet).setY(feet.y + (body ? LYING_VIEW : EYE_HEIGHT)), follow);
+        hand.update(dt, seenHand, false, time);
+        return;
+      }
       if (dt > 0) velocity.subVectors(feet, before).setY(0).divideScalar(dt);
       eyes.x = feet.x;
       eyes.z = feet.z;

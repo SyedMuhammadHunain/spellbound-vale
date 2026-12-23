@@ -6,6 +6,8 @@ const CAMERA_SIDE = 0.65; // to the right, so she does not cover the aiming poin
 const CAMERA_UP = 0.1;
 const CHANGE_TIME = 0.3; // seconds from one view to the other
 const CAMERA_SIZE = 0.22; // kept free around the camera
+const SHAKE_TIME = 0.4; // seconds
+const SHAKE_MOST = 0.022; // radians
 const TOO_CLOSE = 0.95; // nearer than this she would fill the screen
 
 export function createView(camera, physics) {
@@ -18,6 +20,8 @@ export function createView(camera, physics) {
   let isBehind = false;
   let share = 0; // 0 is in her eyes, 1 is behind her
   let back = 0;
+  let shakeLeft = 0;
+  let shakeSize = 0;
 
   // Moves as far as nothing is in the way.
   function moveFreely(from, direction, distance, to) {
@@ -30,6 +34,13 @@ export function createView(camera, physics) {
     get isGirlVisible() { return camera.position.distanceTo(eyes) > TOO_CLOSE; },
     toggle() { isBehind = !isBehind; },
 
+    // A blast nearby, seen through her eyes. speed is how hard it pushes.
+    shake(speed) {
+      if (shakeLeft > 0) return;
+      shakeLeft = SHAKE_TIME;
+      shakeSize = Math.min(speed / 12, 1) * SHAKE_MOST;
+    },
+
     // The point on the line of sight that is level with her. Nothing nearer can be a target.
     aimStart(point) {
       camera.getWorldDirection(forward);
@@ -39,7 +50,9 @@ export function createView(camera, physics) {
 
     update(dt, newEyes, yaw, pitch) {
       eyes.copy(newEyes);
-      camera.rotation.set(pitch, yaw, 0);
+      const shaking = shakeSize * (shakeLeft / SHAKE_TIME) ** 2;
+      camera.rotation.set(pitch + shaking * Math.sin(shakeLeft * 48), yaw + shaking * 0.6 * Math.cos(shakeLeft * 37), 0);
+      shakeLeft = Math.max(0, shakeLeft - dt);
       camera.position.copy(eyes);
       share = THREE.MathUtils.clamp(share + (isBehind ? dt : -dt) / CHANGE_TIME, 0, 1);
       if (share > 0) {

@@ -179,6 +179,9 @@ function createTube(name, part, bones, bind) {
   const lastFacing = new THREE.Quaternion();
   const move = new THREE.Vector3();
   const outward = new THREE.Vector3();
+  const axis = new THREE.Vector3(); // along her body: straight up while she stands
+  const boneAxis = new THREE.Vector3(0, 1, 0).transformDirection(bind.get(bone));
+  const fromAxis = (to, point) => to.subVectors(point, place).addScaledVector(axis, -to.dot(axis));
   const side = new THREE.Vector3();
   const lines = avoid.map(([from, to, radius]) => ({ from: bones[from], to: bones[to], radius, line: new THREE.Line3() }));
   const reaches = new Float32Array(chains);
@@ -202,7 +205,7 @@ function createTube(name, part, bones, bind) {
   function smooth(row) {
     const reach = (chain) => {
       const i = row * chains + chain;
-      return move.subVectors(now[i], place).dot(side.subVectors(target[i], place).setY(0).normalize());
+      return move.subVectors(now[i], place).dot(fromAxis(side, target[i]).normalize());
     };
     for (let chain = 0; chain < chains; chain++) reaches[chain] = reach(chain);
     for (let sweep = 0; sweep < 3; sweep++) {
@@ -216,7 +219,7 @@ function createTube(name, part, bones, bind) {
       const missing = reaches[chain] - reach(chain); // this also sets side
       point.addScaledVector(side, missing);
       move.subVectors(point, target[row * chains + chain]);
-      move.addScaledVector(side, -move.dot(side)).setY(0);
+      move.addScaledVector(side, -move.dot(side)).addScaledVector(axis, -move.dot(axis));
       point.addScaledVector(move, -SIDEWAYS); // and it does not twist around her
     }
   }
@@ -233,7 +236,7 @@ function createTube(name, part, bones, bind) {
       const above = now[i - chains];
       move.subVectors(point, above).setLength(lengths[i]);
       point.addVectors(above, move);
-      if (isAround) outward.subVectors(target[i], place).setY(0).normalize();
+      if (isAround) fromAxis(outward, target[i]).normalize();
       for (const { line, radius } of lines) {
         if (isAround) {
           keepOutside(point, line, radius);
@@ -290,6 +293,7 @@ function createTube(name, part, bones, bind) {
       hung.forEach((point, i) => target[i].copy(point).applyMatrix4(bone.matrixWorld));
       place.setFromMatrixPosition(bone.matrixWorld);
       facing.setFromRotationMatrix(bone.matrixWorld);
+      axis.copy(boneAxis).transformDirection(bone.matrixWorld);
       if (isNew || place.distanceTo(lastPlace) > 2 || facing.angleTo(lastFacing) > 1.5) {
         target.forEach((point, i) => { now[i].copy(point); before[i].copy(point); });
         isNew = false;

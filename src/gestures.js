@@ -58,6 +58,13 @@ export function createCaster({ cast, release }) {
 
     spend,
 
+    // For every picture in which nothing can be cast. What is held drops.
+    stop(now) {
+      if (holding) release(false);
+      holding = null;
+      pausedUntil = Math.max(pausedUntil, now + 0.05);
+    },
+
     // No spell starts before this time.
     pauseUntil(time) { pausedUntil = time; },
 
