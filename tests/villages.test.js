@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createBuilding } from '../src/buildings.js';
-import { collapse, explode, rebuild, updateStructures } from '../src/debris.js';
+import { putTogether } from '../src/building-parts.js';
+import { collapse, explode, ignite, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, VILLAGES } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { createPhysics } from '../src/physics.js';
@@ -56,7 +56,7 @@ test('a broken building stays broken, however far she goes', () => {
   sleepers.wakeNear(nextTo(site, 2), 1);
   explode(structures, nextTo(site, 2), 4, 10, false);
   play(10, FAR_AWAY);
-  assert.equal(structures.length, 1);
+  assert.ok(structures.some((s) => s.site.x === site.x));
 });
 
 test('the ground of a village is level, and no tree or stone stands in it', () => {
@@ -78,7 +78,7 @@ function street() {
   return Array.from({ length: 8 }, (_, i) => {
     const site = { ...buildings[i % buildings.length], x: -160 + (i >> 1) * 22, z: i % 2 ? 46 : 34, turn: i * 0.5 };
     site.y = groundHeight(site.x, site.z);
-    site.create = () => createBuilding(site);
+    site.create = () => putTogether(site);
     return site;
   });
 }
@@ -189,4 +189,47 @@ test('every building stands by itself for 10 s, and none of it moves', () => {
   const physics = createPhysics(structures);
   for (let t = 0; t < 10; t += 1 / 60) physics.update(1 / 60);
   for (const { site, pieces } of structures) assert.ok(pieces.every((p) => p.state === 'solid' && p.position.equals(p.home.position)), site.kind);
+});
+
+test('nothing stands inside a building or another thing', () => {
+  const things = sites.filter((s) => !s.isBuilding).map((site) => ({ site, ...site.create() }));
+  for (const [i, { site, pieces }] of things.entries()) {
+    for (const p of pieces) {
+      const here = { x: p.position.x, z: p.position.z, turn: 0, width: 0.1, depth: 0.1 };
+      for (const b of buildings) assert.ok(!overlap(here, b), `${site.kind} in the ${b.kind} of ${b.village}`);
+      for (const other of things.slice(i + 1)) {
+        if (Math.hypot(other.site.x - site.x, other.site.z - site.z) > other.site.reach + site.reach) continue;
+        assert.ok(other.pieces.every((o) => o.position.distanceTo(p.position) > 0.12), `${site.kind} and ${other.site.kind} at ${site.x}, ${site.z}`);
+      }
+    }
+  }
+});
+
+function burn(site, seconds) {
+  const structure = site.create();
+  ignite(structure.pieces.find((p) => p.burns));
+  let time = 0;
+  while (time < seconds && structure.pieces.some((p) => p.burning > 0)) { updateStructures([structure], 0.05); time += 0.05; }
+  return { time, pieces: structure.pieces };
+}
+
+test('a wooden building burns down completely from one spark', () => {
+  for (const site of buildings.filter((s) => s.burnsDown)) {
+    const { pieces } = burn(site, 90);
+    const wood = pieces.filter((p) => p.burns);
+    const burnt = wood.filter((p) => p.charred && p.state !== 'solid').length / wood.length;
+    assert.ok(burnt > 0.9, `${site.kind}: ${burnt} burnt`);
+  }
+});
+
+test('stone only gets black, and hay burns faster than wood and is gone', () => {
+  for (const site of sites) {
+    const { pieces } = site.create();
+    pieces.forEach(ignite);
+    for (const p of pieces) assert.equal(p.burning > 0, p.burns);
+  }
+  const hay = burn(sites.find((s) => s.kind === 'haystack'), 60);
+  const shed = burn(sites.find((s) => s.kind === 'shed'), 60);
+  assert.ok(hay.time < shed.time / 2, `${hay.time} s and ${shed.time} s`);
+  assert.ok(hay.pieces.every((p) => p.scale.x < 0.01));
 });

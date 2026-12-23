@@ -1,7 +1,7 @@
 // The kinds of buildings. The towers and houses of the garden are described piece by piece,
 // those of the villages are put together from parts, see building-parts.js.
 import * as THREE from 'three';
-import { COLORS, createBuilder } from './building-parts.js';
+import { COLORS } from './building-parts.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
 
@@ -105,10 +105,9 @@ export function createHouse(x, z, roofColor) {
   });
 }
 
-const UP = new THREE.Vector3(0, 1, 0);
-
 // Each kind has a width along x and a depth along z, a reach to the sides, a height, and build(builder, site), which adds its parts around 0, 0, 0.
 // Its front looks towards +z.
+// burnsDown: fire eats all of it, and it falls together.
 export const KINDS = {
   farmhouse: {
     width: 7, depth: 5, reach: 5.6, height: 7,
@@ -122,7 +121,7 @@ export const KINDS = {
     },
   },
   barn: {
-    width: 10, depth: 7, reach: 7, height: 6.3,
+    width: 10, depth: 7, reach: 7, height: 6.3, burnsDown: true,
     build(b, { roof, width, depth, boards = ['#b5442f', '#a83c2b', '#bf4d36'] }) {
       const white = '#f3ead9';
       b.walls({ width, depth, rows: 3, size: 1.25, color: boards, burns: true, frame: white,
@@ -143,7 +142,7 @@ export const KINDS = {
     },
   },
   shed: { // the roof leans to one side
-    width: 4, depth: 3, reach: 3.4, height: 4,
+    width: 4, depth: 3, reach: 3.4, height: 4, burnsDown: true,
     build(b, { roof, width, depth }) {
       b.walls({ width, depth, rows: 2, color: COLORS.boards, burns: true, doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 3 }, { side: 1, at: 1 }] });
       b.timber({ width, depth, rows: 2, every: 4 });
@@ -159,7 +158,7 @@ export const KINDS = {
     },
   },
   stall: { // of a market, under striped cloth
-    width: 3, depth: 2, reach: 2.6, height: 3.4,
+    width: 3, depth: 2, reach: 2.6, height: 3.4, burnsDown: true,
     build(b, { roof, goods = ['#e2622f', '#f0b429', '#7fae3a'], width, depth }) {
       for (const x of [-width / 2, width / 2]) {
         b.post([x, depth / 2], 0, 2.1, { wide: 0.14 });
@@ -180,18 +179,3 @@ export const KINDS = {
     },
   },
 };
-
-export function createBuilding(site) {
-  const { kind, x, y, z, turn, seed } = site;
-  const builder = createBuilder(seed + Math.round(x * 7 + z * 13));
-  KINDS[kind].build(builder, site);
-  const center = vec(x, y, z);
-  const rotation = new THREE.Quaternion().setFromAxisAngle(UP, turn);
-  const pieces = builder.parts.map((part) => {
-    const piece = createPiece({ ...part, position: part.position.applyQuaternion(rotation).add(center) });
-    piece.rotation.premultiply(rotation);
-    piece.home.rotation.copy(piece.rotation);
-    return piece;
-  });
-  return { kind: 'house', center, pieces, site };
-}

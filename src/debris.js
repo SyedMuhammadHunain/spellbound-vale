@@ -5,9 +5,11 @@ import { createShapeGeometry, materialOf as materialFor } from './shapes.js';
 
 const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
+const FIRE_REACH = 2.2; // metres to the next piece
 const COLLAPSE_BELOW = 0.5; // a layer this empty cannot hold what is above it
 const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const sway = new THREE.Vector3();
+const STILL = new THREE.Vector3();
 const CHARCOAL = new THREE.Color('#1d1a19');
 
 const FIRST_LIMIT = 256; // pieces of one shape
@@ -16,7 +18,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // How far a blast throws each material
 const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
-// options: shape, position, rotation (Euler), scale, color, layer, burns, leaf
+// options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -29,6 +31,8 @@ export function createPiece(options) {
     layer: options.layer ?? 0,
     burns: options.burns ?? false,
     leaf: options.leaf ?? false,
+    dry: options.dry ?? false,
+    burnTime: options.burnTime ?? (options.dry ? 1.6 : BURN_TIME),
     home,
     position: home.position.clone(),
     rotation: home.rotation.clone(),
@@ -119,7 +123,7 @@ export function explode(structures, point, radius, force, fire) {
 
 export function ignite(piece) {
   if (piece.charred || piece.burning > 0) return;
-  if (piece.burns) piece.burning = BURN_TIME * (0.7 + Math.random() * 0.6);
+  if (piece.burns) piece.burning = piece.burnTime * (0.7 + Math.random() * 0.6);
   else {
     piece.color.lerp(CHARCOAL, 0.55); // stone only gets sooty
     piece.charred = true;
@@ -130,15 +134,26 @@ export function ignite(piece) {
 function updateFire(piece, structure, dt) {
   piece.burning -= dt;
   piece.color.lerp(CHARCOAL, dt * 0.9);
-  if (piece.leaf) piece.scale.multiplyScalar(Math.exp(-dt * 0.7));
-  if (Math.random() < dt * 2.5) {
+  if (piece.leaf || piece.dry) piece.scale.multiplyScalar(Math.exp(-dt * (piece.dry ? 1.2 : 0.7)));
+  const burnsDown = structure.site?.burnsDown;
+  const catches = (other) => other.burns && other.position.distanceTo(piece.position) < FIRE_REACH;
+  if (burnsDown) {
+    if (Math.random() < dt * (piece.dry ? 4 : 1.2)) {
+      const next = structure.pieces.filter((p) => !p.charred && !p.burning && catches(p));
+      if (next.length > 0) ignite(next[Math.floor(Math.random() * next.length)]);
+    }
+  } else if (Math.random() < dt * 2.5) {
     const other = structure.pieces[Math.floor(Math.random() * structure.pieces.length)];
-    if (other.burns && other.position.distanceTo(piece.position) < 2.2) ignite(other);
+    if (catches(other)) ignite(other);
   }
   if (piece.burning <= 0) {
     piece.burning = 0;
     piece.charred = true;
-    if (piece.leaf) piece.scale.setScalar(0.001);
+    if (piece.leaf || piece.dry) piece.scale.setScalar(0.001);
+    if (burnsDown && piece.state === 'solid') { // it cannot hold anything any more
+      loosen(piece, STILL);
+      collapse(structure);
+    }
   }
   piece.changed = true;
 }

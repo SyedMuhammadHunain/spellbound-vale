@@ -1,7 +1,9 @@
-// Draws the buildings that sleep: each is one shape, made of the same pieces that it wakes up with.
+// Draws the buildings and things of the villages that sleep: each is one shape, made of the same pieces that it wakes up with.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createShapeGeometry, materialOf } from './shapes.js';
+
+const THINGS_SEEN = 190; // metres; barrels and fences are too small to be seen from further away
 
 const shapes = {}; // every shape is made once
 
@@ -44,9 +46,10 @@ export function createVillageView(scene, sites, materials) {
   });
 
   return {
-    draw() {
+    draw({ position }) {
       for (const { site, meshes } of buildings) {
-        for (const mesh of meshes) mesh.visible = !site.isAwake;
+        const isSeen = !site.isAwake && (site.isBuilding || Math.hypot(site.x - position.x, site.z - position.z) < THINGS_SEEN);
+        for (const mesh of meshes) mesh.visible = isSeen;
       }
     },
   };

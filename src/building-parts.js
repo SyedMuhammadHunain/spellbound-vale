@@ -1,6 +1,7 @@
 // What buildings are made of: walls, beams, roofs, legs and chimneys, piece by piece.
 // Everything is about one metre big, because spells find a piece by its middle.
 import * as THREE from 'three';
+import { createPiece } from './debris.js';
 import { chance } from './ground.js';
 
 export const COLORS = {
@@ -9,7 +10,9 @@ export const COLORS = {
   window: '#ffd27a', door: '#7a4a28',
 };
 const ROW = 0.9; // height of one row of a wall
+const BURNS_DOWN_TIME = 9; // seconds for one piece, so that a burning house can be watched
 
+const UP = new THREE.Vector3(0, 1, 0);
 const { lerp } = THREE.MathUtils;
 
 // How a roof goes up. out is 0 at the ridge and 1 above the wall; the result is 0 at the wall and 1 at the ridge.
@@ -167,4 +170,20 @@ export function createBuilder(seed) {
   }
 
   return { parts, add, row, post, walls, timber, roof, chimney, random, pick };
+}
+
+// Makes the pieces of something that stands at site.x, y, z, turned by site.turn. site.build(builder, site) adds its parts.
+export function putTogether(site) {
+  const { x, y, z, turn, seed, build, isBuilding, burnsDown } = site;
+  const builder = createBuilder(seed + Math.round(x * 7 + z * 13));
+  build(builder, site);
+  const center = new THREE.Vector3(x, y, z);
+  const rotation = new THREE.Quaternion().setFromAxisAngle(UP, turn);
+  const pieces = builder.parts.map((part) => {
+    const piece = createPiece({ ...(burnsDown && !part.dry && { burnTime: BURNS_DOWN_TIME }), ...part, position: part.position.applyQuaternion(rotation).add(center) });
+    piece.rotation.premultiply(rotation);
+    piece.home.rotation.copy(piece.rotation);
+    return piece;
+  });
+  return { kind: isBuilding ? 'house' : 'thing', center, pieces, site };
 }
