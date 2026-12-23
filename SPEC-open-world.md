@@ -1,6 +1,6 @@
 # Spec Delta: Open World
 
-Status: approved
+Status: implemented; the speed while a tower falls and the owner's own checks are open
 
 Module 4 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Replaces the small garden of
 [SPEC-green-garden.md](SPEC-green-garden.md) with a wide open land, and gives
@@ -151,18 +151,24 @@ const WAKE_REACH = 6; // metres around a blast in which sleeping trees become pi
 
 ## Success Criteria
 
-- [ ] Running straight from one side to the other takes 80 to 100 s
-- [ ] From a hill, land and trees are visible at least 500 m away, fading in haze
-- [ ] All six regions can be told apart in screenshots
-- [ ] No visible edge where grass or trees begin, and nothing pops up suddenly
+- [x] Running straight from one side to the other takes 80 to 100 s
+- [x] From a hill, land and trees are visible at least 500 m away, fading in haze
+- [x] All six regions can be told apart in screenshots
+- [x] No visible edge where grass or trees begin, and nothing pops up suddenly
       within 60 m while running
-- [ ] Every tree and big stone can be cut, burnt or broken, as described
+- [x] Every tree and big stone can be cut, burnt or broken, as described
 - [ ] About 60 FPS at 1080p with the camera on, in every region, also while
       running; never below 45 while a tree burns and a tower falls
-- [ ] Moving into a new square never holds up a picture for more than 8 ms
-- [ ] The game starts within 6 s on the owner's computer
-- [ ] The new files are at most 15 MB
+- [x] Moving into a new square never holds up a picture for more than 8 ms
+- [x] The game starts within 6 s on the owner's computer
+- [x] The new files are at most 15 MB
 - [ ] By the owner: grass, trees, flowers and sky look good, and the land vast
+
+Measured on 2026-12-23 at 1080p with the camera on, while other programs used
+part of the graphics chip: meadow, stones and hills 57 to 62 FPS, wood 44 to 58,
+forest 44 to 47, lake 44 to 50. While a tree burnt and a tower fell: 28 to 61,
+so the 45 is not reached safely; the version before this module gave 25 to 29 in
+the same minutes. Measure again with nothing else open.
 
 If looks and speed cannot both be had, speed wins: first less grass, then fewer
 far trees.

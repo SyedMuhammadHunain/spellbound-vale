@@ -1,10 +1,12 @@
 # Spec: Wizard Hands — V1
 
-Status: approved. Details of the world are in [SPEC-green-garden.md](SPEC-green-garden.md),
-of choosing spells in [SPEC-spell-menu.md](SPEC-spell-menu.md), of how things
-break and fall in [SPEC-physics.md](SPEC-physics.md), of the bare hand and the
-slash in [SPEC-hand-slash.md](SPEC-hand-slash.md), and of the girl seen from
-behind in [SPEC-wizard-girl.md](SPEC-wizard-girl.md).
+Status: approved. The details are in their own files: the land in
+[SPEC-open-world.md](SPEC-open-world.md), the garden at its middle in
+[SPEC-green-garden.md](SPEC-green-garden.md), choosing spells in
+[SPEC-spell-menu.md](SPEC-spell-menu.md), how things break and fall in
+[SPEC-physics.md](SPEC-physics.md), the bare hand and the slash in
+[SPEC-hand-slash.md](SPEC-hand-slash.md), and the girl seen from behind in
+[SPEC-wizard-girl.md](SPEC-wizard-girl.md).
 
 ## Objective
 
@@ -21,18 +23,20 @@ ahead breaks into pieces.
 
 ### Assumptions
 
-1. The world is a stylized green garden, not realistic and not a real place.
+1. The world is a soft anime land, not realistic and not a real place.
 2. In first person the player sees only a bare hand with cloth wraps and a sleeve.
    In third person (`V`) they see the whole wizard: a girl in a hat and robe.
 3. One hand is enough for every spell. This keeps detection simple and reliable.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
-5. The world is built in code from simple shapes. Only the girl's body, hair and
-   steps come from two free CC0 packs; her clothes are made in code.
+5. The world is built in code. The girl's body, hair and steps, and the pictures
+   of leaves, flowers and fern, come from free CC0 packs.
 
 ### World
 
-A small green garden with 2 towers, 2 houses, 3 trees, 3 ponds, flowers, hills
-and a cartoon sun. What breaks stays broken until it is healed or the
+An open land 1 km wide with mountains around it: meadows, dense forest, a light
+wood, a field of stones, hills and 4 lakes, with about 2,500 trees and 1,500
+stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Every
+tree and stone can be cut, burnt or broken. What breaks stays broken until it is healed or the
 page is reloaded. In third person a blast close by, also her own, or a big fast
 stone throws her over; she gets up within about 3 s. In first person it only
 shakes the view. She has no health.
@@ -85,9 +89,22 @@ Preview: npm run preview
 ```
 index.html        → canvas, start screen, spell menu
 src/main.js       → scene setup and game loop
-src/ground.js     → shape of the land, where things stand
-src/world.js      → grass, flowers, ponds, sky, sun
-src/buildings.js  → towers, houses and trees, piece by piece
+src/ground.js     → shape of the land, its regions, where things stand
+src/land.js       → draws the land; maps of height, colour and plants
+src/land-blocks.js → the land for physics, only where something moves
+src/meadow.js     → what grows where; remembers burnt and cut plants
+src/plants.js     → draws grass, flowers, ferns, bushes and reeds near the player
+src/ground-shader.js → how shaders read the land; the wind
+src/water.js      → ponds, lakes and rings on the water
+src/sky.js        → sky, sun, painted clouds, haze
+src/paint.js      → the two-tone anime light
+src/foliage.js    → materials of leaves and branches
+src/shapes.js     → the shapes that pieces are made of
+src/trees.js      → kinds of trees and stones, piece by piece
+src/forest.js     → sleeping trees and stones; wakes them when magic comes near
+src/forest-view.js → draws the sleeping ones
+src/world.js      → puts the world together and lights it
+src/buildings.js  → towers and houses, piece by piece
 src/player.js     → walking and looking; standing, lying and getting up
 src/view.js       → the camera: in her eyes or behind her, never in a wall
 src/girl.js       → the girl: her steps, her right arm and fingers, how she falls
@@ -104,7 +121,7 @@ src/debris.js     → breaking, burning, rebuilding, drawing the pieces
 src/physics.js    → falling, colliding, floating, walking, the limp body; the only user of Rapier
 src/effects.js    → particles, flashes, lightning lines, the golden line and circle
 src/menu.js       → spell buttons at the top left
-public/           → MediaPipe model and WASM files; the girl, with her license
+public/           → MediaPipe model and WASM files; the girl and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
 ```
 
@@ -138,7 +155,7 @@ function updateReturning(piece, dt) {
 - **Always:** keep video on the player's computer; keep every spell usable from
   the keyboard; run tests before calling a step done.
 - **Ask first:** adding a dependency; downloading 3D models; growing
-  the world beyond the one garden.
+  the world beyond 1 km.
 - **Never:** record, save or upload camera video; call paid APIs; use assets
   without a clear free license.
 
@@ -158,6 +175,5 @@ function updateReturning(piece, dt) {
 - People and their fear or respect: the owner asked to leave them out for now
 - Monsters and combat, including the shield spell: same reason
 - AI-driven story: comes after people exist
-- Large open world: the magic has to feel good first
 - Maps of real places: a separate game idea
 - Two-handed spells, sound, mobile, multiplayer, saved progress
