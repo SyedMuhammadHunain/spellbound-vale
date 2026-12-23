@@ -1,37 +1,37 @@
-# Plan: Gaon (V2, hissa 6)
+# Plan: Anime jadoo (V2, hissa 7)
 
-Source spec: `SPEC-villages.md`. Manzoor: 2026-12-23.
+Source spec: `SPEC-anime-magic.md`. Manzoor: 2026-12-23.
 
-**Tarteeb:** ek soti hui imarat → tez jaagna → khet → jheel → jungle → pahari → qila → pagdandiyan → aakhri checks
+**Tarteeb:** brush stroke → dhamaka → aag → dhuan → bijli → zameen ka nishan → paani → aakhri checks
 
-## Phase 1: Buniyad aur pehla gaon
-- [ ] **1. Ek ghar jo sota aur jaagta hai.** Aaj wala ghar khet ki jagah par: door se ek sasti copy, qareeb aane ya jadoo lagne par asli tukre. Zameen hamwar, darakht aur ghaas door. Check: jaag kar aur heal ho kar har tukra apni jagah; garden pehle jaisa. Files: `sleepers.js` (naya, `forest.js` se nikla), `forest-view.js`, `villages.js` (naya), `ground.js`, tests. Pehle: koi nahi
-- [ ] **2. Baghair jhatke ke jaagna.** Ek tasveer mein ek hi imarat jaage, aur 40 m/s par waqt se pehle. Check: 8 gharon mein se tez uraan, deewar paar na ho, koi tasveer 35 ms se lambi nahi. Files: `sleepers.js`, `physics.js`, tests. Pehle: 1
-- [ ] **3. Khet ki imaratein.** Deewar, shehteer, chhat, chimney ke hisse, aur un se kisan ke ghar, barn, chakki ka shed, stall: 7 imaratein. Check: har imarat 10 s khud khari rahe, neeche se kaato to gire. Files: `building-parts.js` (naya), `buildings.js`, `villages.js`, tests. Pehle: 1
-- [ ] **4. Khet ki cheezein.** Kunwan, baar, bhoosa, gaari, chhota khet. Lakri jale, bhoosa sab se tez, pathar sirf kala ho. Check: chhe jadoo har cheez par. Files: `things.js` (naya), `villages.js`, `debris.js`, `spells.js`, tests. Pehle: 3
+## Phase 1: Brush stroke, aag aur dhuan
+- [ ] **1. Fireball naye strokes mein.** Ek material jo saare strokes banata hai (saaf kinare, 2–3 rang, phat kar khatam), aur us se fireball: safed beech, laptein, nokili dum. Check: strokes ki list apni hadd se na barhe; pehla fireball game na atkaye (35 ms). Files: `strokes.js` (naya), `effects.js`, `spells.js`, tests. Pehle: koi nahi
+- [ ] **2. Dhamaka.** Safed sitara, phailta ring, teen rang ki aag, dhuan. Check: aag ~0.6 s, dhuan ~2.5 s; taqat aur fasla pehle jaise; screen poori safed na ho. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
+- [ ] **3. Jalti cheezein.** Nokili laptein jo cheez par khari hon, hawa aur toofan mein jhukein; jalte cabin par oonchi laptein, chingariyan. Check: jalne ka waqt pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
+- [ ] **4. Dhuan har jagah.** Do rang ke mote gole: aag, gard, chimney aur toofan. Camera ke qareeb chote aur halke. Check: toofan aur jalta cabin pehle se sust nahi. Files: `strokes.js`, `effects.js`, `chimney-smoke.js`, `spells.js`, tests. Pehle: 2, 3
 
-**Checkpoint A:** khet mukammal, camera ke saath FPS naapa hua. Tasveerein aap ko dikhaunga, lekin kaam nahi rukega.
+**Checkpoint A:** aag aur dhuan mukammal, camera ke saath FPS purane code ke muqable mein. Tasveerein aakhir mein dikhaunga, kaam nahi rukega.
 
-## Phase 2: Baqi chaar jagahein
-- [ ] **5. Jheel ka gaon.** Pani mein taangon par ghar, jetty, 4 kashtiyan jo hilti hain: 6 imaratein. Check: taangein kaato to ghar jheel mein gire, lakri taire; jetty par chal sakein. Files: `buildings.js`, `things.js`, `villages.js`, `debris.js`, tests. Pehle: 4
-- [ ] **6. Jungle ka gaon.** Ghane jungle mein khuli jagah, lakri ke cabin, oonchi machaan, lalteinein: 5 imaratein. Check: cabin poora jal jaye. Files: `buildings.js`, `things.js`, `villages.js`, `ground.js`, tests. Pehle: 4
-- [ ] **7. Pahari gaon.** Ghoomti pawan chakki, pathar ke ghar, chapel, chimney se dhuan: 5 imaratein. Check: chakki tootay to par ruk jayen, chimney tootay to dhuan band. Files: `buildings.js`, `villages.js`, `debris.js`, `world.js`, tests. Pehle: 4
-- [ ] **8. Purana qila.** Toote towers, gate, baghair chhat ka hall, giri deewarein: 5 imaratein. Check: toota hua bhi khud khara rahe. Files: `buildings.js`, `things.js`, `villages.js`, tests. Pehle: 4
+## Phase 2: Bijli
+- [ ] **5. Shaakhon wali bijli.** Har dafa alag, 5–9 shaakhein, 0.4 s mein 2–3 shaklein, aas paas ki 4 cheezon tak choti bijliyan. Check: 20 bijliyan sab alag; roshni ek second mein 3 dafa se zyada na chamke. Files: `lightning.js` (naya), `effects.js`, `spells.js`, tests. Pehle: 1
+- [ ] **6. Zameen par nishan.** Kaala, shaakhon wala jala hua nishan jo zameen ki shakal par baithe; pehle neela chamke. Check: heal se mit jaye, 40 se zyada na hon, paani par na bane. Files: `lightning.js`, `spells.js`, `world.js`, tests. Pehle: 5
+- [ ] **7. Paani.** Fireball par safed-neele chheente, bijli satah par daure. Check: jheel aur garden ke talab, dono. Files: `strokes.js`, `lightning.js`, `effects.js`, `spells.js`, tests. Pehle: 2, 5
 
-**Checkpoint B:** 28 imaratein, 12 qismein, koi do ek jaisi nahi. Har gaon 150 m se apni shakal se pehchana jaye.
+**Checkpoint B:** fire, smoke, fireball, dhamake aur bijli mein koi purana gol dhabba baqi nahi. Hawa se, dono view mein, aur gaon mein bhi dekha hua.
 
-## Phase 3: Jorna aur aakhri checks
-- [ ] **9. Pagdandiyan.** Garden se har gaon tak aur gharon ke beech; un par ghaas aur darakht nahi. Files: `ground.js`, `land.js`, `meadow.js`, `forest.js`, tests. Pehle: 5–8
-- [ ] **10. Aakhri checks aur docs.** FPS har gaon mein, aur imarat girte waqt garden ke muqable mein. Bahar se koi file nahi, production build, `SPEC.md` update. Pehle: sab
+## Phase 3: Aakhri checks
+- [ ] **8. Raftaar aur docs.** Purana aur naya baari baari naapna, production build, bahar se koi file nahi, `SPEC.md` update. Pehle: sab
 
-**Checkpoint C:** aap khelen: gaon khoobsurat hain? Todne mein maza hai?
+**Checkpoint C:** aap khelen: jadoo tez, nokila aur anime jaisa lagta hai?
 
-Har kaam mein: pehle test, phir code, saare 270 purane tests aur build, alag commit. Push nahi.
+Har kaam mein: pehle test, phir code, saare 301 purane tests aur build, alag commit. Push nahi.
 
 ## Khatre
-- **Raftaar:** tooti hui imarat phir soti nahi. Poora gaon tod dein to 1000 se zyada tukre jaagte rahenge. Is liye thehre hue malbe ka kharcha kaam 4 mein hi naapunga; FPS ki hadd toote to aap se poochunga.
-- **Khara rehna:** taangon wale ghar aur toote towers khud gir sakte hain. Is liye har qism par 10 s ka test hai.
+- **Raftaar:** camera ke qareeb bara dhuan screen ka bohat hissa bharta hai. Is liye kaam 1 se hi naapunga; FPS ki hadd toote to aap se poochunga.
+- **Andaz:** "anime jaisa" test se sabit nahi hota. Har kaam ke baad tasveerein dekh kar rang aur shakal theek karunga.
+- **Meri temporary jagah:** 5.6 GB bhari hui hai. Phir bhar gayi to tests ruk jayenge. 86 test-browser folders delete karne ki ijazat alag se chahiye.
 
 ## "Shuru karo" ka matlab haan hoga
-- is plan aur `SPEC-villages.md` par: gharon ke andar nahi ja sakte, aur gaon khali honge
-- `tasks/plan.md` aur `tasks/todo.md` mein urne wale plan ki jagah yeh plan rakhne par. Aap ke khel kar dekhne wale khule checks (9 purane aur urne wala) nayi list ke neeche mehfooz rahenge.
+- is plan aur `SPEC-anime-magic.md` par: bijli ka nishan heal tak rahega, toofan ka sirf dhuan naya hoga, kuch download nahi
+- `tasks/plan.md` aur `tasks/todo.md` mein gaon wale plan ki jagah yeh plan rakhne par. Aap ke 11 khule checks nayi list ke neeche mehfooz rahenge.
+- 86 folders delete karna is mein **shamil nahi**; us ke liye alag se "delete kar do" likhein.

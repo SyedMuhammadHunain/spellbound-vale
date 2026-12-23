@@ -1,28 +1,27 @@
-# Kaam: Gaon
+# Kaam: Anime jadoo
 
-## Phase 1: Buniyad aur pehla gaon
-- [x] **1. Ek ghar jo sota aur jaagta hai.** Aaj wala ghar khet ki jagah par: door se ek sasti copy, qareeb aane ya jadoo lagne par asli tukre. Zameen hamwar, darakht aur ghaas door. Check: jaag kar aur heal ho kar har tukra apni jagah; garden pehle jaisa. Files: `sleepers.js` (naya, `forest.js` se nikla), `forest-view.js`, `villages.js` (naya), `ground.js`, tests. Pehle: koi nahi
-- [x] **2. Baghair jhatke ke jaagna.** Ek tasveer mein ek hi imarat jaage, aur 40 m/s par waqt se pehle. Check: 8 gharon mein se tez uraan, deewar paar na ho, koi tasveer 35 ms se lambi nahi. Files: `sleepers.js`, `physics.js`, tests. Pehle: 1
-- [x] **3. Khet ki imaratein.** Deewar, shehteer, chhat, chimney ke hisse, aur un se kisan ke ghar, barn, chakki ka shed, stall: 7 imaratein. Check: har imarat 10 s khud khari rahe, neeche se kaato to gire. Files: `building-parts.js` (naya), `buildings.js`, `villages.js`, tests. Pehle: 1
-- [x] **4. Khet ki cheezein.** Kunwan, baar, bhoosa, gaari, chhota khet. Lakri jale, bhoosa sab se tez, pathar sirf kala ho. Check: chhe jadoo har cheez par. Files: `things.js` (naya), `villages.js`, `debris.js`, `spells.js`, tests. Pehle: 3
+## Phase 1: Brush stroke, aag aur dhuan
+- [ ] **1. Fireball naye strokes mein.** Ek material jo saare strokes banata hai (saaf kinare, 2–3 rang, phat kar khatam), aur us se fireball: safed beech, laptein, nokili dum. Check: strokes ki list apni hadd se na barhe; pehla fireball game na atkaye (35 ms). Files: `strokes.js` (naya), `effects.js`, `spells.js`, tests. Pehle: koi nahi
+- [ ] **2. Dhamaka.** Safed sitara, phailta ring, teen rang ki aag, dhuan. Check: aag ~0.6 s, dhuan ~2.5 s; taqat aur fasla pehle jaise; screen poori safed na ho. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
+- [ ] **3. Jalti cheezein.** Nokili laptein jo cheez par khari hon, hawa aur toofan mein jhukein; jalte cabin par oonchi laptein, chingariyan. Check: jalne ka waqt pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
+- [ ] **4. Dhuan har jagah.** Do rang ke mote gole: aag, gard, chimney aur toofan. Camera ke qareeb chote aur halke. Check: toofan aur jalta cabin pehle se sust nahi. Files: `strokes.js`, `effects.js`, `chimney-smoke.js`, `spells.js`, tests. Pehle: 2, 3
 
-- [x] **Checkpoint A:** khet mukammal, camera ke saath FPS naapa hua. Tasveerein aap ko dikhaunga, lekin kaam nahi rukega.
+- [ ] **Checkpoint A:** aag aur dhuan mukammal, camera ke saath FPS purane code ke muqable mein. Tasveerein aakhir mein dikhaunga, kaam nahi rukega.
 
-## Phase 2: Baqi chaar jagahein
-- [x] **5. Jheel ka gaon.** Pani mein taangon par ghar, jetty, 4 kashtiyan jo hilti hain: 6 imaratein. Check: taangein kaato to ghar jheel mein gire, lakri taire; jetty par chal sakein. Files: `buildings.js`, `things.js`, `villages.js`, `debris.js`, tests. Pehle: 4
-- [x] **6. Jungle ka gaon.** Ghane jungle mein khuli jagah, lakri ke cabin, oonchi machaan, lalteinein: 5 imaratein. Check: cabin poora jal jaye. Files: `buildings.js`, `things.js`, `villages.js`, `ground.js`, tests. Pehle: 4
-- [x] **7. Pahari gaon.** Ghoomti pawan chakki, pathar ke ghar, chapel, chimney se dhuan: 5 imaratein. Check: chakki tootay to par ruk jayen, chimney tootay to dhuan band. Files: `buildings.js`, `villages.js`, `debris.js`, `world.js`, tests. Pehle: 4
-- [x] **8. Purana qila.** Toote towers, gate, baghair chhat ka hall, giri deewarein: 5 imaratein. Check: toota hua bhi khud khara rahe. Files: `buildings.js`, `things.js`, `villages.js`, tests. Pehle: 4
+## Phase 2: Bijli
+- [ ] **5. Shaakhon wali bijli.** Har dafa alag, 5–9 shaakhein, 0.4 s mein 2–3 shaklein, aas paas ki 4 cheezon tak choti bijliyan. Check: 20 bijliyan sab alag; roshni ek second mein 3 dafa se zyada na chamke. Files: `lightning.js` (naya), `effects.js`, `spells.js`, tests. Pehle: 1
+- [ ] **6. Zameen par nishan.** Kaala, shaakhon wala jala hua nishan jo zameen ki shakal par baithe; pehle neela chamke. Check: heal se mit jaye, 40 se zyada na hon, paani par na bane. Files: `lightning.js`, `spells.js`, `world.js`, tests. Pehle: 5
+- [ ] **7. Paani.** Fireball par safed-neele chheente, bijli satah par daure. Check: jheel aur garden ke talab, dono. Files: `strokes.js`, `lightning.js`, `effects.js`, `spells.js`, tests. Pehle: 2, 5
 
-- [x] **Checkpoint B:** 28 imaratein, 12 qismein, koi do ek jaisi nahi. Har gaon 150 m se apni shakal se pehchana jaye.
+- [ ] **Checkpoint B:** fire, smoke, fireball, dhamake aur bijli mein koi purana gol dhabba baqi nahi. Hawa se, dono view mein, aur gaon mein bhi dekha hua.
 
-## Phase 3: Jorna aur aakhri checks
-- [x] **9. Pagdandiyan.** Garden se har gaon tak aur gharon ke beech; un par ghaas aur darakht nahi. Files: `ground.js`, `land.js`, `meadow.js`, `forest.js`, tests. Pehle: 5–8
-- [x] **10. Aakhri checks aur docs.** FPS har gaon mein, aur imarat girte waqt garden ke muqable mein. Bahar se koi file nahi, production build, `SPEC.md` update. Pehle: sab
+## Phase 3: Aakhri checks
+- [ ] **8. Raftaar aur docs.** Purana aur naya baari baari naapna, production build, bahar se koi file nahi, `SPEC.md` update. Pehle: sab
 
-- [ ] **Checkpoint C:** aap khelen: gaon khoobsurat hain? Todne mein maza hai?
+- [ ] **Checkpoint C:** aap khelen: jadoo tez, nokila aur anime jaisa lagta hai?
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
+- [ ] **Gaon:** aap khelen: gaon khoobsurat hain? Todne mein maza hai?
 - [ ] **Urna:** aap khelen: urna maza deta hai? Chehra khoobsurat hai? Webcam ke haath se urte hue jadoo bhi.
 - [ ] **Dunya A:** dunya abhi sada dikhegi. Aap bhaag kar dekhen: size aur jagahein theek hain? 60 FPS na mile to yahin ruk kar bataunga.
 - [ ] **Dunya B:** aap dekhen: ghaas, phool aur darakht anime jaise lagte hain?
