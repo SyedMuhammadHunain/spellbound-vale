@@ -3,7 +3,7 @@
 Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 1: Pehle khatre wali cheezein
-- [ ] **1. Raftaar ka naap.**
+- [ ] **1. Raftaar ka naap.** Ruka hua (2026-12-23): 1080p, camera ke saath 15-37 FPS, had 30. Haath ki ek nazar ~20 ms tak tasveer rokti hai; aap ka Chrome graphics chip ka ~58% le raha tha. Ilaaj: haath pehchanna Web Worker mein. Dobara naap tab, jab game ka doosra tab band ho.
 - [ ] **2. Model ki jaanch.**
 ## Phase 2: Dono view
 - [ ] **3. `V` se larki peeche se dikhe.**
