@@ -12,6 +12,8 @@ import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
 import { createFallingLeaves, createLeavesView, createPetals } from './falling-leaves.js';
 import { createFruit, createFruitView } from './fruit.js';
+import { animate, createParrotView, readParrots } from './parrot-view.js';
+import { COUNT, createParrots } from './parrots.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
@@ -73,6 +75,28 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
   scene.add(girl.root, girl.clothes, girl.palm, girl.fingertip);
 }, (error) => console.warn('The girl could not be loaded:', error));
+
+const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying);
+let parrotView = null;
+let parrotClips = null;
+fetch('/models/parrots.bin').then((answer) => answer.arrayBuffer()).then((buffer) => {
+  const flock = readParrots(buffer);
+  parrotClips = flock.clips;
+  parrotView = createParrotView(scene, flock, COUNT);
+}).catch((error) => console.warn('The parrots could not be loaded:', error));
+
+function updateParrots(dt) {
+  if (!parrotView) return;
+  const { storm } = world.wind;
+  if (storm.w > 0) parrots.frighten(stormPlace.set(storm.x, player.feet.y, storm.y), player.feet);
+  parrots.update(dt, {
+    feet: player.feet, velocity: player.velocity, speed: player.velocity.length(), wind: world.wind, isInAir: player.flightMode !== 'walk',
+    isRough: day.look.stars > 0.5 || day.look.rain > 0.2 || day.look.snow > 0.2,
+  });
+  for (const bird of parrots.birds) animate(bird, parrotClips, dt);
+  parrotView.draw(parrots.birds, camera.position);
+}
+const stormPlace = new THREE.Vector3();
 
 // Where spells start: her hand, or the hand on the screen
 const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
@@ -260,6 +284,7 @@ function pushPlayer(push) {
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
   fallingLeaves.blow(point, radius);
+  parrots.frighten(point, player.feet);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
 }
@@ -328,6 +353,7 @@ renderer.setAnimationLoop(() => {
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   leavesView.draw();
+  updateParrots(dt);
   fruitView.draw(camera.position, world.wind);
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
@@ -336,5 +362,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, day, fruit, fallingLeaves, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, day, fruit, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

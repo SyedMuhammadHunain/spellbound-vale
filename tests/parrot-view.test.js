@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { createParrotView, NEAR, poseAt, readParrots } from '../src/parrot-view.js';
+import { animate, createParrotView, NEAR, poseAt, readParrots } from '../src/parrot-view.js';
 
 const file = readFileSync(new URL('../public/models/parrots.bin', import.meta.url));
 const flock = readParrots(Uint8Array.from(file).buffer);
@@ -58,4 +58,15 @@ test('near parrots are drawn finely, far ones simply, and the rest not at all', 
   assert.deepEqual(drawn, [['macaw near', 1], ['macaw far', 2], ['lorikeet near', 1]]);
   view.draw([], new THREE.Vector3());
   assert.ok(scene.children.every((mesh) => !mesh.visible));
+});
+
+test('from one movement to the next there is no jump', () => {
+  const { clips } = flock;
+  const bird = { clip: 'Idle', clipTime: 0 };
+  animate(bird, clips, 1 / 60);
+  Object.assign(bird, { clip: 'Fly', clipTime: 0 });
+  animate(bird, clips, 1 / 60);
+  assert.ok(bird.pose.from < clips.Idle.frames && bird.pose.share < 0.2, 'still almost as it sat');
+  for (let i = 0; i < 20; i++) animate(bird, clips, 1 / 60);
+  assert.ok(bird.pose.from >= clips.Fly.from);
 });

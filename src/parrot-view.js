@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
 
+const BLEND = 0.18; // seconds from one movement to the next
 export const NEAR = 22; // metres; farther away they are drawn with fewer triangles
 
 // The file: length of the list of contents, the list, and then all numbers one after the other.
@@ -36,6 +37,18 @@ export function poseAt({ from, frames, seconds }, time) {
   return { from: from + frame, to: from + ((frame + 1) % frames), share: at - frame };
 }
 
+// Gives a bird its pose. When its movement changes, it goes over softly from the last picture.
+export function animate(bird, clips, dt) {
+  const next = poseAt(clips[bird.clip], bird.clipTime);
+  if (bird.shown !== bird.clip) {
+    bird.last = bird.pose ? (bird.pose.share < 0.5 ? bird.pose.from : bird.pose.to) : next.from;
+    bird.blend = bird.shown ? 0 : 1;
+    bird.shown = bird.clip;
+  }
+  bird.blend = Math.min(1, bird.blend + dt / BLEND);
+  bird.pose = bird.blend < 1 ? { from: bird.last, to: next.from, share: bird.blend } : next;
+}
+
 const HEAD = `
   attribute vec4 bones;
   attribute vec3 pose; // two rows of the picture, and how far it is on the way to the second
@@ -53,7 +66,7 @@ function moved(material, matrices) {
     shader.uniforms.matrices = { value: matrices };
     shader.vertexShader = HEAD + shader.vertexShader
       .replace('void main() {', 'void main() {\n vec4 rows[3] = vec4[3](birdRow(0), birdRow(1), birdRow(2));')
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal));')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal)) + vec3(0.0, 0.7, 0.0); // light feathers stay light below')
       .replace('#include <begin_vertex>', 'vec4 rest = vec4(position, 1.0); vec3 transformed = vec3(dot(rows[0], rest), dot(rows[1], rest), dot(rows[2], rest));');
   };
   material.customProgramCacheKey = () => 'parrot';
