@@ -8,6 +8,7 @@ import { createLight } from './hand-model.js';
 
 // The speed at which the feet of each clip do not slip
 const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
+const RUSH = [11.5, 14]; // metres per second: from a run to a fast run
 const RUN_STRIDE = 6.4;
 const MOST_TURN = 1.2; // how far the legs turn towards a sideways step
 const ELBOW_SIDE = new THREE.Vector3(0.55, -1, 0.25); // the elbow points down and outwards
@@ -116,6 +117,7 @@ export function createGirl({ scene: root, animations }) {
   const leftFingers = FINGERS.slice(1).map((finger) => [1, 2, 3].map((i) => bone[`${finger}_0${i}_l`]));
   const arm = [bone.upperarm_r, bone.lowerarm_r, bone.hand_r, ...fingerBones.flat()];
   // The pose from the clips. It is put back before the next step, because bones are also moved by hand.
+  const straightArm = Object.fromEntries(['l', 'r'].map((side) => [side, bone[`lowerarm_${side}`].quaternion.clone()]));
   const copyPose = () => Object.values(bone).map((part) => ({ part, position: part.position.clone(), quaternion: part.quaternion.clone() }));
   const clean = copyPose();
   const crouch = mixer.clipAction(THREE.AnimationClip.findByName(animations, 'crouch')).play();
@@ -266,6 +268,20 @@ export function createGirl({ scene: root, animations }) {
     if (angle < 1e-4) return;
     c.divideScalar(angle).applyQuaternion(root.quaternion);
     turnInWorld(part, rotation.setFromAxisAngle(c, angle));
+  }
+
+  // In the fast run she leans forward, and her arms stream out behind her.
+  function rush() {
+    const share = smoothstep(speed, ...RUSH);
+    if (share === 0) return;
+    c.set(1, 0, 0).applyQuaternion(root.quaternion);
+    for (const part of spine) turnInWorld(part, rotation.setFromAxisAngle(c, 0.18 * share));
+    for (const part of [bone.neck_01, bone.Head]) turnInWorld(part, rotation.setFromAxisAngle(c, -0.36 * share)); // she looks ahead
+    for (const side of ['l', 'r']) {
+      bend(bone[`upperarm_${side}`], -0.75 * share, 0.3 * share);
+      const elbowBend = bone[`lowerarm_${side}`];
+      elbowBend.quaternion.slerp(straightArm[side], 0.75 * share);
+    }
   }
 
   // How far she leans, from how she flies
@@ -430,6 +446,7 @@ export function createGirl({ scene: root, animations }) {
         root.position.copy(feet);
         walk(dt, isInAir ? STILL : velocity, yaw, time, 1 - smoothstep(rise, 0.45, 1));
         turnBody(yaw, pitch);
+        if (!isInAir) rush();
         if (air > 0) {
           hang(time);
           holdOn();

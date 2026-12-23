@@ -49,6 +49,54 @@ test('F lifts her, and W flies where she looks, also up', () => {
   assert.ok(Math.abs(player.eyes.y - player.feet.y - 1.75) < 0.2, 'her eyes stay with her');
 });
 
+// How fast she is on open ground, after so many seconds
+function paceAfter(game, seconds) {
+  game.play(seconds);
+  return Math.hypot(game.player.velocity.x, game.player.velocity.z);
+}
+const open = () => {
+  const game = createGame();
+  game.lookTo(3, 0); // softly downhill, with nothing in the way
+  return game;
+};
+
+test('she has four paces: a slow walk, an easy run, a run, and after 1.5 seconds of it a fast run', () => {
+  const near = (speed, wanted) => assert.ok(Math.abs(speed - wanted) < wanted * 0.05, `${speed} instead of ${wanted}`);
+  const game = open();
+  game.press('KeyW');
+  near(paceAfter(game, 0.6), 6);
+  game.player.changePace();
+  near(paceAfter(game, 0.6), 1.6);
+  game.player.changePace();
+  near(paceAfter(game, 0.6), 6);
+  game.player.changePace();
+  game.press('KeyW', 'ShiftLeft');
+  near(paceAfter(game, 0.7), 11);
+  near(paceAfter(game, 0.6), 11);
+  near(paceAfter(game, 1.6), 14);
+  game.press('KeyW');
+  near(paceAfter(game, 0.5), 6); // Shift has ended the slow walk
+  game.press('KeyW', 'ShiftLeft');
+  near(paceAfter(game, 1), 11); // the fast run begins anew
+});
+
+test('she changes pace softly, but answers at once', () => {
+  const game = open();
+  let before = 0;
+  const speed = () => Math.hypot(game.player.velocity.x, game.player.velocity.z);
+  const steady = () => { assert.ok(Math.abs(speed() - before) < 3, `from ${before} to ${speed()}`); before = speed(); };
+  game.press('KeyW');
+  game.play(DT, steady);
+  assert.ok(speed() > 0.4, 'she moves in the first picture');
+  game.play(0.25, steady);
+  assert.ok(speed() > 5.2, `after a quarter of a second: ${speed()}`);
+  game.press();
+  game.play(0.25, steady);
+  assert.ok(speed() < 0.6, `a quarter of a second after the key: ${speed()}`);
+  game.play(0.3);
+  assert.ok(speed() < 0.01);
+});
+
 test('without F, looking up and walking stays on the ground', () => {
   const { player, press, play, lookTo } = createGame();
   lookTo(0, 1.2);

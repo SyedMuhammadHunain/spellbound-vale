@@ -6,8 +6,13 @@ import { createHand } from './hand-model.js';
 
 const EYE_HEIGHT = 1.75;
 const LYING_VIEW = 1.2;
+const STROLL_SPEED = 1.6;
 const WALK_SPEED = 6;
 const RUN_SPEED = 11;
+const RUSH_SPEED = 14; // the fast run
+const RUSH_AFTER = 1.5; // seconds of running
+const RUSH_TIME = 0.8; // from the run to the fast run
+const PACE_CHANGE = 12; // how quickly she gets to another speed
 const LOOK_SPEED = 0.0022;
 const TURN_PACE = 15; // how quickly she turns to where the player looks
 const MOVES_FROM = 1; // metres per second; slower than this she counts as still
@@ -42,6 +47,9 @@ export function createPlayer(camera, physics) {
   let stillFor = 0;
   let rise = 1; // 0 is lying, 1 is standing
   let safeFor = 0;
+  let isStrolling = false;
+  let runFor = 0; // seconds she has been running
+  const going = new THREE.Vector3(); // over the ground, in metres per second
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
@@ -71,6 +79,15 @@ export function createPlayer(camera, physics) {
     if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround);
   }
 
+  // How fast she wants to go on the ground, in metres per second
+  function paceOnLand(dt, isMoving) {
+    if (isFast()) isStrolling = false;
+    runFor = isFast() && isMoving ? runFor + dt : 0;
+    if (!isMoving) return 0;
+    if (isStrolling) return STROLL_SPEED;
+    return isFast() ? THREE.MathUtils.lerp(RUN_SPEED, RUSH_SPEED, THREE.MathUtils.smoothstep(runFor, RUSH_AFTER, RUSH_AFTER + RUSH_TIME)) : WALK_SPEED;
+  }
+
   const isFast = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
 
   return {
@@ -85,6 +102,10 @@ export function createPlayer(camera, physics) {
     get flightMode() { return flight.mode; }, // see flight.js
     get lean() { return flight.lean; }, // to her right, on the broom
     changeFlight() { if (this.isUp) flight.next(); },
+    // How far she is in the fast run, from 0 to 1
+    get rush() { return flight.isFlying ? 0 : THREE.MathUtils.smoothstep(Math.hypot(velocity.x, velocity.z), RUN_SPEED + 0.5, RUSH_SPEED); },
+    // Slow walk on or off. Returns whether she walks slowly now.
+    changePace() { return (isStrolling = !isStrolling); },
 
     get isUp() { return !body && rise === 1; },
     get canFall() { return this.isUp && safeFor <= 0; },
@@ -124,11 +145,17 @@ export function createPlayer(camera, physics) {
       isSteered = move.lengthSq() > 0;
       const isInAir = rise === 1 && flight.isFlying;
       const isWalking = !isInAir && move.lengthSq() > 0;
-      if (isWalking) {
-        move.normalize().applyAxisAngle(UP, yaw).multiplyScalar((isFast() ? RUN_SPEED : WALK_SPEED) * dt);
+      if (isInAir) {
+        fly(dt);
+        going.copy(velocity).setY(0).clampLength(0, RUN_SPEED); // she lands running
+        runFor = 0;
+      } else if (rise < 1) going.set(0, 0, 0);
+      else {
+        move.normalize().applyAxisAngle(UP, yaw).multiplyScalar(paceOnLand(dt, isWalking));
+        going.lerp(move, 1 - Math.exp(-dt * PACE_CHANGE));
+        if (!isWalking && going.length() < 0.1) going.set(0, 0, 0);
       }
-      if (isInAir) fly(dt);
-      else if (!body) walker.move(move.x, move.z, dt);
+      if (!isInAir && !body) walker.move(going.x * dt, going.z * dt, dt);
       const { feet } = walker;
       if (rise < 1) {
         // The view follows her softly, and does not tumble with her.

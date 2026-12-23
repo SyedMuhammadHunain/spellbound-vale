@@ -61,7 +61,7 @@ test('she stands on the ground and looks where the player looks', () => {
   }
 });
 
-for (const [name, velocity] of [['forward', [0, -6]], ['running', [0, -11]], ['backward', [0, 6]], ['sideways', [6, 0]]]) {
+for (const [name, velocity] of [['strolling', [0, -1.6]], ['forward', [0, -6]], ['running', [0, -11]], ['as fast as she can', [0, -14]], ['backward', [0, 6]], ['sideways', [6, 0]]]) {
   test(`her steps fit her speed: ${name}`, () => {
     const { at, live, feet } = setup();
     live(1, { velocity });
@@ -141,4 +141,22 @@ test('in a pinch her thumb and index finger meet', () => {
   her.live(1, { hand: raise('pinch') });
   const gap = her.at('thumb_04_leaf_r').distanceTo(her.at('index_04_leaf_r'));
   assert.ok(gap < 0.045, `${gap} m apart`);
+});
+
+test('as fast as she can, she leans forward with her arms behind her', () => {
+  const { girl, at, live, feet } = setup();
+  live(0.1);
+  const rest = girl.bone.Head.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
+  const look = () => {
+    const sum = { lean: 0, hand: 0 };
+    live(1, { velocity: [0, -14] });
+    live(1.2, { velocity: [0, -14], each() { sum.lean -= (at('neck_01').z - at('pelvis').z) / 72; sum.hand += (at('hand_l').z - at('upperarm_l').z) / 72; } });
+    return sum;
+  };
+  const { lean, hand } = look();
+  assert.ok(lean > 0.2, `her neck is ${lean} m ahead of her hips`);
+  const face = new THREE.Vector3(0, 0, 1).applyQuaternion(girl.bone.Head.getWorldQuaternion(new THREE.Quaternion()).multiply(rest));
+  assert.ok(Math.abs(face.y) < 0.35, `she looks ahead, not down: ${face.y}`);
+  assert.ok(hand > 0.2, `her hand is ${hand} m behind her shoulder`);
+  assert.ok(at('Head').y - feet.y > 1.2);
 });

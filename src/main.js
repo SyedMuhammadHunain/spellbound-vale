@@ -8,7 +8,7 @@ import { createView } from './view.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { fallAt } from './falling-water.js';
-import { groundHeight } from './ground.js';
+import { groundHeight, waterAt } from './ground.js';
 import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
@@ -188,6 +188,7 @@ addEventListener('keydown', (event) => {
     else lockMouse();
   }
   if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
+  if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? 'Aahista chalna. C: wapas' : 'Halki daur', 3);
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
   if (event.code === 'KeyT' && !event.repeat) hint.say(SKY_NAMES[day.nextTime()], 3);
   if (event.code === 'KeyG' && !event.repeat) hint.say(SKY_NAMES[day.nextWeather()], 3);
@@ -314,7 +315,7 @@ function updateView(dt, now) {
   player.face(dt, !view.isBehind || isCasting);
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
   view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned });
-  windLines.update(dt, player.eyes, player.velocity);
+  windLines.update(dt, player.eyes, player.velocity, player.rush);
   const isDry = weather.dryRadius > 1; // a roof keeps rain and snow off
   const { rain, snow } = day.look;
   girl?.damp.update(dt, { rain: isDry ? 0 : rain, snow: isDry ? 0 : snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
@@ -339,6 +340,19 @@ function updateView(dt, now) {
     from[place].getWorldPosition(magicHand[place].position);
     magicHand[place].updateMatrixWorld();
   }
+}
+
+// In the fast run her feet throw up dust, or drops where it is wet.
+const KICK_EVERY = 0.13; // seconds
+const heel = new THREE.Vector3();
+let untilKick = 0;
+function kickDust(dt) {
+  if ((untilKick -= dt) > 0 || player.rush < 0.3) return;
+  untilKick = KICK_EVERY;
+  heel.copy(player.velocity).multiplyScalar(-0.04).add(player.feet);
+  heel.y += 0.1;
+  if (waterAt(heel.x, heel.z) || day.look.wet > 0.4) effects.splash(heel, 1.2);
+  else effects.puff(heel, 1, 0.25, 0.55);
 }
 
 // Bushes lose leaves when she runs through them.
@@ -383,6 +397,7 @@ renderer.setAnimationLoop(() => {
   chimneySmoke.update(dt, player.feet);
   petals.update(dt, player.feet);
   brushBushes(dt);
+  kickDust(dt);
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   pieceRenderer.draw(world.structures, world.wind);

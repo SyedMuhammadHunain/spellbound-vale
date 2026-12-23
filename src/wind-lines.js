@@ -22,9 +22,10 @@ export function createWindLines(scene) {
 
   return {
     lines,
-    update(dt, eyes, velocity) {
+    // rush: how far she is in the fast run on the ground, from 0 to 1
+    update(dt, eyes, velocity, rush = 0) {
       const speed = velocity.length();
-      material.opacity = STRONGEST * smoothstep(speed, FROM, FULL);
+      material.opacity = STRONGEST * Math.max(smoothstep(speed, FROM, FULL), rush * 0.6);
       lines.visible = material.opacity > 0.01;
       gone += speed * dt * 1.2;
       if (!lines.visible) return;
