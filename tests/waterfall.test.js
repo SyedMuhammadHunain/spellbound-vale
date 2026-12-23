@@ -187,3 +187,15 @@ test('an explosion in it throws up a wall of drops and tears a hole, which close
   run(4);
   assert.ok(waterfall.hole.w < 0.01 && !waterfall.spray.parts.wall.visible);
 });
+
+test('it knows who stands behind the falling water', () => {
+  const waterfall = createWaterfall(new THREE.Scene(), {}, createDay().look);
+  const at = (away, side = 0) => {
+    const [x, z] = [FALL.x(FALL.lip + away, side), FALL.z(FALL.lip + away, side)];
+    return { x, y: groundHeight(x, z), z };
+  };
+  for (const away of [6, 8, 10]) assert.ok(waterfall.isBehind(at(away)), `${away} m from the lip`);
+  assert.ok(!waterfall.isBehind(at(24)), 'in front of it');
+  assert.ok(!waterfall.isBehind(at(8, 15)), 'beside it');
+  assert.ok(!waterfall.isBehind({ x: 0, y: 1, z: 0 }), 'in the garden');
+});

@@ -33,6 +33,9 @@ const LEATHER = '#4a2f1d';
 
 const { lerp, clamp } = THREE.MathUtils;
 
+// How strong the storm is at a place, from 0 to 1
+export const stormAt = ({ x, z }, { storm }) => storm.w * Math.exp(-((x - storm.x) ** 2 + (z - storm.y) ** 2) / 300);
+
 // Which way the air pushes at a place. wind is as world.js has it.
 export function windAt(place, { time, storm }, push) {
   const gust = 0.6 + 0.4 * Math.sin(time * 1.7 + place.x * 0.3);
@@ -187,7 +190,7 @@ const PARTS = {
     isLong: true, // it hangs around her legs: closed at the inside, and gathered in the air
     material: () => paint(drawRobe),
     avoid: ['l', 'r'].flatMap((side) => [
-      [`thigh_${side}`, `calf_${side}`, 0.15], [`calf_${side}`, `foot_${side}`, 0.15], [`foot_${side}`, `ball_${side}`, 0.1, TOES],
+      [`thigh_${side}`, `calf_${side}`, 0.15], [`calf_${side}`, `foot_${side}`, 0.16], [`foot_${side}`, `ball_${side}`, 0.1, TOES],
     ]),
     shape(t, angle) {
       const fold = 1 + 0.11 * t * Math.cos(angle * 10);

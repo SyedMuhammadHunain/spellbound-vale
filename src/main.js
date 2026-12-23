@@ -8,7 +8,7 @@ import { createView } from './view.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { fallAt } from './falling-water.js';
-import { groundHeight, waterAt } from './ground.js';
+import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
@@ -298,6 +298,7 @@ function splashInFall(dt) {
   }
 }
 
+const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
   world.waterfall.hit(point, radius);
@@ -305,8 +306,35 @@ function onBlast(point, radius, force) {
   fallingLeaves.tearPetals(point, radius, flowersAt, petalColors);
   world.pressed.wave(point, radius);
   parrots.frighten(point, player.feet);
+  const [x, z] = [point.x - player.feet.x, point.z - player.feet.z];
+  if (girl && Math.hypot(x, z) < STARTLES) girl.moves.startle(Math.sin(Math.atan2(-x, -z) - player.facing));
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
+}
+
+// What is around her that she answers to, see girl-moves.js. A new look for birds twice a second.
+const SEES_BIRD = 13; // metres
+const around = { rain: 0, snow: 0, depth: 0, isBehindFall: false, sees: null };
+let untilLook = 0;
+function lookAround(dt) {
+  const { feet, facing } = player;
+  const isDry = weather.dryRadius > 1; // a roof keeps rain and snow off
+  around.rain = isDry ? 0 : day.look.rain;
+  around.snow = isDry ? 0 : day.look.snow;
+  const water = waterAt(feet.x, feet.z);
+  around.depth = water ? waterHeight(water) - feet.y : 0;
+  around.isBehindFall = world.waterfall.isBehind(feet);
+  if ((untilLook -= dt) > 0) return around;
+  untilLook = 0.5;
+  around.sees = null;
+  let nearest = SEES_BIRD;
+  for (const { position } of parrots.birds) {
+    const [x, z] = [position.x - feet.x, position.z - feet.z];
+    const far = Math.hypot(x, z);
+    const isAhead = -x * Math.sin(facing) - z * Math.cos(facing) > far * 0.1;
+    if (far < nearest && isAhead) [nearest, around.sees] = [far, position];
+  }
+  return around;
 }
 
 // Places the camera, and shows her or only her hand.
@@ -316,9 +344,8 @@ function updateView(dt, now) {
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
   view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned });
   windLines.update(dt, player.eyes, player.velocity, player.rush);
-  const isDry = weather.dryRadius > 1; // a roof keeps rain and snow off
-  const { rain, snow } = day.look;
-  girl?.damp.update(dt, { rain: isDry ? 0 : rain, snow: isDry ? 0 : snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
+  const { rain, snow } = lookAround(dt);
+  girl?.damp.update(dt, { rain, snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;
@@ -327,7 +354,7 @@ function updateView(dt, now) {
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
-      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight });
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around });
     }
   }
   broom.update(dt, {

@@ -168,6 +168,11 @@ export function createWaterfall(scene, groundUniforms, look) {
     spray,
     gaps,
     hole,
+    // Is this place behind the falling water?
+    isBehind({ x, y, z }) {
+      const seen = seenFromFall(top.set(x, y + 1, z));
+      return Boolean(seen) && Math.abs(seen.side) < HALF && seen.front < 0 && seen.front > -9; // as far as the rock
+    },
     get isOverHer() { return sources.includes('her'); },
 
     // An explosion. Returns whether it was in the water.

@@ -1,13 +1,20 @@
 // The player's own character: her body, how she walks and flies, and her right arm.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
-import { createFace } from './face.js';
-import { createClothes, createDamp, ROBE_COLOR } from './girl-clothes.js';
+import { addSmile, createFace } from './face.js';
+import { createMoves } from './girl-moves.js';
+import { createClothes, createDamp, ROBE_COLOR, stormAt } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
 
 // The speed at which the feet of each clip do not slip
 const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
+const SHIFT = 0.022; // metres her hips go to each side
+const LAND_AT = 0.2; // seconds into the clip: her knees are bent most
+const LAND_BEND = 0.6;
+const TURN_LEAN = 0.022; // radians for each radian and metre per second
+const BRAKE_LEAN = 0.005;
+const GAZE_MOST = 1.15; // radians to each side
 const RUSH = [11.5, 14]; // metres per second: from a run to a fast run
 const RUN_STRIDE = 6.4;
 const MOST_TURN = 1.2; // how far the legs turn towards a sideways step
@@ -51,7 +58,7 @@ const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 const UP = new THREE.Vector3(0, 1, 0);
 const STILL = new THREE.Vector3();
 const { smoothstep } = THREE.MathUtils;
-const CALM = { time: 0, storm: new THREE.Vector4() };
+const CALM = { time: 0, storm: new THREE.Vector4(0, 0, 0, 0) };
 
 // Nobody ever sees her thighs in the robe, so they are not drawn, and cannot come through it.
 function leaveOutThighs({ geometry, skeleton }) {
@@ -97,7 +104,21 @@ export function createGirl({ scene: root, animations }) {
   const damp = createDamp();
   const clothes = createClothes(bone, damp);
   for (const name of ['clothes', 'boots', 'hair']) damp.show(root.getObjectByName(name).material);
-  const face = createFace(['face', 'lines'].map((name) => root.getObjectByName(name)));
+  const faceParts = ['face', 'lines'].map((name) => root.getObjectByName(name));
+  for (const part of faceParts) {
+    addSmile(part);
+    part.morphTargetInfluences = part.geometry.morphAttributes.position.map(() => 0);
+  }
+  const face = createFace(faceParts);
+  const moves = createMoves();
+  // Places for her hands, given while she stands as the model came, kept on a bone
+  const onBone = (name, x, y, z) => ({ part: bone[name], place: bone[name].worldToLocal(new THREE.Vector3(x, y, z)) });
+  const HANDS = {
+    hat: onBone('Head', 0.29, 1.62, 0.07),
+    hairTop: onBone('Head', 0.17, 1.55, 0.07),
+    hairEnd: onBone('spine_03', 0.17, 1.34, 0.25),
+    wand: onBone('spine_03', -0.13, 1.24, 0.36),
+  };
   const mixer = new THREE.AnimationMixer(root);
   const actions = GAITS.map(([name]) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play());
 
@@ -120,7 +141,9 @@ export function createGirl({ scene: root, animations }) {
   const straightArm = Object.fromEntries(['l', 'r'].map((side) => [side, bone[`lowerarm_${side}`].quaternion.clone()]));
   const copyPose = () => Object.values(bone).map((part) => ({ part, position: part.position.clone(), quaternion: part.quaternion.clone() }));
   const clean = copyPose();
-  const crouch = mixer.clipAction(THREE.AnimationClip.findByName(animations, 'crouch')).play();
+  const still = (name) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play();
+  const [crouch, landing, flinch] = ['crouch', 'land', 'flinch'].map(still);
+  let wasInAir = false;
   let lying = null; // the pose she lay in, and where her hips were in the world
   let limbTurns = []; // how the bones of her limbs were turned when the fall began
   let hipOffset = new THREE.Vector3();
@@ -133,6 +156,10 @@ export function createGirl({ scene: root, animations }) {
   let air = 0; // 0 is on the ground, 1 in the air
   let lean = 0; // forwards
   let tilt = 0; // to her right
+  let lastYaw = 0;
+  let lastAhead = 0;
+  let gazeTurn = 0;
+  let gazeUp = 0;
   let ride = 0; // 1 is sitting on the broom
   const parentTurn = new THREE.Quaternion();
   const rotation = new THREE.Quaternion();
@@ -233,10 +260,17 @@ export function createGirl({ scene: root, animations }) {
     const i = next === 0 ? GAITS.length - 1 : next;
     const [low, high] = [GAITS[i - 1][1], GAITS[i][1]];
     const share = THREE.MathUtils.clamp((speed - low) / (high - low), 0, 1);
+    // One moment of a clip is enough: how she bends her knees when she lands, and how she starts from a blast
+    const { land, startle } = moves.pose;
+    landing.setEffectiveWeight(LAND_BEND * land * (1 - crouching));
+    landing.time = LAND_AT;
+    flinch.setEffectiveWeight(0.6 * startle * (1 - land) * (1 - crouching));
+    flinch.time = 0.05;
+    const bent = LAND_BEND * land + 0.6 * startle * (1 - land);
     let strideLength = 0;
     actions.forEach((action, k) => {
       const weight = k === i ? share : k === i - 1 ? 1 - share : 0;
-      action.setEffectiveWeight(weight * (1 - crouching));
+      action.setEffectiveWeight(weight * (1 - crouching) * (1 - bent));
       if (k === 0) return;
       const natural = GAITS[k][0] === 'run' ? RUN_STRIDE : GAITS[k][1];
       strideLength += weight * natural * action.getClip().duration;
@@ -302,9 +336,17 @@ export function createGirl({ scene: root, animations }) {
       wanted = -0.75 * Math.atan2(a.y, Math.hypot(a.x, a.z) + 4);
       wantedTilt = turnLean;
     }
-    const follow = 1 - Math.exp(-dt * 5);
-    lean += ((isInAir ? wanted : 0) - lean) * follow;
-    tilt += ((isInAir ? wantedTilt : 0) - tilt) * follow;
+    if (!isInAir && dt > 0) {
+      // On the ground she leans into a turn, forward when she sets off, and back when she stops.
+      const round = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw)) / dt;
+      wantedTilt = -THREE.MathUtils.clamp(round * TURN_LEAN * ahead, -0.24, 0.24);
+      wanted = THREE.MathUtils.clamp(((ahead - lastAhead) / dt) * BRAKE_LEAN, -0.2, 0.1);
+    }
+    lastYaw = yaw;
+    lastAhead = ahead;
+    const follow = 1 - Math.exp(-dt * (isInAir ? 5 : 9));
+    lean += (wanted - lean) * follow;
+    tilt += (wantedTilt - tilt) * follow;
   }
 
   // Loose legs, pointed toes, arms a little away from her body. On the broom she sits.
@@ -349,8 +391,9 @@ export function createGirl({ scene: root, animations }) {
   function turnBody(yaw, pitch) {
     // The legs go where she walks, the upper body looks ahead.
     root.rotation.set(lean, yaw + Math.PI + turn, tilt);
-    root.position.y += HIPS;
-    root.position.sub(b.set(0, HIPS, 0).applyQuaternion(root.quaternion)); // around her hips
+    const middle = HIPS * air; // she turns around her hips in the air, and around her feet on the ground
+    root.position.y += middle;
+    root.position.sub(b.set(0, middle, 0).applyQuaternion(root.quaternion));
     root.updateMatrixWorld(true);
     for (const part of spine) turnInWorld(part, rotation.setFromAxisAngle(UP, -turn / 3));
     c.set(1, 0, 0).applyAxisAngle(UP, yaw);
@@ -377,6 +420,79 @@ export function createGirl({ scene: root, animations }) {
     const toWrist = target.multiplyScalar(distance).sub(elbow).normalize();
     pointAt(upper, lower, elbow.normalize());
     pointAt(lower, wrist, toWrist);
+  }
+
+  // Brings a hand to a place in the world. fingers: where they point; share: how far, from 0 to 1.
+  function moveHand(side, share, place, fingers, elbowTo) {
+    if (share < 0.01) return;
+    const parts = ['upperarm', 'lowerarm', 'hand'].map((name) => bone[`${name}_${side}`]);
+    const before = parts.map((part) => part.quaternion.clone());
+    parts[0].updateWorldMatrix(true, true);
+    target.copy(place).sub(c.setFromMatrixPosition(parts[0].matrixWorld));
+    pole.copy(elbowTo).applyQuaternion(root.quaternion);
+    reach(...parts);
+    pointAt(parts[2], bone[`middle_01_${side}`], elbow.copy(fingers).applyQuaternion(root.quaternion).normalize());
+    parts.forEach((part, i) => part.quaternion.slerpQuaternions(before[i], rotation.copy(part.quaternion), share));
+    parts[0].updateMatrixWorld(true);
+  }
+  const placeOf = ({ part, place }, to) => part.localToWorld(to.copy(place));
+
+  // What she does by herself, see girl-moves.js. sees: the thing she looks at, or null
+  const [spot, spot2, fingers, elbowTo] = Array.from({ length: 4 }, () => new THREE.Vector3());
+  function act(dt, sees, time) {
+    const { hat, hair, cold, wand, lift, up, turn: aside, gaze, brace, shift, along } = moves.pose;
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(root.quaternion);
+    // Her weight goes from one leg to the other; her feet stay.
+    if (Math.abs(shift) > 0.01) {
+      const hips = bone.pelvis;
+      hips.getWorldQuaternion(view);
+      moveHips(hips.getWorldPosition(spot).addScaledVector(side, shift * SHIFT), rotation.copy(view));
+      hips.updateMatrixWorld(true);
+      fingers.set(0, 0, 1).applyQuaternion(root.quaternion);
+      for (const name of ['thigh_l', 'thigh_r']) turnInWorld(bone[name], rotation.setFromAxisAngle(fingers, -shift * SHIFT / HIPS));
+      turnInWorld(bone.spine_01, rotation.setFromAxisAngle(fingers, shift * SHIFT));
+    }
+    if (brace > 0.01) for (const part of spine) turnInWorld(part, rotation.setFromAxisAngle(side, 0.06 * brace));
+
+    if (sees) {
+      spot.copy(sees).sub(bone.Head.getWorldPosition(spot2)).applyQuaternion(rotation.copy(root.quaternion).invert());
+      const follow = 1 - Math.exp(-dt * 5);
+      gazeTurn += (THREE.MathUtils.clamp(Math.atan2(spot.x, spot.z), -GAZE_MOST, GAZE_MOST) - gazeTurn) * follow;
+      gazeUp += (THREE.MathUtils.clamp(Math.atan2(spot.y, Math.hypot(spot.x, spot.z)), -0.5, 0.7) - gazeUp) * follow;
+    }
+    const headTurn = aside + gazeTurn * gaze - 0.3 * wand;
+    const headUp = up + gazeUp * gaze - 0.3 * wand + 0.12 * cold * Math.sin(time * 23) * 0.15;
+    if (Math.abs(headTurn) + Math.abs(headUp) > 0.002) {
+      for (const [part, share] of [[bone.spine_03, 0.15], [bone.neck_01, 0.35], [bone.Head, 0.5]]) {
+        turnInWorld(part, rotation.setFromAxisAngle(UP, headTurn * share));
+        turnInWorld(part, rotation.setFromAxisAngle(side, -headUp * share));
+      }
+    }
+    if (lift > 0.01) {
+      for (const name of ['l', 'r']) {
+        bend(bone[`upperarm_${name}`], 0.25 * lift, (0.75 + 0.07 * Math.sin(time * 2.1)) * lift);
+        bend(bone[`lowerarm_${name}`], 0.5 * lift, 0.25 * lift);
+      }
+    }
+    bone.spine_03.updateMatrixWorld(true);
+    if (hat > 0.01) moveHand('l', hat, placeOf(HANDS.hat, spot), fingers.set(-0.35, 1, -0.1), elbowTo.set(1, -0.5, 0.3));
+    if (hair > 0.01) {
+      placeOf(HANDS.hairTop, spot).lerp(placeOf(HANDS.hairEnd, spot2), smoothstep((along * 2.4) % 1.2, 0.1, 1));
+      moveHand('l', hair, spot, fingers.set(-0.6, 0.6, -0.35), elbowTo.set(1, -0.9, 0.2));
+    }
+    if (cold > 0.01) {
+      const rub = Math.sin(time * 7) * 0.05;
+      for (const [name, other, way] of [['l', 'r', 1], ['r', 'l', -1]]) {
+        spot.setFromMatrixPosition(bone[`upperarm_${other}`].matrixWorld).lerp(spot2.setFromMatrixPosition(bone[`lowerarm_${other}`].matrixWorld), 1.05); // below the cape
+        spot.add(spot2.set(way * 0.06, rub * way, 0.12 + (way > 0 ? 0.05 : 0)).applyQuaternion(root.quaternion));
+        moveHand(name, cold, spot, fingers.set(-way, 0.15, -0.25), elbowTo.set(way * 0.6, -1, 0.4));
+      }
+    }
+    if (wand > 0.01) {
+      moveHand('r', wand, placeOf(HANDS.wand, spot), fingers.set(0.45, 0.8, 0.35), elbowTo.set(-1, -0.8, -0.1));
+      fingers.set(0, 1, 0).applyQuaternion(root.quaternion);
+      turnInWorld(bone.hand_r, rotation.setFromAxisAngle(fingers, Math.sin(along * Math.PI * 4) * 0.7 * wand));
+    }
   }
 
   // hand: { wrist, joints, isRaised } as the hand on the screen has them, see hand-model.js
@@ -422,6 +538,7 @@ export function createGirl({ scene: root, animations }) {
     root,
     bone,
     clothes: clothes.group,
+    moves, // what she does by herself, see girl-moves.js
     damp, // how wet and how snowy she is
     broom,
     // The two ends of the straight part of the broom, in the world
@@ -433,10 +550,19 @@ export function createGirl({ scene: root, animations }) {
 
     // mode: how she moves, see flight.js
     // fall: null while she is up, else { body, rise }, see player.js
+    // around: { rain, snow, depth: of the water, isBehindFall, sees: a place she looks at, or null }
     // feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
-    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false }) {
-      face.update(dt, { isThrown: Boolean(fall?.body), isCasting });
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false, around = {} }) {
       const isInAir = mode !== 'walk' && !fall;
+      const { sees = null } = around;
+      moves.update(dt, {
+        ...around, sees: Boolean(sees), storm: stormAt(feet, wind), isStill: Math.hypot(velocity.x, velocity.z) < 0.3,
+        isBusy: hand.isRaised || isCasting, isUp: !isInAir && !fall,
+      });
+      const { squint, smile } = moves.pose;
+      face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile });
+      if (wasInAir && !isInAir && !fall) moves.land(1);
+      wasInAir = isInAir;
       const isRiding = isInAir && mode === 'broom';
       flySpeed = velocity.length();
       leanInto(dt, velocity, yaw, isInAir, isRiding, turnLean);
@@ -446,7 +572,8 @@ export function createGirl({ scene: root, animations }) {
         root.position.copy(feet);
         walk(dt, isInAir ? STILL : velocity, yaw, time, 1 - smoothstep(rise, 0.45, 1));
         turnBody(yaw, pitch);
-        if (!isInAir) rush();
+        rush(); // these two fade by themselves when she leaves the ground
+        act(dt, sees, time);
         if (air > 0) {
           hang(time);
           holdOn();

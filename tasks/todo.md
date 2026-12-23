@@ -14,8 +14,8 @@ Source spec: `SPEC-living-girl.md`.
 ## Phase 2: Chaal aur harkatein
 - [x] **4. Harkaton ka pack.** `Universal Animation Library[Standard].zip` download (15 MB, project se bahar), andar ki harkaton ki list, kaam ki harkatein `girl.glb` mein (1 MB tak izafa), license file. Jo na mile wo code se. Check: purani 5 harkatein waisi hi. Files: `girl.glb`, `LICENSE.txt`, tests. Pehle: koi nahi
 - [x] **5. Chaar raftaarein.** `C` aahista (1.6 m/s), `WASD` 6, `Shift` 11, 1.5 s baad 14: aage jhukna, hawa ki lakeerein, dhool ya chheente. Check: paon na phislein; button ka jawab foran. Files: `player.js`, `girl.js`, `hint.js`, tests. Pehle: 1, 4
-- [ ] **6. Khari hui bhi zinda.** Saans, wazan badalna, idhar udhar dekhna, topi, baal; palkein aur muskurahat. Mor par jhukna, rukte hue phisalna, utar kar ghutne morna. Check: kisi bhi button par foran khatam. Files: `girl-moves.js` (nayi), `girl.js`, `face.js`, tests. Pehle: 5
-- [ ] **7. Dunya ko jawab.** Toofan mein topi pakarna, baarish mein upar dekhna, barf mein baazu malna, tote ko dekhna, dhamake se munh morna, gehre pani mein baazu uthana. Files: `girl-moves.js`, `main.js`, tests. Pehle: 6
+- [x] **6. Khari hui bhi zinda.** Saans, wazan badalna, idhar udhar dekhna, topi, baal; palkein aur muskurahat. Mor par jhukna, rukte hue phisalna, utar kar ghutne morna. Check: kisi bhi button par foran khatam. Files: `girl-moves.js` (nayi), `girl.js`, `face.js`, tests. Pehle: 5
+- [x] **7. Dunya ko jawab.** Toofan mein topi pakarna, baarish mein upar dekhna, barf mein baazu malna, tote ko dekhna, dhamake se munh morna, gehre pani mein baazu uthana. Files: `girl-moves.js`, `main.js`, tests. Pehle: 6
 
 ## Phase 3: Chari
 - [ ] **8. Chari haath mein.** Dono view, ungliyan us ke gird; webcam ke haath ki jagah aur ghumao; paanch jadoo nok se, har aik ki apni harkat; girte aur urte hue bhi haath mein. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `wand.js` (nayi), `hand-model.js`, `girl.js`, `spells.js`, tests. Pehle: 1
