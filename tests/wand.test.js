@@ -183,3 +183,47 @@ test('with a spell she raises it and points ahead', () => {
   assert.ok(way.z < -0.3, way.toArray().join());
   assert.ok(place(girl.wand.tip).y > 6, 'above her hips');
 });
+
+const PINCH = { ...NO_HAND, gesture: 'Pinch', fingertips: { x: 0, y: 0 } };
+test('for the slash it is gone within 0.2 seconds, and comes back after it', () => {
+  for (const [name, begin, end, seen] of [
+    ['key 6', (hand) => { hand.isSlash = true; }, (hand) => { hand.isSlash = false; }, NO_HAND],
+    ['a pinch', () => {}, () => {}, PINCH],
+  ]) {
+    const { hand, live } = eyes();
+    live(1);
+    assert.equal(hand.wandShare, 1);
+    begin(hand);
+    let before = 1;
+    live(0.21, seen, () => { assert.ok(hand.wandShare <= before); before = hand.wandShare; });
+    assert.equal(hand.wandShare, 0, name);
+    assert.ok(!hand.wand.object.visible && hand.isBare);
+    live(1, seen);
+    assert.ok(hand.fingertip.position.distanceTo(hand.joints[8]) < 0.1, `${name}: the light is at her finger`);
+    end(hand);
+    live(0.8);
+    assert.equal(hand.wandShare, 1, `${name}: it is back`);
+    assert.ok(hand.wand.object.visible && !hand.isBare);
+  }
+});
+
+test('while it dissolves it stays where it was in her hand, in both views', () => {
+  const { girl, hand, live } = herself();
+  live(1);
+  hand.isSlash = true;
+  const own = () => [hand.wand.object.position.clone(), place(girl.wand.object).sub(place(girl.bone.hand_r))];
+  const [first, hers] = own();
+  live(0.12, {}, () => {
+    const [now, herNow] = own();
+    assert.ok(now.distanceTo(first) < 0.02 && herNow.distanceTo(hers) < 0.04);
+    assert.ok(girl.wand.object.visible && girl.wand.share < 1);
+  });
+  live(0.2);
+  assert.ok(!girl.wand.object.visible);
+});
+
+test('a pinch that is lost for a moment does not bring it back', () => {
+  const { hand, live } = eyes();
+  live(0.5, PINCH);
+  live(0.2, NO_HAND, () => assert.equal(hand.wandShare, 0));
+});

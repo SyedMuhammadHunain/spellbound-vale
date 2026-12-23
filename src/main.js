@@ -356,7 +356,7 @@ function updateView(dt, now) {
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
       girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around });
     }
-    girl.wand.object.visible = isVisible && !player.hand.isBare;
+    girl.wand.object.visible = isVisible && player.hand.wandShare > 0;
   }
   broom.update(dt, {
     isRiding: player.flightMode === 'broom',
@@ -366,6 +366,15 @@ function updateView(dt, now) {
   const from = view.isInEyes ? player.hand : girl;
   from.fingertip.getWorldPosition(magicHand.fingertip.position);
   magicHand.fingertip.updateMatrixWorld();
+}
+
+// The wand dissolves into sparks, and comes out of them again.
+const edge = new THREE.Vector3();
+function sparkWand() {
+  const { wandShare, wand } = player.hand;
+  if (wandShare === 0 || wandShare === 1) return;
+  (view.isInEyes ? wand : girl.wand).findEdge(edge);
+  effects.burst(edge, SPELLS.slash.color, 3, 0.5, view.isInEyes ? 0.035 : 0.025, 0.45, -0.5);
 }
 
 // In the fast run her feet throw up dust, or drops where it is wet.
@@ -425,6 +434,7 @@ renderer.setAnimationLoop(() => {
   petals.update(dt, player.feet);
   brushBushes(dt);
   kickDust(dt);
+  sparkWand();
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   pieceRenderer.draw(world.structures, world.wind);

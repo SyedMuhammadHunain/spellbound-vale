@@ -50,7 +50,19 @@ const bendAt = (y) => BEND * Math.sin(((y + BEHIND) / (BEHIND + AHEAD)) * Math.P
 
 export function createWand() {
   const object = new THREE.Group();
-  const wood = new THREE.Mesh(woodGeometry(), createPaint({ vertexColors: true }));
+  const paint = createPaint({ vertexColors: true });
+  const upTo = { value: AHEAD }; // it is drawn from the knob to here
+  const inPaint = paint.onBeforeCompile;
+  paint.onBeforeCompile = (shader, renderer) => {
+    inPaint.call(paint, shader, renderer);
+    shader.uniforms.upTo = upTo;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float along;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nalong = position.y;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float along;\nuniform float upTo;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (along > upTo) discard;');
+  };
+  paint.customProgramCacheKey = () => 'wand';
+  const wood = new THREE.Mesh(woodGeometry(), paint);
   wood.castShadow = true;
   const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.0085).scale(1, 1.7, 1), new THREE.MeshBasicMaterial());
   crystal.position.set(bendAt(AHEAD), AHEAD + 0.006, 0);
@@ -60,9 +72,21 @@ export function createWand() {
 
   const [front, back, along] = Array.from({ length: 3 }, () => new THREE.Vector3());
   const middleOf = (joints, to) => joints.reduce((sum, joint) => sum.add(joint), to.set(0, 0, 0)).divideScalar(joints.length);
+  let share = 1;
   return {
     object,
     tip,
+    // How much of it is there: 0 is gone, 1 is whole. It dissolves from the tip.
+    get share() { return share; },
+    set share(value) {
+      share = value;
+      object.visible = share > 0;
+      crystal.visible = share === 1;
+      wood.castShadow = share === 1;
+      upTo.value = THREE.MathUtils.lerp(-BEHIND, AHEAD, share);
+    },
+    // Where it dissolves just now, in the world
+    findEdge: (to) => object.localToWorld(to.set(0, upTo.value, 0)),
     setColor(color) { crystal.material.color.set(color).lerp(WHITE, 0.35); },
 
     // Lays it where the fingers close. index, little: the four joints of these fingers

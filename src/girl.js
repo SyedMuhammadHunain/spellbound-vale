@@ -11,6 +11,8 @@ import { createLight } from './hand-model.js';
 // The speed at which the feet of each clip do not slip
 const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
 const SHIFT = 0.022; // metres her hips go to each side
+const WAND_ASIDE = new THREE.Vector3(0.2, 0.1, 0.04); // so that she does not hide the wand from the camera behind her
+const WAND_UP = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.7, 0));
 const ARM_OUT = 0.13; // radians her right arm is held away from the robe, for the wand
 const PAST_ROBE = 0.3; // radians the wand points to her right while her arm hangs
 const LAND_AT = 0.2; // seconds into the clip: her knees are bent most
@@ -132,6 +134,7 @@ export function createGirl({ scene: root, animations }) {
 
   const wand = createWand();
   const gripTurn = new THREE.Matrix4();
+  const inHand = new THREE.Matrix4(); // the wand as seen from her hand
   const fingertip = new THREE.Object3D();
   const light = createLight();
   light.scale.setScalar(LIGHT_SIZE);
@@ -535,9 +538,12 @@ export function createGirl({ scene: root, animations }) {
     bone.hand_r.updateMatrixWorld(true);
   }
   function holdWand(isBare, isLimp) {
-    wand.object.visible = !isBare;
     armHung = null;
-    if (isBare) return;
+    if (isBare) { // while it dissolves it stays in her hand
+      bone.hand_r.updateWorldMatrix(true, false);
+      if (wand.share > 0) wand.object.matrix.multiplyMatrices(bone.hand_r.matrixWorld, inHand).decompose(wand.object.position, wand.object.quaternion, wand.object.scale);
+      return;
+    }
     if (!isLimp) keepOffRobe();
     findHand(gripTurn).multiply(gripBasis);
     fingerBones.forEach((bones, finger) => {
@@ -550,6 +556,8 @@ export function createGirl({ scene: root, animations }) {
     index.forEach((part, i) => place(part, indexAt[i]));
     little.forEach((part, i) => place(part, littleAt[i]));
     wand.layIn(indexAt, littleAt);
+    wand.object.updateMatrix();
+    inHand.copy(bone.hand_r.matrixWorld).invert().multiply(wand.object.matrix);
   }
 
   // hand: { wrist, joints, isRaised } as the hand on the screen has them, see hand-model.js
@@ -559,13 +567,16 @@ export function createGirl({ scene: root, animations }) {
     const hanging = arm.map((part) => part.quaternion.clone());
     const [upper, lower, wrist] = arm;
     view.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
-    target.set((hand.wrist.x - 0.3) * 0.42, (hand.wrist.y + 0.4) * 0.45, -0.47 + (hand.wrist.z + 1.25) * 0.3).applyQuaternion(view);
+    target.set((hand.wrist.x - 0.3) * 0.42, (hand.wrist.y + 0.4) * 0.45, -0.47 + (hand.wrist.z + 1.25) * 0.3);
+    if (!hand.isBare) target.add(WAND_ASIDE);
+    target.applyQuaternion(view);
     pole.copy(ELBOW_SIDE).applyAxisAngle(UP, yaw);
     reach(upper, lower, wrist);
 
     // The whole hand: along the middle finger, and across the knuckles.
     const { joints } = hand;
     findHand(basisNow);
+    if (!hand.isBare) view.multiply(WAND_UP);
     a.subVectors(joints[9], joints[0]).applyQuaternion(view);
     b.subVectors(joints[5], joints[17]).applyQuaternion(view);
     setBasis(basisWanted, a, b);
@@ -637,6 +648,7 @@ export function createGirl({ scene: root, animations }) {
         }
       }
       root.updateMatrixWorld(true);
+      wand.share = hand.wandShare ?? 1;
       holdWand(hand.isBare, Boolean(fall?.body));
       clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)));
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
