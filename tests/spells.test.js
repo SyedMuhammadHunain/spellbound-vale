@@ -13,18 +13,26 @@ const effects = {
 };
 
 // Real spells and real buildings; only the pictures are left out.
-function setup() {
+function setup({ isBehind = false } = {}) {
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(0, groundHeight(0, 8) + 1.75, 8);
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   const tree = createTree(8, 0);
   const structures = [tower, tree];
   const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, cutPlants: nothing };
-  const spells = createSpells({ scene: new THREE.Scene(), camera, world, effects, hand: { palm: camera, fingertip: camera } });
+  const eyes = camera.position.clone();
+  // As in view.js: aiming begins level with her.
+  const aimStart = (point) => {
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    const distance = isBehind ? eyes.clone().sub(camera.position).dot(forward) : 0;
+    return point.copy(camera.position).addScaledVector(forward, distance);
+  };
+  const spells = createSpells({ scene: new THREE.Scene(), camera, aimStart, world, effects, hand: { palm: camera, fingertip: camera } });
   const physics = createPhysics(structures);
   let time = 0;
   return {
     camera,
+    eyes,
     tower,
     tree,
     spells,
@@ -123,6 +131,7 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
   const spells = createSpells({
     scene: new THREE.Scene(),
     camera,
+    aimStart: (point) => point.copy(camera.position),
     world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing },
     effects: { ...effects, burst: (place) => places.push(place.clone()) },
     hand: { palm: camera, fingertip },
@@ -159,4 +168,45 @@ test('a slash over empty grass has no purple moment', () => {
   camera.updateMatrixWorld();
   assert.equal(spells.slash(...lineOn(camera)), 0);
   assert.equal(spells.moment.purple, 0);
+});
+
+const setupBehind = () => setup({ isBehind: true });
+// She looks at the tower, and the trunk stands between her back and the camera.
+function standBefore(tree, tower, camera, eyes) {
+  const ahead = tower.center.clone().sub(tree.center).setY(0).normalize();
+  eyes.copy(tree.center).addScaledVector(ahead, 1.6).setY(tree.center.y + 1.5);
+  camera.position.copy(eyes).addScaledVector(ahead, -3.5);
+}
+
+test('from behind her, a tree between the camera and her is not the target', () => {
+  const { camera, tree, tower, spells, aimAt, run, eyes } = setupBehind();
+  standBefore(tree, tower, camera, eyes);
+  aimAt(tower, 4);
+  spells.cast('telekinesis');
+  run(0.1);
+  assert.ok(tree.pieces.every((p) => p.state !== 'held'));
+  assert.ok(tower.pieces.some((p) => p.state === 'held'));
+});
+
+test('from behind her, a slash does not cut what is between the camera and her', () => {
+  const { camera, tree, tower, spells, aimAt, run, eyes } = setupBehind();
+  standBefore(tree, tower, camera, eyes);
+  aimAt(tower, 4);
+  spells.slash(...lineOn(camera));
+  run(0.7);
+  assert.equal(brokenPieces(tree), 0);
+  assert.ok(brokenPieces(tower) > 20);
+});
+
+test('a held tree floats equally far from her in both views', () => {
+  const distances = [false, true].map((isBehind) => {
+    const { camera, tree, spells, aimAt, run, eyes } = setup({ isBehind });
+    if (isBehind) camera.position.add(new THREE.Vector3(0, 0, 3.6));
+    aimAt(tree, 3);
+    spells.cast('telekinesis');
+    run(2);
+    const middle = tree.pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(tree.pieces.length);
+    return middle.distanceTo(eyes);
+  });
+  assert.ok(Math.abs(distances[0] - distances[1]) < 1, distances.join(' and '));
 });

@@ -104,7 +104,8 @@ export function createSlashMoment() {
 }
 
 // The flat sheet from the player's eyes through both ends of the line.
-export function createCutPlane(eyes, from, to) {
+// Things nearer than nearest are not cut: they are behind her, see view.js.
+export function createCutPlane(eyes, from, to, nearest = 0) {
   const a = from.clone().sub(eyes).normalize();
   const b = to.clone().sub(eyes).normalize();
   const normal = a.clone().cross(b).normalize();
@@ -121,7 +122,7 @@ export function createCutPlane(eyes, from, to) {
     isCrossed(point, size) {
       const height = this.height(point);
       const distance = offset.length();
-      if (Math.abs(height) > size || distance > CUT_RANGE) return false;
+      if (Math.abs(height) > size || distance > CUT_RANGE + nearest || offset.dot(middle) < nearest) return false;
       return offset.addScaledVector(normal, -height).normalize().dot(middle) > reach;
     },
   };
@@ -179,8 +180,8 @@ export function circleAround(structure, eyes, from, to) {
 const sizeOf = (piece) => Math.max(piece.scale.x, piece.scale.y, piece.scale.z) / 2;
 
 // The building or tree that the line crosses, the nearest one if there are several
-export function findTarget(structures, eyes, from, to) {
-  const plane = createCutPlane(eyes, from, to);
+export function findTarget(structures, eyes, from, to, nearest) {
+  const plane = createCutPlane(eyes, from, to, nearest);
   const isHit = (p) => (p.state === 'solid' || p.state === 'joined') && plane.isCrossed(p.position, sizeOf(p));
   return structures
     .filter((s) => s.pieces.some(isHit))
@@ -188,8 +189,8 @@ export function findTarget(structures, eyes, from, to) {
 }
 
 // Returns the pieces the line went through, so sparks can fly there.
-export function cut(structures, eyes, from, to) {
-  const plane = createCutPlane(eyes, from, to);
+export function cut(structures, eyes, from, to, nearest) {
+  const plane = createCutPlane(eyes, from, to, nearest);
   // Straight down, but bent so that it runs along the sheet.
   const downhill = new THREE.Vector3(0, -1, 0).addScaledVector(plane.normal, plane.normal.y);
   const push = to.clone().sub(from).normalize().multiplyScalar(PUSH);

@@ -7,7 +7,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [x] **2. Model ki jaanch.**
 ## Phase 2: Dono view
 - [x] **3. `V` se larki peeche se dikhe.**
-- [ ] **4. Chhe jadoo dono view mein.**
+- [x] **4. Chhe jadoo dono view mein.**
 - [ ] **5. Daayan haath aap ka.**
 - [ ] **Checkpoint A:** aap `V` daba kar dono view mein khelen. Camera ki doori aur haath theek hain?
 

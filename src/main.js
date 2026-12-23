@@ -48,7 +48,7 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
 // Where spells start: her hand, or the hand on the screen
 const magicHand = { palm: new THREE.Object3D(), fingertip: new THREE.Object3D() };
 scene.add(magicHand.palm, magicHand.fingertip);
-const spells = createSpells({ scene, camera, world, effects, hand: magicHand });
+const spells = createSpells({ scene, camera, aimStart: view.aimStart, world, effects, hand: magicHand });
 const caster = createCaster({
   cast(spell) {
     player.hand.castMotion(spell);

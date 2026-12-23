@@ -1,4 +1,4 @@
-// The five spells.
+// The six spells.
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, join, loosen, rebuild } from './debris.js';
@@ -18,7 +18,8 @@ const MAX_TREES = 28;
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
-export function createSpells({ scene, camera, world, effects, hand }) {
+// aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
+export function createSpells({ scene, camera, aimStart, world, effects, hand }) {
   const { structures } = world;
   const fireballs = [];
   let storm = null;
@@ -41,7 +42,7 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   // Walks along the view until it meets a piece, water or the ground.
   function aim() {
     camera.getWorldDirection(direction);
-    const point = camera.position.clone();
+    const point = aimStart(new THREE.Vector3());
     for (let distance = 0; distance < AIM_RANGE; distance += 0.4) {
       point.addScaledVector(direction, 0.4);
       const hit = pieceNear(point, 0.45, (p) => p.scale.x > 0.01);
@@ -116,7 +117,7 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   function castHeal() {
     const { point } = aim();
     world.regrowPlants(point, 9);
-    const broken = findBroken(structures, camera.position, point);
+    const broken = findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
       rebuild(broken);
       world.regrowPlants(broken.center, 11);
@@ -169,7 +170,7 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   function updateHeld(dt, time) {
     if (!held) return;
     camera.getWorldDirection(direction);
-    const target = camera.position.clone().addScaledVector(direction, HOLD_DISTANCE);
+    const target = aimStart(new THREE.Vector3()).addScaledVector(direction, HOLD_DISTANCE);
     target.y = Math.max(target.y, groundHeight(target.x, target.z) + held.bottom + 0.5) + Math.sin(time * 3) * 0.15;
     held.center.lerp(target, 1 - Math.exp(-dt * 5));
     for (const { piece, offset } of held.pieces) {
@@ -228,15 +229,16 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   // Returns how many seconds it takes until the cut. Only grass is cut at once.
   function slash(from, to) {
     const eyes = camera.position.clone(); // the player may walk on before the cut
-    const target = findTarget(structures, eyes, from, to);
-    if (target) moment.start(() => cutNow(eyes, from, to), { eyes, from, to, target });
-    else cutNow(eyes, from, to);
+    const nearest = aimStart(new THREE.Vector3()).distanceTo(eyes);
+    const target = findTarget(structures, eyes, from, to, nearest);
+    if (target) moment.start(() => cutNow(eyes, from, to, nearest), { eyes, from, to, target });
+    else cutNow(eyes, from, to, nearest);
     return target ? CUT_AT : 0;
   }
 
-  function cutNow(eyes, from, to) {
-    world.cutPlants(createCutPlane(eyes, from, to));
-    const touched = cut(structures, eyes, from, to);
+  function cutNow(eyes, from, to, nearest) {
+    world.cutPlants(createCutPlane(eyes, from, to, nearest));
+    const touched = cut(structures, eyes, from, to, nearest);
     for (const piece of touched) {
       effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);
       if (Math.random() < 0.3) effects.puff(piece.position, '#b5aca0', 1, 0.5, 1.2);
