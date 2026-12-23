@@ -3,16 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HOUSES, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, TOWERS, WALK_RADIUS } from '../src/ground.js';
 import { createLandMap, MAP_SIZE } from '../src/land.js';
-import { cloverAt, earsAt, fineAt, FLOWER_NAMES, flowersAt, mushroomsAt, pebblesAt, PICTURED } from '../src/meadow.js';
+import { bushesAt, cloverAt, earsAt, fineAt, FLOWER_NAMES, flowersAt, mushroomsAt, pebblesAt, PICTURED } from '../src/meadow.js';
 import { pathAt } from '../src/paths.js';
-import { createPresence, FIELDS } from '../src/plants.js';
+import { createPresence, FIELDS, findPlant } from '../src/plants.js';
 import { wallDistance } from '../src/villages.js';
 
 const places = [];
 for (let x = -WALK_RADIUS; x <= WALK_RADIUS; x += 5) for (let z = -WALK_RADIUS; z <= WALK_RADIUS; z += 5) if (Math.hypot(x, z) < WALK_RADIUS) places.push([x, z]);
-const KINDS = { cloverAt, mushroomsAt, pebblesAt, earsAt, fineAt, newFlowersAt: (x, z) => { const { share, kind } = flowersAt(x, z); return kind >= PICTURED ? share : 0; } };
+const KINDS = { bushesAt, cloverAt, mushroomsAt, pebblesAt, earsAt, fineAt, newFlowersAt: (x, z) => { const { share, kind } = flowersAt(x, z); return kind >= PICTURED ? share : 0; } };
 
-test('clover, mushrooms, pebbles, new grasses and new flowers never stand in water, in buildings or in the middle of a path', () => {
+test('bushes, clover, mushrooms, pebbles, new grasses and new flowers never stand in water, in buildings or in the middle of a path', () => {
   for (const [name, at] of Object.entries(KINDS)) {
     let found = 0;
     for (const [x, z] of places) {
@@ -59,7 +59,7 @@ test('a flower has several blossoms, stems and leaves, and all fields together s
   assert.ok(all.some(isStem) && all.filter(isLeaf).length >= 12);
   assert.ok(all.filter(isLeaf).every((i) => position.getY(i) < 0.75), 'leaves are below the blossoms');
   const triangles = FIELDS.reduce((sum, f) => sum + (f.geometry().index.count / 3) * f.count, 0);
-  assert.ok(triangles < 3_400_000, `${triangles}`);
+  assert.ok(triangles < 3_900_000, `${triangles}`);
 });
 
 test('a field is only drawn where one of its plants is near', () => {
@@ -90,4 +90,29 @@ test('each of the four new flowers has green parts and petals, and fills its hei
     const top = Math.max(...position.array.filter((_, i) => i % 3 === 1));
     assert.ok(top > 0.9 && top < 1.15, `${plant}: ${top}`);
   }
+});
+
+test('the bush she touches is found where the shader puts it, and only if it grows there', () => {
+  const spots = new Float32Array([3, 5, 0, 1]); // x, z, angle, size
+  const middle = { x: 100, y: 40 };
+  const [x, z] = [83, 45]; // the place of that spot in the field of 20 m around the middle, that is 3 + 80 and 5 + 40
+  const find = (place, share) => findPlant(spots, middle, 20, place, 1, () => share);
+  assert.deepEqual(find({ x: x + 0.5, z }, 1), { x, z, size: 1 });
+  assert.equal(find({ x: x + 1.5, z }, 1), null);
+  assert.equal(find({ x, z }, 0.1), null);
+});
+
+test('the new bushes have their own shapes: berries on one, one broad, one three times as wide as high', () => {
+  const field = (plant) => FIELDS.find((f) => f.plant === plant);
+  const sizeOf = (plant) => {
+    const { height, geometry } = field(plant);
+    const { position, leaf } = geometry().attributes;
+    const [xs, ys] = [0, 1].map((n) => Array.from({ length: position.count }, (_, i) => position.array[i * 3 + n] + (leaf?.array[i * 2 + n] ?? 0)));
+    return { wide: (Math.max(...xs) - Math.min(...xs)) * height, high: Math.max(...ys) * height };
+  };
+  const low = sizeOf('low');
+  assert.ok(low.wide > 2.5 * low.high && low.high < 0.75, JSON.stringify(low));
+  for (const plant of ['berries', 'broad']) assert.ok(sizeOf(plant).high > 0.8 && sizeOf(plant).high < 1.7, plant);
+  const { uv } = field('berries').geometry().attributes;
+  assert.ok(uv.array.filter((_, i) => i % 2 === 0 && uv.array[i] === -2).length === 18 * 18);
 });

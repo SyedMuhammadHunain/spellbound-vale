@@ -23,7 +23,7 @@
 ## Phase 4: Zameen
 - [x] **11. Ghaas jhuke.** Qadmon, gire pathar aur neeche urne se dabe, 2 second mein uthe; dhamake se ghaas mein ghera. Check: hawa, barf aur jali ghaas pehle jaisi. Files: `pressed-grass.js` (nayi), `plants.js`, `main.js`, tests. Pehle: koi nahi
 - [x] **12. Ghaas aur phool ki qismein.** 3 ghaas; daisy, tulip, ghanti wala phool, lavender; guzarne par jhoomein, dhamake se pankhuriyan urein. Check: har aik apni jagah; pani, raste ya ghar mein kuch nahi. Files: `plants.js`, `meadow.js`, `land.js`, tests. Pehle: 8, 11
-- [ ] **13. Nayi jhaariyan.** Beri wali, chaure patton wali, neechi phaili hui; guzarne par hilein aur pattay girayein. Check: jalein aur katein; pani, raste ya ghar mein nahi. Files: `plants.js`, `meadow.js`, `land.js`, tests. Pehle: 8, 11
+- [x] **13. Nayi jhaariyan.** Beri wali, chaure patton wali, neechi phaili hui; guzarne par hilein aur pattay girayein. Check: jalein aur katein; pani, raste ya ghar mein nahi. Files: `plants.js`, `meadow.js`, `land.js`, tests. Pehle: 8, 11
 
 ## Phase 5: Aakhir
 - [ ] **14. Raftaar aur docs.** 1080p, camera ke saath, purana aur naya baari baari: aam khel 45+, jungle mein 5 dhamake 35+. Waqt aur mausam ke 12 mel, dono view, hawa se. Izafa 5 MB tak; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab

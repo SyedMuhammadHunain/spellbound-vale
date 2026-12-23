@@ -324,6 +324,17 @@ function updateView(dt, now) {
   }
 }
 
+// Bushes lose leaves when she runs through them.
+const BRUSH_EVERY = 0.12; // seconds
+let untilBrush = 0;
+function brushBushes(dt) {
+  const { feet, velocity } = player;
+  if ((untilBrush -= dt) > 0 || Math.hypot(velocity.x, velocity.z) < 7 || feet.y - groundHeight(feet.x, feet.z) > 1) return;
+  untilBrush = BRUSH_EVERY;
+  const bush = world.bushAt(feet, 1);
+  if (bush) fallingLeaves.brush(bush, velocity);
+}
+
 let lastTime = performance.now() / 1000;
 renderer.setAnimationLoop(() => {
   const now = performance.now() / 1000;
@@ -353,6 +364,7 @@ renderer.setAnimationLoop(() => {
   world.update(dt, player.feet, player.velocity);
   chimneySmoke.update(dt, player.feet);
   petals.update(dt, player.feet);
+  brushBushes(dt);
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   pieceRenderer.draw(world.structures, world.wind);

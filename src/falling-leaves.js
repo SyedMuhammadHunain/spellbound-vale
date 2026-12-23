@@ -27,6 +27,7 @@ const CLOUD_MOST = 45; // for one tree at once
 const FEW = { pine: 0.12, palm: 0.05, blossom: 0 }; // how often these lose one, compared with others
 const LIGHTER = 1.45; // a single leaf, compared with its bunch
 const PETALS_TORN = 40;
+const BRUSHED = 5;
 const PETALS_EVERY = 0.3;
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -151,6 +152,14 @@ export function createFallingLeaves(sites) {
         if (Math.random() > share || Math.abs(groundHeight(x, z) - point.y) > radius) continue;
         const velocity = new THREE.Vector3(Math.cos(angle) * 4, 3 + Math.random() * 4, Math.sin(angle) * 4);
         add(new THREE.Vector3(x, groundHeight(x, z) + 0.5, z), colors[kind], { velocity, size: 0.55 });
+      }
+    },
+
+    // She runs through a bush: some of its leaves come off. bush is what plants.bushAt says.
+    brush(bush, velocity) {
+      for (let i = 0; i < BRUSHED; i++) {
+        const place = new THREE.Vector3(bush.x + random(0.5), groundHeight(bush.x, bush.z) + bush.height * (0.4 + Math.random() * 0.7), bush.z + random(0.5));
+        add(place, bush.color, { velocity: ball(1.5).addScaledVector(velocity, 0.3).setY(1.5 + Math.random() * 1.5), size: 0.7 });
       }
     },
 

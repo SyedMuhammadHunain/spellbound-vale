@@ -78,6 +78,16 @@ test('an explosion high in the air leaves the grass alone', () => {
   assert.equal(grass.at(X + 3, Z), 0);
 });
 
+test('bushes near her tremble when she runs past, not when she stands, and are calm a second later', () => {
+  const { grass, run } = setup();
+  run(0.2, on(X, Z));
+  assert.equal(grass.shakesAt(X + 1, Z), 0);
+  run(0.1, on(X, Z), new THREE.Vector3(9, 0, 0));
+  assert.ok(grass.shakesAt(X + 1, Z) > 0.8 && grass.shakesAt(X + 2, Z) === 0);
+  run(1);
+  assert.equal(grass.shakesAt(X + 1, Z), 0);
+});
+
 test('the map goes on without an edge', () => {
   const { grass, run } = setup();
   const edge = Math.round(X / PRESSED_SIZE) * PRESSED_SIZE;

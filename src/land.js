@@ -1,6 +1,6 @@
 // Draws the land: 100 big tiles, coarser the further away they are.
 import * as THREE from 'three';
-import { bushesAt, cloverAt, earsAt, fernsAt, fineAt, FLOWER_NAMES, flowersAt, grassAt, mushroomsAt, pebblesAt, PICTURED, reedsAt } from './meadow.js';
+import { BUSH_NAMES, bushesAt, bushKindAt, cloverAt, earsAt, fernsAt, fineAt, FLOWER_NAMES, flowersAt, grassAt, mushroomsAt, pebblesAt, PICTURED, reedsAt } from './meadow.js';
 import { pathAt } from './paths.js';
 import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
@@ -45,8 +45,9 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
 export function createLandMap() {
   const heights = new Float32Array(MAP_SIZE * MAP_SIZE);
   const colors = new Float32Array(heights.length * 3);
-  const [grass, flowers, ferns, bushes, reeds, clover, mushrooms, pebbles, crowns, ears, fine] = Array.from({ length: 11 }, () => new Float32Array(heights.length));
+  const [grass, flowers, ferns, reeds, clover, mushrooms, pebbles, crowns, ears, fine] = Array.from({ length: 10 }, () => new Float32Array(heights.length));
   const ownFlowers = Object.fromEntries(FLOWER_NAMES.slice(PICTURED).map((name) => [name, new Float32Array(heights.length)]));
+  const allBushes = Object.fromEntries(BUSH_NAMES.map((name) => [name, new Float32Array(heights.length)]));
   const flowerKinds = new Uint8Array(heights.length);
   const color = new THREE.Color();
   for (let j = 0, n = 0; j < MAP_SIZE; j++) {
@@ -66,14 +67,15 @@ export function createLandMap() {
       ears[n] = earsAt(x, z, region, grass[n]) * (1 - share);
       fine[n] = fineAt(x, z, region, grass[n]);
       ferns[n] = fernsAt(x, z, region, grass[n]);
-      bushes[n] = bushesAt(x, z, region, grass[n]);
+      const bush = bushesAt(x, z, region, grass[n]);
+      if (bush > 0) allBushes[BUSH_NAMES[bushKindAt(x, z, region)]][n] = bush;
       mushrooms[n] = mushroomsAt(x, z, region, grass[n]);
       pebbles[n] = pebblesAt(x, z, region, grass[n]);
       clover[n] = cloverAt(x, z, region, grass[n]);
       grass[n] *= 1 - Math.max(0.6 * clover[n], 0.35 * share, 0.5 * mushrooms[n], 0.5 * fine[n]); // lower, so that they can be seen
     }
   }
-  return { heights, colors, grass, flowers, flowerKinds, ferns, bushes, reeds, clover, mushrooms, pebbles, crowns, ears, fine, ...ownFlowers };
+  return { heights, colors, grass, flowers, flowerKinds, ferns, reeds, clover, mushrooms, pebbles, crowns, ears, fine, ...ownFlowers, ...allBushes };
 }
 
 // The triangles of a tile, with a skirt hanging down along its four sides.

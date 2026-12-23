@@ -9,6 +9,8 @@ const CELL = PRESSED_SIZE / CELLS;
 const RISES_IN = 2; // seconds
 const REACH = 14; // metres from her
 const FOOT = 0.6;
+const SHAKES = 1.5; // metres; bushes this near to her tremble when she runs
+const SHAKES_FOR = 0.7; // seconds
 const FLY_LOW = 5; // metres; below this the grass parts under her
 const WAVE_SPEED = 17; // metres per second, the ring of an explosion
 const WAVE_WIDE = 1.3;
@@ -17,7 +19,8 @@ const WAVE_FAR = 2.6; // times the radius of the explosion
 export function createPressedGrass() {
   const down = new Float32Array(CELLS * CELLS); // 0 stands, 1 lies flat
   const data = new Uint8Array(CELLS * CELLS * 4).fill(128); // to which side in x and z, and how far down
-  for (let i = 2; i < data.length; i += 4) data[i] = 0;
+  const shaken = new Float32Array(CELLS * CELLS);
+  for (let i = 2; i < data.length; i += 4) data[i] = data[i + 1] = 0; // the last one: how much bushes tremble there
   const texture = new THREE.DataTexture(data, CELLS, CELLS, THREE.RGBAFormat, THREE.UnsignedByteType);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.minFilter = texture.magFilter = THREE.LinearFilter;
@@ -73,6 +76,7 @@ export function createPressedGrass() {
     texture,
     press,
     at: (x, z) => down[indexOf(x, z)],
+    shakesAt: (x, z) => shaken[indexOf(x, z)],
     sideAt: (x, z) => [data[indexOf(x, z) * 4] - 128, data[indexOf(x, z) * 4 + 1] - 128].map((v) => v / 127),
 
     // The ring of an explosion runs through the grass.
@@ -84,7 +88,11 @@ export function createPressedGrass() {
     update(dt, feet, velocity, structures) {
       const height = feet.y - groundHeight(feet.x, feet.z);
       if (height < 0.5) press(feet.x, feet.z, FOOT, 1, velocity);
-      else if (height < FLY_LOW) press(feet.x, feet.z, 1.1 + height * 0.35, 0.95 * (1 - height / FLY_LOW), velocity);
+      if (height < 1.5 && Math.hypot(velocity.x, velocity.z) > 3) {
+        around(feet.x, feet.z, SHAKES, (cell) => { shaken[cell] = 1; });
+        isBusy = true;
+      }
+      if (height >= 0.5 && height < FLY_LOW) press(feet.x, feet.z, 1.1 + height * 0.35, 0.95 * (1 - height / FLY_LOW), velocity);
       for (const { center, pieces } of structures) {
         if (Math.hypot(center.x - feet.x, center.z - feet.z) > REACH + 12) continue;
         for (const { state, leaf, position: { x, y, z }, scale, velocity: motion } of pieces) {
@@ -97,7 +105,9 @@ export function createPressedGrass() {
       if (!isBusy) return;
       isBusy = false;
       for (let i = 0; i < down.length; i++) {
-        if (down[i] === 0) continue;
+        if (down[i] === 0 && shaken[i] === 0) continue;
+        shaken[i] = Math.max(0, shaken[i] - dt / SHAKES_FOR);
+        data[i * 4 + 3] = shaken[i] * 255;
         data[i * 4 + 2] = down[i] * 255;
         down[i] = Math.max(0, down[i] - dt / RISES_IN);
         if (down[i] === 0) data[i * 4 + 2] = 0;

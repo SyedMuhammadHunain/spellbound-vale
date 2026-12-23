@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { bushesAt, createMeadow, fernsAt, FLOWER_NAMES, flowersAt, grassAt, reedsAt } from '../src/meadow.js';
+import { BUSH_NAMES, bushesAt, bushKindAt, createMeadow, fernsAt, FLOWER_NAMES, flowersAt, grassAt, reedsAt } from '../src/meadow.js';
 import { groundHeight, HOUSES, pondAt, PONDS, regionAt, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 import { createCutPlane } from '../src/slash.js';
 
@@ -125,4 +125,21 @@ test('fire melts the snow in its place, and new snow covers it again within 30 s
   changed = 0;
   for (let t = 0; t < 5; t += 0.1) meadow.settle(0.1, 1);
   assert.equal(changed, 0, 'nothing left to do');
+});
+
+test('all four kinds of bush are found, and bushes of one kind stand together', () => {
+  const found = new Map();
+  let [same, seen] = [0, 0];
+  for (let x = -WALK_RADIUS; x < WALK_RADIUS; x += 5) {
+    for (let z = -WALK_RADIUS; z < WALK_RADIUS; z += 5) {
+      if (Math.hypot(x, z) > WALK_RADIUS || bushesAt(x, z) < 0.2) continue;
+      const kind = bushKindAt(x, z);
+      found.set(kind, (found.get(kind) ?? 0) + 1);
+      seen++;
+      if (bushKindAt(x + 3, z) === kind) same++;
+    }
+  }
+  assert.equal(found.size, BUSH_NAMES.length);
+  assert.ok([...found.values()].every((n) => n > 40), `${[...found.values()]}`);
+  assert.ok(same / seen > 0.75, `${same / seen}`);
 });

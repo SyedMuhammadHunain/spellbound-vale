@@ -144,13 +144,17 @@ export function fernGeometry() {
   return toGeometry(points, uvs, index);
 }
 
-// A round heap of bunches of leaves that turn towards the viewer, with small blossoms on it (u = -2)
-export function bushGeometry() {
+// A heap of bunches of leaves that turn towards the viewer, with small blossoms or berries on it (u = -2).
+// rings: [bunches, distance, height, size]. dots: petals are the corners of a blossom, or 6 for a round berry.
+const HEAP = [[5, 0.52, 0.24, 0.46], [5, 0.4, 0.56, 0.44], [3, 0.16, 0.82, 0.4]];
+export function bushGeometry({ rings = HEAP, dots = 9, dotSize = 0.085, isRound = false, placeOf = (i) => {
+  const y = 0.3 + 0.08 * i;
+  return [i * 2.4, 0.95 * Math.sqrt(1 - y * y * 0.7), y];
+} } = {}) {
   const points = [];
   const uvs = [];
   const index = [];
   const leaf = [];
-  const rings = [[5, 0.52, 0.24, 0.46], [5, 0.4, 0.56, 0.44], [3, 0.16, 0.82, 0.4]]; // bunches, distance, height, size
   rings.forEach(([count, out, y, size], ring) => {
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + ring * 0.6;
@@ -163,20 +167,66 @@ export function bushGeometry() {
       index.push(first, first + 1, first + 2, first, first + 2, first + 3);
     }
   });
-  for (let i = 0; i < 9; i++) {
-    const y = 0.3 + 0.08 * i;
-    const out = 0.95 * Math.sqrt(1 - y * y * 0.7);
-    for (let petal = 0; petal < 5; petal++) {
+  const corners = isRound ? 6 : 5;
+  const half = isRound ? Math.PI / 6 : 0.5;
+  for (let i = 0; i < dots; i++) {
+    const [angle, out, y] = placeOf(i);
+    for (let petal = 0; petal < corners; petal++) {
       const first = points.length / 3;
-      for (const [turn, size] of [[0, 0], [-0.5, 0.085], [0.5, 0.085]]) {
-        points.push(Math.cos(i * 2.4) * out, y, Math.sin(i * 2.4) * out);
+      const middle = (petal / corners) * Math.PI * 2;
+      for (const [turn, size] of [[0, 0], [-half, dotSize], [half, dotSize]]) {
+        points.push(Math.cos(angle) * out, y, Math.sin(angle) * out);
         uvs.push(-2, size && 1);
-        leaf.push(Math.cos(petal * 1.257 + turn) * size, Math.sin(petal * 1.257 + turn) * size);
+        leaf.push(Math.cos(middle + turn) * size, Math.sin(middle + turn) * size);
       }
       index.push(first, first + 1, first + 2);
     }
   }
   return toGeometry(points, uvs, index, leaf);
+}
+
+// Berries hang in threes
+export const berryBushGeometry = () => bushGeometry({
+  rings: [[5, 0.46, 0.26, 0.44], [5, 0.38, 0.6, 0.42], [3, 0.14, 0.9, 0.36]], dots: 18, dotSize: 0.055, isRound: true,
+  placeOf: (i) => {
+    const [bunch, one] = [Math.floor(i / 3), i % 3];
+    const y = 0.28 + 0.13 * bunch;
+    return [bunch * 2.4 + one * 0.11, 0.92 * Math.sqrt(1 - y * y * 0.6), y - (one === 1 ? 0.1 : 0)];
+  },
+});
+
+// Hugs the ground and is three times as wide as it is high
+export const lowBushGeometry = () => bushGeometry({
+  rings: [[8, 1.25, 0.24, 0.42], [7, 0.8, 0.5, 0.42], [3, 0.3, 0.66, 0.4]], dots: 14, dotSize: 0.07,
+  placeOf: (i) => [i * 2.4, 0.35 + 0.09 * i, 1.02 - 0.045 * i],
+});
+
+// Broad leaves that arch out of the middle. u goes across a leaf, v along it; every second leaf is lighter (v + 2).
+export function broadBushGeometry() {
+  const points = [];
+  const uvs = [];
+  const index = [];
+  for (let i = 0; i < 17; i++) {
+    const inner = i > 9; // these stand up more
+    const angle = i * 2.4;
+    const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+    const [far, high] = inner ? [0.5, 1] : [0.95, 0.66 + 0.05 * (i % 3)];
+    const first = points.length / 3;
+    for (const [along, wide] of [[0, 0.02], [0.35, 0.09], [0.62, 0.17], [0.85, 0.11], [1, 0]]) {
+      const up = high * Math.sin(Math.min(1, along * 1.25) * Math.PI * 0.5) - (along > 0.8 ? (along - 0.8) * 0.9 : 0);
+      for (const side of [-1, 0, 1]) {
+        points.push(dx * far * along - dz * side * wide, up + Math.abs(side) * wide * 0.3, dz * far * along + dx * side * wide);
+        uvs.push((side + 1) / 2, along + (i % 2) * 2);
+      }
+    }
+    for (let row = 0; row < 4; row++) {
+      for (const side of [0, 1]) {
+        const n = first + row * 3 + side;
+        index.push(n, n + 1, n + 3, n + 1, n + 4, n + 3);
+      }
+    }
+  }
+  return toGeometry(points, uvs, index);
 }
 
 // Tall blades, and between them three stems with brown heads (these have u = 1)

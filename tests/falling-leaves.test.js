@@ -122,3 +122,10 @@ test('an explosion tears petals from the flowers there, in their colour, and non
   assert.ok(falling.leaves.length > 20);
   assert.ok(falling.leaves.every(({ color }) => color.r > 0.9 && color.g === 0));
 });
+
+test('a bush she runs through loses a few leaves of its colour', () => {
+  const { falling, feet } = setup();
+  falling.brush({ x: feet.x, z: feet.z, height: 1, color: new THREE.Color('#00ff00') }, new THREE.Vector3(9, 0, 0));
+  assert.ok(falling.leaves.length >= 2 && falling.leaves.length <= 5);
+  assert.ok(falling.leaves.every(({ color, velocity }) => color.g > 0.9 && color.r === 0 && velocity.y > 1));
+});

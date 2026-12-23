@@ -6,7 +6,8 @@ import { MAP_SIZE } from './land.js';
 import { LAND_CELL, LAND_SIZE } from './ground.js';
 import { createMeadow, FLOWER_NAMES, PICTURED, SCAR_SIZE } from './meadow.js';
 import {
-  bellflowerGeometry, bushGeometry, cloverGeometry, daisyGeometry, earsGeometry, fernGeometry, flowerGeometry, lavenderGeometry,
+  bellflowerGeometry, berryBushGeometry, broadBushGeometry, bushGeometry, cloverGeometry, daisyGeometry, earsGeometry, fernGeometry,
+  flowerGeometry, lavenderGeometry, lowBushGeometry,
   mushroomGeometry, pebbleGeometry, reedGeometry, tuftGeometry, tulipGeometry,
 } from './plant-shapes.js';
 import { createPaint, weather } from './paint.js';
@@ -23,6 +24,7 @@ export const BLOSSOM_COLORS = ['#ffd9ae', '#b58ce6', '#f79aa5', '#f0503a', '#ffd
 // reach: metres from the middle of the field to its edge. The middle lies ahead of the player.
 // share: how large a plant is here because of the place, from 0 to 1. paint: its colour, painted.a
 // is how much of the picture is seen. wide: how wide it is; as large as it is high if not given.
+// leafColor: a bush; it shakes and loses leaves when she runs through, and is not pressed down.
 // isStiff: does not bend in the wind and has light and dark sides. growth.x is what meadow.js says, luck is another number for every plant.
 const LUCKY = 'smoothstep(luck, luck + 0.12, growth.x)';
 const BLADES = 'min(1.0, size * 4.0)';
@@ -65,13 +67,42 @@ export const FIELDS = [
     paint: 'painted = vec4(mix(vec3(0.5, 0.75, 0.6), vec3(1.15, 1.35, 0.9), position.y * uv.y), 1.0);',
   },
   {
-    reach: 85, count: 2600, height: 1.05, geometry: bushGeometry, picture: 'leaves', plant: 'bushes', share: LUCKY,
+    reach: 85, count: 1900, height: 1.05, geometry: bushGeometry, picture: 'leaves', plant: 'bushes', leafColor: '#4d8f2f', share: LUCKY,
     paint: `
       painted = vec4(mix(vec3(0.025, 0.12, 0.04), vec3(0.11, 0.27, 0.035), luck * 1.5) * (0.85 + uv.y) * (0.55 + position.y), 2.0);
       float blooms = 1.0;
       if (uv.x < -1.5) {
         blooms = step(0.55, fract(luck * 7.3));
         painted = vec4(mix(vec3(0.95, 0.72, 0.3), mix(vec3(0.85, 0.25, 0.38), vec3(0.95, 0.85, 0.75), step(0.5, fract(luck * 31.0))), uv.y), 0.0);
+        vMapUv = vec2(0.5);
+      }`,
+  },
+  {
+    reach: 64, count: 1300, height: 1.2, geometry: berryBushGeometry, picture: 'leaves', plant: 'berries', leafColor: '#3f8f4a', share: LUCKY,
+    paint: `
+      painted = vec4(mix(vec3(0.02, 0.13, 0.06), vec3(0.06, 0.24, 0.06), luck * 1.5) * (0.85 + uv.y) * (0.55 + position.y), 2.0);
+      float blooms = 1.0;
+      if (uv.x < -1.5) {
+        vec3 berry = fract(luck * 7.3) < 0.6 ? vec3(0.9, 0.05, 0.07) : vec3(0.16, 0.2, 0.75);
+        painted = vec4(berry * (1.25 - 0.45 * uv.y) + 0.12 * (1.0 - uv.y), 0.0);
+        vMapUv = vec2(0.5);
+      }`,
+  },
+  {
+    reach: 56, count: 1000, height: 1.0, geometry: broadBushGeometry, plant: 'broad', leafColor: '#57a53a', share: LUCKY,
+    paint: `
+      float along = mod(uv.y, 2.0);
+      painted = vec4(mix(vec3(0.015, 0.1, 0.03), vec3(0.09, 0.36, 0.04), along * (0.75 + luck * 0.4)) * (uv.y >= 2.0 ? 1.25 : 0.85), 0.0);
+      painted.rgb = mix(vec3(0.16, 0.42, 0.06), painted.rgb, smoothstep(0.0, 0.45, abs(uv.x - 0.5)));`,
+  },
+  {
+    reach: 64, count: 1500, height: 0.62, geometry: lowBushGeometry, picture: 'leaves', plant: 'low', leafColor: '#86ab3c', share: LUCKY,
+    paint: `
+      painted = vec4(mix(vec3(0.08, 0.18, 0.03), vec3(0.2, 0.3, 0.05), luck * 1.5) * (0.8 + uv.y) * (0.6 + position.y * 0.6), 2.0);
+      float blooms = 1.0;
+      if (uv.x < -1.5) {
+        blooms = step(0.35, fract(luck * 7.3));
+        painted = vec4(mix(vec3(1.0, 0.75, 0.2), fract(luck * 31.0) < 0.5 ? vec3(1.0, 0.96, 0.9) : vec3(0.98, 0.66, 0.82), uv.y), 0.0);
         vMapUv = vec2(0.5);
       }`,
   },
@@ -114,11 +145,31 @@ const SWAY = `
   float pull = storm.w * exp(-dot(toStorm, toStorm) / 60.0);
   vec2 push = vec2(0.85, 0.5) * (0.1 + gust * 0.42) + 0.05 * vec2(sin(time * 2.3 + seat.x * 1.7), cos(time * 1.9 + seat.y * 1.9));
   push += normalize(vec2(-toStorm.y, toStorm.x) + 0.001) * pull * 1.1;
+  vec2 pushed = push;
   vec4 pressed = texture2D(pressedMap, seat / ${PRESSED_SIZE.toFixed(1)});
   float down = pressed.b * (1.0 - smoothstep(12.0, 15.0, length(seat - cameraPosition.xz)));
   push = push * (1.0 - down) + (pressed.rg * 2.0 - 1.0) * down * 1.3;`;
 
-function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff }, growth, isNear, map, uniforms, storm) {
+// Bushes tremble where she has just run past.
+const SHAKE = `
+  down = 0.0;
+  push = pushed + pressed.a * 0.45 * vec2(sin(time * 31.0 + seat.x), cos(time * 27.0 + seat.y));`;
+
+// A plant that stands within some metres of a place, or null. It is where the shader puts it.
+// growsAt(x, z) is what the growth map says there.
+export function findPlant(spots, middle, reach, place, near, growsAt) {
+  const wrap = (value, center) => center + ((((value - center + reach) % (2 * reach)) + 2 * reach) % (2 * reach)) - reach;
+  for (let i = 0; i < spots.length; i += 4) {
+    const x = wrap(spots[i], middle.x);
+    if (Math.abs(x - place.x) > near) continue;
+    const z = wrap(spots[i + 1], middle.y);
+    if (Math.hypot(x - place.x, z - place.z) > near) continue;
+    if (growsAt(x, z) > ((spots[i + 3] * 57.3) % 1) + 0.06) return { x, z, size: spots[i + 3] };
+  }
+  return null;
+}
+
+function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor }, growth, isNear, map, uniforms, storm) {
   const geometry = createGeometry();
   const spots = new Float32Array(count * 4); // x, z, angle, size
   for (let i = 0; i < spots.length; i += 4) {
@@ -149,7 +200,7 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
       beginnormal_vertex: `${STAND}
         vec2 growth = ${growth ? 'texture2D(growthMap, onMap(seat)).rg' : 'vec2(1.0, 0.0)'};
         ${isStiff ? 'objectNormal = vec3(normal.x, normal.y, normal.z); objectNormal.xz = turn * objectNormal.xz;' : ''}`,
-      begin_vertex: `${SWAY}
+      begin_vertex: `${SWAY}${leafColor ? SHAKE : ''}
         float size = tall * spot.w * scar.r * smoothstep(1.0, 0.74, away) * ${share};
         vec3 transformed = vec3(seat.x, floorHeight - 0.02, seat.y);
         transformed.xz += turn * position.xz * ${wide}${isStiff ? '' : ' + push * bend * size'};
@@ -176,6 +227,7 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
   const field = new THREE.Mesh(geometry, material);
   field.frustumCulled = false;
   field.receiveShadow = true;
+  field.find = (place, near, growsAt) => findPlant(spots, middle.value, reach, place, near, growsAt);
   // Moves with the player. isAll: also draw it where none of its plants are.
   field.follow = ({ x, z }, ahead, isAll) => {
     middle.value.set(x + ahead.x * reach * AHEAD, z + ahead.z * reach * AHEAD);
@@ -183,6 +235,8 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
   };
   return field;
 }
+
+const mapIndex = (x, z) => Math.round((z + LAND_SIZE / 2) / LAND_CELL) * MAP_SIZE + Math.round((x + LAND_SIZE / 2) / LAND_CELL);
 
 // Tells whether a plant grows anywhere in a square around a place. Looks at large cells, so it is quick.
 export function createPresence(shares) {
@@ -241,6 +295,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
     const isNear = look.plant ? createPresence(plants[look.plant]) : () => true;
     return createField(look, growth, isNear, pictures[look.picture], plantUniforms, wind.storm);
   });
+  const bushes = FIELDS.flatMap(({ plant, leafColor, height }, i) => (leafColor ? [{ field: fields[i], shares: plants[plant], color: new THREE.Color(leafColor), height }] : []));
   scene.add(...fields);
   const ahead = new THREE.Vector3();
   let drawn = 0;
@@ -248,6 +303,16 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   return {
     meadow,
     pressed,
+
+    // The bush she touches: { x, z, size, color, height }, or null. Cut and burnt ones do not count.
+    bushAt(place, near) {
+      for (const { field, shares, color, height } of bushes) {
+        const growsAt = (x, z) => (meadow.heightAt(x, z) < 0.6 ? 0 : shares[mapIndex(x, z)]);
+        const bush = field.visible && field.find(place, near, growsAt);
+        if (bush) return { ...bush, color, height: height * bush.size };
+      }
+      return null;
+    },
     groundUniforms: uniforms,
 
     // The ground between the plants: the same colour, the same wind, the same scars

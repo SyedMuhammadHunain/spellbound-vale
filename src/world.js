@@ -88,6 +88,7 @@ export function createWorld(scene, look) {
     },
     meltSnow: plants.meadow.melt,
     pressed: plants.pressed,
+    bushAt: plants.bushAt,
 
     addRings: water.addRings,
 

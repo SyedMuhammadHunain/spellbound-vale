@@ -69,8 +69,25 @@ export function fernsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, reg
 
 export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
   const edge = 4 * region.forest * (1 - region.forest);
-  const wild = 0.12 * (1 - region.stones) + 0.7 * region.wood + 0.7 * edge;
+  const wild = 0.2 * (1 - region.stones) + 0.7 * region.wood + 0.7 * edge;
   return smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
+}
+
+// Bushes of one kind stand together.
+export const BUSH_NAMES = ['bushes', 'berries', 'broad', 'low'];
+const BUSH_PATCH = 26; // metres
+const BUSHES = { meadow: [3, 0, 1], hills: [3, 3, 1], wood: [1, 2, 0, 2], forest: [2, 1, 2], stones: [0, 3] };
+export function bushKindAt(x, z, region = regionAt(x, z)) {
+  const place = Object.entries(region).find(([, share]) => share > 0.5)?.[0] ?? 'meadow';
+  const [ci, cj] = [Math.round(x / BUSH_PATCH), Math.round(z / BUSH_PATCH)];
+  const best = { away: Infinity, pick: 0 };
+  for (let i = ci - 1; i <= ci + 1; i++) {
+    for (let j = cj - 1; j <= cj + 1; j++) {
+      const away = Math.hypot(x / BUSH_PATCH - i - (chance(i, j, 54) - 0.5) * 0.8, z / BUSH_PATCH - j - (chance(i, j, 55) - 0.5) * 0.8);
+      if (away < best.away) Object.assign(best, { away, pick: chance(i, j, 56) });
+    }
+  }
+  return BUSHES[place][Math.floor(best.pick * BUSHES[place].length)];
 }
 
 const offPath = (x, z) => 1 - smooth(pathAt(x, z) * 2);
