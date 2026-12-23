@@ -51,3 +51,18 @@ test('a flame stands upright on what burns, and a big fire has taller ones', () 
   assert.ok(!KINDS.flame.along && !KINDS.blaze.along, 'upright');
   assert.ok(Math.min(...sizes.blaze) > Math.max(...sizes.flame), 'taller');
 });
+
+test('dust, chimneys and the storm are made of puffs too', () => {
+  const effects = createEffects(new THREE.Scene());
+  effects.puff(here, 10, 1, 1);
+  assert.equal(effects.strokes.alive('dust'), 10);
+  effects.chimney.add(here, new THREE.Vector3(0.4, 1, 0.2), 0.6, 5);
+  assert.equal(effects.strokes.alive('chimney'), 1);
+  for (let t = 0; t < 3; t += 1 / 60) {
+    effects.whirl(here, t, 1 / 60);
+    effects.update(1 / 60);
+  }
+  const puffs = effects.strokes.alive('storm');
+  assert.ok(puffs > 80 && puffs < KINDS.storm.limit, `${puffs} puffs`);
+  for (const kind of ['smoke', 'dust', 'chimney', 'storm']) assert.equal(KINDS[kind].shape, 'puff');
+});

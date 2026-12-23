@@ -11,7 +11,7 @@ import { groundHeight, TOWERS } from '../src/ground.js';
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, bolt: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), smoke: { add: nothing },
+  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, bolt: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
 };
 
 // Real spells and real buildings; only the pictures are left out.

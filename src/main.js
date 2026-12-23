@@ -33,10 +33,10 @@ const picture = createPicture(renderer, scene, camera);
 const world = createWorld(scene);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm);
-const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.smoke);
+const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
-    if (Math.random() < strength / 20) effects.puff(point, '#a89f92', Math.min(24, 1 + strength / 12), 1.2, 1.6);
+    if (Math.random() < strength / 20) effects.puff(point, Math.min(24, 1 + strength / 12), 1.2, 1.6);
   },
   onSplash(point, speed) {
     effects.burst(point, '#8fdcff', Math.min(40, 6 + speed * 3), speed * 0.7, 0.25, 1, 14);

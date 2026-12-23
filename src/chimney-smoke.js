@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 
 const SEEN = 170; // metres
-const EVERY = 0.3; // seconds between two puffs
+const EVERY = 0.35; // seconds between two puffs
 const velocity = new THREE.Vector3();
 const place = new THREE.Vector3();
 
-// smoke is one of the particle lists of effects.js. sites with smokes: true have a chimney.
+// smoke is a list of strokes, see effects.js. sites with smokes: true have a chimney.
 export function createChimneySmoke(sites, smoke) {
   const chimneys = sites.filter((site) => site.smokes).map((site) => ({ site, wait: Math.random() * EVERY, top: null, index: 0 }));
 
@@ -28,7 +28,7 @@ export function createChimneySmoke(sites, smoke) {
         place.copy(chimney.top);
         place.y += 0.25;
         velocity.set(0.35 + Math.random() * 0.2, 0.9 + Math.random() * 0.3, 0.1 + Math.random() * 0.2);
-        smoke.add(place, velocity, '#e4e1dc', 0.55 + Math.random() * 0.4, 5 + Math.random() * 2, -0.04);
+        smoke.add(place, velocity, 0.4 + Math.random() * 0.25, 5 + Math.random() * 2);
       }
     },
   };

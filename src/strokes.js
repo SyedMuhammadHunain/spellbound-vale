@@ -20,19 +20,20 @@ const SHAPES = {
     float angle = atan(place.y, place.x);
     float edge = noise(vec2(cos(angle), sin(angle)) * 1.6 + seed + drawn * 0.9);
     return 1.0 - length(place) - edge * 0.45;`,
-  // A lump with a light and a dark side
+  // A lump with a light and a dark side. It opens in front of the eyes, so that nobody is blind in it.
   puff: `
     float angle = atan(place.y, place.x);
     vec2 way = vec2(cos(angle), sin(angle));
     float bumps = noise(way * 2.4 + seed + drawn * 0.12) * 0.3 + noise(way * 5.0 - seed) * 0.1;
     float light = dot(place, toSun) + (noise(place * 2.6 + seed) - 0.5) * 0.7;
-    return 1.0 - length(place) - bumps < 0.0 ? -1.0 : light > -0.12 ? 1.0 : 0.1;`,
+    bool isOpen = noise(place * 3.5 + seed) > (far - 1.0) / 4.0;
+    return isOpen || 1.0 - length(place) - bumps < 0.0 ? -1.0 : light > -0.12 ? 1.0 : 0.1;`,
   // A star with long, sharp rays of different length
   star: `
     float turn = (atan(place.y, place.x) / 6.2832 + 0.5) * 13.0;
     float ray = abs(fract(turn) - 0.5) * 2.0;
-    float far = 0.45 + 0.55 * dice(vec2(floor(turn), floor(drawn)));
-    return mix(far, 0.2, sqrt(ray)) - length(place);`,
+    float tip = 0.45 + 0.55 * dice(vec2(floor(turn), floor(drawn)));
+    return mix(tip, 0.2, sqrt(ray)) - length(place);`,
   // A thin ring, here and there thinner
   ring: `
     float angle = atan(place.y, place.x);
@@ -51,6 +52,9 @@ const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
 // Later ones are drawn over earlier ones at the same place.
 export const KINDS = {
   smoke: { shape: 'puff', colors: ['#77717d', '#565060'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
+  dust: { shape: 'puff', colors: ['#d8cdb8', '#b3a690'], limit: 300, slows: 1.5, drifts: true, grows: [0.4, 1.1], tears: 0.25 },
+  chimney: { shape: 'puff', colors: ['#ffffff', '#dfe3ea'], limit: 400, grows: [0.4, 1.3], tears: 0.3 },
+  storm: { shape: 'puff', colors: ['#aeb8c4', '#7d8796'], limit: 400, grows: [0.5, 1.1], tears: 0.45 },
   fire: { shape: 'lump', colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
   ray: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 200, long: 5, along: 1, slows: 2, falls: 9, grows: [1, 0.5], tears: 0.7 },
   boltRay: { shape: 'tongue', colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
@@ -82,6 +86,7 @@ const VERTEX = `
   uniform vec4 storm; // x, z, unused, strength
   uniform vec3 sun;
   varying vec2 toSun;
+  varying float far;
   varying vec2 place;
   varying float age;
   varying float seed;
@@ -99,6 +104,7 @@ const VERTEX = `
     float way = slows > 0.0 ? (1.0 - exp(-slows * time)) / slows : time;
     vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0) + drift * time;
     vec4 seen = viewMatrix * vec4(now, 1.0);
+    far = -seen.z;
     seen.xyz *= 1.0 - min(near / max(-seen.z, 0.1), 0.4);
     float size = timing.z * mix(grows.x, grows.y, 1.0 - pow(1.0 - age, 3.0));
     size = min(size, -seen.z * MOST); // never fills the picture
@@ -129,6 +135,7 @@ const FRAGMENT = `
   uniform int shape;
   uniform float tears;
   varying vec2 toSun;
+  varying float far;
   varying vec2 place;
   varying float age;
   varying float seed;

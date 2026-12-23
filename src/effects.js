@@ -8,7 +8,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 const between = ([least, most]) => least + Math.random() * (most - least);
 const STILL = new THREE.Vector3();
 
-function createParticles(scene, count, blending, opacity = 1) {
+function createParticles(scene, count) {
   const geometry = new THREE.BufferGeometry();
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 4);
@@ -19,7 +19,7 @@ function createParticles(scene, count, blending, opacity = 1) {
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    blending,
+    blending: THREE.AdditiveBlending,
     uniforms: { screen: { value: innerHeight } },
     vertexShader: `
       attribute vec4 tint; attribute float size; uniform float screen; varying vec4 vTint;
@@ -68,7 +68,7 @@ function createParticles(scene, count, blending, opacity = 1) {
         positions[i * 3 + 1] += item.velocity.y * dt;
         positions[i * 3 + 2] += item.velocity.z * dt;
         item.color.toArray(colors, i * 4);
-        colors[i * 4 + 3] = left * opacity;
+        colors[i * 4 + 3] = left;
         sizes[i] = item.size * (1.6 - left * 0.6);
       });
       for (const name of ['position', 'tint', 'size']) geometry.attributes[name].needsUpdate = true;
@@ -78,8 +78,7 @@ function createParticles(scene, count, blending, opacity = 1) {
 
 export function createEffects(scene, storm) {
   const strokes = createStrokes(scene, storm);
-  const glow = createParticles(scene, 2500, THREE.AdditiveBlending);
-  const smoke = createParticles(scene, 2000, THREE.NormalBlending, 0.6);
+  const glow = createParticles(scene, 2500);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
   scene.add(flash);
   const bolts = [];
@@ -98,7 +97,7 @@ export function createEffects(scene, storm) {
   const effects = {
     strokes,
     glow,
-    smoke,
+    chimney: { add: (...puff) => strokes.add('chimney', ...puff) }, // see chimney-smoke.js
 
     burst(point, color, count, speed, size = 0.35, life = 0.8, gravity = 6) {
       for (let i = 0; i < count; i++) {
@@ -107,10 +106,23 @@ export function createEffects(scene, storm) {
       }
     },
 
-    puff(point, color, count, spread = 1, size = 1.4) {
+    // Dust
+    puff(point, count, spread, size, kind = 'dust') {
       for (let i = 0; i < count; i++) {
         place.copy(point).add(velocity.set(random(spread), random(spread), random(spread)));
-        smoke.add(place, velocity.set(random(1.2), 1 + Math.random() * 2, random(1.2)), color, size, 1 + Math.random(), 0);
+        strokes.add(kind, place, velocity.set(random(1.2), between([1, 3]), random(1.2)), size * between([0.4, 0.8]), between([0.9, 1.8]));
+      }
+    },
+
+    // The turning cloud of the storm. point is its foot.
+    whirl(point, time, dt) {
+      for (let i = 0; i < 300 * dt; i++) {
+        const height = Math.random() * 16;
+        const radius = 0.7 + height * 0.3;
+        const angle = Math.random() * 6.28 + time * 6;
+        place.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).add(point);
+        velocity.set(-Math.sin(angle) * 9, 2, Math.cos(angle) * 9);
+        strokes.add('storm', place, velocity, 0.75 + height * 0.075, between([0.4, 0.65]));
       }
     },
 
@@ -184,7 +196,6 @@ export function createEffects(scene, storm) {
     update(dt) {
       strokes.update(dt);
       glow.update(dt);
-      smoke.update(dt);
       flash.intensity *= Math.exp(-dt * 7);
       for (const bolt of [...bolts]) {
         bolt.material.opacity -= dt * 3.5;

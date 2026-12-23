@@ -63,7 +63,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const isWater = pond && point.y < waterHeight(pond) + 0.5;
     if (isWater) {
       effects.burst(point, '#8fdcff', 160, 11, 0.4, 1.3, 14);
-      effects.puff(point, '#eefaff', 25, 1.5, 2);
+      effects.puff(point, 25, 1.5, 2, 'chimney');
       world.addRings(point, 8);
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
       world.burnPlants(point, radius * 0.7);
@@ -194,14 +194,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     world.setStorm(position, Math.min(1, storm.life));
     sleepers.wakeNear(position, 4.5);
 
-    for (let i = 0; i < 1000 * dt; i++) {
-      const height = Math.random() * 16;
-      const radius = 0.7 + height * 0.3;
-      const angle = Math.random() * 6.28 + time * 6;
-      step.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).add(position);
-      direction.set(-Math.sin(angle) * 9, 2, Math.cos(angle) * 9);
-      effects.smoke.add(step, direction, Math.random() < 0.5 ? '#aeb8bf' : '#717c86', 1.1 + height * 0.09, 0.6);
-    }
+    effects.whirl(position, time, dt);
 
     for (const structure of structures) {
       let ripped = false;
@@ -246,7 +239,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const touched = cut(structures, eyes, from, to, nearest);
     for (const piece of touched) {
       effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);
-      if (Math.random() < 0.3) effects.puff(piece.position, '#b5aca0', 1, 0.5, 1.2);
+      if (Math.random() < 0.3) effects.puff(piece.position, 1, 0.5, 1.2);
     }
     if (touched.length > 0) effects.light(touched[0].position, SPELLS.slash.color, 250);
   }
