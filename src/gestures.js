@@ -1,12 +1,12 @@
 // Decides when a spell is cast. No graphics here, so it is easy to test.
 
 export const SPELLS = {
-  fireball: { key: '1', name: 'Fireball', icon: '🔥', color: '#ff8a2b', cooldown: 0.8, hint: 'Khuli hatheli' },
-  lightning: { key: '2', name: 'Bijli', icon: '⚡', color: '#59b8ff', cooldown: 1.2, hint: 'Victory ✌️' },
-  telekinesis: { key: '3', name: 'Uthao, phenko', icon: '🌀', color: '#b86bff', cooldown: 0.5, hint: 'Mutthi ✊' },
-  storm: { key: '4', name: 'Toofan', icon: '🌪️', color: '#dfe7ee', cooldown: 8, hint: 'Ungli upar ☝️' },
-  heal: { key: '5', name: 'Jorna, ugana', icon: '🌿', color: '#5fe37a', cooldown: 2.5, hint: 'Thumbs up 👍' },
-  slash: { key: '6', name: 'Slash', icon: '⚔️', color: '#ffd24a', cooldown: 1.5, hint: 'Chutki 🤏 + kheencho' },
+  fireball: { key: '1', name: 'Fireball', color: '#ff8a2b', cooldown: 0.8, hint: 'Khuli hatheli' },
+  lightning: { key: '2', name: 'Bijli', color: '#59b8ff', cooldown: 1.2, hint: 'Victory ✌️' },
+  telekinesis: { key: '3', name: 'Uthao, phenko', color: '#b86bff', cooldown: 0.5, hint: 'Mutthi ✊' },
+  storm: { key: '4', name: 'Toofan', color: '#dfe7ee', cooldown: 8, hint: 'Ungli upar ☝️' },
+  heal: { key: '5', name: 'Jorna, ugana', color: '#5fe37a', cooldown: 2.5, hint: 'Thumbs up 👍' },
+  slash: { key: '6', name: 'Slash', color: '#ffd24a', cooldown: 1.5, hint: 'Chutki 🤏 + kheencho' },
 };
 
 const SHORTCUTS = {

@@ -2,7 +2,7 @@
 
 ## Phase 1: Khelte waqt ki screen
 - [x] **1. Har dabana gine.** `Space` ya click kitna bhi chota ho, jadoo aik dafa chale; dabaye rakhne par pehle jaisa. Check: 50 mein se 50 tez `Space`; uthao-phenko pakre aur chhore; jadoo tayyar na ho to baad mein khud na chale. Files: `gestures.js`, `main.js`, tests. Pehle: koi nahi
-- [ ] **2. Gol icons ki qatar.** Code se bane 6 icons, sunehra kinara, number, chuna hua bara aur chamakta, ghari jaisa cooldown, neeche naam; tayyar na ho to icon hile. Check: 9 icons bhi 1280×720 par aadhi chaurai mein aayen; `1`–`6`, wheel aur `Tab` + click pehle jaise. Files: `icons.js` (naya), `menu.js`, `style.css`, tests. Pehle: 1
+- [x] **2. Gol icons ki qatar.** Code se bane 6 icons, sunehra kinara, number, chuna hua bara aur chamakta, ghari jaisa cooldown, neeche naam; tayyar na ho to icon hile. Check: 9 icons bhi 1280×720 par aadhi chaurai mein aayen; `1`–`6`, wheel aur `Tab` + click pehle jaise. Files: `icons.js` (naya), `menu.js`, `style.css`, tests. Pehle: 1
 - [ ] **3. Neeche ishara.** Camera aur keyboard ke liye alag line; 4 second baad ghayab; slash aur pakarne ke dauran agla qadam; "Mouse azad hai" wali line bhi yahin. Check: mouse lock na ho to screen par wajah likhi aaye. Files: `hint.js` (naya), `gestures.js`, `main.js`, `index.html`, tests. Pehle: 2
 - [ ] **4. Webcam ka dabba khatam.** Us ki jagah haath ka chota nishan: haath nazar aaye to roshan, warna madham. Check: chhupi video par haath utni hi dafa parha jaye jitna pehle; nishan aadhe second mein badle. Files: `main.js`, `index.html`, `style.css`, `hint.js`, tests. Pehle: 3
 

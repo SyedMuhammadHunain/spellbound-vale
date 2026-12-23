@@ -1,24 +1,50 @@
-// The spell buttons at the top left.
+// The round spell icons at the top left, and the name of the chosen one.
 import { SPELLS } from './gestures.js';
+import { spellIcon } from './icons.js';
 
 export function createMenu(element, onPick) {
+  const row = document.createElement('div');
+  const name = document.createElement('p');
+  row.className = 'row';
+  name.className = 'name';
+  element.append(row, name);
+
   const buttons = {};
   for (const [id, spell] of Object.entries(SPELLS)) {
     const button = document.createElement('button');
     button.className = 'spell';
     button.dataset.spell = id;
+    button.dataset.name = spell.name;
+    button.ariaLabel = spell.name;
     button.tabIndex = -1;
     button.style.setProperty('--color', spell.color);
-    button.innerHTML = `<kbd>${spell.key}</kbd><span class="icon">${spell.icon}</span>
-      <span>${spell.name}<small>${spell.hint}</small></span><i class="cooldown"></i>`;
+    button.innerHTML = `${spellIcon(id)}<i class="cooldown"></i><kbd>${spell.key}</kbd>`;
     button.addEventListener('click', () => onPick(id));
-    element.append(button);
-    buttons[id] = { button, cooldown: button.querySelector('.cooldown') };
+    row.append(button);
+    buttons[id] = { button, left: 0 };
   }
-  return function update(selected, cooldownLeft) {
-    for (const [id, { button, cooldown }] of Object.entries(buttons)) {
-      button.classList.toggle('selected', id === selected);
-      cooldown.style.transform = `scaleX(${cooldownLeft(id)})`;
-    }
+  let shown = null;
+
+  return {
+    update(selected, cooldownLeft) {
+      if (selected !== shown) {
+        buttons[shown]?.button.classList.remove('selected');
+        buttons[selected].button.classList.add('selected');
+        name.textContent = SPELLS[selected].name;
+        shown = selected;
+      }
+      for (const [id, spell] of Object.entries(buttons)) {
+        const left = cooldownLeft(id);
+        if (left === spell.left) continue;
+        spell.left = left;
+        spell.button.style.setProperty('--left', left);
+      }
+    },
+
+    // Not ready yet
+    shake(id) {
+      const wiggle = [0, -4, 4, -3, 3, 0].map((x) => ({ translate: `${x}px` }));
+      buttons[id].button.animate(wiggle, 260);
+    },
   };
 }

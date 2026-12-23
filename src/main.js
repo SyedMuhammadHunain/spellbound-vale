@@ -74,13 +74,17 @@ const caster = createCaster({
     player.hand.castMotion('release');
     spells.release(isThrown);
   },
+  refuse: (spell) => menu.shake(spell),
 });
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
 const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
   const now = performance.now() / 1000;
-  if (!caster.spend('slash', now)) return;
+  if (!caster.spend('slash', now)) {
+    menu.shake('slash');
+    return;
+  }
   lastCast = now;
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
@@ -96,7 +100,7 @@ let spaceDown = false;
 
 const isLocked = () => document.pointerLockElement === canvas;
 const lockMouse = () => canvas.requestPointerLock()?.catch?.(() => {});
-const updateMenu = createMenu($('#menu'), (spell) => {
+const menu = createMenu($('#menu'), (spell) => {
   caster.select(spell);
   if (isPlaying) lockMouse();
 });
@@ -275,7 +279,7 @@ renderer.setAnimationLoop(() => {
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   effects.update(dt);
-  updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
+  menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.moment.purple);
 });
 

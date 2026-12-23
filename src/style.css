@@ -1,3 +1,4 @@
+:root { --serif: 'Palatino Linotype', Palatino, 'Book Antiqua', 'URW Palladio L', P052, Georgia, serif; }
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #8fd3f5; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
 #game { display: block; width: 100vw; height: 100vh; }
@@ -7,14 +8,19 @@ body { margin: 0; overflow: hidden; background: #8fd3f5; color: #fff; font: 16px
 
 #crosshair { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; pointer-events: none; }
 
-#menu { position: fixed; left: 16px; top: 16px; display: grid; gap: 6px; width: 210px; }
-.spell { position: relative; overflow: hidden; display: grid; grid-template-columns: 24px 30px 1fr; align-items: center; padding: 6px 10px; border: 2px solid transparent; border-radius: 10px; background: #16261fcc; color: #fff; font: inherit; text-align: left; cursor: pointer; }
-.spell kbd { font: 700 14px monospace; opacity: .8; }
-.spell .icon { font-size: 20px; }
-.spell small { display: block; font-size: 12px; opacity: .8; }
-.spell .cooldown { position: absolute; inset: 0; background: #000a; transform-origin: right; transform: scaleX(0); pointer-events: none; }
-.spell.selected { border-color: var(--color); box-shadow: 0 0 14px var(--color); }
-#menu.open .spell:hover { background: #2c4a3c; }
+#menu { position: fixed; left: 20px; top: 16px; }
+#menu .row { display: flex; gap: 10px; }
+#menu .name { margin: 14px 0 0 2px; font: 600 19px/1 var(--serif); letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 0 2px #000, 0 1px 6px #000c; }
+.spell { position: relative; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; color: #fff; cursor: pointer; transition: scale .15s, box-shadow .15s;
+  /* dark inside, and a golden rim that is lit from above */
+  background: radial-gradient(circle at 50% 35%, #3a2d5c, #150f28 72%) padding-box, linear-gradient(160deg, #ffe9a6, #c98f35 45%, #7a4d17 70%, #d9a648) border-box;
+  border: 3.5px solid transparent; box-shadow: 0 0 0 1px #3b230a, 0 2px 6px #0008; }
+.spell svg { position: absolute; inset: 3px; }
+.spell kbd { position: absolute; left: 50%; bottom: -11px; width: 17px; height: 17px; margin-left: -8.5px; border-radius: 50%; background: #140d22; box-shadow: 0 0 0 1px #c98f35; font: 700 11px/17px system-ui, sans-serif; text-align: center; }
+.spell .cooldown { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#0000 calc((1 - var(--left, 0)) * 1turn), #0a0616cc 0); pointer-events: none; }
+.spell.selected { scale: 1.2; box-shadow: 0 0 0 1px #3b230a, 0 0 16px 3px var(--color); z-index: 1; }
+#menu.open .spell:hover::after { content: attr(data-name); position: absolute; left: 50%; top: 62px; translate: -50%; padding: 3px 9px; border-radius: 6px; background: #140d22e0; font: 14px/1.4 system-ui, sans-serif; white-space: nowrap; }
+#menu.open:has(.spell:hover) .name { visibility: hidden; }
 
 #status { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; background: #16261fcc; }
 #status:empty { display: none; }
