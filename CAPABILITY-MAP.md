@@ -16,13 +16,17 @@ like real things. [SPEC.md](SPEC.md) describes the game as it is today.
 | 6 | villages | 4 to 5 different small places, 25 to 30 buildings in all; everything on land or water can be cut, wood burns | open-world |
 | 7 | anime-magic | Fire, smoke, fireball and lightning drawn like fast anime strokes; lightning marks the ground | open-world |
 | 8 | ui | Round spell icons, spell name and a short hint, as in the video, without the webcam box | hand-slash |
-| 9 | new-spells | `7` Ice, `8` Black hole, `9` Purple ball | physics, ui |
+| 9 | day-weather | Morning, day, evening and night; clear, rain and snow, in any mix, by itself and by key; wet and snowy land, lit windows | open-world, villages, anime-magic, ui |
+| 10 | anime-polish | Better colours, shadows and edges for trees, flowers, grass, towers, houses, clouds, sun and moon; better CC0 models where the change is easy | day-weather |
+| 11 | new-spells | `7` Ice, `8` Black hole, `9` Purple ball | physics, ui |
 
-Build order: 1 to 9, one after the other. Each module gets its own `SPEC-<id>.md`,
+Build order: 1 to 11, one after the other. Each module gets its own `SPEC-<id>.md`,
 plan and build. The owner plays the result before the next one starts.
 
 Modules 4 to 7 come from the second interview of 2026-12-23 and replace the old
-module `world`. The small faults found while playing (a very quick `Space` is
+module `world`. Modules 9 and 10 come from the third interview of 2026-12-23;
+new-spells moved from 9 to 11. The polish follows the weather, so that colours are
+made right once, for every light. The small faults found while playing (a very quick `Space` is
 missed, no word when the mouse cannot be locked, the start page does not explain
 the slash) belong to ui.
 
@@ -43,4 +47,5 @@ the slash) belong to ui.
 ## Not in V2
 
 The webcam box, two-handed spells, other people, monsters, health or dying,
-holes in the ground or in hills, sound, a world without end.
+holes in the ground or in hills, sound, a world without end, frozen lakes,
+footprints in the snow, slipping on wet ground.
