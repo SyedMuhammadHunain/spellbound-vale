@@ -10,7 +10,7 @@ Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 2: Bari tabahi
 - [x] **4. Kata tower jhuk kar gire.**
-- [ ] **5. Jis par gire wo bhi toote.**
+- [x] **5. Jis par gire wo bhi toote.**
 - [ ] **Checkpoint B:** aap tower kaat kar ghar par girayen. Asli lagta hai? Girne ki raftaar aur zor yahan set honge.
 
 ## Phase 3: Pani, hawa, aap

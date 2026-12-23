@@ -23,9 +23,13 @@ scene.add(camera);
 const picture = createPicture(renderer, scene, camera);
 
 const world = createWorld(scene);
-const physics = createPhysics(world.structures);
 const drawPieces = createPieceRenderer(scene);
 const effects = createEffects(scene);
+const physics = createPhysics(world.structures, {
+  onHit(point, strength) {
+    if (Math.random() < strength / 20) effects.puff(point, '#a89f92', Math.min(24, 1 + strength / 12), 1.2, 1.6);
+  },
+});
 const player = createPlayer(camera, world.structures);
 const spells = createSpells({ scene, camera, world, effects, orb: player.hand.orb });
 const caster = createCaster({

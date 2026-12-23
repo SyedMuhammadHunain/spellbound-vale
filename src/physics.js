@@ -4,7 +4,7 @@
 // This file gives it a matching body, and writes back where the body went.
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { loosen } from './debris.js';
+import { explode, loosen } from './debris.js';
 import { groundHeight, HOUSES, TOWERS, WALK_RADIUS } from './ground.js';
 
 const GRAVITY = -9.81;
@@ -19,6 +19,11 @@ const STILL = 0.05; // when everything is slower than this for a second, it may 
 const TIP_ENERGY = 1.5; // 1 is just enough to roll over the edge
 const BREAK_JOLT = 3; // a sudden change of speed that breaks a falling part
 const BREAK_JOLT_TREE = 11; // a felled tree stays in one piece
+// A hit is as hard as the hitter is heavy and quickly stopped.
+const HARD_JOLT = 3.5; // slower than this is never a hit
+const HEAVY = 15; // this much weight also crushes what it only leans on
+const CRUSH_JOLT = 0.4;
+const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const LAND_CELL = 2.2;
 const LAND_DEPTH = 2;
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
@@ -93,11 +98,16 @@ function wantedBody(piece) {
   return 'moving';
 }
 
-export function createPhysics(structures) {
+const jolt = new THREE.Vector3();
+
+// onHit(point, strength) is called when something heavy lands
+export function createPhysics(structures, { onHit = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
   addLand(world);
   const moving = new Set(); // pieces
+  const owners = new Map(); // which standing piece a collider belongs to
+  let hits = [];
   const parts = new Set(); // made by join() in debris.js
   let unspent = 0;
   let stillTime = 0;
@@ -106,12 +116,13 @@ export function createPhysics(structures) {
     const { body } = piece;
     if (!body) return;
     if (body.rigid) world.removeRigidBody(body.rigid);
+    if (body.collider) owners.delete(body.collider.handle);
     if (body.collider) world.removeCollider(body.collider, true);
     moving.delete(piece);
     piece.body = null;
   }
 
-  function addBody(piece, kind) {
+  function addBody(piece, kind, structure) {
     const { position, rotation, velocity, spin, leaf } = piece;
     const body = { kind, damping: leaf ? 1.2 : 0.1 };
     piece.body = body;
@@ -121,6 +132,7 @@ export function createPhysics(structures) {
       shape.setTranslation(position.x, position.y, position.z).setRotation(rotation);
       shape.setCollisionGroups(groups(leaf ? CROWN : WALL, EVERYTHING));
       body.collider = world.createCollider(shape);
+      owners.set(body.collider.handle, { piece, structure });
       return;
     }
     const description = kind === 'moving'
@@ -130,6 +142,7 @@ export function createPhysics(structures) {
     body.rigid = world.createRigidBody(description);
     world.createCollider(shape, body.rigid);
     if (kind === 'carried') return;
+    body.before = velocity.clone(); // one step ago
     body.velocity = new THREE.Vector3(); // what the engine last said
     body.spin = new THREE.Vector3();
     body.from = { position: position.clone(), rotation: rotation.clone() }; // one step ago
@@ -145,6 +158,7 @@ export function createPhysics(structures) {
       body.rigid.setLinvel(velocity, true);
       body.rigid.enableCcd(velocity.length() > FAST);
       body.velocity.copy(velocity);
+      body.before.copy(velocity);
     }
     if (!spin.equals(body.spin)) {
       body.rigid.setAngvel(spin, true);
@@ -164,22 +178,26 @@ export function createPhysics(structures) {
         .setTranslation(offset.x, offset.y, offset.z).setRotation(piece.rotation), rigid);
     }
     part.rigid = rigid;
+    part.home = structures.filter((s) => pieces.some((p) => s.pieces.includes(p)));
     part.breakJolt = pieces.some((p) => p.leaf) ? BREAK_JOLT_TREE : BREAK_JOLT;
     part.from = { position: center.clone(), rotation: new THREE.Quaternion() };
     part.to = { position: center.clone(), rotation: new THREE.Quaternion() };
-    part.velocity = new THREE.Vector3();
     part.spin = new THREE.Vector3();
     parts.add(part);
+    if (direction) tipOver(part);
+    rigid.setLinvel(part.velocity, true);
+    rigid.setAngvel(part.spin, true);
+    rigid.enableCcd(true);
+  }
 
-    // Roll it over its own edge: fast enough to get past the highest point, not faster.
+  // Rolls it over its own edge: fast enough to get past the highest point, not faster.
+  function tipOver({ pieces, direction, velocity, spin }) {
     const height = Math.max(...pieces.map((p) => -p.body.offset.y));
     const edge = Math.max(...pieces.map((p) => p.body.offset.dot(direction)));
     const reach = Math.hypot(height, edge);
     const speed = Math.sqrt((2 * -GRAVITY * (reach - height) * TIP_ENERGY) / (reach * reach * 1.35));
-    part.velocity.copy(direction).multiplyScalar(speed * height).setY(speed * edge);
-    part.spin.crossVectors(UP, direction).multiplyScalar(speed);
-    rigid.setLinvel(part.velocity, true);
-    rigid.setAngvel(part.spin, true);
+    velocity.copy(direction).multiplyScalar(speed * height).setY(speed * edge);
+    spin.crossVectors(UP, direction).multiplyScalar(speed);
   }
 
   // Ends a part. What is still joined goes on by itself, as fast as it was going.
@@ -209,7 +227,7 @@ export function createPhysics(structures) {
         const kind = wantedBody(piece);
         if (piece.body?.kind !== kind) {
           removeBody(piece);
-          addBody(piece, kind);
+          addBody(piece, kind, structure);
         } else if (kind === 'moving') tell(piece);
         else if (kind === 'carried') {
           piece.body.rigid.setNextKinematicTranslation(piece.position);
@@ -226,14 +244,46 @@ export function createPhysics(structures) {
     if (Math.hypot(x, z) > EDGE) rigid.setLinvel({ x: 0, y: rigid.linvel().y, z: 0 }, true);
   }
 
+  // Was this body stopped suddenly? Then remember what it ran into.
+  function noticeHit(rigid, before, home) {
+    const change = jolt.copy(before).sub(rigid.linvel()).length();
+    const strength = change * rigid.mass();
+    const isHard = change > HARD_JOLT;
+    if (strength < STRENGTH.leaf || !(isHard || (rigid.mass() > HEAVY && change > CRUSH_JOLT))) return change;
+    let struck = null;
+    for (let i = 0; i < rigid.numColliders(); i++) {
+      const collider = rigid.collider(i);
+      world.contactPairsWith(collider, (other) => {
+        const owner = owners.get(other.handle);
+        if (!owner || struck || (!isHard && home.includes(owner.structure)) || strength < STRENGTH[materialOf(owner.piece)]) return;
+        world.contactPair(collider, other, (contact) => { if (contact.numContacts() > 0) struck = owner; });
+      });
+    }
+    if (struck || isHard) hits.push({ struck, strength, speed: change, point: (struck?.piece.position ?? place.copy(rigid.translation())).clone() });
+    return change;
+  }
+
+  // Breaks what was hit. The harder the hit, the bigger the hole.
+  function smash() {
+    const now = hits;
+    hits = [];
+    for (const { struck, strength, speed, point } of now) {
+      if (struck?.piece.state === 'solid') {
+        const radius = Math.min(4, 0.55 * Math.cbrt(strength));
+        explode([struck.structure], point, radius, Math.min(9, speed * 0.6), false);
+      }
+      onHit(point, strength);
+    }
+  }
+
   function movePart(part) {
     const { rigid, from, to, velocity, spin } = part;
     from.position.copy(to.position);
     from.rotation.copy(to.rotation);
     to.position.copy(rigid.translation());
     to.rotation.copy(rigid.rotation());
-    const jolt = velocity.distanceTo(rigid.linvel());
-    if (jolt > part.breakJolt) {
+    const change = noticeHit(rigid, velocity, part.home);
+    if (change > part.breakJolt) {
       breakPart(part);
       return;
     }
@@ -251,6 +301,8 @@ export function createPhysics(structures) {
       from.rotation.copy(to.rotation);
       if (rigid.isSleeping()) continue;
       keepInside(rigid, to.position);
+      noticeHit(rigid, body.before, []);
+      body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());
       to.rotation.copy(rigid.rotation());
       const { x, y, z } = rigid.linvel();
@@ -294,6 +346,8 @@ export function createPhysics(structures) {
       unspent = Math.min(unspent + dt, STEP * MOST_STEPS);
       while (unspent >= STEP) {
         step();
+        smash();
+        prepare(0);
         unspent -= STEP;
       }
       writeBack(unspent / STEP);

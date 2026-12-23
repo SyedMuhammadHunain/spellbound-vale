@@ -50,10 +50,10 @@ export function loosen(piece, velocity, delay = 0) {
   piece.delay = delay;
 }
 
-// Pieces that were cut off together fall as one body, leaning over in a direction,
-// until something hits them hard.
-export function join(pieces, direction) {
-  const part = { pieces, direction };
+// These pieces move as one body from now on, until something hits it hard.
+// It either leans over in a direction, or flies off with a velocity.
+export function join(pieces, { direction = null, velocity = null }) {
+  const part = { pieces, direction, velocity: new THREE.Vector3().copy(velocity ?? { x: 0, y: 0, z: 0 }) };
   for (const piece of pieces) {
     piece.state = 'joined';
     piece.part = part;

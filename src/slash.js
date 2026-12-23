@@ -116,7 +116,7 @@ export function cut(structures, eyes, from, to) {
     const isThrough = crossed.length > onSheet.length / 2;
     if (isThrough) {
       const top = solid.filter((p) => plane.height(p.position) > 0);
-      if (top.length > 0) join(top, lean);
+      if (top.length > 0) join(top, { direction: lean });
     } else {
       for (const piece of crossed) loosen(piece, push);
     }

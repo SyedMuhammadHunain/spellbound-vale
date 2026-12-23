@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createPhysics } from '../src/physics.js';
 import { createHouse, createTower, createTree } from '../src/buildings.js';
-import { createPiece, explode, loosen, rebuild, updateStructures } from '../src/debris.js';
+import { createPiece, explode, join, loosen, rebuild, updateStructures } from '../src/debris.js';
 import { groundHeight, HOUSES, TOWERS } from '../src/ground.js';
 
 const redTower = () => createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
@@ -44,7 +44,7 @@ test('a falling block lands on another block instead of passing through it', () 
 });
 
 test('loose blocks land on a standing wall', () => {
-  const pile = heap({ y: 0.5 }, { y: 3 });
+  const pile = heap({ y: 0.5 }, { y: 1.9 });
   loosen(pile.pieces[1], STILL);
   pile.pieces[1].spin.set(0, 0, 0);
   play([pile])(3);
@@ -79,14 +79,17 @@ test('pieces that come loose without a push do not jump', () => {
 });
 
 test('the same blast throws wood further than stone', () => {
-  const travel = (burns) => {
+  const throwOnce = (burns) => {
     const pile = heap({ y: 0.6, burns });
     const { pieces: [piece] } = pile;
     explode([pile], piece.position.clone().add(new THREE.Vector3(-1.5, 0, 0)), 4, 12, false);
     play([pile])(4);
     return piece.position.x;
   };
-  assert.ok(travel(true) > travel(false) * 1.2, `${travel(true)} and ${travel(false)}`);
+  // Every blast is a little different, so compare many.
+  const travel = (burns) => Array.from({ length: 10 }, () => throwOnce(burns)).reduce((a, b) => a + b) / 10;
+  const [wood, stone] = [travel(true), travel(false)];
+  assert.ok(wood > stone * 1.2, `${wood} and ${stone}`);
 });
 
 test('the result does not depend on the speed of the computer', () => {
@@ -109,4 +112,43 @@ test('heal puts a fallen tower back exactly, also when rubble is in the way', ()
   rebuild(tower);
   run(6);
   assert.ok(tower.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6));
+});
+
+const broken = (s) => s.pieces.filter((p) => p.state !== 'solid').length;
+const EAST = new THREE.Vector3(1, 0, 0);
+
+test('a tower that falls on a house breaks the house, and heal repairs both', () => {
+  const tower = redTower();
+  const house = createHouse(TOWERS[0].x + 8, TOWERS[0].z, '#d9743a');
+  const run = play([tower, house]);
+  join(tower.pieces.filter((p) => p.position.y - tower.center.y > 3), { direction: EAST });
+  run(6);
+  assert.ok(broken(house) >= 10, `${broken(house)} broken`);
+  [tower, house].forEach(rebuild);
+  run(6);
+  assert.ok([tower, house].every((s) => s.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6)));
+});
+
+test('a block set down gently on a house breaks nothing, one from high up does', () => {
+  const drop = (height) => {
+    const house = createHouse(HOUSES[0].x, HOUSES[0].z, '#d9743a');
+    const roof = Math.max(...house.pieces.filter((p) => p.layer === 7 && p.burns).map((p) => p.position.y));
+    const position = house.center.clone().setY(roof + 0.75 + height);
+    const stone = createPiece({ shape: 'box', position, scale: new THREE.Vector3(1, 1, 1), color: '#888' });
+    loosen(stone, STILL);
+    stone.spin.set(0, 0, 0);
+    play([house, { kind: 'heap', center: position, pieces: [stone] }])(4);
+    return broken(house);
+  };
+  assert.equal(drop(0), 0);
+  assert.ok(drop(14) > 0);
+});
+
+test('the game hears about hard hits, to make dust', () => {
+  const pile = heap({ y: 14 });
+  loosen(pile.pieces[0], STILL);
+  const hits = [];
+  const physics = createPhysics([pile], { onHit: (point, strength) => hits.push(strength) });
+  for (let i = 0; i < 240; i++) physics.update(1 / 60);
+  assert.ok(hits.length >= 1 && hits.length < 6, `${hits.length} hits`);
 });

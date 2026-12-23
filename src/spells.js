@@ -1,7 +1,7 @@
 // The five spells.
 import * as THREE from 'three';
 import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
-import { explode, collapse, findBroken, loosen, rebuild } from './debris.js';
+import { explode, collapse, findBroken, join, loosen, rebuild } from './debris.js';
 import { createCutPlane, cut } from './slash.js';
 import { createTree } from './buildings.js';
 import { SPELLS } from './gestures.js';
@@ -91,6 +91,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     const pieces = structure.pieces.filter((p) => isTree || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
+    held.bottom = Math.max(...pieces.map((p) => center.y - p.position.y + p.scale.y / 2));
     for (const p of pieces) p.state = 'held';
     if (!isTree) collapse(structure);
   }
@@ -98,18 +99,9 @@ export function createSpells({ scene, camera, world, effects, orb }) {
   function release(isThrown) {
     if (!held) return;
     camera.getWorldDirection(direction);
-    const velocity = direction.clone().multiplyScalar(isThrown ? THROW_SPEED : 0);
+    const velocity = direction.multiplyScalar(isThrown ? THROW_SPEED : 0);
     if (isThrown) velocity.y += 3;
-    for (const { piece } of held.pieces) {
-      loosen(piece, velocity);
-      piece.spin.multiplyScalar(0.4);
-    }
-    if (isThrown) {
-      const owners = new Set(held.pieces.map((h) => h.piece));
-      // The middle piece decides when the whole thing has hit something.
-      const middle = held.pieces.reduce((a, b) => (a.offset.length() < b.offset.length() ? a : b)).piece;
-      fireballs.push({ thrown: middle, owners, life: 2.5 });
-    }
+    join(held.pieces.map((h) => h.piece), { velocity });
     held = null;
   }
 
@@ -147,35 +139,25 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     structures.push(tree);
   }
 
-  // Fireballs, and also thrown things, which smash whatever they hit.
   function updateFireballs(dt) {
     for (const ball of [...fireballs]) {
       ball.life -= dt;
-      const position = ball.thrown ? ball.thrown.position : ball.mesh.position;
+      const { position } = ball.mesh;
       let isDone = ball.life <= 0;
       // Small steps, so a fast ball cannot jump through a wall.
-      const steps = ball.thrown ? 1 : 3;
-      for (let i = 0; i < steps && !isDone; i++) {
-        if (!ball.thrown) position.addScaledVector(ball.velocity, dt / steps);
-        const reach = ball.thrown ? 1.1 : 0.55;
-        const hitPiece = pieceNear(position, reach, (p) => p.state === 'solid' && !ball.owners?.has(p));
+      for (let i = 0; i < 3 && !isDone; i++) {
+        position.addScaledVector(ball.velocity, dt / 3);
+        const hitPiece = pieceNear(position, 0.55, (p) => p.state === 'solid');
         const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z);
-        if (ball.thrown && hitPiece) {
-          explode(structures, position.clone(), 3.2, 11, false);
-          effects.puff(position, '#a89f92', 20, 1.5, 1.8);
-          isDone = true;
-        } else if (ball.thrown && hitGround) {
-          effects.puff(position, '#a89f92', 10, 1, 1.4);
-          isDone = true;
-        } else if (hitPiece || hitGround) {
+        if (hitPiece || hitGround) {
           blast(position.clone(), FIREBALL_RADIUS, 15, '#ff7a1f');
           isDone = true;
         }
       }
       if (isDone) {
-        if (ball.mesh) scene.remove(ball.mesh);
+        scene.remove(ball.mesh);
         fireballs.splice(fireballs.indexOf(ball), 1);
-      } else if (ball.mesh) {
+      } else {
         for (let i = 0; i < 4; i++) effects.flame(position);
         effects.light(position, '#ff8a2b', 60);
       }
@@ -186,7 +168,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     if (!held) return;
     camera.getWorldDirection(direction);
     const target = camera.position.clone().addScaledVector(direction, HOLD_DISTANCE);
-    target.y = Math.max(target.y, groundHeight(target.x, target.z) + 1.5) + Math.sin(time * 3) * 0.15;
+    target.y = Math.max(target.y, groundHeight(target.x, target.z) + held.bottom + 0.5) + Math.sin(time * 3) * 0.15;
     held.center.lerp(target, 1 - Math.exp(-dt * 5));
     for (const { piece, offset } of held.pieces) {
       piece.position.copy(held.center).add(offset);
