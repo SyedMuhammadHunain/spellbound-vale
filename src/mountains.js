@@ -26,6 +26,36 @@ function ridgeAt(angle, turn, share) {
 
 const found = { height: 0, fold: 0 };
 
+// The far waterfall between the two peaks that stand closest together, opposite to where she first looks from.
+// x and z: places by their distance from the cliff, outwards, and to the side.
+const [LEFT, RIGHT] = [PEAKS[11], PEAKS[12]];
+const FALL_ANGLE = Math.atan2(LEFT.z + RIGHT.z, LEFT.x + RIGHT.x);
+const CLIFF_AWAY = Math.hypot(LEFT.x + RIGHT.x, LEFT.z + RIGHT.z) / 2 + 12;
+const STEEP = 14; // metres from the foot of the cliff to its edge
+export const FAR_FALL = {
+  x: (away, side = 0) => Math.cos(FALL_ANGLE) * (CLIFF_AWAY + away) - Math.sin(FALL_ANGLE) * side,
+  z: (away, side = 0) => Math.sin(FALL_ANGLE) * (CLIFF_AWAY + away) + Math.cos(FALL_ANGLE) * side,
+  lip: STEEP + 1, top: 131, foot: 32,
+};
+
+function raiseCliff(x, z) {
+  const away = x * Math.cos(FALL_ANGLE) + z * Math.sin(FALL_ANGLE) - CLIFF_AWAY;
+  const torn = noise(x / 17, z / 17, 9);
+  const straight = Math.abs(z * Math.cos(FALL_ANGLE) - x * Math.sin(FALL_ANGLE));
+  const side = straight + torn * 16 * smooth((straight - 9) / 12); // no straight edges beside the water
+  if (away < -90 || away > 200 || side > 66) return;
+  if (away <= 0) { // room for the water before it
+    const lower = Math.min(found.height, FAR_FALL.foot);
+    found.height += (lower - found.height) * smooth((48 - side) / 26) * smooth((away + 90) / 50);
+    return;
+  }
+  const high = FAR_FALL.top - 1 + Math.max(0, away - STEEP) * 0.12 + (side * 0.25 + torn * 12) * smooth((straight - 9) / 12); // a little lower where the water runs
+  const share = smooth((66 - side) / 42) * smooth((200 - away) / 90);
+  const wanted = FAR_FALL.foot + (high - FAR_FALL.foot) * smooth(away / STEEP);
+  const wall = Math.min(found.height, FAR_FALL.foot) + (wanted - Math.min(found.height, FAR_FALL.foot)) * share;
+  found.height = away < STEEP && side < 48 ? found.height + (wall - found.height) * share : Math.max(found.height, wall);
+}
+
 // The land at the edge. fold: how deep in a fold between two ridges a place lies, from 0 to 1.
 export function edgeAt(x, z) {
   found.height = found.fold = 0;
@@ -49,6 +79,7 @@ export function edgeAt(x, z) {
   }
   const rough = noise(x / 22, z / 22, 8) * 5 * smooth(best / 30);
   found.height = (feet + best + second * 0.12 + rough) * smooth(far / 60);
+  raiseCliff(x, z);
   return found;
 }
 

@@ -16,10 +16,10 @@ const FOAM_REACH = 9.5;
 const pool = PONDS.at(-1);
 const WHITE = new THREE.Color('white');
 const shine = new THREE.Color();
-const glsl = (v) => v.toFixed(2);
+export const glsl = (v) => v.toFixed(2);
 
 // Quads that always face her. luck: four numbers from 0 to 1 for each of them
-function quads(count) {
+export function quads(count) {
   const geometry = new THREE.InstancedBufferGeometry();
   const plane = new THREE.PlaneGeometry(2, 2);
   geometry.index = plane.index;
@@ -30,7 +30,7 @@ function quads(count) {
   return geometry;
 }
 // Shader code that sets middle, size and shown; the corners follow.
-const FACING = (code) => `
+export const FACING = (code) => `
   vec3 middle;
   float size;
   ${code}

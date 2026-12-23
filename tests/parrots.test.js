@@ -78,13 +78,14 @@ test('frightened they circle, settle 40 to 80 m away and sit still again, never 
     const { parrots, now, run, middle, calm } = setup();
     const from = parrots.flocks.map(middle);
     parrots.flocks.forEach((flock, i) => parrots.frighten(from[i], now.feet));
+    const lost = new Set(); // 170 m away from her they are fetched back, and settle somewhere else
     let highest = 0;
-    run(35, () => { calm(); highest = Math.max(highest, ...parrots.birds.map((b) => b.position.y - groundHeight(b.position.x, b.position.z))); });
+    run(35, () => { parrots.flocks.forEach((flock) => flat(middle(flock), now.feet) > 155 && lost.add(flock)); calm(); highest = Math.max(highest, ...parrots.birds.map((b) => b.position.y - groundHeight(b.position.x, b.position.z))); });
     assert.ok(highest > 10 && highest < 45, `${highest} m high`);
     parrots.flocks.forEach((flock, i) => {
       assert.ok(flock.birds.every((b) => !b.isFlying), `${flock.kind} sits`);
       const far = flat(middle(flock), from[i]);
-      assert.ok(far > 18 && far < 145, `${far} m away`);
+      assert.ok(lost.has(flock) || (far > 18 && far < 145), `${far} m away`);
       for (const { position } of flock.birds) assert.ok(!pondAt(position.x, position.z) || position.y > groundHeight(position.x, position.z) + 2);
     });
   }

@@ -4,6 +4,7 @@ import { lightDirection } from './day.js';
 import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
 import { createFarLand } from './far-land.js';
+import { createFarWaterfall } from './far-waterfall.js';
 import { createFarForest } from './far-forest.js';
 import { createLand, createLandMap } from './land.js';
 import { createMountainClouds } from './mountain-clouds.js';
@@ -44,6 +45,7 @@ export function createWorld(scene, look) {
   const mountainClouds = createMountainClouds(scene, look);
 
   const water = createWater(scene, plants.groundUniforms, look);
+  const farWaterfall = createFarWaterfall(scene, plants.groundUniforms, look);
   const waterfall = createWaterfall(scene, plants.groundUniforms, look);
 
   const structures = [
@@ -122,6 +124,7 @@ export function createWorld(scene, look) {
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
       water.update(dt, wind.time.value);
+      farWaterfall.update();
       waterfall.update(dt, { feet: playerPosition, storm: wind.storm.value, structures });
       land.update(playerPosition);
       farLand.update(playerPosition);

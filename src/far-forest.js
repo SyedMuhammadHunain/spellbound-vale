@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { chance, groundHeight, noise, smooth, WALK_RADIUS } from './ground.js';
-import { edgeAt } from './mountains.js';
+import { edgeAt, FAR_FALL } from './mountains.js';
 import { createPaint, weathered } from './paint.js';
 
 const FROM = WALK_RADIUS + 28; // where the trees end that she can reach
@@ -26,7 +26,7 @@ export function farTrees() {
       const height = edgeAt(x, z).height + noise(x / 18, z / 18, 214) * 10;
       if (height < 3 || height > HIGHEST) continue;
       const steep = Math.hypot(groundHeight(x + 4, z) - groundHeight(x - 4, z), groundHeight(x, z + 4) - groundHeight(x, z - 4)) / 8;
-      if (steep > 1.1) continue;
+      if (steep > 1.1 || Math.hypot(x - FAR_FALL.x(-5), z - FAR_FALL.z(-5)) < 13) continue; // none in the far waterfall
       const isPine = chance(i, j, 215) < 0.25 + height / 60;
       trees.push({ x, y: groundHeight(x, z) - 1 - steep, z, size: 0.75 + 0.6 * chance(i, j, 216), isPine, color: GREENS[isPine][Math.floor(chance(i, j, 217) * 4)] });
     }
