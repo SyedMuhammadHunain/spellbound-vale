@@ -6,7 +6,7 @@ import { weathered } from './paint.js';
 
 // What the ground, the plants and the water need to know
 export const COMMON = `
-  uniform sampler2D heightMap;
+  uniform sampler2D heightMap; // y: how much of the sky the trees hide
   uniform sampler2D colorMap; // how much grass there is stands in its alpha
   uniform sampler2D scarMap; // x: height that is left, y: 0 is burnt
   uniform float time;

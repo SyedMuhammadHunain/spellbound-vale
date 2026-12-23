@@ -6,14 +6,15 @@ export const TIMES = { morning: 90, day: 300, evening: 120, night: 210 }; // sec
 export const DAY_LENGTH = 720;
 const NIGHT_FROM = DAY_LENGTH - TIMES.night;
 const NOON = NIGHT_FROM / 2;
-const CHANGE_TIME = 4; // seconds after the key
+const CHANGE_TIME = 4; // seconds after the key for the time
+const CLOUD_TIME = 15; // until rain or snow falls fully, or the sky is clear again
 const WEATHERS = ['clear', 'rain', 'snow'];
-const LASTS = { clear: [180, 360], rain: [90, 180], snow: [90, 180] }; // seconds, by itself
+const LASTS = { clear: [180, 360], rain: [180, 300], snow: [180, 300] }; // seconds, by itself
 const CHOSEN_LASTS = 180; // at least, after the key
-const SOAK_TIME = 12; // seconds until everything is wet
-const DRY_TIME = 30;
-const SNOW_TIME = 30; // until everything is white
-const MELT_TIME = 60;
+const SOAK_TIME = 90; // seconds until everything is wet
+const DRY_TIME = 120;
+const SNOW_TIME = 150; // until everything is white
+const MELT_TIME = 180;
 const FULLEST = 0.4; // the key leads to this part of a time, where it looks most like itself
 const LOWEST_LIGHT = 0.26; // lower light would not reach the land any more
 const LIGHT_STEP = 0.0035; // radians; a light that turns in every picture makes shadows tremble
@@ -124,8 +125,8 @@ export function createDay() {
   const look = Object.fromEntries(Object.entries(LOOKS.day).map(([name, value]) => [name, value.clone?.() ?? value]));
   look.sun = new THREE.Vector3();
   look.moon = new THREE.Vector3();
-  // rain, snow: how much of it falls. wet, white: how much of it lies on the land. cover: clouds. All from 0 to 1.
-  Object.assign(look, { rain: 0, snow: 0, wet: 0, white: 0, cover: 0 });
+  // rain, snow: how much of it falls. wet, white: how much of it lies on the land. pools: puddles. cover: clouds. All from 0 to 1.
+  Object.assign(look, { rain: 0, snow: 0, wet: 0, pools: 0, white: 0, cover: 0 });
   let weather = 'clear';
   let weatherLeft = 0; // seconds until it changes by itself
   function setWeather(name, atLeast = 0) {
@@ -156,10 +157,12 @@ export function createDay() {
     weatherLeft -= dt;
     if (weatherLeft <= 0) setWeather(weather !== 'clear' ? 'clear' : Math.random() < 0.5 ? 'rain' : 'snow');
     for (const name of ['rain', 'snow']) {
-      falls[name] = approach(falls[name], weather === name ? 1 : 0, dt / CHANGE_TIME);
+      falls[name] = approach(falls[name], weather === name ? 1 : 0, dt / CLOUD_TIME);
       look[name] = THREE.MathUtils.smoothstep(falls[name], 0, 1);
     }
     look.wet = approach(look.wet, weather === 'rain' ? 1 : 0, dt / (weather === 'rain' ? SOAK_TIME : DRY_TIME));
+    if (weather !== 'rain') look.pools = approach(look.pools, 0, dt / DRY_TIME);
+    else if (look.wet >= 0.5) look.pools = approach(look.pools, 1, dt / (SOAK_TIME * 0.5)); // once the ground is full
     look.white = approach(look.white, weather === 'snow' ? 1 : 0, dt / (weather === 'snow' ? SNOW_TIME : MELT_TIME));
   }
   show();

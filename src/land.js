@@ -41,11 +41,11 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   return color.offsetHSL(0, 0, (chance(Math.round(x), Math.round(z), 5) - 0.5) * 0.012);
 }
 
-// Heights, colours and grass of all points, row by row. x and z go from -LAND_SIZE / 2 up.
+// Heights, colours and grass of all points, row by row. crowns: how much of the sky the trees hide. x and z go from -LAND_SIZE / 2 up.
 export function createLandMap() {
   const heights = new Float32Array(MAP_SIZE * MAP_SIZE);
   const colors = new Float32Array(heights.length * 3);
-  const [grass, flowers, ferns, bushes, reeds, clover, mushrooms, pebbles] = Array.from({ length: 8 }, () => new Float32Array(heights.length));
+  const [grass, flowers, ferns, bushes, reeds, clover, mushrooms, pebbles, crowns] = Array.from({ length: 9 }, () => new Float32Array(heights.length));
   const flowerKinds = new Uint8Array(heights.length);
   const color = new THREE.Color();
   for (let j = 0, n = 0; j < MAP_SIZE; j++) {
@@ -56,6 +56,7 @@ export function createLandMap() {
       const region = regionAt(x, z);
       groundColor(x, z, heights[n], color, region).toArray(colors, n * 3);
       grass[n] = grassAt(x, z, region);
+      crowns[n] = Math.min(1, region.forest + region.wood * 0.5);
       reeds[n] = reedsAt(x, z);
       if (grass[n] === 0) continue;
       const { share, kind } = flowersAt(x, z, region, grass[n]);
@@ -69,7 +70,7 @@ export function createLandMap() {
       grass[n] *= 1 - Math.max(0.6 * clover[n], 0.35 * flowers[n], 0.5 * mushrooms[n]); // lower, so that they can be seen
     }
   }
-  return { heights, colors, grass, flowers, flowerKinds, ferns, bushes, reeds, clover, mushrooms, pebbles };
+  return { heights, colors, grass, flowers, flowerKinds, ferns, bushes, reeds, clover, mushrooms, pebbles, crowns };
 }
 
 // The triangles of a tile, with a skirt hanging down along its four sides.

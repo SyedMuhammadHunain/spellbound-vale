@@ -116,7 +116,7 @@ test('the key changes the weather softly: clear, rain, snow, clear', () => {
   for (const [name, falls] of [['rain', [1, 0]], ['snow', [0, 1]], ['clear', [0, 0]]]) {
     day.nextWeather();
     assert.equal(day.weather, name);
-    run(day, 4.1, () => {
+    run(day, 15.1, () => {
       const now = numbersOf(day.look);
       now.forEach((value, i) => assert.ok(Math.abs(value - before[i]) < 0.09, `${name}: ${before[i]} to ${value}`));
       before = now;
@@ -125,27 +125,67 @@ test('the key changes the weather softly: clear, rain, snow, clear', () => {
   }
 });
 
-test('land gets wet at once and dries in 30 s, snow lies after 30 s and melts in 60', () => {
+test('land gets wet in 90 s and dries in 2 minutes, turns white in 2.5 and melts in 3', () => {
+  const day = createDay();
+  const { look } = day;
+  const isAbout = (value, goal, what) => assert.ok(Math.abs(value - goal) < 0.02, `${what}: ${value}`);
+  day.nextWeather(); // rain
+  run(day, 45);
+  isAbout(look.wet, 0.5, 'half wet');
+  run(day, 46);
+  assert.equal(look.wet, 1);
+  day.nextWeather(); // snow: the wet land dries, or freezes
+  run(day, 75);
+  isAbout(look.white, 0.5, 'half white');
+  run(day, 76);
+  assert.deepEqual([look.white, look.wet], [1, 0]);
+  day.nextWeather(); // clear
+  run(day, 90);
+  isAbout(look.white, 0.5, 'half melted');
+  run(day, 91);
+  assert.equal(look.white, 0);
+});
+
+test('puddles come last and dry last', () => {
+  const day = createDay();
+  const { look } = day;
+  day.nextWeather();
+  run(day, 44);
+  assert.equal(look.pools, 0);
+  run(day, 25);
+  assert.ok(look.pools > 0.3 && look.pools < look.wet, `${look.pools}`);
+  run(day, 23);
+  assert.equal(look.pools, 1);
+  day.nextWeather();
+  day.nextWeather();
+  run(day, 100, () => assert.ok(look.pools >= look.wet));
+  run(day, 21);
+  assert.equal(look.pools, 0);
+});
+
+test('when the weather changes halfway, the land goes on from where it is', () => {
   const day = createDay();
   day.nextWeather();
-  run(day, 15);
-  assert.equal(day.look.wet, 1);
-  day.nextWeather(); // snow
-  run(day, 15);
-  assert.ok(day.look.white > 0.2 && day.look.white < 0.8);
-  run(day, 19);
-  assert.equal(day.look.white, 1);
-  day.nextWeather(); // clear
-  run(day, 25);
-  assert.ok(day.look.white > 0.4);
-  run(day, 40);
-  assert.equal(day.look.white, 0);
   day.nextWeather();
-  run(day, 15);
+  run(day, 60);
+  const { white } = day.look;
+  assert.ok(white > 0.35 && white < 0.45);
   day.nextWeather();
-  day.nextWeather();
-  run(day, 36);
-  assert.equal(day.look.wet, 0);
+  run(day, STEP);
+  assert.ok(Math.abs(day.look.white - white) < 0.001);
+  run(day, 30);
+  assert.ok(day.look.white > 0.2 && day.look.white < white);
+});
+
+test('rain and snow begin with a few drops and take 15 s to fall fully', () => {
+  for (const [presses, name] of [[1, 'rain'], [2, 'snow']]) {
+    const day = createDay();
+    for (let i = 0; i < presses; i++) day.nextWeather();
+    run(day, 3);
+    assert.ok(day.look[name] > 0.02 && day.look[name] < 0.2, `${name} ${day.look[name]}`);
+    run(day, 12.1);
+    assert.equal(day.look[name], 1);
+  }
 });
 
 test('in every mix one can still see: neither too dark nor too misty', () => {
@@ -159,14 +199,14 @@ test('in every mix one can still see: neither too dark nor too misty', () => {
       assert.ok(Math.exp(-((0.00135 * 1.9 * look.haze * 60) ** 2)) > 0.6, `60 m away in the forest: ${name}`);
       for (const value of numbersOf(look)) assert.ok(value > -1.01 && value < 6, name);
       day.nextWeather();
-      run(day, 4.1);
+      run(day, 15.1);
     }
     day.nextTime();
     run(day, 4.1);
   }
 });
 
-test('by itself, clear weather lasts 3 to 6 minutes, rain or snow 1.5 to 3', () => {
+test('by itself, clear weather lasts 3 to 6 minutes, rain or snow 3 to 5', () => {
   const day = createDay();
   const lasted = [];
   let [since, before] = [0, day.weather];
@@ -179,7 +219,7 @@ test('by itself, clear weather lasts 3 to 6 minutes, rain or snow 1.5 to 3', () 
     [since, before] = [0, day.weather];
   }
   for (const [name, seconds] of lasted) {
-    const [least, most] = name === 'clear' ? [180, 360] : [90, 180];
+    const [least, most] = name === 'clear' ? [180, 360] : [180, 300];
     assert.ok(seconds >= least - 1 && seconds <= most + 1, `${name} ${seconds}`);
   }
   for (const name of ['rain', 'snow']) assert.ok(lasted.filter(([own]) => own === name).length > 10, name);

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createWeather } from '../src/weather.js';
+import { LAND_CELL, LAND_SIZE } from '../src/ground.js';
+import { createLandMap, MAP_SIZE } from '../src/land.js';
 import { createPaint, weathered } from '../src/paint.js';
 import { createFoliage } from '../src/foliage.js';
 
@@ -52,4 +54,19 @@ test('the world gets wet and white, she and her hand do not', () => {
     assert.ok(code.includes('wet') && code.includes('snowMap'), name);
   }
   assert.equal(typeof weathered, 'function');
+});
+
+test('land under trees gets white later than roofs and open land', () => {
+  const { heights, crowns } = createLandMap();
+  assert.equal(crowns.length, heights.length);
+  const at = (x, z) => crowns[Math.round((z + LAND_SIZE / 2) / LAND_CELL) * MAP_SIZE + Math.round((x + LAND_SIZE / 2) / LAND_CELL)];
+  assert.ok(at(-285, 85) > 0.9 && at(0, 10) === 0, `${at(-285, 85)} ${at(0, 10)}`);
+
+  const codeOf = (options) => {
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <lights_toon_fragment>' };
+    weathered(shader, options);
+    return shader.fragmentShader;
+  };
+  assert.ok(!codeOf().includes('heightMap'), 'roofs, stones and crowns know nothing of it');
+  for (const options of [{ hasPuddles: true }, { isGrass: true }]) assert.ok(codeOf(options).includes('heightMap'));
 });

@@ -380,7 +380,7 @@ function createGrowthTexture(shares, kinds) {
   return texture;
 }
 
-export function createPlants(scene, { heights, colors, grass, flowers, flowerKinds, ...others }, wind, pictures) {
+export function createPlants(scene, { heights, colors, grass, flowers, flowerKinds, crowns, ...others }, wind, pictures) {
   const paints = new Uint8Array(MAP_SIZE * MAP_SIZE * 4);
   const blossomColors = BLOSSOM_COLORS.map((c) => new THREE.Color(c)); // seen from afar
   const color = new THREE.Color();
@@ -396,7 +396,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   scarMap.value = createTexture(meadow.scars, SCAR_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
   weather.snowMap.value = scarMap.value;
   const uniforms = {
-    heightMap: { value: createTexture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), MAP_SIZE, THREE.RedFormat, THREE.HalfFloatType) },
+    heightMap: { value: createTexture(Uint16Array.from({ length: heights.length * 2 }, (_, i) => THREE.DataUtils.toHalfFloat((i % 2 ? crowns : heights)[i >> 1])), MAP_SIZE, THREE.RGFormat, THREE.HalfFloatType) },
     colorMap: { value: createTexture(paints, MAP_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.SRGBColorSpace) },
     scarMap,
     time: wind.time,

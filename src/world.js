@@ -63,6 +63,7 @@ export function createWorld(scene, look) {
     skylight.intensity = look.ambient;
     windows.value = look.windows;
     weather.wet.value = look.wet;
+    weather.pools.value = look.pools;
     weather.white.value = look.white;
     weather.sheen.value.copy(look.low);
   }
