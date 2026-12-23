@@ -2,32 +2,35 @@
 import * as THREE from 'three';
 import { BUSH_NAMES, bushesAt, bushKindAt, cloverAt, earsAt, fernsAt, fineAt, FLOWER_NAMES, flowersAt, grassAt, mushroomsAt, pebblesAt, PICTURED, reedsAt } from './meadow.js';
 import { pathAt } from './paths.js';
+import { edgeAt } from './mountains.js';
 import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
-const TILE = 64; // cells
+export const TILE = 64; // cells
 const SKIRT = 4; // metres; hides the gaps between fine and coarse tiles
 const LEVELS = [{ step: 1, until: 150 }, { step: 2, until: 280 }, { step: 4, until: 480 }, { step: 8, until: Infinity }];
 export const MAP_SIZE = CELLS + 1; // points along each side of the maps
 
 const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
-  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', high: '#6fa55a', rock: '#7488a8', shade: '#53698f', top: '#dfe6ee',
+  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', high: '#5f9a4c', woods: '#3f7f4a', rock: '#8597b4', shade: '#566c95', top: '#eef3fa',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
+
+// Green feet, bluish rock with darker folds, snow on the highest tops
+function paintMountain(x, z, height, fold, color) {
+  const rough = noise(x / 20, z / 20, 8) * 9 + noise(x / 7, z / 7, 9) * 5;
+  color.lerp(COLORS.high, smooth(height / 25)).lerp(COLORS.woods, smooth((height - 20 + rough) / 14) * 0.8);
+  color.lerp(COLORS.rock, smooth((height - 54 + rough + fold * 14) / 5));
+  color.lerp(COLORS.shade, smooth((height - 52 + rough) / 6) * smooth((fold - 0.42) * 6 + rough * 0.06) * 0.8);
+  color.lerp(COLORS.top, smooth((height - 112 + rough - fold * 34) / 4));
+}
 
 // The colour of the ground. Grass takes it too, so nobody sees where the grass ends.
 export function groundColor(x, z, height, color = new THREE.Color(), region = regionAt(x, z)) {
   color.copy(COLORS.meadow).lerp(COLORS.dry, smooth(noise(x / 38, z / 38, 7) * 0.7 + 0.2) * 0.7);
   color.lerp(COLORS.deep, smooth(noise(x / 19, z / 19, 70) * 2.6 - 0.9) * 0.75); // wide, soft patches
   for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
-  const far = Math.hypot(x, z) - 520;
-  if (far > 0) { // mountains: green feet, bluish rock with darker folds, light tops
-    const rough = noise(x / 20, z / 20, 8) * 7;
-    const folds = noise(Math.atan2(z, x) * 45, far / 70, 71); // they run down the slope
-    color.lerp(COLORS.high, smooth(far / 60)).lerp(COLORS.rock, smooth((height - 26 + rough + folds * 6) / 9));
-    color.lerp(COLORS.shade, smooth((height - 28 + rough) / 9) * smooth(folds * 2.5 - 0.2) * 0.75);
-    color.lerp(COLORS.top, smooth((height - 55 + rough - folds * 10) / 9));
-  }
+  if (Math.hypot(x, z) > 510) paintMountain(x, z, height, edgeAt(x, z).fold, color);
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   for (const pond of PONDS) {
     const shore = shoreDistance(pond, x, z);
@@ -79,7 +82,7 @@ export function createLandMap() {
 }
 
 // The triangles of a tile, with a skirt hanging down along its four sides.
-function tileIndex(step) {
+export function tileIndex(step) {
   const row = TILE + 1;
   const index = [];
   for (let j = 0; j < TILE; j += step) {
@@ -97,7 +100,7 @@ function tileIndex(step) {
   });
   return new THREE.BufferAttribute(new Uint16Array(index), 1);
 }
-const sides = () => [(i) => i, (i) => TILE * (TILE + 1) + i, (i) => i * (TILE + 1), (i) => i * (TILE + 1) + TILE];
+export const sides = () => [(i) => i, (i) => TILE * (TILE + 1) + i, (i) => i * (TILE + 1), (i) => i * (TILE + 1) + TILE];
 
 export function createLand({ heights }, material) {
   const land = new THREE.Group();

@@ -83,7 +83,7 @@ test('mountains have green feet, bluish rock and light tops', () => {
     for (let a = 0; a < 200; a++) sum.add(groundColor(Math.cos(a) * 610, Math.sin(a) * 610, height).multiplyScalar(1 / 200));
     return sum;
   };
-  const [foot, rock, top] = [at(14), at(42), at(85)];
+  const [foot, rock, top] = [at(14), at(85), at(175)];
   assert.ok(foot.g > foot.b * 1.5 && foot.g > foot.r);
   assert.ok(rock.b > rock.r * 1.3 && rock.b > rock.g, `${rock.toArray()}`);
   assert.ok(top.r > rock.r * 1.7 && top.b > 0.5, `${top.toArray()}`);

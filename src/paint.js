@@ -64,7 +64,8 @@ const PUDDLES = `
 // under trees last of all; before that a thin dust lies on everything.
 const LATE = 'pow(max(0.0, (white - 0.12 - 0.2 * crowns) / (0.88 - 0.2 * crowns)), 1.7) * (1.0 - 0.12 * crowns)';
 const SNOW = `
-  float lies = SHARE * texture2D(snowMap, spotAt.xz / ${LAND_SIZE.toFixed(1)} + 0.5).b;
+  float up = smoothstep(20.0, 130.0, spotAt.y); // mountains get white from the top down
+  float lies = min(1.5, SHARE * (1.0 + 2.0 * up)) * texture2D(snowMap, spotAt.xz / ${LAND_SIZE.toFixed(1)} + 0.5).b;
   if (white < 1.0) {
     float dust = smoothstep(0.0, 0.4, white) * smoothstep(1.0, 0.6, white) * smoothstep(0.15, 0.7, upward);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.87, 0.97), dust * 0.55 * smoothstep(0.45, 0.75, weatherNoise(spotAt.xz * 9.0 + spotAt.y * 7.0)));

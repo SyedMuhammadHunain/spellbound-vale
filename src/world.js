@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
+import { createFarLand } from './far-land.js';
 import { createLand, createLandMap } from './land.js';
 import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
@@ -35,7 +36,8 @@ export function createWorld(scene, look) {
   const pictures = loadPictures();
   const plants = createPlants(scene, landMap, wind, pictures);
   const land = createLand(landMap, plants.landMaterial);
-  scene.add(land);
+  const farLand = createFarLand();
+  scene.add(land, farLand);
 
   const water = createWater(scene, plants.groundUniforms, look);
 
@@ -113,6 +115,7 @@ export function createWorld(scene, look) {
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);
+      farLand.update(playerPosition);
       shine();
       // Shadows only need to be sharp around the player. Whole steps stop them shimmering.
       const [x, z] = [Math.round(playerPosition.x / 4) * 4, Math.round(playerPosition.z / 4) * 4];

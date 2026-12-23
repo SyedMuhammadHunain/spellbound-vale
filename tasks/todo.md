@@ -2,7 +2,7 @@
 
 ## Phase 1: Khatre aur pahar ki shakal
 - [ ] **1. Aik pathar aazmana.** `Stylized Rocks.rar` download (21 MB, project se bahar). Aik pathar ko 600 tikon tak halka karna, door ke liye 60, aur band tukron mein kaatna. Check: tukre mil kar poora pathar banein; toote, uthe, heal ho; dunya ke rang mein baithe. **Bigar gaya to rukunga aur aap ko tasveer dikhaunga.** Files: `rocks.js` (nayi), `public/models/rocks.bin`, tests. Pehle: koi nahi
-- [ ] **2. Kinare ke pahar.** 90–190 m ki nokili chotiyan, 2–3 qataron mein, beech mein wadiyan; neeche sabz, upar chattan, sab se unchi chotiyon par barf. Check: bagh se kam az kam 5 alag chotiyan dikhein; andar ki zameen, gaon aur jheelen na hilein. Files: `mountains.js` (nayi), `ground.js`, `land.js`, tests. Pehle: koi nahi
+- [x] **2. Kinare ke pahar.** 90–190 m ki nokili chotiyan, 2–3 qataron mein, beech mein wadiyan; neeche sabz, upar chattan, sab se unchi chotiyon par barf. Check: bagh se kam az kam 5 alag chotiyan dikhein; andar ki zameen, gaon aur jheelen na hilein. Files: `mountains.js` (nayi), `ground.js`, `land.js`, tests. Pehle: koi nahi
 - [ ] **3. Bara pahar.** x 130, z 330 par 120 m uncha, 300 m chaura; ghoomta rasta choti tak, upar hamwar jagah; urne ki hadd upar. Check: test mein larki zameen se choti tak paidal pahunche; rasta kahin itna khara nahi ke wo ruk jaye; choti ke upar se ur sake. Files: `mountains.js`, `ground.js`, `paths.js`, `flight.js`, tests. Pehle: 2
 
 - [ ] **Checkpoint A:** bagh, hawa aur choti se tasveer; purani aur nayi raftaar baari baari. Hadd toote to pehle door ki zameen halki karunga.

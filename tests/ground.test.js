@@ -23,7 +23,7 @@ test('hills and mountains leave most of the sky visible from the start', () => {
     for (let r = 20; r <= 640; r += 5) {
       const height = groundHeight(Math.cos(angle) * r, Math.sin(angle) * r);
       const degrees = (Math.atan2(height - eyes, r) * 180) / Math.PI;
-      assert.ok(degrees < 12, `${degrees} degrees at distance ${r}`);
+      assert.ok(degrees < 17, `${degrees} degrees at distance ${r}`);
     }
   }
 });
