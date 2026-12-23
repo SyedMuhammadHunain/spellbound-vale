@@ -76,8 +76,8 @@ function createParticles(scene, count, blending, opacity = 1) {
   };
 }
 
-export function createEffects(scene) {
-  const strokes = createStrokes(scene);
+export function createEffects(scene, storm) {
+  const strokes = createStrokes(scene, storm);
   const glow = createParticles(scene, 2500, THREE.AdditiveBlending);
   const smoke = createParticles(scene, 2000, THREE.NormalBlending, 0.6);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
@@ -114,11 +114,19 @@ export function createEffects(scene) {
       }
     },
 
-    flame(point) {
-      place.copy(point).add(velocity.set(random(0.3), random(0.2), random(0.3)));
-      velocity.set(random(0.4), 1.5 + Math.random(), random(0.4));
-      glow.add(place, velocity, Math.random() < 0.5 ? '#ff6a14' : '#ffb02e', 0.5, 0.5);
-      if (Math.random() < 0.12) smoke.add(place, velocity, '#3b3735', 0.9, 1.6);
+    // One flame on a burning piece. radius is the size of the piece.
+    flame(point, radius) {
+      place.copy(point).add(velocity.set(random(radius * 0.6), radius * random(0.4), random(radius * 0.6)));
+      strokes.add('flame', place, STILL, Math.min(0.55, 0.24 + radius * 0.5) * between([0.7, 1.15]), between([0.4, 0.7]));
+      if (Math.random() < 0.14) strokes.add('ember', place, velocity.set(random(0.8), between([1.5, 3.5]), random(0.8)), between([0.03, 0.06]), between([0.8, 1.6]));
+      if (Math.random() < 0.05) strokes.add('smoke', place, velocity.set(random(0.5), between([2.5, 4]), random(0.5)), between([0.5, 0.8]), between([1.6, 2.6]), 0.3);
+    },
+
+    // A tall flame, in which those of a big fire join. count is how many pieces burn.
+    blaze(point, count) {
+      const size = Math.min(1.5, 0.75 + Math.sqrt(count) * 0.05) * between([0.75, 1.1]);
+      strokes.add('blaze', point, STILL, size, between([0.45, 0.75]));
+      if (Math.random() < 0.45) strokes.add('smoke', place.copy(point).setY(point.y + size * 2.5), velocity.set(random(1.5), between([5, 8]), random(1.5)), size * between([0.9, 1.4]), between([2, 3]), 0.2);
     },
 
     light(point, color, power) {

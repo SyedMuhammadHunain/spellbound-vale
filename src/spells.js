@@ -14,6 +14,7 @@ const HOLD_DISTANCE = 9;
 const THROW_SPEED = 32;
 const STORM_TIME = 7;
 const STORM_RADIUS = 13;
+const BIG_FIRE = 12; // burning pieces
 const MAX_TREES = 28; // that heal can grow
 const SMALL_STONE = 2; // metres; bigger ones are not lifted whole
 
@@ -274,9 +275,14 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       updateHeld(dt, time);
       updateStorm(dt, time);
       for (const structure of structures) {
+        let burning = 0;
+        let one = null; // of them, by chance
         for (const piece of structure.pieces) {
-          if (piece.burning > 0 && Math.random() < dt * 7) effects.flame(piece.position);
+          if (!(piece.burning > 0)) continue;
+          if (Math.random() * ++burning < 1) one = piece;
+          if (Math.random() < dt * 3) effects.flame(piece.position, piece.radius);
         }
+        if (burning >= BIG_FIRE && Math.random() < dt * Math.min(24, burning * 0.3)) effects.blaze(one.position, burning);
       }
     },
   };

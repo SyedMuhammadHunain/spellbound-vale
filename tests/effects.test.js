@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEffects } from '../src/effects.js';
+import { KINDS } from '../src/strokes.js';
 
 globalThis.innerHeight = 720;
 const here = new THREE.Vector3(0, 5, 0);
@@ -32,4 +33,21 @@ test('the blast of a lightning has no fire', () => {
   assert.equal(effects.strokes.alive('fire'), 0);
   assert.ok(effects.strokes.alive('boltRay') > 0);
   assert.ok(effects.strokes.alive('smoke') > 0);
+});
+
+test('a flame stands upright on what burns, and a big fire has taller ones', () => {
+  const effects = createEffects(new THREE.Scene());
+  const sizes = { flame: [], blaze: [] };
+  const { add } = effects.strokes;
+  effects.strokes.add = (kind, position, velocity, size, ...rest) => {
+    sizes[kind]?.push(size * KINDS[kind].long);
+    return add(kind, position, velocity, size, ...rest);
+  };
+  for (let i = 0; i < 50; i++) {
+    effects.flame(here, 0.5);
+    effects.blaze(here, 60);
+  }
+  assert.equal(sizes.flame.length, 50);
+  assert.ok(!KINDS.flame.along && !KINDS.blaze.along, 'upright');
+  assert.ok(Math.min(...sizes.blaze) > Math.max(...sizes.flame), 'taller');
 });

@@ -32,7 +32,7 @@ const picture = createPicture(renderer, scene, camera);
 
 const world = createWorld(scene);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
-const effects = createEffects(scene);
+const effects = createEffects(scene, world.wind.storm);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.smoke);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {

@@ -12,7 +12,7 @@ const SHAPES = {
   tongue: `
     float along = place.y * 0.5 + 0.5;
     float bend = (noise(vec2(along * 2.2 - drawn * 1.7, seed)) - 0.5) * 1.1 * along;
-    float width = 0.72 * smoothstep(0.0, 0.22, along) * pow(1.0 - along, 0.75);
+    float width = 0.72 * sqrt(min(along * 5.0, 1.0)) * pow(1.0 - along, 0.75);
     float licks = noise(vec2(place.x * 3.5 + seed, along * 4.0 - drawn * 3.0)) * 0.42 * along;
     return (width - abs(place.x + bend) - licks) * 1.9;`,
   // A round, uneven lump
@@ -22,9 +22,11 @@ const SHAPES = {
     return 1.0 - length(place) - edge * 0.45;`,
   // A lump with a light and a dark side
   puff: `
-    float inside = lump();
-    float light = dot(place, toSun) + (noise(place * 2.2 + seed) - 0.5) * 0.4;
-    return inside < 0.0 ? inside : light > 0.12 ? 1.0 : 0.1;`,
+    float angle = atan(place.y, place.x);
+    vec2 way = vec2(cos(angle), sin(angle));
+    float bumps = noise(way * 2.4 + seed + drawn * 0.12) * 0.3 + noise(way * 5.0 - seed) * 0.1;
+    float light = dot(place, toSun) + (noise(place * 2.6 + seed) - 0.5) * 0.7;
+    return 1.0 - length(place) - bumps < 0.0 ? -1.0 : light > -0.12 ? 1.0 : 0.1;`,
   // A star with long, sharp rays of different length
   star: `
     float turn = (atan(place.y, place.x) / 6.2832 + 0.5) * 13.0;
@@ -43,14 +45,18 @@ const shapeNames = Object.keys(SHAPES);
 // Sizes are half widths in metres; long is how much longer than wide; grows from birth to end.
 // along: 1 points where it flies, -1 backwards; without it, it stands upright.
 // foot: 1 begins at its place instead of lying around it.
-// drifts: goes with the wind.
+// drifts: goes with the wind. leans: the tip bends with the wind and the storm.
+// near: drawn this much closer to the eyes, so that what burns does not hide its flames.
 const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
 // Later ones are drawn over earlier ones at the same place.
 export const KINDS = {
-  smoke: { shape: 'puff', colors: ['#8d8791', '#4b4550'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
+  smoke: { shape: 'puff', colors: ['#77717d', '#565060'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
   fire: { shape: 'lump', colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
   ray: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 200, long: 5, along: 1, slows: 2, falls: 9, grows: [1, 0.5], tears: 0.7 },
   boltRay: { shape: 'tongue', colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
+  flame: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 700, long: 1.9, foot: 1, leans: 0.5, near: 0.6, grows: [0.7, 1], tears: 0.45 },
+  blaze: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 80, long: 2.4, foot: 1, leans: 0.8, near: 1, grows: [0.6, 1], tears: 0.5 },
+  ember: { shape: 'lump', colors: ['#fff3b0', '#ff9d2b'], glow: 2, limit: 200, drifts: true, slows: 0.8, grows: [1, 0.4], tears: 0.8 },
   ring: { shape: 'ring', colors: ['#ffffff', '#fff1cf'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },
   trail: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 200, long: 2.2, along: 1, grows: [1, 0.35], tears: 0.35 },
@@ -71,6 +77,9 @@ const VERTEX = `
   uniform float falls;
   uniform vec2 grows;
   uniform vec3 drift;
+  uniform float leans;
+  uniform float near;
+  uniform vec4 storm; // x, z, unused, strength
   uniform vec3 sun;
   varying vec2 toSun;
   varying vec2 place;
@@ -90,6 +99,7 @@ const VERTEX = `
     float way = slows > 0.0 ? (1.0 - exp(-slows * time)) / slows : time;
     vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0) + drift * time;
     vec4 seen = viewMatrix * vec4(now, 1.0);
+    seen.xyz *= 1.0 - min(near / max(-seen.z, 0.1), 0.4);
     float size = timing.z * mix(grows.x, grows.y, 1.0 - pow(1.0 - age, 3.0));
     size = min(size, -seen.z * MOST); // never fills the picture
     toSun = normalize((viewMatrix * vec4(sun, 0.0)).xy + vec2(0.0, 0.4));
@@ -104,6 +114,12 @@ const VERTEX = `
       length_ = mix(1.0, stretch, side);
     }
     vec2 corner = vec2(up.y, -up.x) * position.x + up * (position.y + foot * 0.8) * length_;
+    if (leans > 0.0) {
+      vec2 away = now.xz - storm.xy;
+      vec2 swirl = normalize(vec2(-away.y, away.x) + 0.001) * storm.w * exp(-dot(away, away) / 90.0) * 2.5;
+      float high = position.y * 0.5 + 0.5;
+      corner += (mat3(viewMatrix) * vec3(0.45 + swirl.x, 0.0, 0.2 + swirl.y)).xy * leans * high * high * stretch;
+    }
     seen.xy += corner * size;
     gl_Position = projectionMatrix * seen;
   }`;
@@ -141,8 +157,8 @@ const FRAGMENT = `
     #include <colorspace_fragment>
   }`;
 
-function createKind(scene, kind, order, clock) {
-  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, tears = 0.5 } = kind;
+function createKind(scene, kind, order, clock, storm) {
+  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5 } = kind;
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -165,6 +181,7 @@ function createKind(scene, kind, order, clock) {
       clock, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
       drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: SUN_DIRECTION },
+      leans: { value: leans }, near: { value: near }, storm: { value: storm },
     },
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -208,9 +225,10 @@ function createKind(scene, kind, order, clock) {
   };
 }
 
-export function createStrokes(scene) {
+// storm is { x, y (= z in the world), w: strength }, see world.wind.
+export function createStrokes(scene, storm = new THREE.Vector4()) {
   const clock = { value: 0 };
-  const kinds = Object.fromEntries(Object.entries(KINDS).map(([name, kind], order) => [name, createKind(scene, kind, order, clock)]));
+  const kinds = Object.fromEntries(Object.entries(KINDS).map(([name, kind], order) => [name, createKind(scene, kind, order, clock, storm)]));
   let isFirst = true;
   return {
     // Returns { isAlive(), end() }.

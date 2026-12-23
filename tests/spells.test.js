@@ -11,7 +11,7 @@ import { groundHeight, TOWERS } from '../src/ground.js';
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, light: nothing, bolt: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), smoke: { add: nothing },
+  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, bolt: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), smoke: { add: nothing },
 };
 
 // Real spells and real buildings; only the pictures are left out.
@@ -222,4 +222,24 @@ test('a held tree floats equally far from her in both views', () => {
     return middle.distanceTo(eyes);
   });
   assert.ok(Math.abs(distances[0] - distances[1]) < 1, distances.join(' and '));
+});
+
+test('flames stand on every burning piece, and only a big fire has tall ones', () => {
+  const seen = { flame: 0, blaze: 0 };
+  const watched = { ...effects, flame: () => seen.flame++, blaze: () => seen.blaze++ };
+  const camera = new THREE.PerspectiveCamera();
+  const tree = createTree(8, 0);
+  const world = { structures: [tree], setStorm: nothing, sleepers: noForest };
+  const spells = createSpells({ camera, aimStart: (point) => point.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
+  const burn = (count) => {
+    Object.assign(seen, { flame: 0, blaze: 0 });
+    tree.pieces.forEach((piece, i) => { piece.burning = i < count ? 5 : 0; });
+    for (let t = 0; t < 3; t += 1 / 60) spells.update(1 / 60, t);
+  };
+  assert.ok(tree.pieces.length >= 20);
+  burn(3);
+  assert.ok(seen.flame > 10, `${seen.flame} flames`);
+  assert.equal(seen.blaze, 0);
+  burn(20);
+  assert.ok(seen.blaze > 3, `${seen.blaze} tall flames`);
 });
