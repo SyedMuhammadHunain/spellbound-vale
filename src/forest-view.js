@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createShapeGeometry, materialOf } from './shapes.js';
 import { drawnScale, markSurface } from './surface.js';
+import { farCrown } from './tree-kinds.js';
 import { looks } from './trees.js';
 
 const NEAR = 60; // metres; further away trunks are simple and nothing throws a shadow
@@ -79,7 +80,7 @@ export function createForestView(scene, sites, materials) {
       near,
       far: createMesh(poleGeometry(logs), materials.solid, amount, false),
       crownNear: createMesh(wholeGeometry(leaves), materials[materialOf(leaves[0].shape)], amount, true),
-      crownFar: createMesh(wholeGeometry(leaves), materials[materialOf(leaves[0].shape)], amount, false),
+      crownFar: createMesh(wholeGeometry(farCrown(leaves)), materials[materialOf(leaves[0].shape)], amount, false),
     };
   }
 

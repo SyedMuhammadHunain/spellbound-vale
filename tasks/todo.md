@@ -5,7 +5,7 @@
 - [x] **2. Aik tota aazmana.** vinish.dev se 5 tote download (12 MB, project se bahar). Blue and Gold Macaw ko 52,000 se 3,000 tikon tak halka karna, door ke liye 500; game ke rang aur roshni mein baithna aur urna. Check: qareeb aur door se tasveer; harkat mein par na tootein; 35 toton ke saath raftaar. **Bigar gaya to rukunga aur aap ko tasveer dikhaunga.** Files: `parrot-view.js` (nayi), `public/models/`, tests. Pehle: koi nahi
 
 ## Phase 2: Darakht
-- [ ] **3. Ghane darakht.** Pehle jungle, bagh aur jheel ki purani raftaar naapun. Phir aaj ki 5 qismein ghani, kai dheron wali; 60 m se door kam magar bare guchhe. Check: 10 m se pattay ke beech aasman mushkil se dikhe (pine ke siwa); soya aur jaaga darakht aik jaisa; jungle mein 45+ FPS. Files: `tree-kinds.js` (nayi), `trees.js`, `forest-view.js`, tests. Pehle: koi nahi
+- [x] **3. Ghane darakht.** Pehle jungle, bagh aur jheel ki purani raftaar naapun. Phir aaj ki 5 qismein ghani, kai dheron wali; 60 m se door kam magar bare guchhe. Check: 10 m se pattay ke beech aasman mushkil se dikhe (pine ke siwa); soya aur jaaga darakht aik jaisa; jungle mein 45+ FPS. Files: `tree-kinds.js` (nayi), `trees.js`, `forest-view.js`, tests. Pehle: koi nahi
 - [ ] **4. Phal wale, laal maple aur chhote gol darakht.** Seb, malta, aam, aloo bukhara (abhi baghair phal), thore se maple, 2–3 m wale chhote darakht. Check: har qism kate, jale, uthe aur heal ho; har shuruaat par wahi dunya. Files: `tree-kinds.js`, `forest.js`, tests. Pehle: 3
 - [ ] **5. Willow, nariyal, aur ghana jungle.** Dono jheel ke kinare; kul taqreeban 3,500 darakht, 2 se 14 m; jungle mein pattay aapas mein milein. Check: raste, gaon, pani aur shuru ki jagah khaali; 45+ FPS. Files: `tree-kinds.js`, `shapes.js`, `foliage.js`, `forest.js`, tests. Pehle: 4
 
