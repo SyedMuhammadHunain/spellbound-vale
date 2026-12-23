@@ -9,7 +9,7 @@ Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 2: Slash ka bara lamha
 - [x] **3. Kat 0.6 second baad.**
-- [ ] **4. Jamni duniya.**
+- [x] **4. Jamni duniya.**
 - [ ] **5. Sunehra jadui circle.**
 - [ ] **Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.
 

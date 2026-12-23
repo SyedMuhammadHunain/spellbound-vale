@@ -229,7 +229,7 @@ export function createSpells({ scene, camera, world, effects, hand }) {
   function slash(from, to) {
     const eyes = camera.position.clone(); // the player may walk on before the cut
     const target = findTarget(structures, eyes, from, to);
-    if (target) moment.start(() => cutNow(eyes, from, to));
+    if (target) moment.start(() => cutNow(eyes, from, to), { eyes, from, to, target });
     else cutNow(eyes, from, to);
     return target ? CUT_AT : 0;
   }

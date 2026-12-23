@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const STRENGTH = 0.4;
@@ -12,6 +13,25 @@ const RADIUS = 0.5;
 const GLOWS_ABOVE = 1.4;
 const WATCH_TIME = 2; // seconds
 const SLOW = 1 / 35; // seconds per picture
+
+// Turns the world dark purple. What shines like gold keeps its colour.
+const PURPLE = {
+  uniforms: { tDiffuse: { value: null }, amount: { value: 0 } },
+  vertexShader: `
+    varying vec2 place;
+    void main() { place = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float amount;
+    varying vec2 place;
+    void main() {
+      vec4 seen = texture2D(tDiffuse, place);
+      float bright = min(dot(seen.rgb, vec3(0.3, 0.55, 0.15)), 1.0);
+      vec3 purple = mix(vec3(0.012, 0.0, 0.035), vec3(0.27, 0.045, 0.6), pow(bright, 1.15));
+      float gold = smoothstep(0.7, 1.5, seen.r) * smoothstep(0.55, 0.3, seen.b / max(seen.r, 0.001));
+      gl_FragColor = vec4(mix(seen.rgb, purple, amount * (1.0 - gold)), seen.a);
+    }`,
+};
 
 // Calls onSlow each time the last two seconds were too slow on average.
 export function createSpeedWatch(onSlow) {
@@ -34,6 +54,8 @@ export function createPicture(renderer, scene, camera) {
   const setBloomSize = bloom.setSize.bind(bloom);
   bloom.setSize = (width, height) => setBloomSize(width / 2, height / 2); // soft anyway, and faster
   composer.addPass(new RenderPass(scene, camera));
+  const tint = new ShaderPass(PURPLE);
+  composer.addPass(tint);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   composer.addPass(new FXAAPass()); // smooth edges
@@ -48,7 +70,10 @@ export function createPicture(renderer, scene, camera) {
 
   return {
     get sharpness() { return sharpness; },
-    draw(dt) {
+    // purple goes from 0 to 1
+    draw(dt, purple) {
+      tint.enabled = purple > 0; // costs nothing the rest of the time
+      tint.uniforms.amount.value = purple;
       watchSpeed(dt);
       composer.render();
     },

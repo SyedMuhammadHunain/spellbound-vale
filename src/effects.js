@@ -1,5 +1,6 @@
 // Particles, flashes and lightning lines.
 import * as THREE from 'three';
+import { createSweep } from './slash.js';
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
@@ -164,6 +165,21 @@ export function createSlashLine(camera, color) {
   mesh.visible = false;
   camera.add(mesh);
   let flash = 0;
+  let sweep = null;
+  const ends = [new THREE.Vector3(), new THREE.Vector3()];
+
+  // Draws the line where it lies in the world, also when the player has turned away from it.
+  function shapeSweep(share, width) {
+    sweep.at(share, ...ends);
+    const halfHeight = Math.tan((camera.fov * Math.PI) / 360);
+    const isBehind = ends.map((end) => camera.worldToLocal(end).z > -0.05);
+    if (isBehind[0] && isBehind[1]) return false;
+    shape(ends.map(({ x, y, z }) => {
+      const depth = Math.max(-z, 0.05) * halfHeight;
+      return { x: x / depth / camera.aspect, y: y / depth };
+    }), width);
+    return true;
+  }
 
   function shape(path, width) {
     const halfHeight = Math.tan((camera.fov * Math.PI) / 360);
@@ -188,7 +204,20 @@ export function createSlashLine(camera, color) {
       flash = FLASH_TIME;
       shape([from, to], 0.022);
     },
-    update(dt, line) {
+    // moment is the time from letting go to the cut, see slash.js.
+    update(dt, line, moment) {
+      const { place } = moment;
+      if (moment.purple > 0 && place) {
+        if (sweep?.place !== place) {
+          const { eyes, from, to, target } = place;
+          sweep = { place, at: createSweep(eyes, from, to, target.center.distanceTo(eyes)) };
+        }
+        const afterCut = Math.max(0, moment.sinceCut) / FLASH_TIME;
+        const width = moment.sinceCut < 0 ? 0.007 : 0.03 * (1 - afterCut);
+        mesh.visible = afterCut < 1 && shapeSweep(moment.stretch, width);
+        material.opacity = 1;
+        return;
+      }
       flash = Math.max(0, flash - dt);
       if (line && line.path.length > 1) shape(line.path, 0.009);
       mesh.visible = flash > 0 || (line?.path.length ?? 0) > 1;

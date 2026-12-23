@@ -11,6 +11,7 @@ const LOST_TIME = 0.25; // the camera may lose the hand this long
 const PURPLE_IN = 0.15; // seconds after letting go
 export const CUT_AT = 0.6;
 const PURPLE_OUT = 0.5;
+const FULL_SWEEP = 1.1; // radians to each side
 const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const THROUGH = 0.35; // a building falls when the line cuts this much of the wall
@@ -79,9 +80,13 @@ export function createSlashMoment() {
     get isWaiting() { return onCut !== null; },
     get purple() { return Math.min(age / PURPLE_IN, fade()); },
     get circle() { return Math.min(smoothstep(age, PURPLE_IN, CUT_AT), fade()); },
+    get stretch() { return smoothstep(age, 0, PURPLE_IN * 1.5); },
     get sinceCut() { return age - CUT_AT; },
 
-    start(cutNow) {
+    place: null, // what is needed to draw it: eyes, from, to, target
+
+    start(cutNow, place) {
+      this.place = place;
       age = OPEN_TIME; // the fingers have been open this long already
       onCut = cutNow;
     },
@@ -135,6 +140,21 @@ function fold(pieces, direction) {
     loosen(piece, direction.clone().multiplyScalar((piece.position.y - bottom) * FOLD_SPEED));
     piece.spin.multiplyScalar(0.1);
   }
+}
+
+// The line as it lies in the world, at some distance. share 0 is as drawn, 1 is across the whole view.
+export function createSweep(eyes, from, to, distance) {
+  const a = from.clone().sub(eyes).normalize();
+  const b = to.clone().sub(eyes).normalize();
+  const middle = a.clone().add(b).normalize();
+  const side = b.clone().addScaledVector(middle, -b.dot(middle)).normalize();
+  const half = a.angleTo(b) / 2;
+  return (share, start, end) => {
+    const angle = THREE.MathUtils.lerp(half, Math.max(half, FULL_SWEEP), share);
+    for (const [point, sign] of [[start, -1], [end, 1]]) {
+      point.copy(eyes).addScaledVector(middle, Math.cos(angle) * distance).addScaledVector(side, sign * Math.sin(angle) * distance);
+    }
+  };
 }
 
 const sizeOf = (piece) => Math.max(piece.scale.x, piece.scale.y, piece.scale.z) / 2;

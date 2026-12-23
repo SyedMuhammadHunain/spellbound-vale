@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createSlasher, createSlashMoment, cut, isPinching, toScreen } from '../src/slash.js';
+import { createSlasher, createSlashMoment, createSweep, createCutPlane, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
 import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
@@ -365,4 +365,21 @@ test('the moment after letting go: purple, circle, cut at 0.6 s, and back to nor
   assert.ok(at['0.6'].circle > 0.8);
   assert.ok(at['0.8'].purple < 1 && at['0.8'].purple > 0 && !at['0.8'].isWaiting);
   assert.deepEqual([at['1.2'].purple, at['1.2'].circle], [0, 0]);
+});
+
+test('the line stretches both ways along the sheet of the cut', () => {
+  const from = eyes.clone().add(new THREE.Vector3(-0.1, 0.05, -1));
+  const to = eyes.clone().add(new THREE.Vector3(0.3, 0.1, -1));
+  const sweep = createSweep(eyes, from, to, 20);
+  const plane = createCutPlane(eyes, from, to);
+  const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
+  sweep(0, a, b);
+  assert.ok(a.clone().sub(eyes).angleTo(from.clone().sub(eyes)) < 0.01, 'begins as it was drawn');
+  const drawn = a.distanceTo(b);
+  sweep(1, a, b);
+  assert.ok(a.distanceTo(b) > drawn * 3);
+  for (const point of [a, b]) {
+    assert.ok(Math.abs(plane.height(point)) < 1e-6);
+    assert.ok(Math.abs(point.distanceTo(eyes) - 20) < 1e-6);
+  }
 });

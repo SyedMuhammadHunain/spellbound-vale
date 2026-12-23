@@ -157,7 +157,7 @@ function updateSlash(seen, button, now, dt) {
     const fingertips = new THREE.Vector3(x, y, 0.5).unproject(camera).sub(camera.position).setLength(1.3);
     effects.burst(fingertips.add(camera.position), SPELLS.slash.color, 1, 0.6, 0.06, 0.4);
   }
-  slashLine.update(dt, slasher.line);
+  slashLine.update(dt, slasher.line, spells.moment);
   $('#edges').classList.toggle('charging', Boolean(slasher.line));
 }
 
@@ -182,7 +182,7 @@ renderer.setAnimationLoop(() => {
   world.update(dt, camera.position);
   effects.update(dt);
   updateMenu(caster.selected, (spell) => caster.cooldownLeft(spell, now));
-  picture.draw(isPlaying ? dt : 0);
+  picture.draw(isPlaying ? dt : 0, spells.moment.purple);
 });
 
 if (import.meta.env.DEV) {
