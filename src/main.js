@@ -39,7 +39,7 @@ const physics = createPhysics(world.structures, {
     if (Math.random() < strength / 20) effects.puff(point, Math.min(24, 1 + strength / 12), 1.2, 1.6);
   },
   onSplash(point, speed) {
-    effects.burst(point, '#8fdcff', Math.min(40, 6 + speed * 3), speed * 0.7, 0.25, 1, 14);
+    effects.splash(point, Math.min(7, 0.5 + speed * 0.5));
     world.addRings(point, speed);
   },
   onPlayerHit: (push) => pushPlayer(push),

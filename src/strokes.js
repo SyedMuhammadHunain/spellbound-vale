@@ -48,6 +48,7 @@ const shapeNames = Object.keys(SHAPES);
 // foot: 1 begins at its place instead of lying around it.
 // drifts: goes with the wind. leans: the tip bends with the wind and the storm.
 // near: drawn this much closer to the eyes, so that what burns does not hide its flames.
+const WATER = ['#ffffff', '#c4ecff', '#5fb4ee'];
 const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
 // Later ones are drawn over earlier ones at the same place.
 export const KINDS = {
@@ -60,6 +61,8 @@ export const KINDS = {
   boltRay: { shape: 'tongue', colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
   flame: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 700, long: 1.9, foot: 1, leans: 0.5, near: 0.6, grows: [0.7, 1], tears: 0.45 },
   blaze: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 80, long: 2.4, foot: 1, leans: 0.8, near: 1, grows: [0.6, 1], tears: 0.5 },
+  crown: { shape: 'tongue', colors: WATER, glow: 1.2, limit: 120, long: 2.6, foot: 1, grows: [0.3, 1], tears: 0.45 },
+  drop: { shape: 'tongue', colors: WATER, glow: 1.2, limit: 500, long: 2.4, along: 1, falls: 14, grows: [1, 0.6], tears: 0.75 },
   ember: { shape: 'lump', colors: ['#fff3b0', '#ff9d2b'], glow: 2, limit: 200, drifts: true, slows: 0.8, grows: [1, 0.4], tears: 0.8 },
   ring: { shape: 'ring', colors: ['#ffffff', '#fff1cf'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },

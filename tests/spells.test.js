@@ -6,12 +6,12 @@ import { createTower } from '../src/buildings.js';
 import { createTree } from '../src/trees.js';
 import { updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
-import { groundHeight, TOWERS } from '../src/ground.js';
+import { groundHeight, pondAt, PONDS, TOWERS, waterHeight } from '../src/ground.js';
 
 const nothing = () => {};
 const noForest = { asleepNear: () => [], wake: nothing, wakeNear: nothing, wakeWhere: nothing };
 const effects = {
-  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
+  burst: nothing, puff: nothing, flame: nothing, blaze: nothing, light: nothing, lightning: nothing, sparks: nothing, mark: () => [], healMarks: nothing, explosion: nothing, fireball: () => ({ fly: nothing, end: nothing }), whirl: nothing,
 };
 
 // Real spells and real buildings; only the pictures are left out.
@@ -146,7 +146,7 @@ test('every spell but the fireball leaves the fingertip with sparks', () => {
     camera,
     aimStart: (point) => point.copy(camera.position),
     world: { structures: [], burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest },
-    effects: { ...effects, burst: (place) => places.push(place.clone()) },
+    effects: { ...effects, burst: (place) => places.push(place.clone()), sparks: (place) => places.push(place.clone()) },
     hand: { palm: camera, fingertip },
   });
   for (const [spell, expected] of [['fireball', 0], ['lightning', 1], ['telekinesis', 1], ['storm', 1]]) {
@@ -261,4 +261,50 @@ test('small bolts jump from the hit point to at most 4 things nearby, and hurt n
   assert.equal(things.length, 4);
   for (const thing of things) assert.ok(thing.distanceTo(hit) < 10);
   assert.equal(trees.flatMap((t) => t.pieces).filter((p) => p.burning > 0 && p.position.distanceTo(hit) > 3.2 + p.radius + 1).length, 0);
+});
+
+test('lightning marks the ground and burns the grass along the mark; heal takes the mark away', () => {
+  const seen = { marks: [], burnt: [], healed: [] };
+  const spot = new THREE.Vector3(1, 2, 3);
+  const watched = { ...effects, mark: (point) => { seen.marks.push(point.clone()); return [spot]; }, healMarks: (point, radius) => seen.healed.push(radius) };
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(-40, groundHeight(-40, 60) + 1.75, 60);
+  camera.lookAt(-40, groundHeight(-40, 53), 53);
+  camera.updateMatrixWorld();
+  const world = { structures: [], burnPlants: (point) => seen.burnt.push(point), regrowPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest };
+  const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
+  spells.cast('lightning');
+  assert.equal(seen.marks.length, 1);
+  assert.ok(seen.burnt.includes(spot));
+  spells.cast('heal');
+  assert.deepEqual(seen.healed, [9]);
+  const [pond] = PONDS;
+  camera.position.set(pond.x, 6, pond.z + 0.1);
+  camera.lookAt(pond.x, 0, pond.z);
+  camera.updateMatrixWorld();
+  spells.cast('lightning');
+  assert.equal(seen.marks.length, 1, 'no mark on water');
+});
+
+test('on water small bolts run over the surface and stay on it', () => {
+  const runs = [];
+  const watched = { ...effects, lightning: (sky, point, things, places) => runs.push({ point: point.clone(), places }) };
+  const camera = new THREE.PerspectiveCamera();
+  const world = { structures: [], burnPlants: nothing, setStorm: nothing, addRings: nothing, sleepers: noForest };
+  const spells = createSpells({ camera, aimStart: (p) => p.copy(camera.position), world, effects: watched, hand: { palm: camera, fingertip: camera } });
+  const lake = PONDS.reduce((a, b) => (b.r > a.r ? b : a));
+  for (const pond of [PONDS[0], lake]) {
+    camera.position.set(pond.x, waterHeight(pond) + 6, pond.z + 0.1);
+    camera.lookAt(pond.x, waterHeight(pond), pond.z);
+    camera.updateMatrixWorld();
+    spells.cast('lightning');
+    const { places } = runs.at(-1);
+    assert.ok(places.length >= 5);
+    for (const { x, y, z } of places) assert.ok(pondAt(x, z) === pond && Math.abs(y - waterHeight(pond)) < 0.3);
+  }
+  camera.position.set(-40, groundHeight(-40, 60) + 1.75, 60);
+  camera.lookAt(-40, groundHeight(-40, 53), 53);
+  camera.updateMatrixWorld();
+  spells.cast('lightning');
+  assert.equal(runs.at(-1).places.length, 0, 'none on land');
 });

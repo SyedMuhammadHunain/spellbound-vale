@@ -64,16 +64,14 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const pond = pondAt(point.x, point.z);
     const isWater = pond && point.y < waterHeight(pond) + 0.5;
     if (isWater) {
-      effects.burst(point, '#8fdcff', 160, 11, 0.4, 1.3, 14);
-      effects.puff(point, 25, 1.5, 2, 'chimney');
       world.addRings(point, 8);
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
-      world.burnPlants(point, radius * 0.7);
+      world.burnPlants(point, kind === 'fire' ? radius * 0.7 : 1.2); // lightning burns along its mark, see below
     }
     sleepers.wakeNear(point, radius);
     explode(structures, point, radius, force, true);
     onBlast(point, radius, force);
-    effects.explosion(point, kind);
+    effects.explosion(point, kind, Boolean(isWater));
     if (kind === 'fire') effects.light(point, '#ff7a1f', 130, 4); // lightning brings its own
   }
 
@@ -100,11 +98,29 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     return places.sort((a, b) => a.distance - b.distance).slice(0, JUMPS).map((place) => place.position);
   }
 
+  // Where small bolts can run to over the water; none when the point is on land
+  function placesOnWater(point) {
+    const pond = pondAt(point.x, point.z);
+    if (!pond || point.y > waterHeight(pond) + 0.5) return [];
+    return Array.from({ length: 7 }, (_, i) => {
+      const angle = (i / 7) * 6.28 + random(0.3);
+      let reach = 4 + Math.random() * 4;
+      const place = new THREE.Vector3();
+      do {
+        place.set(point.x + Math.cos(angle) * reach, waterHeight(pond) + 0.12, point.z + Math.sin(angle) * reach);
+        reach *= 0.7;
+      } while (pondAt(place.x, place.z) !== pond && reach > 0.2);
+      return place;
+    }).filter((place) => pondAt(place.x, place.z) === pond);
+  }
+
   function castLightning() {
     const { point } = aim();
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
-    effects.lightning(sky, point, thingsNear(point));
+    effects.lightning(sky, point, thingsNear(point), placesOnWater(point));
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
+    const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !pondAt(point.x, point.z);
+    if (isGround) for (const place of effects.mark(point)) world.burnPlants(place, 0.6);
   }
 
   function castTelekinesis() {
@@ -137,10 +153,12 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castHeal() {
     const { point, structure } = aim();
     world.regrowPlants(point, 9);
+    effects.healMarks(point, 9);
     const broken = structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
       rebuild(broken);
       world.regrowPlants(broken.center, 11);
+      effects.healMarks(broken.center, 11);
       for (const p of broken.pieces) if (Math.random() < 0.5) effects.burst(p.position, '#7dff9a', 2, 1.5, 0.35, 1.4, -1);
     } else {
       growTree(point);
@@ -272,7 +290,9 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   return {
     cast(spell) {
       // The fireball leaves the palm; the others jump off the fingertip.
-      if (spell !== 'fireball') effects.burst(hand.fingertip.getWorldPosition(new THREE.Vector3()), SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);
+      const tip = hand.fingertip.getWorldPosition(new THREE.Vector3());
+      if (spell === 'lightning') effects.sparks(tip);
+      else if (spell !== 'fireball') effects.burst(tip, SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);
       casts[spell]();
     },
     release,

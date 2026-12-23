@@ -1,7 +1,7 @@
 // Fireballs, explosions, flames, sparks and flashes. Strokes are drawn in strokes.js, bolts in lightning.js.
 import * as THREE from 'three';
 import { groundHeight } from './ground.js';
-import { createLightning } from './lightning.js';
+import { createLightning, createMarks } from './lightning.js';
 import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
@@ -84,6 +84,7 @@ export function createEffects(scene, storm) {
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
   scene.add(flash);
   const lightning = createLightning(scene);
+  const marks = createMarks(scene);
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
   const place = new THREE.Vector3();
@@ -171,9 +172,35 @@ export function createEffects(scene, storm) {
       };
     },
 
+    // Small sharp ones of lightning, at the fingertip
+    sparks(point) {
+      throwOut('boltRay', point, 12, { speed: [0.8, 2.6], size: [0.006, 0.014], life: [0.12, 0.3] });
+    },
+
+    // Water that jumps up. strength is about 1 for a small thing, 10 for an explosion.
+    splash(point, strength) {
+      const count = Math.round(4 + strength * 4);
+      const reach = 0.15 + strength * 0.13;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * 6.28 + random(0.2);
+        const [x, z] = [Math.cos(angle), Math.sin(angle)];
+        if (i % 2 === 0) strokes.add('crown', place.set(x, 0, z).multiplyScalar(reach).add(point), STILL, between([0.06, 0.09]) * strength ** 0.75, between([0.35, 0.6]));
+        const speed = 1.5 + strength * between([0.15, 0.75]);
+        velocity.set(x * speed * 0.55 + random(0.4), speed * between([0.9, 1.4]), z * speed * 0.55 + random(0.4));
+        strokes.add('drop', place.set(x, 0, z).multiplyScalar(reach).add(point), velocity, between([0.05, 0.08]) * (1 + strength * 0.12), between([0.6, 1.1]));
+      }
+    },
+
     // kind is fire or lightning
-    explosion(point, kind) {
+    explosion(point, kind, isInWater = false) {
       const isFire = kind === 'fire';
+      if (isInWater) {
+        effects.splash(point, 10);
+        effects.puff(point, 12, 1.5, 1.6, 'chimney');
+        strokes.add('boltRing', point, STILL, 4.5, 0.32);
+        if (!isFire) throwOut('boltRay', point, 24, { speed: [9, 18], size: [0.09, 0.18], life: [0.3, 0.6], up: 1 });
+        return;
+      }
       strokes.add(isFire ? 'star' : 'boltStar', point, STILL, isFire ? 4.4 : 3.4, 0.15);
       strokes.add(isFire ? 'ring' : 'boltRing', point, STILL, isFire ? 6 : 4.5, 0.32);
       throwOut(isFire ? 'ray' : 'boltRay', point, isFire ? 26 : 34, { speed: [9, 22], size: [0.09, 0.2], life: [0.35, 0.8] });
@@ -181,9 +208,14 @@ export function createEffects(scene, storm) {
       throwOut('smoke', point, isFire ? 22 : 10, { spread: 1.4, speed: [1.5, 5.5], size: [0.7, 1.5], life: [1.3, 2.2], up: 0.7, delay: [0.12, 0.35] });
     },
 
+    mark: marks.add,
+    healMarks: marks.heal,
+
     // A bolt from the sky, and small ones from there to things nearby.
-    lightning(sky, point, things) {
+    // Others run over the water to places.
+    lightning(sky, point, things, places) {
       lightning.strike(sky, point);
+      for (const place of places) lightning.strike(point.clone().setY(place.y), place, { thick: 0.4, branches: 3, isFlat: true });
       for (const thing of things) lightning.strike(point, thing, { thick: 0.35, branches: 2 });
       if (flashes.length >= FLASHES) return; // flickering light can make people ill
       flashes.push(0);
@@ -195,6 +227,7 @@ export function createEffects(scene, storm) {
       glow.update(dt);
       flash.intensity *= Math.exp(-dt * 7);
       lightning.update(dt);
+      marks.update(dt);
       flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);
     },
   };

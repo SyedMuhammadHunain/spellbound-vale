@@ -66,3 +66,12 @@ test('dust, chimneys and the storm are made of puffs too', () => {
   assert.ok(puffs > 80 && puffs < KINDS.storm.limit, `${puffs} puffs`);
   for (const kind of ['smoke', 'dust', 'chimney', 'storm']) assert.equal(KINDS[kind].shape, 'puff');
 });
+
+test('in water an explosion is a crown of white and blue, without fire or smoke', () => {
+  const effects = createEffects(new THREE.Scene());
+  for (const kind of ['fire', 'lightning']) effects.explosion(here, kind, true);
+  for (const kind of ['fire', 'ray', 'smoke']) assert.equal(effects.strokes.alive(kind), 0, kind);
+  assert.ok(effects.strokes.alive('crown') >= 16);
+  assert.ok(effects.strokes.alive('drop') >= 40);
+  assert.ok(effects.strokes.alive('boltRay') > 0, 'of the lightning');
+});

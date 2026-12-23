@@ -10,8 +10,8 @@
 
 ## Phase 2: Bijli
 - [x] **5. Shaakhon wali bijli.** Har dafa alag, 5–9 shaakhein, 0.4 s mein 2–3 shaklein, aas paas ki 4 cheezon tak choti bijliyan. Check: 20 bijliyan sab alag; roshni ek second mein 3 dafa se zyada na chamke. Files: `lightning.js` (naya), `effects.js`, `spells.js`, tests. Pehle: 1
-- [ ] **6. Zameen par nishan.** Kaala, shaakhon wala jala hua nishan jo zameen ki shakal par baithe; pehle neela chamke. Check: heal se mit jaye, 40 se zyada na hon, paani par na bane. Files: `lightning.js`, `spells.js`, `world.js`, tests. Pehle: 5
-- [ ] **7. Paani.** Fireball par safed-neele chheente, bijli satah par daure. Check: jheel aur garden ke talab, dono. Files: `strokes.js`, `lightning.js`, `effects.js`, `spells.js`, tests. Pehle: 2, 5
+- [x] **6. Zameen par nishan.** Kaala, shaakhon wala jala hua nishan jo zameen ki shakal par baithe; pehle neela chamke. Check: heal se mit jaye, 40 se zyada na hon, paani par na bane. Files: `lightning.js`, `spells.js`, `world.js`, tests. Pehle: 5
+- [x] **7. Paani.** Fireball par safed-neele chheente, bijli satah par daure. Check: jheel aur garden ke talab, dono. Files: `strokes.js`, `lightning.js`, `effects.js`, `spells.js`, tests. Pehle: 2, 5
 
 - [ ] **Checkpoint B:** fire, smoke, fireball, dhamake aur bijli mein koi purana gol dhabba baqi nahi. Hawa se, dono view mein, aur gaon mein bhi dekha hua.
 
