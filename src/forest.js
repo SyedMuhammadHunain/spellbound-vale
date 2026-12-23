@@ -1,6 +1,6 @@
 // Where the thousands of trees and stones stand. They sleep until something comes near, see sleepers.js.
 import * as THREE from 'three';
-import { chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { chance, courses, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
 import { BIG, FALL } from './mountains.js';
 import { pathDistance } from './paths.js';
 import { createPlant, looks } from './trees.js';
@@ -97,6 +97,26 @@ function stoneSite(x, z, i, j) {
   return { look, x, y: seatAt(x, z, size * 0.4), z, size, angle: chance(i, j, 17) * 6.28, tint, stretch };
 }
 
+// Flat stones across the river and the stream, just above the water. They are stones like all others.
+const CROSSINGS = [{ course: 0, at: { x: FALL.x(70), z: FALL.z(70) }, apart: 1.15 }, { course: 1, at: { x: 160, z: 122 }, apart: 1.25 }, { course: 1, at: { x: 185, z: 186 }, apart: 1.3 }];
+export function steppingStones() {
+  return CROSSINGS.flatMap(({ course, at, apart }, c) => {
+    const far = (p) => Math.hypot(p.x - at.x, p.z - at.z);
+    const place = courses[course].reduce((best, p) => (far(p) < far(best) ? p : best));
+    const count = 2 * Math.ceil(place.half / apart - 0.4) + 1;
+    return Array.from({ length: count }, (_, i) => {
+      const off = (i - (count - 1) / 2) * apart;
+      const slip = (chance(i, c, 30) - 0.5) * 0.5;
+      const [x, z] = [place.x - place.dz * off + place.dx * slip, place.z + place.dx * off + place.dz * slip];
+      const size = apart * (0.86 + chance(i, c, 31) * 0.1);
+      const r = size * 0.45;
+      const y = Math.min(...[[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => groundHeight(x + dx, z + dz))) - 0.05;
+      const stretch = new THREE.Vector3(1.05, (place.level + 0.16 - y) / (0.72 * size), 1);
+      return { look: i % 2 ? 'stone1' : 'stone0', x, y, z, size, angle: chance(i, c, 32) * 6.28, tint: new THREE.Color(0.95, 0.95, 0.92), stretch, isStep: true };
+    });
+  });
+}
+
 // Where everything stands. The same on every start.
 export function forestSites() {
   const sites = TREES.map(({ x, z }) => ({ look: 'oak', x, y: groundHeight(x, z), z, size: 1, angle: 0, tint: new THREE.Color(1, 1, 1) }));
@@ -126,6 +146,7 @@ export function forestSites() {
     }
   }
   sites.push(...small.filter((own) => !sites.some((s) => Math.abs(s.x - own.x) < 2 && Math.hypot(s.x - own.x, s.z - own.z) < 2)));
+  sites.push(...steppingStones());
   for (const site of sites) {
     const { reach, height, isStone } = looks[site.look];
     site.reach = reach * site.size * (isStone ? 1.3 : 1);

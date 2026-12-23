@@ -97,8 +97,10 @@ export function createRiver(from, to) {
       [best, found, share] = [far, isBeyond ? undefined : piece, t];
     }
     if (!found) return undefined;
+    const off = Math.sqrt(best);
     const mix = (name) => found[0][name] + (found[1][name] - found[0][name]) * share;
-    return { off: Math.sqrt(best), half: mix('half'), height: mix('level'), depth: found[0].depth, edge: found[0].edge, flow: { x: mix('dx') * mix('speed'), z: mix('dz') * mix('speed') }, isRiver: true };
+    const middle = { x: (mix('x') - x) / (off + 0.001), z: (mix('z') - z) / (off + 0.001) }; // the way there
+    return { off, middle, half: mix('half'), height: mix('level'), depth: found[0].depth, edge: found[0].edge, flow: { x: mix('dx') * mix('speed'), z: mix('dz') * mix('speed') }, isRiver: true };
   }
 
   return {

@@ -5,7 +5,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
-import { groundHeight, pondAt, WALK_RADIUS, waveHeight } from './ground.js';
+import { groundHeight, flowAt, waterAt, WALK_RADIUS, waveHeight } from './ground.js';
 import { createLandBlocks } from './land-blocks.js';
 import { cornersOf } from './shapes.js';
 
@@ -316,11 +316,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   // Water carries a piece by the share of it that is under the surface.
   // Returns that share.
   function float(rigid, piece, position) {
-    const pond = pondAt(position.x, position.z);
+    const pond = waterAt(position.x, position.z);
     if (!pond) return 0;
     const surface = waveHeight(pond, time);
     const size = piece.leaf ? piece.scale.y / 2 : Math.min(piece.scale.x, piece.scale.y, piece.scale.z);
     const share = THREE.MathUtils.clamp((surface - position.y) / size + 0.5, 0, 1);
+    if (share > 0.3 && piece.burning > 0) piece.burning = 0.001; // water puts it out
     if (share > 0) {
       const volume = piece.leaf ? size ** 3 / 2 : piece.scale.x * piece.scale.y * piece.scale.z * SHRINK ** 3;
       rigid.applyImpulseAtPoint({ x: 0, y: -GRAVITY * volume * share * STEP, z: 0 }, position, materialOf(piece) !== 'stone');
@@ -334,9 +335,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const slow = Math.exp(-WATER_DRAG * share * STEP);
       const speed = jolt.copy(rigid.linvel());
       if (!thing.isWet && -speed.y > SPLASH_SPEED) {
-        onSplash(place.copy(position).setY(waveHeight(pondAt(position.x, position.z), time)).clone(), -speed.y);
+        onSplash(place.copy(position).setY(waveHeight(waterAt(position.x, position.z), time)).clone(), -speed.y);
       }
-      rigid.setLinvel(speed.multiplyScalar(slow), false);
+      speed.multiplyScalar(slow);
+      const flow = flowAt(position.x, position.z);
+      if (flow) speed.add(place.set(flow.x, 0, flow.z).multiplyScalar(1 - slow)); // it takes over the speed of the stream
+      rigid.setLinvel(speed, Boolean(flow));
       rigid.setAngvel(jolt.copy(rigid.angvel()).multiplyScalar(slow), false);
     }
     thing.isWet = share > 0;
@@ -393,7 +397,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (!piece.leaf && velocity.lengthSq() > 1) wakeNear(place, WAKE_REACH);
       wet += float(rigid, piece, place) / part.pieces.length;
     }
-    if (pondAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
+    if (waterAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
     part.earlier.copy(velocity);
     velocity.copy(rigid.linvel());
     spin.copy(rigid.angvel());
@@ -489,7 +493,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         speed.z -= (outwards * z) / far;
         rigid.setLinvel(speed, true);
       }
-      const pond = pondAt(x, z);
+      const pond = waterAt(x, z);
       const isWet = Boolean(pond) && after.position.y < waveHeight(pond, time);
       if (pond) slowInWater(limb, after.position, isWet ? 1 : 0);
     }

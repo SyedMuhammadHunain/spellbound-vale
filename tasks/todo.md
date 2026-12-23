@@ -13,7 +13,7 @@
 
 ## Phase 3: Nadi
 - [x] **6. Nadi ka rasta aur behta pani.** Pahar ke daaman se jheel (x 205, z 60) tak 250 m, 5–8 m chauri, ghutnon tak gehri; tang jagah tez aur safed, chauri jagah sukoon. Check: har jagah neeche hi jaye; kisi gaon se na guzre; us ke andar kuch na uge. Files: `river.js` (nayi), `ground.js`, `water.js`, `forest.js`, tests. Pehle: 3
-- [ ] **7. Nadi jawab de.** Phal, pattay aur lakri beh kar jheel tak jayein; chheente, aag bujhna aur bijli jheel ki tarah; paar jane ke pathar; kinare par sarkanday aur willow. Check: test mein seb jheel tak pahunche; talaab aur jheelen pehle jaisi. Files: `physics.js`, `spells.js`, `falling-leaves.js`, `river.js`, tests. Pehle: 6
+- [x] **7. Nadi jawab de.** Phal, pattay aur lakri beh kar jheel tak jayein; chheente, aag bujhna aur bijli jheel ki tarah; paar jane ke pathar; kinare par sarkanday aur willow. Check: test mein seb jheel tak pahunche; talaab aur jheelen pehle jaisi. Files: `physics.js`, `spells.js`, `falling-leaves.js`, `river.js`, tests. Pehle: 6
 
 - [ ] **Checkpoint B:** pahar se nadi ke saath jheel tak chal kar tasveerein aur raftaar. Kaam nahi rukega.
 

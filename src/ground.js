@@ -92,13 +92,39 @@ export function pondAt(x, z) {
   return undefined;
 }
 
+// All water: a pond, a lake or the river. undefined on land
+export function waterAt(x, z) {
+  const pond = pondAt(x, z);
+  if (pond) return pond;
+  const running = riverAt(x, z);
+  return running?.off < running?.half ? running : undefined;
+}
+
+// Which way the water carries things here, in metres per second; null where it stands still.
+// The river also draws them away from its banks.
+const POOL_PULL = 0.9;
+const TO_MIDDLE = 0.8;
+export function flowAt(x, z) {
+  const pond = pondAt(x, z);
+  const running = riverAt(x, z);
+  if (running?.off < running?.half) {
+    const { flow, middle, off, half } = running;
+    const back = TO_MIDDLE * smooth((off / half - 0.4) / 0.5);
+    return { x: flow.x + middle.x * back, z: flow.z + middle.z * back };
+  }
+  if (!pond?.level) return null;
+  const { x: outX, z: outZ } = courses[1][2]; // the pool below the waterfall runs out here
+  const far = Math.hypot(outX - x, outZ - z);
+  return { x: ((outX - x) / far) * POOL_PULL, z: ((outZ - z) / far) * POOL_PULL };
+}
+
 export const waterHeight = (pond) => pond.height;
 
 // The water goes up and down a little
-export const waveHeight = (pond, time) => waterHeight(pond) + Math.sin(time * 1.3 + pond.x) * 0.04;
+export const waveHeight = (pond, time) => waterHeight(pond) + (pond.isRiver ? 0 : Math.sin(time * 1.3 + pond.x) * 0.04);
 
 export function isUnderwater(x, y, z) {
-  const pond = pondAt(x, z);
+  const pond = waterAt(x, z);
   return Boolean(pond) && y <= waterHeight(pond);
 }
 

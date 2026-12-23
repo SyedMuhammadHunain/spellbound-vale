@@ -2,7 +2,7 @@
 // Hanging fruit is only a picture. Fallen fruit is a loose piece like any other, so physics and spells know it.
 import * as THREE from 'three';
 import { createPiece, loosen, swayOf } from './debris.js';
-import { chance } from './ground.js';
+import { chance, flowAt } from './ground.js';
 import { createShapeGeometry } from './shapes.js';
 import { markSurface } from './surface.js';
 import { looks } from './trees.js';
@@ -77,11 +77,11 @@ export function createFruit(sites, structures, { forget = () => {} } = {}) {
     if (fruit.hangs && fruit.grown < 1) fruit.grown = Math.min(1, fruit.grown + dt / GROWS_FOR);
   }
 
-  // It lies for a while, then shrinks away. What burns or is held does not grow older.
+  // It lies for a while, then shrinks away. What burns or is held does not grow older, nor what floats down the river.
   function age(structure, dt) {
     const [piece] = structure.pieces;
     if (piece.charred) remove(structure);
-    if (piece.charred || piece.burning > 0 || piece.state === 'held') return;
+    if (piece.charred || piece.burning > 0 || piece.state === 'held' || flowAt(piece.position.x, piece.position.z)) return;
     structure.age += dt;
     if (structure.age > LIES_FOR) {
       piece.scale.copy(piece.home.scale).multiplyScalar(Math.max(0.02, 1 - (structure.age - LIES_FOR) / SHRINKS_FOR));

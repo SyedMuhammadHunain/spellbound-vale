@@ -1,6 +1,6 @@
 // The six spells.
 import * as THREE from 'three';
-import { groundHeight, isUnderwater, pondAt, waterHeight, WALK_RADIUS } from './ground.js';
+import { groundHeight, isUnderwater, waterAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
 import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
@@ -64,7 +64,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   }
 
   function blast(point, radius, force, kind) {
-    const pond = pondAt(point.x, point.z);
+    const pond = waterAt(point.x, point.z);
     const isWater = pond && point.y < waterHeight(pond) + 0.5;
     if (isWater) {
       world.addRings(point, 8);
@@ -103,8 +103,9 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   // Where small bolts can run to over the water; none when the point is on land
   function placesOnWater(point) {
-    const pond = pondAt(point.x, point.z);
+    const pond = waterAt(point.x, point.z);
     if (!pond || point.y > waterHeight(pond) + 0.5) return [];
+    const isSame = ({ x, z }) => Math.abs((waterAt(x, z)?.height ?? Infinity) - pond.height) < 0.4;
     return Array.from({ length: 7 }, (_, i) => {
       const angle = (i / 7) * 6.28 + random(0.3);
       let reach = 4 + Math.random() * 4;
@@ -112,9 +113,9 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       do {
         place.set(point.x + Math.cos(angle) * reach, waterHeight(pond) + 0.12, point.z + Math.sin(angle) * reach);
         reach *= 0.7;
-      } while (pondAt(place.x, place.z) !== pond && reach > 0.2);
+      } while (!isSame(place) && reach > 0.2);
       return place;
-    }).filter((place) => pondAt(place.x, place.z) === pond);
+    }).filter(isSame);
   }
 
   function castLightning() {
@@ -122,7 +123,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
     effects.lightning(sky, point, thingsNear(point), placesOnWater(point));
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
-    const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !pondAt(point.x, point.z);
+    const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !waterAt(point.x, point.z);
     if (isGround) for (const place of effects.mark(point)) world.burnPlants(place, 0.6);
   }
 
@@ -177,7 +178,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function growTree(point) {
     const grown = structures.filter((s) => s.kind === 'tree' && !s.site?.isAwake);
     const isTooClose = sleepers.asleepNear(point, 0).length > 0 || structures.some((s) => Math.hypot(s.center.x - point.x, s.center.z - point.z) < (s.kind === 'house' || s.kind === 'tower' ? 5 : 2));
-    if (grown.length >= MAX_TREES || isTooClose || pondAt(point.x, point.z) || Math.hypot(point.x, point.z) > WALK_RADIUS) return;
+    if (grown.length >= MAX_TREES || isTooClose || waterAt(point.x, point.z) || Math.hypot(point.x, point.z) > WALK_RADIUS) return;
     const tree = createTree(point.x, point.z);
     for (const p of tree.pieces) {
       p.position.copy(tree.center);

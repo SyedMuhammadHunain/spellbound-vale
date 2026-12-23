@@ -1,8 +1,12 @@
 // The river: it only runs down, from the pool below the waterfall to the lake, in a bed of its own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forestSites } from '../src/forest.js';
-import { courses, groundHeight, pondAt, PONDS, riverAt, VILLAGES, waterHeight } from '../src/ground.js';
+import * as THREE from 'three';
+import { createPiece, ignite } from '../src/debris.js';
+import { createFallingLeaves } from '../src/falling-leaves.js';
+import { forestSites, steppingStones } from '../src/forest.js';
+import { createPhysics } from '../src/physics.js';
+import { courses, flowAt, groundHeight, isUnderwater, pondAt, PONDS, riverAt, VILLAGES, waterAt, waterHeight } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { FALL } from '../src/mountains.js';
 
@@ -46,7 +50,7 @@ test('the banks are higher than the water', () => {
 test('it keeps away from villages, and nothing grows in it', () => {
   for (const { x, z } of river) for (const v of Object.values(VILLAGES)) assert.ok(Math.hypot(v.x - x, v.z - z) > v.r + v.edge);
   for (const { x, z } of courses.flat()) assert.ok(grassAt(x, z) < 0.05);
-  const beside = forestSites().filter(({ x, z }) => riverAt(x, z));
+  const beside = forestSites().filter(({ x, z, isStep }) => riverAt(x, z) && !isStep);
   for (const { x, z, look } of beside) assert.ok(riverAt(x, z).off > riverAt(x, z).half + 1, `${look} at ${x}, ${z}`);
   assert.ok(beside.filter((s) => s.look === 'willow').length > 8, 'willows stand beside it');
 });
@@ -57,4 +61,72 @@ test('riverAt tells where the water runs, and nothing far away or above the spri
   assert.ok(off < 0.01 && Math.hypot(flow.x - dx * speed, flow.z - dz * speed) < 0.2);
   assert.equal(riverAt(0, 0), undefined);
   assert.equal(riverAt(FALL.x(FALL.lip + 6), FALL.z(FALL.lip + 6))?.height > 20, false);
+});
+
+const DT = 1 / 60;
+const drop = (shape, { x, z, level }, size, burns = true) => {
+  const piece = createPiece({ shape, position: new THREE.Vector3(x, level + 0.6, z), scale: new THREE.Vector3(...size), color: 'red', burns, matter: 'wood' });
+  piece.state = 'loose';
+  return { kind: shape === 'fruit' ? 'fruit' : 'tower', center: piece.position, pieces: [piece] };
+};
+
+test('an apple that falls into the river floats all the way to the lake', () => {
+  const apple = drop('fruit', river[6], [0.31, 0.26, 0.31]);
+  const physics = createPhysics([apple]);
+  const [{ position }] = apple.pieces;
+  let time = 0;
+  while (pondAt(position.x, position.z) !== PONDS[4] && time < 400) {
+    physics.update(DT * 2);
+    time += DT * 2;
+    if (time > 3) assert.ok(waterAt(position.x, position.z), `on land at ${position.x}, ${position.z} after ${time} s`);
+  }
+  assert.ok(time > 40 && time < 300, `${time} s`);
+});
+
+test('wood floats down too, stone sinks and stays', () => {
+  const things = [drop('box', river[30], [0.6, 0.3, 0.3]), drop('box', river[34], [0.5, 0.5, 0.5], false)];
+  things[1].pieces[0].matter = 2.5;
+  const physics = createPhysics(things);
+  const from = things.map(({ pieces }) => pieces[0].position.clone());
+  for (let t = 0; t < 12; t += DT * 2) physics.update(DT * 2);
+  const [wood, stone] = things.map(({ pieces }, i) => pieces[0].position.distanceTo(from[i]));
+  assert.ok(wood > 6, `wood ${wood} m`);
+  assert.ok(stone < wood / 2, `stone ${stone} m`);
+});
+
+test('the river puts out fire', () => {
+  const log = drop('box', river[30], [0.6, 0.3, 0.3]);
+  ignite(log.pieces[0]);
+  const physics = createPhysics([log]);
+  for (let t = 0; t < 2; t += DT) physics.update(DT);
+  assert.ok(log.pieces[0].burning < 0.01);
+});
+
+test('a fallen leaf drifts with the stream', () => {
+  const falling = createFallingLeaves([]);
+  const { x, z, level } = river[40];
+  falling.add(new THREE.Vector3(x, level + 0.05, z), new THREE.Color('green'));
+  const leaf = falling.leaves.at(-1);
+  const from = leaf.position.clone();
+  for (let t = 0; t < 6; t += DT) falling.update(DT, new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector4());
+  assert.ok(leaf.position.distanceTo(from) > 3, `${leaf.position.distanceTo(from)} m`);
+});
+
+test('the pool pushes towards its outlet, lakes stand still, and the river counts as water', () => {
+  const pool = PONDS.at(-1);
+  const flow = flowAt(pool.x + 2, pool.z + 4);
+  assert.ok(flow.x * (river[2].x - pool.x) + flow.z * (river[2].z - pool.z) > 0);
+  assert.equal(flowAt(PONDS[3].x, PONDS[3].z), null);
+  const { x, z, level } = river[40];
+  assert.ok(isUnderwater(x, level - 0.2, z) && !isUnderwater(x, level + 0.2, z));
+});
+
+test('stepping stones look out of the water, close enough to walk over', () => {
+  const steps = steppingStones();
+  assert.ok(steps.length >= 11, `${steps.length}`);
+  for (const { x, z, y, size, stretch } of steps) {
+    const water = waterAt(x, z) ?? riverAt(x, z);
+    const top = y + 0.72 * size * stretch.y - water.height;
+    assert.ok(top > 0.1 && top < 0.3, `${top} m above the water`);
+  }
 });

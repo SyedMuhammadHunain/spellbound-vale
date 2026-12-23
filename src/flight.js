@@ -1,6 +1,6 @@
 // The rules of flying: how fast, how softly, how high, and how she comes down.
 import * as THREE from 'three';
-import { groundHeight, LAND_CELL, pondAt, WALK_RADIUS, waterHeight } from './ground.js';
+import { groundHeight, LAND_CELL, waterAt, WALK_RADIUS, waterHeight } from './ground.js';
 
 const FLY = { slow: 10, fast: 20, stopTime: 1 }; // metres per second, seconds
 const BROOM = { slow: 22, fast: 40, stopTime: 2 };
@@ -30,7 +30,7 @@ function lowestLand() {
 export const HIGHEST = lowestLand() + ABOVE_LOWEST;
 
 const surfaceAt = (x, z) => {
-  const pond = pondAt(x, z);
+  const pond = waterAt(x, z);
   return pond ? Math.max(groundHeight(x, z), waterHeight(pond)) : groundHeight(x, z);
 };
 

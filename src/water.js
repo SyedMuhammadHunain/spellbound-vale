@@ -1,7 +1,7 @@
 // The surface of the ponds and lakes, and the rings on it after a splash.
 import * as THREE from 'three';
 import { lightDirection } from './day.js';
-import { pondAt, pondRadius, PONDS, waterHeight, waveHeight } from './ground.js';
+import { pondRadius, PONDS, waterAt, waterHeight, waveHeight } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
 import { createRiverView } from './river-view.js';
@@ -115,7 +115,7 @@ function createRings(scene, daylight) {
     update(dt, time) {
       for (const ring of rings) {
         ring.age += dt;
-        const pond = pondAt(ring.position.x, ring.position.z);
+        const pond = waterAt(ring.position.x, ring.position.z);
         ring.visible = Boolean(pond) && ring.age > 0 && ring.age < RING_TIME;
         if (!ring.visible) continue;
         ring.position.y = waveHeight(pond, time) + 0.03;

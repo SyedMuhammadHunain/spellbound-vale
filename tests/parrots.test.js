@@ -95,7 +95,8 @@ test('they fly smoothly: never faster than 13 m/s, never through the ground', ()
   parrots.flocks.forEach((flock) => parrots.frighten(middle(flock), now.feet));
   const before = parrots.birds.map((b) => b.position.clone());
   run(25, () => parrots.birds.forEach((b, i) => {
-    assert.ok(b.position.distanceTo(before[i]) < 13 / 30 + 0.02, `${b.position.distanceTo(before[i]) * 30} m/s`);
+    const isFetched = flat(before[i], now.feet) > 155; // a flock that got lost, 170 m away, comes back from another side
+    assert.ok(isFetched || b.position.distanceTo(before[i]) < 13 / 30 + 0.02, `${b.position.distanceTo(before[i]) * 30} m/s`);
     assert.ok(b.position.y > groundHeight(b.position.x, b.position.z));
     before[i].copy(b.position);
   }));
