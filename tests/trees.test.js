@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { collapse, explode, loosen } from '../src/debris.js';
+import { collapse, explode, ignite, loosen, rebuild, updateStructures } from '../src/debris.js';
 import { createPetals } from '../src/petals.js';
 import { createShapeGeometry } from '../src/shapes.js';
+import { KINDS } from '../src/tree-kinds.js';
 import { createPlant, createTree, looks } from '../src/trees.js';
 
-const TREES = ['oak', 'tall', 'pine', 'birch', 'blossom'];
+const TREES = Object.keys(KINDS);
 const plant = (look, more = {}) => createPlant({ look, x: 0, y: 0, z: 0, size: 1, angle: 0, ...more });
 const trunkOf = (pieces) => pieces.filter((p) => p.shape === 'trunk' || (p.shape === 'log' && p.layer === 1));
 const end = (piece, side) => new THREE.Vector3(0, side / 2, 0).multiply(piece.scale).applyQuaternion(piece.rotation).add(piece.position);
@@ -15,7 +16,7 @@ const end = (piece, side) => new THREE.Vector3(0, side / 2, 0).multiply(piece.sc
 test('a trunk is one smooth pole: each part goes on where the last one ended, as wide as it was there', () => {
   for (const look of TREES) {
     const parts = trunkOf(plant(look).pieces);
-    assert.ok(parts.length >= 4, look);
+    assert.ok(parts.length >= (look === 'small' ? 2 : 4), look);
     for (let i = 1; i < parts.length; i++) {
       const [below, above] = [parts[i - 1], parts[i]];
       assert.ok(end(below, 1).distanceTo(end(above, -1)) < 0.06, `${look} ${i}: gap ${end(below, 1).distanceTo(end(above, -1))}`);
@@ -30,7 +31,7 @@ test('roots reach into the ground, and 2 or 3 branches into the crown', () => {
     const { pieces } = plant(look);
     const roots = pieces.filter((p) => p.layer === 0);
     assert.ok(roots.length >= 3 && roots.every((p) => Math.min(end(p, 1).y, end(p, -1).y) < 0.05), look);
-    if (look === 'pine') continue;
+    if (['pine', 'small'].includes(look)) continue;
     const branches = pieces.filter((p) => p.shape === 'log' && p.layer > 1);
     const leaves = pieces.filter((p) => p.leaf);
     assert.ok(branches.length >= 2 && branches.length <= 3, look);
@@ -53,11 +54,23 @@ test('a crown is lighter and warmer on top, darker and cooler below', () => {
 });
 
 test('without its trunk the crown comes down, branches and roots do not hold it', () => {
-  for (const layer of [1, 3]) {
-    const tree = createTree(9, 2);
+  for (const [look, layer] of TREES.flatMap((name) => [[name, 1], [name, 2]])) {
+    const tree = createTree(9, 2, look);
     tree.pieces.filter((p) => p.layer === layer).forEach((p) => loosen(p, new THREE.Vector3()));
     collapse(tree, new THREE.Vector3());
-    assert.ok(tree.pieces.filter((p) => p.leaf || (p.shape === 'log' && p.layer > layer)).every((p) => p.state === 'loose'), `${layer}`);
+    assert.ok(tree.pieces.filter((p) => p.leaf || (p.shape === 'log' && p.layer > layer)).every((p) => p.state === 'loose'), `${look} ${layer}`);
+  }
+});
+
+test('every kind of tree burns, and Heal puts it back as it was', () => {
+  for (const look of TREES) {
+    const tree = createTree(9, 2, look);
+    tree.pieces.filter((p) => p.leaf).forEach((p) => ignite(p));
+    for (let t = 0; t < 25; t += 0.05) updateStructures([tree], 0.05);
+    assert.ok(tree.pieces.some((p) => p.charred || p.state !== 'solid'), `${look} burns`);
+    rebuild(tree);
+    for (let t = 0; t < 8; t += 0.05) updateStructures([tree], 0.05);
+    assert.ok(tree.pieces.every((p) => p.state === 'solid' && !p.charred && p.position.distanceTo(p.home.position) < 0.01), `${look} is healed`);
   }
 });
 

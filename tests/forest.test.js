@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
-import { groundHeight, HOUSES, pondAt, regionAt, TOWERS } from '../src/ground.js';
+import { groundHeight, HOUSES, pondAt, regionAt, TOWERS, VILLAGES } from '../src/ground.js';
 import { createPlant, looks } from '../src/trees.js';
 
 const sites = forestSites();
@@ -12,9 +12,11 @@ const isStone = (site) => looks[site.look].isStone;
 const trees = sites.filter((s) => !isStone(s));
 const stones = sites.filter(isStone);
 
-test('about 2500 trees of at least 4 kinds, and about 1500 stones from small to 5 m', () => {
-  assert.ok(trees.length > 2200 && trees.length < 2900, `${trees.length} trees`);
-  assert.ok(new Set(trees.map((t) => t.look)).size >= 4);
+test('about 3000 trees of 11 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
+  assert.ok(trees.length > 2700 && trees.length < 3200, `${trees.length} trees`);
+  assert.equal(new Set(trees.map((t) => t.look)).size, 11);
+  const heights = trees.map((t) => t.height);
+  assert.ok(Math.min(...heights) >= 2 && Math.min(...heights) < 2.6 && Math.max(...heights) > 13 && Math.max(...heights) < 15, `${Math.min(...heights)} to ${Math.max(...heights)} m`);
   assert.ok(stones.length > 1250 && stones.length < 1800, `${stones.length} stones`);
   const sizes = stones.map((s) => s.size);
   assert.ok(Math.min(...sizes) >= 0.5 && Math.min(...sizes) < 0.7 && Math.max(...sizes) > 4, `${Math.max(...sizes)}`);
@@ -41,7 +43,19 @@ test('the forest is thick, the meadow open, the stone field stony', () => {
   assert.ok(share(trees, 'forest') > 0.5, `${share(trees, 'forest')} of the trees`);
   assert.ok(share(stones, 'stones') > 0.4, `${share(stones, 'stones')} of the stones`);
   const inMeadow = trees.filter((s) => Object.values(regionAt(s.x, s.z)).every((v) => v < 0.5)).length;
-  assert.ok(inMeadow > 50 && inMeadow < 350, `${inMeadow} trees in the meadow`);
+  assert.ok(inMeadow > 50 && inMeadow < 420, `${inMeadow} trees in the meadow`);
+});
+
+test('fruit trees stand near villages and the garden, and red maples are few', () => {
+  const places = [{ x: 0, z: 0, r: 20 }, ...Object.values(VILLAGES)];
+  for (const look of ['apple', 'orange', 'mango', 'plum']) {
+    const own = trees.filter((t) => t.look === look);
+    assert.ok(own.length >= 20, `${own.length} ${look}`);
+    for (const t of own) assert.ok(places.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < p.r + 33), look);
+  }
+  for (const v of places) assert.ok(trees.filter((t) => ['apple', 'orange', 'mango', 'plum'].includes(t.look) && Math.hypot(v.x - t.x, v.z - t.z) < v.r + 33).length >= 6, JSON.stringify(v));
+  const maples = trees.filter((t) => t.look === 'maple').length;
+  assert.ok(maples >= 8 && maples <= 50, `${maples} maples`);
 });
 
 function setup() {

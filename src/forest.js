@@ -9,15 +9,34 @@ const CELL = 5.2; // there is at most one tree or stone in a cell of this size
 // How likely a cell holds a tree, and how likely a stone, in each region
 const TREE_SHARE = { meadow: 0.006, hills: 0.018, stones: 0.008, wood: 0.16, forest: 0.62 };
 const STONE_SHARE = { meadow: 0.013, hills: 0.05, stones: 0.52, wood: 0.02, forest: 0.03 };
+// How many of 100 trees are of which kind
 const KINDS = {
-  meadow: ['oak', 'oak', 'blossom', 'oak'],
-  hills: ['pine', 'pine', 'oak'],
-  stones: ['pine', 'birch'],
-  wood: ['birch', 'birch', 'oak', 'blossom', 'birch'],
-  forest: ['tall', 'tall', 'pine', 'tall', 'oak'],
+  meadow: { oak: 58, blossom: 22, small: 20 },
+  hills: { pine: 58, oak: 27, small: 15 },
+  stones: { pine: 45, birch: 40, small: 15 },
+  wood: { birch: 48, oak: 17, blossom: 16, maple: 5, small: 14 },
+  forest: { tall: 52, pine: 20, oak: 15, small: 13 },
 };
+// Fruit trees stand round every village and round the garden. Close together there is mostly one kind.
+const ORCHARDS = [
+  { x: 0, z: 0, from: 17, to: 46, share: 0.08, kinds: ['apple', 'orange', 'plum', 'mango'] },
+  ...Object.entries({ farm: ['apple', 'plum'], lake: ['mango', 'orange'], forest: ['plum', 'apple'], hill: ['apple', 'orange'], fort: ['orange', 'mango'] })
+    .map(([name, kinds]) => ({ ...VILLAGES[name], from: VILLAGES[name].r, to: VILLAGES[name].r + 32, share: 0.13, kinds })),
+];
 
-const pick = (list, share) => list[Math.floor(share * list.length)];
+// The kind for a number from 0 to 1
+function pick(kinds, share) {
+  let left = share * 100;
+  return Object.entries(kinds).find(([, part]) => (left -= part) < 0)[0];
+}
+
+// The kind of fruit tree that grows here, if there is one
+function fruitAt(x, z, i, j) {
+  const orchard = ORCHARDS.find((o) => Math.hypot(o.x - x, o.z - z) < o.to && Math.hypot(o.x - x, o.z - z) > o.from);
+  if (!orchard || chance(i, j, 26) > orchard.share) return null;
+  const patch = 0.5 + noise(x / 16, z / 16, 27) * 0.8;
+  return orchard.kinds[Math.floor(Math.min(0.99, Math.max(0, patch)) * orchard.kinds.length)];
+}
 
 function shareOf(table, region) {
   let share = table.meadow;
@@ -38,7 +57,7 @@ function isOpen(x, z, room) {
 function treeSite(look, x, z, i, j) {
   const tint = new THREE.Color(1, 1, 1).multiplyScalar(0.88 + chance(i, j, 14) * 0.2);
   tint.r *= 0.92 + chance(i, j, 15) * 0.2;
-  const size = (look === 'tall' || look === 'pine' ? 0.95 : 0.9) + chance(i, j, 16) * 0.5;
+  const size = 0.76 + chance(i, j, 16) * 0.52;
   return { look, x, y: groundHeight(x, z) - 0.08, z, size, angle: chance(i, j, 17) * 6.28, tint };
 }
 
@@ -64,7 +83,9 @@ export function forestSites() {
       const trees = shareOf(TREE_SHARE, region) * (region.forest > 0.5 ? 1 : cluster);
       const stones = shareOf(STONE_SHARE, region) * cluster;
       const share = chance(i, j, 13);
-      if (share < trees) {
+      const fruit = fruitAt(x, z, i, j);
+      if (fruit && isOpen(x, z, 2)) sites.push(treeSite(fruit, x, z, i, j));
+      else if (share < trees) {
         const name = Object.entries(region).sort((a, b) => b[1] - a[1])[0];
         const look = pick(KINDS[name[1] > 0.3 ? name[0] : 'meadow'], chance(i, j, 20));
         if (isOpen(x, z, 2)) sites.push(treeSite(look, x, z, i, j));

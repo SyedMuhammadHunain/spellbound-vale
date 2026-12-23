@@ -45,7 +45,8 @@ test('a crown has several heaps, and each is light above and dark below', () => 
     assert.ok(heaps.length >= 3, `${name} ${heaps.length}`);
     for (const heap of heaps) {
       const byHeight = [...heap].sort((a, b) => a.position.y - b.position.y);
-      assert.ok(byHeight.at(-1).color.g > byHeight[0].color.g * 1.15, name);
+      const light = ({ color }) => color.r + color.g + color.b;
+      assert.ok(light(byHeight.at(-1)) > light(byHeight[0]) * 1.1, name);
     }
   }
 });
