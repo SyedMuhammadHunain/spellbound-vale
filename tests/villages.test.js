@@ -7,6 +7,7 @@ import { groundHeight, pondAt, VILLAGES, waterHeight } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { motionOf, updateMotion } from '../src/motion.js';
 import { createPhysics } from '../src/physics.js';
+import { createChimneySmoke } from '../src/chimney-smoke.js';
 import { cut } from '../src/slash.js';
 import { createSleepers } from '../src/sleepers.js';
 import { villageSites } from '../src/villages.js';
@@ -309,4 +310,42 @@ test('the lookout stands high, and falls over whole when its legs are cut', () =
   }
   assert.ok(leaned > 0.6, `it leaned ${leaned}`);
   assert.ok(top.position.y < site.y + 4, `its top is ${top.position.y - site.y} m high`);
+});
+
+test('the sails of the windmill turn slowly, never touch the ground, and stop when it is broken', () => {
+  const site = villageSites().find((s) => s.kind === 'windmill');
+  const mill = site.create();
+  Object.assign(site, { structure: mill, isAwake: true });
+  const sails = mill.pieces.filter((p) => p.moves);
+  const tip = sails.reduce((a, b) => (a.position.y > b.position.y ? a : b));
+  let lowest = Infinity;
+  for (let t = 0; t < 13; t += 1 / 60) {
+    const before = tip.position.clone();
+    updateMotion([site], 1 / 60);
+    const speed = tip.position.distanceTo(before) * 60;
+    assert.ok(speed > 1 && speed < 5, `${speed} m/s`);
+    lowest = Math.min(lowest, tip.position.y - site.y);
+  }
+  assert.ok(lowest > 2 && lowest < 4, `${lowest} m`);
+  explode([mill], mill.center, 3, 8, false);
+  const now = sails.map((p) => p.position.clone());
+  updateMotion([site], 1);
+  assert.ok(sails.every((p, i) => p.position.equals(now[i])));
+});
+
+test('smoke comes out of a chimney, asleep or awake, until it is broken', () => {
+  const site = villageSites().find((s) => s.kind === 'stoneHouse' && s.smokes);
+  const puffs = [];
+  const smoke = createChimneySmoke([site], { add: (place) => puffs.push(place.clone()) });
+  const watch = (seconds, at = site) => { puffs.length = 0; for (let t = 0; t < seconds; t += 0.05) smoke.update(0.05, at); return puffs.length; };
+  assert.ok(watch(3) > 5);
+  const house = site.create();
+  const top = house.pieces.find((p) => p.isChimneyTop);
+  assert.ok(puffs.every((p) => p.distanceTo(top.position) < 0.5));
+  assert.equal(watch(3, { x: 900, z: 0 }), 0, 'nobody is near enough to see it');
+  Object.assign(site, { structure: house, isAwake: true });
+  assert.ok(watch(3) > 5);
+  explode([house], top.position, 1.5, 5, false);
+  assert.equal(watch(3), 0);
+  for (const s of villageSites().filter((v) => v.smokes)) assert.ok(s.create().pieces.some((p) => p.isChimneyTop), s.kind);
 });

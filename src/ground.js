@@ -25,6 +25,7 @@ export const VILLAGES = {
   farm: { x: -100, z: 120, r: 27, edge: 26 },
   lake: { x: 161, z: -124, r: 19, edge: 24, shore: PONDS[3] },
   forest: { x: -300, z: 70, r: 26, edge: 22 },
+  hill: { x: -262, z: -262, r: 25, edge: 30 },
 };
 const HILLS = [{ x: -260, z: -265, r: 175, height: 38 }, { x: 320, z: 235, r: 155, height: 32 }, { x: 60, z: -405, r: 105, height: 20 }];
 const REGIONS = {

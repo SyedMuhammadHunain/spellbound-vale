@@ -160,4 +160,25 @@ export const THINGS = {
       b.add('box', [0.36, 0.54, 1.35], [0.3, 0.2, 0.08], IRON, { turn: [0, 0, 0.5], layer: 1 });
     },
   },
+  stoneWall: { // low, of loose stones
+    reach: 4.5, height: 1.1,
+    build(b, { long }) {
+      for (const [r, wide] of [[0, 0.62], [1, 0.5]]) {
+        b.row([-long / 2 + r * 0.3, 0.2 + r * 0.42, 0], [long / 2 - r * 0.3, 0.2 + r * 0.42, 0], { size: 0.9, high: 0.46, deep: wide, color: COLORS.stone, layer: r,
+          at: () => ({ turn: [0, (b.random() - 0.5) * 0.2, (b.random() - 0.5) * 0.08] }) });
+      }
+      b.row([-long / 2 + 0.5, 0.92, 0], [long / 2 - 0.5, 0.92, 0], { size: 1.1, high: 0.18, deep: 0.62, color: ['#8f9a72', '#a9a498', '#b9b3a6'], layer: 2 });
+    },
+  },
+  bench: {
+    reach: 1, height: 1, isLight: true,
+    build(b) {
+      for (const x of [-0.65, 0.65]) b.add('box', [x, 0.2, 0], [0.25, 0.4, 0.42], COLORS.stone, { layer: 0 });
+      for (const x of [-0.45, 0.45]) {
+        b.add('box', [x, 0.45, 0.02], [0.9, 0.1, 0.5], COLORS.boards, { layer: 1, burns: true });
+        b.add('box', [x, 0.8, -0.24], [0.9, 0.28, 0.08], COLORS.boards, { turn: [-0.15, 0, 0], layer: 2, burns: true });
+        b.add('box', [x, 0.6, -0.22], [0.1, 0.4, 0.08], COLORS.beam, { turn: [-0.15, 0, 0], layer: 2, burns: true });
+      }
+    },
+  },
 };

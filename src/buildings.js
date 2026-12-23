@@ -268,4 +268,87 @@ export const KINDS = {
       }
     },
   },
+  windmill: { // hub: the middle of its sails, see motion.js
+    width: 5, depth: 5, reach: 6.2, height: 13, motion: 'turning', hub: [0, 7.7, 2.9],
+    build(b, { roof, hub, cloth = '#fbf3e2' }) {
+      const rows = 8;
+      for (let r = 0; r < rows; r++) {
+        const radius = 2.6 - r * 0.11;
+        b.ring(radius, 0.47 + r * 0.94, 14 - Math.floor(r / 2), {
+          high: 0.94, layer: r, begin: (r % 2) / 2, color: r < 2 ? COLORS.stone : COLORS.plaster,
+          at: (angle, i) => {
+            if (r < 2 && i === 0) return { color: COLORS.door, burns: true };
+            if ((r === 3 || r === 5) && i % 4 === (r === 3 ? 0 : 2)) return { color: COLORS.window };
+            return {};
+          },
+        });
+      }
+      b.ring(2.05, 7.6, 12, { high: 0.22, deep: 0.7, color: COLORS.beam, layer: rows, burns: true });
+      [12, 10, 8, 5, 3].forEach((count, r) => {
+        b.ring(1.95 - r * 0.42, 8 + r * 0.55, count, { high: 0.6, deep: 0.75, color: roof, layer: rows + 1 + r, burns: true });
+      });
+      // Four sails on one axle: each has a long beam and cloth on one side of it
+      const [, y, z] = hub;
+      const own = { moves: true, burns: true };
+      b.add('log', [0, y, z - 0.35], [0.4, 1.3, 0.4], COLORS.beam, { ...own, turn: [Math.PI / 2, 0, 0], layer: rows + 6 });
+      for (let sail = 0; sail < 4; sail++) {
+        const angle = (sail * Math.PI) / 2;
+        const [up, side] = [[-Math.sin(angle), Math.cos(angle)], [Math.cos(angle), Math.sin(angle)]];
+        const part = (along, out, size, color, dz = 0) => b.add('box',
+          [up[0] * along + side[0] * out, y + up[1] * along + side[1] * out, z + dz], size, color,
+          { ...own, turn: [0, 0, angle], layer: rows + 7 });
+        for (let i = 0; i < 4; i++) part(0.65 + i * 1.3, 0, [0.17, 1.29, 0.15], COLORS.beam);
+        for (let i = 0; i < 3; i++) {
+          part(2 + i * 1.18, 0.55, [0.92, 1.16, 0.05], cloth, -0.03);
+          part(1.45 + i * 1.18, 0.55, [1.05, 0.09, 0.12], COLORS.beam);
+        }
+      }
+    },
+  },
+  stoneHouse: {
+    width: 6, depth: 4.6, reach: 5, height: 6.4,
+    build(b, { roof, width, depth, stone = COLORS.stone, rise = 2.6, shutters = '#4f7a8f' }) {
+      const last = Math.round(width / 1.1) - 1;
+      b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.1, shutters,
+        doors: [{ side: 0, at: Math.floor(last / 2) }],
+        windows: [{ side: 0, at: 0 }, { side: 0, at: last }, { side: 2, at: 1 }, { side: 2, at: last - 1 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.roof({ width, depth, from: 2.7, rise, color: roof, layer: 4, gable: stone, gableBurns: false, sag: 0.05, thick: 0.18, over: 0.45, end: 0.35, size: 0.95 });
+      b.chimney([-width / 2 + 1, 0.7], 3.6, 3.3 + rise, { layer: 6, wide: 0.75, color: stone });
+    },
+  },
+  chapel: { // a steep roof, and a bell under the top of its tower
+    width: 7, depth: 4.4, reach: 7, height: 11.4,
+    build(b, { roof, width, depth, stone = COLORS.stone }) {
+      const glass = ['#7fc4e8', '#e88fa8', '#f0c35a'];
+      b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.16, doors: [{ side: 1, at: 1 }] });
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * 2 + 0.3;
+        b.add('box', [x, 1.65, side * (depth / 2 + 0.24)], [0.62, 1.3, 0.1], glass[i], { layer: 1 });
+        b.add('box', [x, 2.4, side * (depth / 2 + 0.24)], [0.44, 0.44, 0.1], glass[i], { turn: [0, 0, Math.PI / 4], layer: 2 });
+      }
+      b.roof({ width, depth, from: 2.7, rise: 3.6, rows: 4, color: roof, layer: 4, gable: stone, gableBurns: false, sag: 0, over: 0.4, end: 0.3, size: 1.2, thick: 0.18 });
+      const middle = -width / 2 - 1; // of the tower
+      const half = 1.15;
+      const [bottom, top] = [7.2, 8.9]; // of the room with the bell
+      for (let r = 0; r < 8; r++) {
+        const y = (r + 0.5) * (bottom / 8);
+        const options = { size: 1.25, high: bottom / 8 * 0.99, deep: 0.45, color: stone, layer: r };
+        for (const way of [-1, 1]) {
+          b.row([middle - half - 0.2, y, way * half], [middle + half + 0.2, y, way * half], options);
+          b.row([middle + way * half, y, half - 0.25], [middle + way * half, y, 0.25 - half], options);
+        }
+      }
+      b.row([middle, bottom + 0.06, half + 0.35], [middle, bottom + 0.06, -half - 0.35], { size: 1, high: 0.18, deep: 2.9, color: stone, layer: 8 });
+      for (const x of [-1, 1]) for (const z of [-1, 1]) b.post([middle + x, z], bottom + 0.15, top, { wide: 0.32, color: stone, layer: 9, size: 0.9, burns: false });
+      b.add('box', [middle, top - 0.12, 0], [0.16, 0.16, 2], COLORS.beam, { layer: 10, burns: true });
+      b.add('log', [middle, top - 0.62, 0], [0.66, 0.72, 0.66], '#e0a92e', { layer: 10 });
+      b.add('log', [middle, top - 1, 0], [0.92, 0.16, 0.92], '#c98f1f', { layer: 10 });
+      [2.9, 2, 1.1].forEach((wide, r) => {
+        for (const x of [-1, 1]) for (const z of [-1, 1]) {
+          b.add('box', [middle + (x * wide) / 4, top + 0.35 + r * 0.68, (z * wide) / 4], [wide / 2, 0.68, wide / 2], roof, { layer: 11 + r, burns: true });
+        }
+      });
+      b.add('log', [middle, top + 2.25, 0], [0.22, 0.6, 0.22], '#e0a92e', { layer: 14 });
+    },
+  },
 };

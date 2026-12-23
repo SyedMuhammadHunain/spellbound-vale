@@ -199,10 +199,21 @@ export function createBuilder(seed, groundAt = () => 0) {
     }
   }
 
-  // Goes up through the roof. Its smoke begins at smokeAt.
+  // Goes up through the roof. Smoke comes out of its top.
   function chimney([x, z], from, to, { wide = 0.66, color = COLORS.stone, layer }) {
     post([x, z], from, to, { wide, color, layer, size: 0.55, burns: false });
     add('box', [x, to + 0.07, z], [wide * 1.3, 0.18, wide * 1.3], color, { layer: layer + 1, isChimneyTop: true });
+  }
+
+  // A round of blocks. at(angle, i) can give other options for one block, or null for a gap.
+  function ring(radius, y, count, { high, deep = 0.45, color, begin = 0, at = () => ({}), ...extra }) {
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + begin) / count) * Math.PI * 2;
+      const own = at(angle, i);
+      if (!own) continue;
+      const { color: ownColor = color, ...rest } = own;
+      add('box', [Math.sin(angle) * radius, y, Math.cos(angle) * radius], [((2 * Math.PI * radius) / count) * 1.02, high, deep], ownColor, { turn: [0, angle, 0], ...extra, ...rest });
+    }
   }
 
   // A leg down to the bottom of a lake: one part under water, one above.
@@ -214,7 +225,7 @@ export function createBuilder(seed, groundAt = () => 0) {
     post([x, z], water, to, { ...own, layer: 1 });
   }
 
-  return { parts, add, leg, row, post, walls, logWalls, timber, roof, chimney, random, pick };
+  return { parts, add, leg, row, ring, post, walls, logWalls, timber, roof, chimney, random, pick };
 }
 
 // Makes the pieces of something that stands at site.x, y, z, turned by site.turn. site.build(builder, site) adds its parts.

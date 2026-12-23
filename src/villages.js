@@ -6,7 +6,7 @@ import { THINGS } from './things.js';
 
 const PLACES = {
   farm: [
-    { kind: 'farmhouse', x: -9, z: -12, turn: 0.35, roof: '#d9743a' },
+    { kind: 'farmhouse', smokes: true, x: -9, z: -12, turn: 0.35, roof: '#d9743a' },
     { kind: 'farmhouse', x: 11, z: -11, turn: -0.5, roof: '#c9553f', width: 6, rise: 3.3 },
     { kind: 'farmhouse', x: 15, z: 7, turn: -1.9, roof: '#8f9f4a', width: 8, plaster: ['#eed9b0', '#e8cfa0', '#f2e0bc'] },
     { kind: 'barn', x: -14, z: 8, turn: 0.5, roof: '#5d6a78' },
@@ -30,7 +30,7 @@ const PLACES = {
     { kind: 'stiltHouse', x: -27, z: 11.5, turn: 1.2, roof: '#4f8f8a', shutters: '#d9743a', boards: ['#8fa9ad', '#84a0a5', '#9ab3b6'] },
     { kind: 'stiltHouse', x: -23, z: -20, turn: 1.9, roof: '#b5533f', shutters: '#f0e2c0', rise: 2.7 },
     { kind: 'stiltHouse', x: -35, z: -30, turn: 2.2, roof: '#7a8f4a', shutters: '#c9553f', boards: ['#c9a06a', '#bf9660', '#d3aa75'] },
-    { kind: 'smokehouse', x: -2, z: -11, turn: -0.9, roof: '#4a4f5c' },
+    { kind: 'smokehouse', smokes: true, x: -2, z: -11, turn: -0.9, roof: '#4a4f5c' },
     { kind: 'shed', x: -4, z: 12, turn: 2.3, roof: '#5f8f96', boards: ['#6f97a0', '#668d96', '#7aa3ab'] },
     { kind: 'jetty', x: -14.5, z: 2.8, long: 7.4 }, { kind: 'jetty', x: -21.9, z: 2.8, long: 7.4 }, { kind: 'jetty', x: -29.3, z: 2.8, long: 7.4 },
     { kind: 'jetty', x: -14.4, z: -5.5, long: 6 }, { kind: 'jetty', x: -20, z: 14.2, turn: 1.2 - 1.57, long: 6 },
@@ -44,9 +44,9 @@ const PLACES = {
     { kind: 'cart', x: 3, z: 7, turn: 2.4 },
   ],
   forest: [
-    { kind: 'cabin', x: -14, z: -7, turn: 1.05, roof: '#5f7f3f', porch: true },
+    { kind: 'cabin', smokes: true, x: -14, z: -7, turn: 1.05, roof: '#5f7f3f', porch: true },
     { kind: 'cabin', x: 10, z: -13, turn: -0.65, roof: '#6d5a3c', width: 5, depth: 4.4, rise: 2.9, logs: ['#7a4a30', '#6f432b', '#855336'] },
-    { kind: 'cabin', x: 15.5, z: 7, turn: -1.95, roof: '#7a9448', width: 7, depth: 5, porch: true, logs: ['#a8784a', '#9c6e43', '#b38352'] },
+    { kind: 'cabin', smokes: true, x: 15.5, z: 7, turn: -1.95, roof: '#7a9448', width: 7, depth: 5, porch: true, logs: ['#a8784a', '#9c6e43', '#b38352'] },
     { kind: 'cabin', x: -9, z: 14.5, turn: 2.6, roof: '#4f6f45', width: 5.4, rise: 2.2 },
     { kind: 'lookout', x: -3, z: -18, turn: 0.15, roof: '#5f7f3f' },
     { kind: 'well', x: 1.5, z: 1, turn: 0.7, roof: '#5f7f3f' },
@@ -55,6 +55,20 @@ const PLACES = {
     { kind: 'barrel', x: -9.2, z: -11.6 }, { kind: 'barrel', x: 16.8, z: 1 }, { kind: 'crate', x: -4, z: 12, turn: 0.5 }, { kind: 'crate', x: 14, z: -9.4, turn: 0.2 },
     { kind: 'cart', x: 3.5, z: 12.5, turn: 0.6 },
     { kind: 'fence', x: 21, z: -4, turn: 1.3, long: 6 }, { kind: 'fence', x: -20.5, z: 5, turn: 1.7, long: 6 },
+  ],
+  hill: [
+    { kind: 'windmill', x: 12, z: 12, turn: 0.75, roof: '#a8503a' },
+    { kind: 'chapel', x: -9, z: -10.5, turn: -0.75, roof: '#4f6a94' },
+    { kind: 'stoneHouse', x: -14, z: 8, turn: 2.05, roof: '#5d6f8f', smokes: true },
+    { kind: 'stoneHouse', x: 6, z: -16, turn: -0.2, roof: '#8a5648', width: 7, shutters: '#6f8f4a', smokes: true },
+    { kind: 'stoneHouse', x: 17, z: -4.5, turn: -1.5, roof: '#6d7f6a', width: 5.4, depth: 4.4, rise: 3, shutters: '#c98f3a' },
+    { kind: 'well', x: 1, z: -1, turn: 0.3, roof: '#5d6f8f' },
+    { kind: 'stoneWall', x: 1, z: 21.5, turn: 0.1, long: 8 }, { kind: 'stoneWall', x: -8.5, z: 19, turn: -0.5, long: 7 }, { kind: 'stoneWall', x: -21.5, z: -3, turn: 1.4, long: 7 },
+    { kind: 'stoneWall', x: 18, z: -14, turn: -0.9, long: 7 }, { kind: 'stoneWall', x: 21.5, z: 5, turn: 1.75, long: 6 },
+    { kind: 'bench', x: -2.5, z: 2.6, turn: 2.2 }, { kind: 'bench', x: 4.6, z: 1.4, turn: -1.9 }, { kind: 'bench', x: -1, z: 19, turn: 0.1 },
+    { kind: 'lantern', x: -4, z: -3.5, turn: 0.6 }, { kind: 'lantern', x: 6, z: 6, turn: 2 }, { kind: 'lantern', x: 10, z: -7, turn: 3 },
+    { kind: 'barrel', x: 7, z: 13.6 }, { kind: 'barrel', x: 7.4, z: 14.6 }, { kind: 'crate', x: 14.2, z: 6.8, turn: 0.4 },
+    { kind: 'cart', x: 5, z: 9.5, turn: 2.6 }, { kind: 'fence', x: 12, z: 20, turn: -0.3, long: 6 }, { kind: 'woodPile', x: -9, z: 13, turn: 2.4 },
   ],
 };
 

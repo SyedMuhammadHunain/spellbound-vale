@@ -8,6 +8,7 @@ import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { groundHeight } from './ground.js';
 import { createPicture } from './glow.js';
+import { createChimneySmoke } from './chimney-smoke.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
@@ -32,6 +33,7 @@ const picture = createPicture(renderer, scene, camera);
 const world = createWorld(scene);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene);
+const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.smoke);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
     if (Math.random() < strength / 20) effects.puff(point, '#a89f92', Math.min(24, 1 + strength / 12), 1.2, 1.6);
@@ -264,6 +266,7 @@ renderer.setAnimationLoop(() => {
   updateStructures(world.structures, dt);
   physics.update(dt);
   world.update(dt, player.feet, player.velocity);
+  chimneySmoke.update(dt, player.feet);
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   effects.update(dt);

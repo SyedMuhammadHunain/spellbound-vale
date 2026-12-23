@@ -19,7 +19,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
-// moves (while it is whole, see motion.js)
+// moves (while it is whole, see motion.js), isChimneyTop (see chimney-smoke.js)
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -34,6 +34,7 @@ export function createPiece(options) {
     leaf: options.leaf ?? false,
     dry: options.dry ?? false,
     moves: options.moves ?? false,
+    isChimneyTop: options.isChimneyTop ?? false,
     burnTime: options.burnTime ?? (options.dry ? 1.6 : BURN_TIME),
     home,
     position: home.position.clone(),
