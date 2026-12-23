@@ -6,7 +6,7 @@
 - [x] **3. Jalti cheezein.** Nokili laptein jo cheez par khari hon, hawa aur toofan mein jhukein; jalte cabin par oonchi laptein, chingariyan. Check: jalne ka waqt pehle jaisa. Files: `strokes.js`, `effects.js`, `spells.js`, tests. Pehle: 1
 - [x] **4. Dhuan har jagah.** Do rang ke mote gole: aag, gard, chimney aur toofan. Camera ke qareeb chote aur halke. Check: toofan aur jalta cabin pehle se sust nahi. Files: `strokes.js`, `effects.js`, `chimney-smoke.js`, `spells.js`, tests. Pehle: 2, 3
 
-- [ ] **Checkpoint A:** aag aur dhuan mukammal, camera ke saath FPS purane code ke muqable mein. Tasveerein aakhir mein dikhaunga, kaam nahi rukega.
+- [x] **Checkpoint A:** aag aur dhuan mukammal, camera ke saath FPS purane code ke muqable mein. Tasveerein aakhir mein dikhaunga, kaam nahi rukega.
 
 ## Phase 2: Bijli
 - [x] **5. Shaakhon wali bijli.** Har dafa alag, 5–9 shaakhein, 0.4 s mein 2–3 shaklein, aas paas ki 4 cheezon tak choti bijliyan. Check: 20 bijliyan sab alag; roshni ek second mein 3 dafa se zyada na chamke. Files: `lightning.js` (naya), `effects.js`, `spells.js`, tests. Pehle: 1
