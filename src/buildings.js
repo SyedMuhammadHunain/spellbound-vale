@@ -1,26 +1,13 @@
-// The kinds of buildings. The towers and houses of the garden are described piece by piece,
-// those of the villages are put together from parts, see building-parts.js.
+// The kinds of buildings: the towers and houses of the garden, and those of the villages.
+// All are put together from parts, see building-parts.js.
 import * as THREE from 'three';
 import { COLORS, createBuilder } from './building-parts.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
 
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
-const WALL = ['#f4e3bf', '#efdab0', '#f8ebcf'];
-const WOOD = '#7a4a28';
-
-function createStructure(kind, x, z, build) {
-  const base = vec(x, groundHeight(x, z), z);
-  const pieces = [];
-  build((shape, position, scale, color, extra = {}) => {
-    pieces.push(createPiece({ shape, position: position.add(base), scale, color, ...extra }));
-  });
-  return { kind, center: base, pieces };
-}
-
-// The same, put together from parts
+// Puts a building of the garden together from parts
 function construct(kind, x, z, build) {
   const base = vec(x, groundHeight(x, z), z);
   const builder = createBuilder(Math.round(x * 7 + z * 13), (dx, dz) => groundHeight(x + dx, z + dz) - base.y);
@@ -89,54 +76,35 @@ export function createTower(x, z, roofColor) {
 }
 
 export function createHouse(x, z, roofColor) {
-  const width = 7;
-  const depth = 5;
-  const wallTop = 2.7;
-  const roofRise = 2.2;
-  return createStructure('house', x, z, (add) => {
-    for (let layer = 0; layer < 3; layer++) {
-      const y = 0.45 + layer * 0.9;
-      for (let i = 0; i < width; i++) {
-        const px = i - 3;
-        const isDoor = i === 3 && layer < 2;
-        const isWindow = (i === 1 || i === 5) && layer === 1;
-        const color = isDoor ? WOOD : isWindow ? '#7cc4e8' : pick(WALL);
-        add('box', vec(px, y, depth / 2), vec(0.98, 0.88, 0.35), color, { layer, burns: true, isWindow });
-        const backColor = isWindow ? '#7cc4e8' : pick(WALL);
-        add('box', vec(px, y, -depth / 2), vec(0.98, 0.88, 0.35), backColor, { layer, burns: true, isWindow });
-      }
-      for (let i = 0; i < depth - 1; i++) {
-        const pz = i - 1.5;
-        for (const side of [-1, 1]) {
-          add('box', vec(side * 3.32, y, pz), vec(0.35, 0.88, 1), pick(WALL), { layer, burns: true });
-        }
-      }
+  const [width, depth, rise] = [7, 5, 2.5];
+  return construct('house', x, z, (b) => {
+    const windows = [{ side: 0, at: 1 }, { side: 0, at: 5 }, { side: 2, at: 1 }, { side: 2, at: 5 }, ...[1, 3].flatMap((side) => [{ side, at: 1 }, { side, at: 3 }])];
+    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3 }], windows });
+    b.timber({ width, depth, rows: 3, every: 2.3 }); // its posts stand between the windows
+    b.roof({ width, depth, from: 2.7, rise, color: roofColor, layer: 4, gable: COLORS.boards });
+    b.chimney([2, -1], 4, 3.5 + rise, { layer: 6 });
+
+    // Flower boxes under the windows in front and at the back
+    for (const way of [-1, 1]) for (const at of [-2, 2]) {
+      const out = way * (depth / 2 + 0.34);
+      b.add('box', [at, 0.76, out], [1.1, 0.22, 0.28], COLORS.beam, { layer: 1, burns: true });
+      ['#5f9f3f', '#f08fb0', '#f6d04a', '#5f9f3f', '#e8604f'].forEach((color, i) => {
+        b.add('leaves', [at + (i - 2) * 0.22, 0.96 + (i % 2) * 0.06, out], [0.3, 0.3, 0.3], color, { layer: 1, burns: true, dry: true });
+      });
     }
 
-    // Triangular ends under the roof
-    for (let row = 0; row < 3; row++) {
-      for (const side of [-1, 1]) {
-        const size = vec(0.35, roofRise / 3, depth * (1 - (row + 0.8) / 3.2));
-        add('box', vec(side * 3.32, wallTop + (row + 0.5) * (roofRise / 3), 0), size, pick(WALL), { layer: 3, burns: true });
-      }
-    }
-
-    const half = depth / 2 + 0.5;
-    const slope = Math.atan2(roofRise, depth / 2);
-    const slabLength = half / Math.cos(slope) / 4;
-    for (let row = 0; row < 4; row++) {
-      const outward = half * (1 - (row + 0.5) / 4);
-      const y = wallTop + roofRise * (1 - outward / (depth / 2)) + 0.15;
-      const color = new THREE.Color(roofColor).offsetHSL(0, 0, (row % 2) * 0.05);
-      for (let i = 0; i < 8; i++) {
-        for (const side of [-1, 1]) {
-          const rotation = new THREE.Euler(side * slope, 0, 0);
-          add('box', vec(i - 3.5, y, side * outward), vec(0.98, 0.2, slabLength * 1.06), color, { layer: 4 + row, rotation, burns: true });
-        }
-      }
-    }
-    for (let i = 0; i < 3; i++) {
-      add('box', vec(2, 4.4 + i * 0.5, -1), vec(0.7, 0.5, 0.7), '#a65f4a', { layer: 5 + i });
+    // A step, and a small roof over the door
+    const front = depth / 2 + 0.17;
+    b.add('box', [0, 0.1, front + 0.35], [1.5, 0.2, 0.7], COLORS.frame, { layer: 0 });
+    for (const way of [-1, 1]) {
+      b.add('box', [way * 0.75, 1.9, front + 0.3], [0.12, 0.12, 0.75], COLORS.beam, { turn: [-0.6, 0, 0], layer: 1, burns: true });
+      b.add('box', [way * 0.47, 2.2, front + 0.34], [0.95, 0.14, 0.95], roofColor, { turn: [0.5, 0, 0], layer: 2, burns: true, matter: 'tiles' });
+      // A window under the roof, at both ends
+      const out = way * (width / 2 + 0.17);
+      b.add('box', [out, 3.45, 0], [0.08, 0.85, 0.85], COLORS.beam, { layer: 3, burns: true });
+      b.add('box', [out + way * 0.04, 3.45, 0], [0.08, 0.64, 0.64], COLORS.window, { layer: 3, isWindow: true });
+      b.add('box', [out + way * 0.07, 3.45, 0], [0.1, 0.64, 0.1], COLORS.beam, { layer: 3, burns: true });
+      b.add('box', [out + way * 0.07, 3.45, 0], [0.1, 0.1, 0.64], COLORS.beam, { layer: 3, burns: true });
     }
   });
 }
