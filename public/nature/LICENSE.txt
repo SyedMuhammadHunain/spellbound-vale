@@ -1,0 +1,12 @@
+All pictures in this folder are CC0 1.0 (public domain):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+leaves.png                Cool leaves textures, by Sinestesia
+                          https://opengameart.org/content/cool-leaves-textures
+twigs.png                 Stylized paint branches texture, by FabinhoSC
+                          https://opengameart.org/content/stylized-paint-branches-texture
+needles.png, flowers.png, Stylized Nature MegaKit (free Standard version), by Quaternius
+fern.png                  https://opengameart.org/content/stylized-nature-megakit
+
+They were made smaller, and leaves.png and twigs.png were turned grey, so the
+game can give them any colour.
