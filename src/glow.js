@@ -16,17 +16,18 @@ const SLOW = 1 / 35; // seconds per picture
 
 // Turns the world dark purple. What shines like gold keeps its colour.
 const PURPLE = {
-  uniforms: { tDiffuse: { value: null }, amount: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, amount: { value: 0 }, lift: { value: 1 } },
   vertexShader: `
     varying vec2 place;
     void main() { place = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse;
     uniform float amount;
+    uniform float lift;
     varying vec2 place;
     void main() {
       vec4 seen = texture2D(tDiffuse, place);
-      float bright = min(dot(seen.rgb, vec3(0.3, 0.55, 0.15)), 1.0);
+      float bright = min(dot(seen.rgb, vec3(0.3, 0.55, 0.15)) * lift, 1.0);
       vec3 purple = mix(vec3(0.012, 0.0, 0.035), vec3(0.27, 0.045, 0.6), pow(bright, 1.15));
       float gold = smoothstep(0.7, 1.5, seen.r) * smoothstep(0.55, 0.3, seen.b / max(seen.r, 0.001));
       gl_FragColor = vec4(mix(seen.rgb, purple, amount * (1.0 - gold)), seen.a);
@@ -70,10 +71,11 @@ export function createPicture(renderer, scene, camera) {
 
   return {
     get sharpness() { return sharpness; },
-    // purple goes from 0 to 1
-    draw(dt, purple) {
+    // purple goes from 0 to 1. At night the purple world is lifted, or nothing could be told apart.
+    draw(dt, purple, night = 0) {
       tint.enabled = purple > 0; // costs nothing the rest of the time
       tint.uniforms.amount.value = purple;
+      tint.uniforms.lift.value = 1 + 2 * night;
       watchSpeed(dt);
       composer.render();
     },

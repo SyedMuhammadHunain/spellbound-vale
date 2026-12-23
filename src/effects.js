@@ -78,8 +78,8 @@ function createParticles(scene, count) {
   };
 }
 
-export function createEffects(scene, storm) {
-  const strokes = createStrokes(scene, storm);
+export function createEffects(scene, storm, daylight) {
+  const strokes = createStrokes(scene, storm, daylight);
   const glow = createParticles(scene, 2500);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
   scene.add(flash);

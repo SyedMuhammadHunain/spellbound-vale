@@ -22,36 +22,44 @@ const color = (name) => new THREE.Color(name);
 
 // light and power: sun or moon. above, below and ambient: light from the sky and from the ground.
 // low, middle, high: the sky from the horizon up; low is also the haze. glow: round the sun.
+// cloud: the colour of everything white in this light. glint: sun or moon on the water, path: its long
+// way of light over a lake.
 const LOOKS = {
   dawn: {
     light: color('#ffb27a'), power: 0, above: color('#a3a0d6'), below: color('#716e92'), ambient: 1.4,
     low: color('#f7bfa6'), middle: color('#a994ca'), high: color('#4562ae'), glow: raw(1, 0.45, 0.25),
     cloud: color('#cfa6be'), haze: 1.35, windows: 1,
+    glint: raw(0.7, 0.5, 0.45), path: 0.3, stars: 0.3,
   },
   morning: {
     light: color('#ffdca6'), power: 2.2, above: color('#d8d2f2'), below: color('#a39cae'), ambient: 1.75,
     low: color('#ffe0c4'), middle: color('#eec3d2'), high: color('#6ba3e0'), glow: raw(1, 0.6, 0.35),
     cloud: color('#ffe2d8'), haze: 1.35, windows: 0.4,
+    glint: raw(1.7, 1.4, 1.1), path: 0.5, stars: 0,
   },
   day: {
     light: color('#fff1d0'), power: 2.4, above: color(SKY_LIGHT), below: color(GROUND_LIGHT), ambient: 1.9,
     low: color('#c4e8f4'), middle: raw(0.27, 0.65, 0.93), high: raw(0.075, 0.33, 0.8), glow: raw(1, 0.72, 0.36),
     cloud: color('#ffffff'), haze: 1, windows: 0,
+    glint: raw(1.6, 1.5, 1.2), path: 0, stars: 0,
   },
   evening: {
     light: color('#ffa25c'), power: 2.4, above: color('#c6b4ea'), below: color('#8f82a2'), ambient: 1.6,
     low: color('#ffb67a'), middle: color('#ea8f9c'), high: color('#5b66bd'), glow: raw(1, 0.42, 0.14),
     cloud: color('#ffb6ac'), haze: 1.15, windows: 0.8,
+    glint: raw(2, 1.25, 0.7), path: 0.8, stars: 0,
   },
   dusk: {
     light: color('#ff7a50'), power: 0, above: color('#9696da'), below: color('#5e6092'), ambient: 1.3,
     low: color('#dc9096'), middle: color('#7c69b0'), high: color('#2e4391'), glow: raw(0.8, 0.25, 0.16),
     cloud: color('#9c86b8'), haze: 1.15, windows: 1,
+    glint: raw(0.7, 0.45, 0.6), path: 0.4, stars: 0.4,
   },
   night: {
     light: color('#a9c4ff'), power: 1.1, above: color('#86a2ee'), below: color('#4a5e94'), ambient: 1,
     low: color('#35548f'), middle: color('#1e3874'), high: color('#0e1e50'), glow: raw(0, 0, 0),
     cloud: color('#4d639c'), haze: 1, windows: 1,
+    glint: raw(0.9, 1.1, 1.6), path: 0.9, stars: 1,
   },
 };
 const MOMENTS = [

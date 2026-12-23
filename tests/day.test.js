@@ -95,3 +95,16 @@ test('the sun is up by day and low in the evening, the moon is up at night', () 
   run(day, 4.1);
   assert.ok(day.look.sun.y < 0 && day.look.moon.y > 0.3);
 });
+
+test('stars come out in the dark only, and white things turn blue at night', () => {
+  const day = createDay();
+  const at = {};
+  for (const name of ['evening', 'night', 'morning', 'day']) {
+    day.nextTime();
+    run(day, 4.1);
+    at[name] = { stars: day.look.stars, white: day.look.cloud.clone() };
+  }
+  assert.deepEqual([at.evening.stars < 0.1, at.night.stars, at.morning.stars, at.day.stars], [true, 1, 0, 0]);
+  const { r, b } = at.night.white;
+  assert.ok(b > r * 2 && b > 0.2 && r < 0.2, 'dim and blue, not black');
+});

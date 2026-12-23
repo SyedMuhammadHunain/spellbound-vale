@@ -35,7 +35,7 @@ export function createWorld(scene, look) {
   const land = createLand(landMap, plants.landMaterial);
   scene.add(land);
 
-  const water = createWater(scene, plants.groundUniforms);
+  const water = createWater(scene, plants.groundUniforms, look);
 
   const structures = [
     createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f'),

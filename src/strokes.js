@@ -6,6 +6,8 @@ import { lightDirection } from './day.js';
 
 const WIND = new THREE.Vector3(0.5, 0, 0.2); // metres per second, for smoke
 
+const WHITE = new THREE.Color('#ffffff');
+
 // What a stroke looks like. x is across, y along it, both from -1 to 1. Above 0 is inside.
 const SHAPES = {
   // A tongue with a sharp tip at y = 1
@@ -51,22 +53,23 @@ const shapeNames = Object.keys(SHAPES);
 // along: 1 points where it flies, -1 backwards; without it, it stands upright.
 // foot: 1 begins at its place instead of lying around it.
 // drifts: goes with the wind. leans: the tip bends with the wind and the storm.
+// isLit: it has no light of its own, so it is dim and blue at night.
 // near: drawn this much closer to the eyes, so that what burns does not hide its flames.
 const WATER = ['#ffffff', '#c4ecff', '#5fb4ee'];
 const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
 // Later ones are drawn over earlier ones at the same place.
 export const KINDS = {
-  smoke: { shape: 'puff', colors: ['#77717d', '#565060'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
-  dust: { shape: 'puff', colors: ['#d8cdb8', '#b3a690'], limit: 300, slows: 1.5, drifts: true, grows: [0.4, 1.1], tears: 0.25 },
-  chimney: { shape: 'puff', colors: ['#ffffff', '#dfe3ea'], limit: 400, grows: [0.4, 1.3], tears: 0.3 },
-  storm: { shape: 'puff', colors: ['#aeb8c4', '#7d8796'], limit: 400, grows: [0.5, 1.1], tears: 0.45 },
+  smoke: { shape: 'puff', isLit: true, colors: ['#77717d', '#565060'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
+  dust: { shape: 'puff', isLit: true, colors: ['#d8cdb8', '#b3a690'], limit: 300, slows: 1.5, drifts: true, grows: [0.4, 1.1], tears: 0.25 },
+  chimney: { shape: 'puff', isLit: true, colors: ['#ffffff', '#dfe3ea'], limit: 400, grows: [0.4, 1.3], tears: 0.3 },
+  storm: { shape: 'puff', isLit: true, colors: ['#aeb8c4', '#7d8796'], limit: 400, grows: [0.5, 1.1], tears: 0.45 },
   fire: { shape: 'lump', colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
   ray: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 200, long: 5, along: 1, slows: 2, falls: 9, grows: [1, 0.5], tears: 0.7 },
   boltRay: { shape: 'tongue', colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
   flame: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 700, long: 1.9, foot: 1, leans: 0.5, near: 0.6, grows: [0.7, 1], tears: 0.45 },
   blaze: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 80, long: 2.4, foot: 1, leans: 0.8, near: 1, grows: [0.6, 1], tears: 0.5 },
-  crown: { shape: 'tongue', colors: WATER, glow: 1.2, limit: 120, long: 2.6, foot: 1, grows: [0.3, 1], tears: 0.45 },
-  drop: { shape: 'tongue', colors: WATER, glow: 1.2, limit: 500, long: 2.4, along: 1, falls: 14, grows: [1, 0.6], tears: 0.75 },
+  crown: { shape: 'tongue', isLit: true, colors: WATER, glow: 1.2, limit: 120, long: 2.6, foot: 1, grows: [0.3, 1], tears: 0.45 },
+  drop: { shape: 'tongue', isLit: true, colors: WATER, glow: 1.2, limit: 500, long: 2.4, along: 1, falls: 14, grows: [1, 0.6], tears: 0.75 },
   ember: { shape: 'lump', colors: ['#fff3b0', '#ff9d2b'], glow: 2, limit: 200, drifts: true, slows: 0.8, grows: [1, 0.4], tears: 0.8 },
   ring: { shape: 'ring', colors: ['#ffffff', '#fff1cf'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },
@@ -157,6 +160,7 @@ const FRAGMENT = `
   uniform vec3 colors[3];
   uniform int shape;
   uniform float tears;
+  uniform vec3 daylight;
   varying vec2 toSun;
   varying float far;
   varying vec2 place;
@@ -178,13 +182,13 @@ const FRAGMENT = `
     float gone = (age - tears) / (1.0 - tears);
     if (inside < 0.0 || noise(place * 3.0 + seed * 3.0) < gone) discard;
     vec3 color = inside > 0.5 ? colors[0] : inside > 0.22 ? colors[1] : colors[2];
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(color * daylight, 1.0);
     #include <colorspace_fragment>
   }`;
 
 function createKind(scene, kind, order, shared) {
-  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5 } = kind;
-  const { clock } = shared;
+  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5, isLit = false } = kind;
+  const { clock, daylight } = shared;
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -207,7 +211,7 @@ function createKind(scene, kind, order, shared) {
       ...shared, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
       drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: lightDirection },
-      leans: { value: leans }, near: { value: near },
+      leans: { value: leans }, near: { value: near }, daylight: isLit ? daylight : { value: WHITE },
     },
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -251,10 +255,10 @@ function createKind(scene, kind, order, shared) {
   };
 }
 
-// storm is { x, y (= z in the world), w: strength }, see world.wind.
-export function createStrokes(scene, storm = new THREE.Vector4()) {
+// storm is { x, y (= z in the world), w: strength }, see world.wind. daylight: the colour of white things now.
+export function createStrokes(scene, storm = new THREE.Vector4(), daylight = WHITE) {
   const clock = { value: 0 };
-  const shared = { clock, storm: { value: storm }, dots: { value: createDots() } };
+  const shared = { clock, daylight: { value: daylight }, storm: { value: storm }, dots: { value: createDots() } };
   const kinds = Object.fromEntries(Object.entries(KINDS).map(([name, kind], order) => [name, createKind(scene, kind, order, shared)]));
   let isFirst = true;
   return {

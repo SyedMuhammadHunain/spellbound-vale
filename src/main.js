@@ -36,7 +36,7 @@ const picture = createPicture(renderer, scene, camera);
 const day = createDay();
 const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
-const effects = createEffects(scene, world.wind.storm);
+const effects = createEffects(scene, world.wind.storm, day.look.cloud);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
@@ -312,7 +312,7 @@ renderer.setAnimationLoop(() => {
   world.draw(camera);
   effects.update(dt);
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
-  picture.draw(isPlaying ? dt : 0, spells.moment.purple);
+  picture.draw(isPlaying ? dt : 0, spells.moment.purple, day.look.stars);
 });
 
 if (import.meta.env.DEV) {

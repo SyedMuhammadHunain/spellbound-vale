@@ -101,3 +101,14 @@ test('healing lets a ring of leaves rise', () => {
   const times = timesOf(effects, ['leaf'], 4);
   assert.ok(times.leaf > 1 && times.leaf < 2.5, `leaves ${times.leaf}`);
 });
+
+test('smoke, dust and water take the light of the day, fire and magic shine by themselves', () => {
+  const light = new THREE.Color('#4d639c');
+  const scene = new THREE.Scene();
+  createEffects(scene, undefined, light);
+  const lit = [];
+  scene.traverse(({ material }) => { if (material?.uniforms?.daylight) lit.push(material.uniforms.daylight.value === light); });
+  assert.deepEqual(Object.values(KINDS).map((kind) => Boolean(kind.isLit)), lit);
+  const names = Object.keys(KINDS).filter((name) => KINDS[name].isLit);
+  assert.deepEqual(names, ['smoke', 'dust', 'chimney', 'storm', 'crown', 'drop']);
+});

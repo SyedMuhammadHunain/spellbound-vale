@@ -21,13 +21,15 @@ function waterGeometry(pond) {
 
 // Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
 // glints of the sun. groundUniforms tell how deep it is.
-function createWaterMaterial(groundUniforms) {
-  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: lightDirection } }, {
+function createWaterMaterial(groundUniforms, glint, path) {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint }, path }, {
     vertexHead: 'varying vec3 spot;',
     replaceInVertex: { begin_vertex: 'vec3 transformed = position; spot = (modelMatrix * vec4(position, 1.0)).xyz;' },
     fragmentHead: `
       varying vec3 spot;
       uniform vec3 sun;
+      uniform vec3 glint;
+      uniform float path;
       vec2 cellPoint(vec2 cell) {
         vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
         return 0.5 + 0.38 * sin(time * 0.9 + 6.2831 * h);
@@ -65,17 +67,22 @@ function createWaterMaterial(groundUniforms) {
       emissivemap_fragment: `
         vec2 ripple = vec2(sin(spot.x * 2.1 + time * 1.7) + sin(spot.z * 3.3 - time * 1.3 + spot.x), sin(spot.z * 2.6 + time * 1.5) + sin(spot.x * 2.9 + time * 1.1 - spot.z));
         vec3 face = normalize(vec3(ripple.x * 0.07, 1.0, ripple.y * 0.07));
-        float glint = pow(max(dot(reflect(-toEye, face), sun), 0.0), 160.0);
-        totalEmissiveRadiance += vec3(1.6, 1.5, 1.2) * smoothstep(0.35, 0.6, glint);`,
+        float mirror = pow(max(dot(reflect(-toEye, face), sun), 0.0), 160.0);
+        totalEmissiveRadiance += glint * smoothstep(0.35, 0.6, mirror);
+        // Flat strokes of light towards a low sun or the moon
+        float towards = dot(normalize(-toEye.xz), normalize(sun.xz));
+        float stroke = sin(spot.x * 1.3 + ripple.y * 1.2 + time * 0.6) + sin(spot.z * 1.7 - ripple.x + time * 0.8);
+        float wide = smoothstep(0.988, 0.9995, towards - 0.003 * stroke);
+        totalEmissiveRadiance += glint * path * 0.75 * wide * smoothstep(1.35 - wide, 1.5 - wide, stroke) * smoothstep(4.0, 14.0, away);`,
     },
   });
 }
 
 // Rings that spread after a splash. Only a picture; they push nothing.
-function createRings(scene) {
+function createRings(scene, daylight) {
   const geometry = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
   const rings = Array.from({ length: RING_COUNT }, () => {
-    const material = new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, depthWrite: false });
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.visible = false;
     mesh.age = Infinity;
@@ -100,15 +107,18 @@ function createRings(scene) {
         if (!ring.visible) continue;
         ring.position.y = waveHeight(pond, time) + 0.03;
         ring.scale.setScalar(0.3 + ring.age * (1 + ring.strength));
+        ring.material.color.set('#e8fbff').multiply(daylight);
         ring.material.opacity = 0.6 * (1 - ring.age / RING_TIME) * (0.4 + ring.strength);
       }
     },
   };
 }
 
-export function createWater(scene, groundUniforms) {
-  const material = createWaterMaterial(groundUniforms);
-  const rings = createRings(scene);
+// look: the colours of this moment, see day.js
+export function createWater(scene, groundUniforms, look) {
+  const path = { value: 0 };
+  const material = createWaterMaterial(groundUniforms, look.glint, path);
+  const rings = createRings(scene, look.cloud);
   const surfaces = PONDS.map((pond) => {
     const surface = new THREE.Mesh(waterGeometry(pond), material);
     surface.position.set(pond.x, waterHeight(pond), pond.z);
@@ -119,6 +129,7 @@ export function createWater(scene, groundUniforms) {
   return {
     addRings: rings.add,
     update(dt, time) {
+      path.value = look.path;
       surfaces.forEach((surface, i) => { surface.position.y = waveHeight(PONDS[i], time); });
       rings.update(dt, time);
     },
