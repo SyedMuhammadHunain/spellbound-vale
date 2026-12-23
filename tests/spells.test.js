@@ -20,7 +20,7 @@ function setup() {
   const tree = createTree(8, 0);
   const structures = [tower, tree];
   const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing };
-  const spells = createSpells({ scene: new THREE.Scene(), camera, world, effects, orb: camera });
+  const spells = createSpells({ scene: new THREE.Scene(), camera, world, effects, hand: { palm: camera, fingertip: camera } });
   const physics = createPhysics(structures);
   let time = 0;
   return {

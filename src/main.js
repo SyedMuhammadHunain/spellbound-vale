@@ -35,20 +35,23 @@ const physics = createPhysics(world.structures, {
   },
 });
 const player = createPlayer(camera, physics);
-const spells = createSpells({ scene, camera, world, effects, orb: player.hand.orb });
+const spells = createSpells({ scene, camera, world, effects, hand: player.hand });
 const caster = createCaster({
   cast(spell) {
-    player.hand.castMotion();
+    player.hand.castMotion(spell);
     spells.cast(spell);
   },
-  release: spells.release,
+  release(isThrown) {
+    player.hand.castMotion('release');
+    spells.release(isThrown);
+  },
 });
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
   if (!caster.spend('slash', performance.now() / 1000)) return;
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
-  player.hand.castMotion();
+  player.hand.castMotion('release');
   spells.slash(inWorld(from), inWorld(to));
   slashLine.flash(from, to);
 });
@@ -166,8 +169,8 @@ renderer.setAnimationLoop(() => {
   const seen = lookAtHand(now);
   const button = mouseDown || spaceDown;
   if (isPlaying) caster.update(seen.gesture, button, now);
-  player.hand.setColor(SPELLS[caster.selected].color);
-  player.update(dt, seen, now);
+  // While the mouse draws a slash, the hand on the screen pinches and follows the line.
+  player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
   camera.updateMatrixWorld();
   if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);

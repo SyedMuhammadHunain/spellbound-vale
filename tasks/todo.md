@@ -3,7 +3,7 @@
 Tafseel aur checks: `tasks/plan.md`
 
 ## Phase 1: Khali haath
-- [ ] **1. Chari hatao, asli haath lagao.**
+- [x] **1. Chari hatao, asli haath lagao.**
 - [ ] **2. Ungli ki roshni.**
 - [ ] **Checkpoint A:** chhe jadoo chalen, tests aur build theek. Aap webcam se haath dekhen aur 10 slash karen. 8 se kam chalen to chutki ki hadein yahin theek hongi.
 

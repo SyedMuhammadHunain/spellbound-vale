@@ -18,7 +18,7 @@ const MAX_TREES = 28;
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
-export function createSpells({ scene, camera, world, effects, orb }) {
+export function createSpells({ scene, camera, world, effects, hand }) {
   const { structures } = world;
   const fireballs = [];
   let storm = null;
@@ -71,7 +71,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
   function castFireball() {
     const target = aim().point;
     const mesh = new THREE.Mesh(ballGeometry, ballMaterial);
-    orb.getWorldPosition(mesh.position);
+    hand.palm.getWorldPosition(mesh.position);
     scene.add(mesh);
     const velocity = target.sub(mesh.position).normalize().multiplyScalar(FIREBALL_SPEED);
     fireballs.push({ mesh, velocity, life: 3 });
