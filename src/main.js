@@ -16,6 +16,8 @@ import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
+import { createHint } from './hint.js';
+import { handSign } from './icons.js';
 import { createWindLines } from './wind-lines.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -94,6 +96,8 @@ const slasher = createSlasher((from, to) => {
 let mouseLine = null; // where the mouse has drawn to, while slash is held
 
 let isPlaying = false;
+let playingSince = 0;
+let hasCamera = false;
 let lookAtHand = () => NO_HAND;
 let mouseDown = false;
 let spaceDown = false;
@@ -104,6 +108,21 @@ const menu = createMenu($('#menu'), (spell) => {
   caster.select(spell);
   if (isPlaying) lockMouse();
 });
+
+const hint = createHint();
+function updateHint(now, seesHand) {
+  const text = hint.at({
+    now, hasCamera, seesHand,
+    selected: caster.selected,
+    isHolding: caster.isHolding,
+    isDrawing: Boolean(slasher.line),
+    isMouseFree: !isLocked() && now - playingSince > 0.5, // the browser needs a moment to lock it
+  });
+  const line = $('#hint');
+  if (text && text !== line.textContent) line.textContent = text;
+  line.classList.toggle('shown', text !== ''); // the old words stay while it fades
+  $('#hand-sign').classList.toggle('seen', seesHand);
+}
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -161,6 +180,7 @@ document.addEventListener('pointerlockchange', () => {
 
 function start() {
   isPlaying = true;
+  playingSince = performance.now() / 1000;
   $('#start').classList.add('hidden');
   document.activeElement?.blur();
   lockMouse();
@@ -169,20 +189,20 @@ function start() {
 $('#without-camera').addEventListener('click', start);
 $('#with-camera').addEventListener('click', async () => {
   start();
-  $('#status').textContent = 'Camera shuru ho raha hai...';
+  hint.say('Camera shuru ho raha hai...', Infinity);
   try {
     const { startHand } = await import('./hand.js');
     lookAtHand = await startHand($('#camera'));
-    $('#camera').style.display = 'block';
-    $('#status').textContent = 'Tayyar! Khuli hatheli camera ko dikhao.';
+    hasCamera = true;
+    $('#hand-sign').innerHTML = handSign();
+    hint.say('Tayyar! Khuli hatheli camera ko dikhao.', 5);
   } catch (error) {
     console.warn('Camera could not start:', error);
     const isDenied = error.name === 'NotAllowedError';
-    $('#status').textContent = isDenied
+    hint.say(isDenied
       ? 'Camera ki ijazat nahi mili. Click ya Space se magic chalao.'
-      : 'Camera nahi chal saka. Click ya Space se magic chalao.';
+      : 'Camera nahi chal saka. Click ya Space se magic chalao.', 7);
   }
-  setTimeout(() => { $('#status').textContent = ''; }, 7000);
 });
 
 function updateSlash(seen, button, now, dt) {
@@ -257,6 +277,7 @@ renderer.setAnimationLoop(() => {
   lastTime = now;
 
   let seen = lookAtHand(now);
+  if (isPlaying) updateHint(now, seen.gesture !== null);
   let button = mouseDown || spaceDown;
   if (!player.isUp) { // she lies on the ground: no spells
     caster.stop(now);

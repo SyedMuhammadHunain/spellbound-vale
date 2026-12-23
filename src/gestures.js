@@ -1,12 +1,18 @@
 // Decides when a spell is cast. No graphics here, so it is easy to test.
 
 export const SPELLS = {
-  fireball: { key: '1', name: 'Fireball', color: '#ff8a2b', cooldown: 0.8, hint: 'Khuli hatheli' },
-  lightning: { key: '2', name: 'Bijli', color: '#59b8ff', cooldown: 1.2, hint: 'Victory ✌️' },
-  telekinesis: { key: '3', name: 'Uthao, phenko', color: '#b86bff', cooldown: 0.5, hint: 'Mutthi ✊' },
-  storm: { key: '4', name: 'Toofan', color: '#dfe7ee', cooldown: 8, hint: 'Ungli upar ☝️' },
-  heal: { key: '5', name: 'Jorna, ugana', color: '#5fe37a', cooldown: 2.5, hint: 'Thumbs up 👍' },
-  slash: { key: '6', name: 'Slash', color: '#ffd24a', cooldown: 1.5, hint: 'Chutki 🤏 + kheencho' },
+  fireball: { key: '1', name: 'Fireball', color: '#ff8a2b', cooldown: 0.8,
+    hints: { camera: 'Khuli hatheli dikhao', keys: 'Click ya Space' } },
+  lightning: { key: '2', name: 'Bijli', color: '#59b8ff', cooldown: 1.2,
+    hints: { camera: 'Victory ka ishara karo', keys: 'Click ya Space' } },
+  telekinesis: { key: '3', name: 'Uthao, phenko', color: '#b86bff', cooldown: 0.5,
+    hints: { camera: 'Mutthi band karo, phir kholo', keys: 'Dabaye rakho, phir chhoro' } },
+  storm: { key: '4', name: 'Toofan', color: '#dfe7ee', cooldown: 8,
+    hints: { camera: 'Ek ungli upar karo', keys: 'Click ya Space' } },
+  heal: { key: '5', name: 'Jorna, ugana', color: '#5fe37a', cooldown: 2.5,
+    hints: { camera: 'Angootha upar karo', keys: 'Click ya Space' } },
+  slash: { key: '6', name: 'Slash', color: '#ffd24a', cooldown: 1.5,
+    hints: { camera: 'Chutki banao, kheencho, phir chhoro', keys: 'Dabao, kheencho, phir chhoro' } },
 };
 
 const SHORTCUTS = {

@@ -30,3 +30,10 @@ const PICTURES = {
 const svg = (inside, size = 48) => `<svg viewBox="0 0 ${size} 48" aria-hidden="true">${inside}</svg>`;
 
 export const spellIcon = (id) => svg(PICTURES[id]);
+
+// A hand held up, as the camera sees it. Every finger is one thick line.
+export const handSign = () => svg(`
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#ffd98a" stroke-width="6" d="M17 28V13M24 27V8M31 28V11M37.5 31V18M17 33 8 26"/>
+      <path fill="#ffd98a" stroke="#ffd98a" stroke-width="6" d="M17 28h20.5v5c0 6-4 9-10 9s-9-4-10.5-9z"/>
+    </g>`);

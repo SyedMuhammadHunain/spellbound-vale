@@ -22,9 +22,11 @@ body { margin: 0; overflow: hidden; background: #8fd3f5; color: #fff; font: 16px
 #menu.open .spell:hover::after { content: attr(data-name); position: absolute; left: 50%; top: 62px; translate: -50%; padding: 3px 9px; border-radius: 6px; background: #140d22e0; font: 14px/1.4 system-ui, sans-serif; white-space: nowrap; }
 #menu.open:has(.spell:hover) .name { visibility: hidden; }
 
-#status { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; background: #16261fcc; }
-#status:empty { display: none; }
-#camera { position: fixed; right: 16px; bottom: 16px; width: 180px; border-radius: 10px; transform: scaleX(-1); display: none; }
+#hint { position: fixed; left: 50%; bottom: 34px; translate: -50%; padding: 5px 20px 7px; border-radius: 20px; background: #140d2273; font: 20px/1.3 var(--serif); text-shadow: 0 1px 4px #000; white-space: nowrap; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#hint.shown { opacity: 1; }
+#hand-sign { position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; opacity: .4; filter: grayscale(1) drop-shadow(0 0 2px #000); transition: opacity .15s, filter .15s; pointer-events: none; }
+#hand-sign.seen { opacity: 1; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 7px #ffd24a); }
+#camera { display: none; }
 
 #start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: #10291ecc; }
 #start h1 { margin: 0; font-size: 52px; }
