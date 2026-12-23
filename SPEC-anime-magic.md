@@ -1,6 +1,6 @@
 # Spec Delta: Anime Magic
 
-Status: approved
+Status: implemented
 
 Module 7 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Draws fire, smoke, fireball
 and lightning like the strokes of a fast anime. Everything not mentioned is
@@ -165,16 +165,16 @@ As in SPEC.md: `npm run dev`, `npm test`, `npm run build`.
 
 ## Success Criteria
 
-- [ ] No soft round dots are left in fire, smoke, fireball, explosion and lightning
-- [ ] 20 bolts in a row all differ, and each has at least 5 branches
-- [ ] Lightning leaves a branched mark that follows the land and goes with heal
-- [ ] Flames stand on what burns, and a burning cabin has tall ones
-- [ ] The light brightens at most 3 times a second; the picture never turns white
-- [ ] Range, strength and burning are the same as before; all old tests pass
-- [ ] The first fireball and the first bolt take no picture longer than 35 ms
-- [ ] About 60 FPS at 1080p with the camera in calm; an explosion, a burning cabin
+- [x] No soft round dots are left in fire, smoke, fireball, explosion and lightning
+- [x] 20 bolts in a row all differ, and each has at least 5 branches
+- [x] Lightning leaves a branched mark that follows the land and goes with heal
+- [x] Flames stand on what burns, and a burning cabin has tall ones
+- [x] The light brightens at most 3 times a second; the picture never turns white
+- [x] Range, strength and burning are the same as before; all old tests pass
+- [x] The first fireball and the first bolt take no picture longer than 35 ms
+- [x] About 60 FPS at 1080p with the camera in calm; an explosion, a burning cabin
       and the storm are no slower than before
-- [ ] Nothing is fetched from another site
+- [x] Nothing is fetched from another site
 - [ ] By the owner: the magic looks fast, sharp and like an anime
 
 ## Out of Scope (Deferred)
@@ -183,7 +183,9 @@ As in SPEC.md: `npm run dev`, `npm test`, `npm run build`.
 - Ice, black hole, purple ball: new-spells
 - Holes in the ground, sound, rain and thunder clouds
 
-## Open Questions
+## Decided
 
-1. Should the mark stay until heal, as written here, or fade after a minute?
-2. Should the storm change only its smoke, as written here, or its shape as well?
+1. The mark stays until heal.
+2. Of the storm only the smoke is new, not its shape.
+3. The light of an explosion was dimmed: the old one turned the whole picture
+   white for a moment.

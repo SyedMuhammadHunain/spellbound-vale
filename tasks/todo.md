@@ -13,10 +13,10 @@
 - [x] **6. Zameen par nishan.** Kaala, shaakhon wala jala hua nishan jo zameen ki shakal par baithe; pehle neela chamke. Check: heal se mit jaye, 40 se zyada na hon, paani par na bane. Files: `lightning.js`, `spells.js`, `world.js`, tests. Pehle: 5
 - [x] **7. Paani.** Fireball par safed-neele chheente, bijli satah par daure. Check: jheel aur garden ke talab, dono. Files: `strokes.js`, `lightning.js`, `effects.js`, `spells.js`, tests. Pehle: 2, 5
 
-- [ ] **Checkpoint B:** fire, smoke, fireball, dhamake aur bijli mein koi purana gol dhabba baqi nahi. Hawa se, dono view mein, aur gaon mein bhi dekha hua.
+- [x] **Checkpoint B:** fire, smoke, fireball, dhamake aur bijli mein koi purana gol dhabba baqi nahi. Hawa se, dono view mein, aur gaon mein bhi dekha hua.
 
 ## Phase 3: Aakhri checks
-- [ ] **8. Raftaar aur docs.** Purana aur naya baari baari naapna, production build, bahar se koi file nahi, `SPEC.md` update. Pehle: sab
+- [x] **8. Raftaar aur docs.** Purana aur naya baari baari naapna, production build, bahar se koi file nahi, `SPEC.md` update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: jadoo tez, nokila aur anime jaisa lagta hai?
 

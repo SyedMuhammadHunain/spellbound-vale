@@ -50,7 +50,7 @@ shakes the view. She has no health.
 | Gesture | Spell | Effect | Key |
 |---|---|---|---|
 | Open palm | Fireball | Flies forward, explodes, breaks buildings, burns trees | `1` |
-| Victory sign | Lightning | Strikes the aimed point from the sky | `2` |
+| Victory sign | Lightning | Strikes the aimed point from the sky and leaves a mark on the ground | `2` |
 | Closed fist (hold) | Telekinesis | Lifts the aimed piece or tree; opening the hand throws it | `3` |
 | Pointing up | Storm | Tornado that pulls in loose pieces and trees | `4` |
 | Thumbs up | Heal | Rebuilds the nearest broken building, or grows a tree | `5` |
@@ -142,7 +142,9 @@ src/slash.js      → the pinch, the drawn line, the moment before the cut, the 
 src/glow.js       → draws the picture with a glow and the purple world, lighter on slow computers
 src/debris.js     → breaking, burning, rebuilding, drawing the pieces
 src/physics.js    → falling, colliding, floating, walking, the limp body; the only user of Rapier
-src/effects.js    → particles, flashes, lightning lines, the golden line and circle
+src/effects.js    → fireball, explosions, flames, splashes, flashes, the golden line and circle
+src/strokes.js    → magic drawn as sharp brush strokes: fire, smoke, water, stars, rings
+src/lightning.js  → bolts with branches, and the marks they leave on the ground
 src/menu.js       → spell buttons at the top left
 public/           → MediaPipe model and WASM files; the girl and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
