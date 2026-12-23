@@ -108,6 +108,7 @@ addEventListener('keydown', (event) => {
     else lockMouse();
   }
   if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
+  if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
   if (event.code === 'Space') {
     event.preventDefault();
     spaceDown = true;

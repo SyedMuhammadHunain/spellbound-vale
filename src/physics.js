@@ -45,6 +45,8 @@ const LIMP_FASTEST = 22;
 const LIMP_TUMBLE = 0.13; // she lands on her back or front, not on her head
 const WAKE_REACH = 1.2; // metres around a moving piece
 const LAND_AHEAD = 26; // metres of land around the player
+const LAND_BELOW = 35; // metres; higher up she needs no land
+const LAND_SOON = 0.7; // seconds she flies until she needs it
 const LAND_UNDER = 3; // and around everything that moves
 const TIDY_EVERY = 0.5; // seconds
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
@@ -485,7 +487,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     untilTidy = TIDY_EVERY;
     for (const { body } of moving) land.need(body.to.position.x, body.to.position.z, LAND_UNDER);
     for (const { to } of parts) land.need(to.position.x, to.position.z, LAND_AHEAD);
-    if (walkerCollider) land.expect(walkerCollider.translation().x, walkerCollider.translation().z, LAND_AHEAD);
+    if (walkerCollider) {
+      const { x, y, z } = walkerCollider.translation();
+      if (y - groundHeight(x, z) < LAND_BELOW) land.expect(x, z, LAND_AHEAD);
+    }
     land.tidy();
   }
 
@@ -572,7 +577,19 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     control.setMinSlopeSlideAngle(Math.PI * 0.35);
     control.setApplyImpulsesToDynamicBodies(true);
     control.setCharacterMass(PLAYER_MASS);
+    const glide = world.createCharacterController(0.02); // for the air: no steps, no pull to the ground
+    glide.setMaxSlopeClimbAngle(Math.PI / 2);
+    glide.setMinSlopeSlideAngle(Math.PI / 2);
+    glide.setApplyImpulsesToDynamicBodies(true);
+    glide.setCharacterMass(PLAYER_MASS);
+    const flown = new THREE.Vector3();
     let falling = 0;
+
+    // A wall can close around the player. Then only the ground counts, so they can walk out.
+    function obstaclesAt(at) {
+      const isCaught = world.intersectionWithShape(at, NO_TURN, inner, undefined, groups(PLAYER, WALL | CHUNK));
+      return isCaught ? GROUND : GROUND | WALL | CHUNK;
+    }
 
     return {
       feet,
@@ -582,9 +599,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         land.expect(feet.x, feet.z, LAND_AHEAD);
         land.need(feet.x, feet.z, 1);
         const at = { x: feet.x, y: feet.y + middle, z: feet.z };
-        // A wall can close around the player. Then only the ground counts, so they can walk out.
-        const isCaught = world.intersectionWithShape(at, NO_TURN, inner, undefined, groups(PLAYER, WALL | CHUNK));
-        const obstacles = isCaught ? GROUND : GROUND | WALL | CHUNK;
+        const obstacles = obstaclesAt(at);
         falling = Math.max(falling + GRAVITY * dt, -30);
         const wish = { x: dx, y: falling * dt, z: dz };
         control.computeColliderMovement(collider, wish, undefined, groups(PLAYER, obstacles));
@@ -597,7 +612,35 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         feet.y = Math.max(feet.y + step.y, groundHeight(feet.x, feet.z) - 0.2);
         collider.setTranslation({ x: feet.x, y: feet.y + middle, z: feet.z });
       },
+
+      // Moves her through the air. Returns how far she came and whether she stands on something.
+      fly(motion, dt) {
+        const height = feet.y - groundHeight(feet.x, feet.z);
+        if (height < LAND_BELOW) {
+          land.expect(feet.x + motion.x * LAND_SOON, feet.z + motion.z * LAND_SOON, 10);
+          land.expect(feet.x, feet.z, 10);
+          if (height < 4 - motion.y * dt) land.need(feet.x + motion.x * dt, feet.z + motion.z * dt, 1);
+        }
+        const at = { x: feet.x, y: feet.y + middle, z: feet.z };
+        glide.computeColliderMovement(collider, flown.copy(motion).multiplyScalar(dt), undefined, groups(PLAYER, obstaclesAt(at)));
+        flown.copy(glide.computedMovement());
+        const floor = groundHeight(feet.x + flown.x, feet.z + flown.z);
+        const isLow = feet.y + flown.y < floor + 0.03;
+        if (isLow) flown.y = floor + 0.02 - feet.y;
+        feet.add(flown);
+        collider.setTranslation({ x: feet.x, y: feet.y + middle, z: feet.z });
+        falling = 0;
+        return { moved: flown, isOnGround: isLow || glide.computedGrounded() };
+      },
     };
+  }
+
+  // Metres from her feet down to the ground, a roof or rubble. Leaves hold nobody.
+  function heightOver({ x, y, z }) {
+    const ground = Math.max(0, y - groundHeight(x, z));
+    const hit = world.castShape({ x, y: y + 0.6, z }, NO_TURN, DOWN, new RAPIER.Ball(0.3), 0, ground + 0.6, true,
+      undefined, groups(PLAYER, WALL | CHUNK));
+    return hit ? Math.min(ground, Math.max(0, hit.time_of_impact - 0.3)) : ground;
   }
 
   // How far a ball can go before it touches the ground, a building or rubble that lies still.
@@ -644,6 +687,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   return {
     addWalker,
     freeWay,
+    heightOver,
     // This structure is not awake any more, see forest.js.
     forget({ pieces }) { pieces.forEach(removeBody); },
     addLimpBody,

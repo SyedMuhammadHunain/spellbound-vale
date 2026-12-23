@@ -1,6 +1,7 @@
-// Walking and looking around.
+// Walking, flying and looking around.
 import * as THREE from 'three';
 import { groundHeight, TOWERS } from './ground.js';
+import { createFlight } from './flight.js';
 import { createHand } from './hand-model.js';
 
 const EYE_HEIGHT = 1.75;
@@ -22,6 +23,8 @@ export function createPlayer(camera, physics) {
   const keys = new Set();
   const hand = createHand(camera);
   const move = new THREE.Vector3();
+  const flight = createFlight();
+  const direction = new THREE.Euler(0, 0, 0, 'YXZ');
   const walker = physics.addWalker(new THREE.Vector3(0, groundHeight(0, 8), 8));
   const eyes = walker.feet.clone().setY(walker.feet.y + EYE_HEIGHT);
   // Start by looking at the first tower, so the first fireball hits something.
@@ -47,13 +50,29 @@ export function createPlayer(camera, physics) {
     body = null;
   }
 
+  // Through the air, to where she looks
+  function fly(dt) {
+    const { feet } = walker;
+    move.applyEuler(direction.set(pitch, yaw, 0)).normalize();
+    const height = flight.mode === 'land' ? physics.heightOver(feet) : 0;
+    const motion = flight.update(dt, { wish: move, isFast: isFast(), place: feet, height });
+    const { moved, isOnGround } = walker.fly(motion, dt);
+    eyes.y += moved.y;
+    if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround);
+  }
+
+  const isFast = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
+
   return {
     hand,
     feet: walker.feet,
     eyes,
-    velocity, // how fast the player really moves, not counting up and down
+    velocity, // how fast the player really moves; up and down counts only in the air
     get yaw() { return yaw; },
     get pitch() { return pitch; },
+
+    get flightMode() { return flight.mode; }, // see flight.js
+    changeFlight() { if (this.isUp) flight.next(); },
 
     get isUp() { return !body && rise === 1; },
     get canFall() { return this.isUp && safeFor <= 0; },
@@ -82,12 +101,13 @@ export function createPlayer(camera, physics) {
         if (rise === 1) safeFor = SAFE_TIME;
       }
       if (rise < 1) move.set(0, 0, 0);
-      const isWalking = move.lengthSq() > 0;
+      const isInAir = rise === 1 && flight.isFlying;
+      const isWalking = !isInAir && move.lengthSq() > 0;
       if (isWalking) {
-        const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN_SPEED : WALK_SPEED;
-        move.normalize().applyAxisAngle(UP, yaw).multiplyScalar(speed * dt);
+        move.normalize().applyAxisAngle(UP, yaw).multiplyScalar((isFast() ? RUN_SPEED : WALK_SPEED) * dt);
       }
-      if (!body) walker.move(move.x, move.z, dt);
+      if (isInAir) fly(dt);
+      else if (!body) walker.move(move.x, move.z, dt);
       const { feet } = walker;
       if (rise < 1) {
         // The view follows her softly, and does not tumble with her.
@@ -97,7 +117,8 @@ export function createPlayer(camera, physics) {
         hand.update(dt, seenHand, false, time);
         return;
       }
-      if (dt > 0) velocity.subVectors(feet, before).setY(0).divideScalar(dt);
+      if (dt > 0) velocity.subVectors(feet, before).divideScalar(dt);
+      if (!isInAir) velocity.y = 0;
       eyes.x = feet.x;
       eyes.z = feet.z;
       eyes.y += (feet.y + EYE_HEIGHT - eyes.y) * (1 - Math.exp(-dt * 14)); // steps feel soft
