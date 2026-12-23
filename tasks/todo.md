@@ -1,24 +1,22 @@
-# Tasks: Physics (V2, hissa 1)
+# Tasks: Khali haath aur slash (V2, hissa 2)
 
 Tafseel aur checks: `tasks/plan.md`
 
-## Phase 1: Buniyad
-- [x] **1. Tukre asli tarah giren.**
-- [x] **2. Uthana, phenkna aur toofan.**
-- [ ] **3. Raftaar ka pehla naap.**
-- [ ] **Checkpoint A:** purane jadoo sab chalen, tests pass, build theek. Aap tower tor kar dekhen.
+## Phase 1: Khali haath
+- [ ] **1. Chari hatao, asli haath lagao.**
+- [ ] **2. Ungli ki roshni.**
+- [ ] **Checkpoint A:** chhe jadoo chalen, tests aur build theek. Aap webcam se haath dekhen aur 10 slash karen. 8 se kam chalen to chutki ki hadein yahin theek hongi.
 
-## Phase 2: Bari tabahi
-- [x] **4. Kata tower jhuk kar gire.**
-- [x] **5. Jis par gire wo bhi toote.**
-- [ ] **Checkpoint B:** aap tower kaat kar ghar par girayen. Asli lagta hai? Girne ki raftaar aur zor yahan set honge.
+## Phase 2: Slash ka bara lamha
+- [ ] **3. Kat 0.6 second baad.**
+- [ ] **4. Jamni duniya.**
+- [ ] **5. Sunehra jadui circle.**
+- [ ] **Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.
 
-## Phase 3: Pani, hawa, aap
-- [x] **6. Pani.**
-- [x] **7. Darakht hawa se hilen.**
-- [x] **8. Tukron par chalna.**
-- [ ] **9. Aakhri naap aur docs.** Docs, tests aur production build ho gaye. FPS ka naap baqi: 2026-12-23 ko computer par doosra Chrome tab bhaari chal raha tha (purana code bhi sirf 7-12 FPS), is liye naap ka aitbar nahi.
-- [ ] **Checkpoint C:** `SPEC-physics.md` ki saari shartein poori, aap ka apna test baqi. Phir hissa 2 (haath aur slash) ka spec.
+## Phase 3: Pakka karna
+- [ ] **6. Aakhri checks aur docs.**
+- [ ] **Checkpoint C:** spec ki shartein poori, aap ka test ho gaya. Phir hissa 3 (wizard larki) ka spec.
 
-## Hissa 2 (hand-slash) mein le jana hai
-- **Apne haath ka test:** 10 mein se 8 slash chalein, aur purane paanch ishare bhi theek hon.
+## Hissa 1 (physics) se baqi
+- [ ] **FPS ka naap:** 1080p, camera ke saath, dono tower aur dono ghar toote hue, khali computer par.
+- [ ] **Aap ka physics test:** girne ki raftaar theek hai? Ghar ka bacha hua kona rahe ya gire?

@@ -1,40 +1,34 @@
-# Plan: Physics (V2, hissa 1)
+# Plan: Khali haath aur slash (V2, hissa 2)
 
-Source spec: SPEC-physics.md
-Status: code abhi shuru nahi hua. Progress `tasks/todo.md` mein hai. Slash aur Glow ka plan git history mein hai.
+Source spec: SPEC-hand-slash.md
+Status: manzoor (2026-12-23). Progress `tasks/todo.md` mein hai. Hissa 1 ka plan git history mein hai.
 
-**Tarteeb:** tukre → raftaar → kata tower → takkar → pani aur hawa → chalna
+**Tarteeb:** haath → ungli ki roshni → waqt par kat → jamni duniya → circle → aap ka test
 
 **Bare faisle**
-- Rapier se sirf `physics.js` baat karegi. Khari deewar jami rahegi, sirf toota tukra hilega; isi se game tez rahegi.
-- Kata hissa ek jism hoga jis ke andar bohat se tukre hain. Zor ki takkar par wo alag ho jayenge.
-- Physics barabar chhote qadmon mein chalegi, taake slow computer par bhi nateeja wahi ho.
+- Haath ka code `player.js` se nikal kar `hand-model.js` mein jayega. Haath wahi 21 points follow karega, koi model download nahi.
+- Line, nazar ki jagah aur nishana chhorte hi yaad rakhe jayenge. Is liye baad mein ghoomne ya chalne se kat nahi hilega.
+- Jamni rang poori tasveer par ek chhota filter hoga (`glow.js`). Sunehri cheezen sunehri rahengi. Duniya ke apne rang nahi badlenge.
 
-## Phase 1: Buniyad
-- **1. Tukre asli tarah giren.** Rapier install; zameen, tower, ghar aur darakht us mein. Fireball, bijli aur kamzor deewar ka girna isi se. Tukre takrayen, dher banen; pathar bhari, lakri halki. Heal har tukra bilkul wapas laye. Check: naye tests aur screenshots. Files: `physics.js` (naya), `debris.js`, `main.js`, `tests/physics.test.js`, `tests/debris.test.js`
-- **2. Uthana, phenkna aur toofan.** Dono jadoo asli jism ko dhakka den; pehle jaisa mehsoos ho. Check: `tests/spells.test.js` aur 6 jadoo key se. Files: `spells.js`, `physics.js`. Pehle: 1
-- **3. Raftaar ka pehla naap.** Dono tower aur dono ghar tor kar, 1080p, camera ke saath. 30 FPS se neeche aye to yahin theek karna, aage nahi barhna. Library start screen par garam ho. Files: `physics.js`, `main.js`. Pehle: 2
+## Phase 1: Khali haath
+- **1. Chari hatao, asli haath lagao.** Gol ungliyan, hatheli, lipta kapra, jamni aasteen; camera ke baghair aadha khula. Fireball hatheli se nikle. Check: chhe isharon ke screenshots, purane tests. Files: `hand-model.js` (naya), `player.js`, `spells.js`, `main.js`, `tests/spells.test.js`
+- **2. Ungli ki roshni.** Nok par chune hue jadoo ka rang; chutki mein ungliyon ke beech sunehri roshni; baqi jadoo ungli se niklen. Check: har jadoo ka screenshot. Files: `hand-model.js`, `spells.js`, `main.js`. Pehle: 1
 
-**Checkpoint A:** purane jadoo sab chalen, tests pass, build theek. Aap tower tor kar dekhen.
+**Checkpoint A:** chhe jadoo chalen, tests aur build theek. Aap webcam se haath dekhen aur 10 slash karen. 8 se kam chalen to chutki ki hadein yahin theek hongi.
 
-## Phase 2: Bari tabahi
-- **4. Kata tower jhuk kar gire.** Upar ka hissa ek tukre mein, kam az kam 45° jhuke, phir takra kar bikhre. Seedhe cut par bhi dhakka mile. Check: tests, screenshots. Files: `slash.js`, `physics.js`, `debris.js`, `tests/slash.test.js`. Pehle: 3
-- **5. Jis par gire wo bhi toote.** Tower ghar ke kam az kam 10 tukre tore; halka lagne par kuch na toote. Phenki hui cheez bhi isi qaide se. Check: tests, aur dono ka Heal. Files: `physics.js`, `debris.js`, `spells.js`. Pehle: 4
+## Phase 2: Slash ka bara lamha
+- **3. Kat 0.6 second baad.** Ghari pehle Node mein test hogi: chhorna, 0.6 s, kat. Ghoomne se kat na hile, beech mein doosra jadoo na chale, waqfa 1.5 s. Line kisi cheez par na ho to foran sirf ghaas kate. Files: `slash.js`, `spells.js`, `gestures.js`, `main.js`, `tests/slash.test.js`, `tests/gestures.test.js`. Pehle: 2
+- **4. Jamni duniya.** 0.15 s mein aye, kat ke baad 0.5 s mein jaye; line poori screen par phaile. Ghaas aur aasman jamni, jadoo sunehra. Check: har qadam ka screenshot, FPS pehle aur baad. Files: `glow.js`, `effects.js`, `main.js`. Pehle: 3
+- **5. Sunehra jadui circle.** Apne banaye harf; sab se qareebi nishane ke gird, kat jitna tircha, aahista ghoome. Check: size aur jhukao ke tests, tower/ghar/darakht ke screenshots. Files: `effects.js`, `slash.js`, `main.js`, `tests/slash.test.js`. Pehle: 4
 
-**Checkpoint B:** aap tower kaat kar ghar par girayen. Asli lagta hai? Girne ki raftaar aur zor yahan set honge.
+**Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.
 
-## Phase 3: Pani, hawa, aap
-- **6. Pani.** Lakri taire, pathar doobe; chheente aur phailti lehren. Check: tests aur screenshot. Files: `physics.js`, `world.js`, `effects.js`. Pehle: 5
-- **7. Darakht hawa se hilen,** toofan ke paas zyada. Kate ya girte darakht na hilen. Check: screenshots. Files: `debris.js`, `world.js`. Pehle: 1
-- **8. Tukron par chalna.** Chhote dher par charhna, deewar aur oonche dher par rukna, halke tukre hatana, kabhi na phansna. Check: tests aur browser. Files: `player.js`, `physics.js`. Pehle: 5
-- **9. Aakhri naap aur docs.** FPS dobara, production build, `SPEC.md` mein nayi baatein. Pehle: 6, 7, 8
+## Phase 3: Pakka karna
+- **6. Aakhri checks aur docs.** Slash haath ki sample video, mouse aur `Space` se; Heal; production build; FPS, aur saath hissa 1 ka ruka hua naap (computer khali ho tab). `SPEC.md` mein chari ki jagah khali haath. Pehle: 5
 
-**Checkpoint C:** `SPEC-physics.md` ki saari shartein poori, aap ka apna test baqi. Phir hissa 2 (haath aur slash) ka spec.
+**Checkpoint C:** spec ki shartein poori, aap ka test ho gaya. Phir hissa 3 (wizard larki) ka spec.
 
 ## Khatre
-- **Raftaar:** naap sirf physics ka hai (~3 ms), poori game ka nahi. Is liye task 3 jaldi rakha hai.
-- **Khud ba khud uchhalna:** eentein ek doosre mein thori ghusi hon to library unhein uchhaal sakti hai. Task 1 mein iska test hoga.
-- **Purane tests:** "aadha second phislna" aur "ek ek tukra hilna" wale tests naye bartao ke liye dobara likhe jayenge, sirf mitaye nahi.
-
-## Tay shuda
-- Apne haath se slash ka test (10 mein se 8) hissa 2, hand-slash, mein hoga.
+- **Haath code se:** joron par ungliyan tooti lag sakti hain. Is liye pehla kaam yehi hai; achha na lage to model download karne se pehle aap se poochunga.
+- **Jamni filter aur sunehra rang:** suraj aur safed baadal bhi roshan hain, wo sunehre bach sakte hain. Kaam 4 mein screenshot se check hoga.
+- **Der:** 0.6 s aap ko lamba lag sakta hai. Teeno waqt ek jagah likhe honge, badalna aasan hoga.
