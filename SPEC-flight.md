@@ -105,7 +105,10 @@ race over them on a broom, throwing fireballs down.
 
 - It is a plain base figure, not a known character. Only the head is used, on
   the body she has now.
-- The licence text in the file and the maker's own page are checked before use.
+- Checked on 2026-12-23: the file itself says "CC0", and the maker's
+  [help page](https://vroid.pixiv.help/hc/en-us/articles/4402614652569) lists the
+  old base models under "CC0 license models". (The base models of today's VRoid
+  Studio are not CC0; this one is from the old version.)
 - **If the head does not fit or the licence is not CC0,** her present head gets
   larger eyes, a smaller nose and a painted face in code. No other download
   without asking.
