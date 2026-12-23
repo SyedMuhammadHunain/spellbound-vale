@@ -4,7 +4,9 @@ import { lightDirection } from './day.js';
 import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
 import { createFarLand } from './far-land.js';
+import { createFarForest } from './far-forest.js';
 import { createLand, createLandMap } from './land.js';
+import { createMountainClouds } from './mountain-clouds.js';
 import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
@@ -37,7 +39,8 @@ export function createWorld(scene, look) {
   const plants = createPlants(scene, landMap, wind, pictures);
   const land = createLand(landMap, plants.landMaterial);
   const farLand = createFarLand();
-  scene.add(land, farLand);
+  scene.add(land, farLand, createFarForest());
+  const mountainClouds = createMountainClouds(scene, look);
 
   const water = createWater(scene, plants.groundUniforms, look);
 
@@ -101,6 +104,7 @@ export function createWorld(scene, look) {
     // Call this last, when everything knows where it is.
     draw(camera) {
       sky.draw(camera);
+      mountainClouds.draw(camera);
       forestView.draw(camera);
       villageView.draw(camera);
       plants.draw(camera);
@@ -113,6 +117,7 @@ export function createWorld(scene, look) {
       plants.meadow.settle(dt, look.snow);
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);
       sky.update(dt, playerPosition);
+      mountainClouds.update(dt);
       water.update(dt, wind.time.value);
       land.update(playerPosition);
       farLand.update(playerPosition);

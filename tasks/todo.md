@@ -9,7 +9,7 @@
 
 ## Phase 2: Paharon mein jaan
 - [x] **4. Bare pahar ka jungle.** Neeche ghana jungle, phir pine, jhaariyan aur pathar, phir chattan. Check: darakht aur pathar katein, jalein, uthein, heal hon; rasta khaali; khari dhalan par kuch hawa mein na latke. Files: `forest.js`, `meadow.js`, tests. Pehle: 3
-- [ ] **5. Door ka jungle, baadal aur dhund.** Kinare ke paharon par sada darakht (sirf dekhne ke liye), chotiyon ke beech behte patle baadal, subah wadiyon mein dhund. Check: subah, shaam, raat, baarish aur barf mein theek; barf upar se neeche aaye. Files: `far-forest.js` (nayi), `sky.js`, `land.js`, tests. Pehle: 2
+- [x] **5. Door ka jungle, baadal aur dhund.** Kinare ke paharon par sada darakht (sirf dekhne ke liye), chotiyon ke beech behte patle baadal, subah wadiyon mein dhund. Check: subah, shaam, raat, baarish aur barf mein theek; barf upar se neeche aaye. Files: `far-forest.js` (nayi), `sky.js`, `land.js`, tests. Pehle: 2
 
 ## Phase 3: Nadi
 - [ ] **6. Nadi ka rasta aur behta pani.** Pahar ke daaman se jheel (x 205, z 60) tak 250 m, 5–8 m chauri, ghutnon tak gehri; tang jagah tez aur safed, chauri jagah sukoon. Check: har jagah neeche hi jaye; kisi gaon se na guzre; us ke andar kuch na uge. Files: `river.js` (nayi), `ground.js`, `water.js`, `forest.js`, tests. Pehle: 3
