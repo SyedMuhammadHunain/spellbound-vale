@@ -1,6 +1,7 @@
 // The skin of the hand: one smooth surface around 21 joints, which bends with them.
 // It is made once, around an open hand, and then moved by bones.
 import * as THREE from 'three';
+import { createPaint } from './paint.js';
 
 const CELL = 0.0036; // metres; smaller is smoother and slower to make
 const BLEND = 0.012; // how softly fingers grow out of the palm
@@ -165,7 +166,7 @@ export function createSkin(color = '#d99a6c') {
   geometry.setIndex(index);
   geometry.computeVertexNormals();
 
-  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshLambertMaterial({ color }));
+  const mesh = new THREE.SkinnedMesh(geometry, createPaint({ color }));
   mesh.frustumCulled = false;
   const skeleton = Array.from({ length: BONES.length + 2 }, () => new THREE.Bone());
   for (const bone of skeleton) bone.matrixAutoUpdate = false;

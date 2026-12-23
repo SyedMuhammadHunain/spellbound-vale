@@ -1,5 +1,6 @@
 // The garden: land, grass, flowers, ponds, sky, sun and clouds.
 import * as THREE from 'three';
+import { GROUND_LIGHT, createPaint, SKY_LIGHT } from './paint.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundHeight, pondAt, pondRadius, waterHeight, waveHeight, TOWERS, HOUSES, PONDS } from './ground.js';
 import { createLand, createLandMap } from './land.js';
@@ -167,7 +168,7 @@ function createSky(scene) {
   sun.add(halo);
   scene.add(sun);
 
-  const cloudMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#aab8c4', fog: false });
+  const cloudMaterial = createPaint({ color: '#ffffff', emissive: '#aab8c4', fog: false });
   const clouds = new THREE.Group();
   for (let i = 0; i < 9; i++) {
     const cloud = new THREE.Group();
@@ -224,7 +225,7 @@ function createRings(scene) {
 
 export function createWorld(scene) {
   const clouds = createSky(scene);
-  scene.add(new THREE.HemisphereLight('#dff4ff', '#6d9a4a', 1.7));
+  scene.add(new THREE.HemisphereLight(SKY_LIGHT, GROUND_LIGHT, 1.9));
   const sunlight = new THREE.DirectionalLight('#fff1d0', 2.4);
   sunlight.castShadow = true;
   sunlight.shadow.mapSize.set(2048, 2048);
@@ -232,10 +233,10 @@ export function createWorld(scene) {
   Object.assign(sunlight.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
   scene.add(sunlight, sunlight.target);
 
-  const land = createLand(createLandMap(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const land = createLand(createLandMap(), createPaint({ vertexColors: true }));
   scene.add(land);
-  const grass = createField(grassGeometry(), addWind(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), grassSpots());
-  const flowers = createField(flowerGeometry(), addWind(new THREE.MeshLambertMaterial({ vertexColors: true })), flowerSpots());
+  const grass = createField(grassGeometry(), addWind(createPaint({ side: THREE.DoubleSide })), grassSpots());
+  const flowers = createField(flowerGeometry(), addWind(createPaint({ vertexColors: true })), flowerSpots());
   scene.add(grass, flowers);
 
   const rings = createRings(scene);
@@ -257,7 +258,7 @@ export function createWorld(scene) {
 
   let forget = () => {};
   const forest = createForest(structures, forestSites(), { onSleep: (structure) => forget(structure) });
-  const forestView = createForestView(scene, forest.sites, () => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  const forestView = createForestView(scene, forest.sites, () => createPaint({ vertexColors: true }));
 
   return {
     structures,

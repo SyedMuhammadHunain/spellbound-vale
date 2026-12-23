@@ -1,5 +1,6 @@
 // The player's own character: her body, how she walks, and her right arm.
 import * as THREE from 'three';
+import { createPaint } from './paint.js';
 import { createClothes, ROBE_COLOR } from './girl-clothes.js';
 import { createLight } from './hand-model.js';
 
@@ -38,7 +39,7 @@ function prepare(root) {
     if (!part.isMesh) return;
     const { map } = part.material;
     const color = part.name === 'clothes' ? ROBE_COLOR : part.material.color;
-    part.material = new THREE.MeshLambertMaterial({ map, color, side: part.name === 'hair' ? THREE.DoubleSide : THREE.FrontSide });
+    part.material = createPaint({ map, color, side: part.name === 'hair' ? THREE.DoubleSide : THREE.FrontSide });
     part.castShadow = true;
     part.receiveShadow = true;
     part.frustumCulled = false;

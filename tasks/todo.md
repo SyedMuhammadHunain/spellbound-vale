@@ -9,7 +9,7 @@
 - [ ] **Checkpoint A:** dunya abhi sada dikhegi. Aap bhaag kar dekhen: size aur jagahein theek hain? 60 FPS na mile to yahin ruk kar bataunga.
 
 ## Phase 2: Anime andaz
-- [ ] **5. Do rang ki roshni.** Zameen, imaratein, larki, haath: saaf roshan aur neela saaya, moti lakeer nahi. Check: pehle aur baad ke screenshots. Files: `paint.js` (naya), `world.js`, `debris.js`, `girl.js`, `hand-skin.js`; phir alag commit mein `girl-clothes.js`, `hand-model.js`. Pehle: 4
+- [x] **5. Do rang ki roshni.** Zameen, imaratein, larki, haath: saaf roshan aur neela saaya, moti lakeer nahi. Check: pehle aur baad ke screenshots. Files: `paint.js` (naya), `world.js`, `debris.js`, `girl.js`, `hand-skin.js`; phir alag commit mein `girl-clothes.js`, `hand-model.js`. Pehle: 4
 - [ ] **6. Naram ghaas.** Player ke saath chale, hawa ki lehrein, ghutnon tak, kinara nazar na aaye. Kate, jale, wapas uge, aur yaad rahe. Check: tests, FPS, bhaagte hue screenshots. Files: `plants.js` (naya), `world.js`, tests. Pehle: 5
 - [ ] **7. Phool, jhaariyan, fern.** Kam se kam 5 qisam ke phool bare jhundon mein; har jagah ke apne paude. Files: `plants.js`, `world.js`, tests. Pehle: 1, 6
 - [ ] **8. Darakhton ke patte aur pattharon ki shakal.** 4 qisam ke darakht, painting jaise ghane patte. Qareeb aur door ka farq nazar na aaye. Files: `forest.js`, `buildings.js`, `debris.js`, tests. Pehle: 1, 4, 5

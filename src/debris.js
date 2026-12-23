@@ -1,6 +1,7 @@
 // Every building and tree is a list of pieces. This file makes them
 // break, burn and go back home. physics.js moves what is broken.
 import * as THREE from 'three';
+import { createPaint } from './paint.js';
 import { createShapeGeometry } from './shapes.js';
 
 const REBUILD_TIME = 0.9;
@@ -216,7 +217,7 @@ export function swayOf(piece, { kind, center }, time, storm) {
 
 // Draws all pieces of one shape in a single call, which keeps the game fast.
 export function createPieceRenderer(scene) {
-  const material = new THREE.MeshLambertMaterial({ flatShading: true });
+  const material = createPaint({});
   const drawn = {}; // shape name → { mesh, free }
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();

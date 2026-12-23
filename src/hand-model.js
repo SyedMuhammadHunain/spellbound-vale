@@ -1,5 +1,6 @@
 // The player's own hand on the screen: it copies the webcam hand, or makes moves by itself.
 import * as THREE from 'three';
+import { createPaint } from './paint.js';
 import { createSkin, makePose, placeBones } from './hand-skin.js';
 import { SPELLS } from './gestures.js';
 import { ROBE_COLOR } from './girl-clothes.js';
@@ -42,8 +43,8 @@ function stretch(mesh, from, to) {
 
 // Strips of cloth around the wrist, and the sleeve they go into
 function createSleeve() {
-  const cloth = new THREE.MeshLambertMaterial({ color: '#e6dcc6' });
-  const purple = new THREE.MeshLambertMaterial({ color: ROBE_COLOR });
+  const cloth = createPaint({ color: '#e6dcc6' });
+  const purple = createPaint({ color: ROBE_COLOR });
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.19, 1, 18), purple);
   const wraps = new THREE.Group();
   for (let i = 0; i < 6; i++) {

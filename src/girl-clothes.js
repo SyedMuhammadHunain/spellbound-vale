@@ -1,6 +1,7 @@
 // Her hat, robe, cape, sleeves and long hair, and how they swing.
 // Each one is a tube of rings. The first rings sit on her body, the others hang from them in chains.
 import * as THREE from 'three';
+import { createPaint } from './paint.js';
 
 const STEP = 1 / 60;
 const MOST_STEPS = 4; // for one picture, on a slow computer
@@ -44,7 +45,7 @@ function paint(color, edge = 0) {
   const map = new THREE.DataTexture(pixels, 1, SIZE);
   map.colorSpace = THREE.SRGBColorSpace;
   map.needsUpdate = true;
-  return new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+  return createPaint({ map, side: THREE.DoubleSide });
 }
 
 // The shapes, for a girl with stretched arms who looks along z. t goes from the first ring to
@@ -317,7 +318,7 @@ function createTube(name, part, bones, bind) {
 
 // Things that do not swing: belt, hat band, and the strips of cloth around her wrists
 function addFixedParts(bones) {
-  const solid = (color) => new THREE.MeshLambertMaterial({ color });
+  const solid = (color) => createPaint({ color });
   const ring = (bone, radius, thickness, [x, y, z], [wide, deep, high], material) => {
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 7, 26).rotateX(Math.PI / 2), material);
     mesh.position.set(x, y, z);
