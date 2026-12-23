@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createSlasher, createSlashMoment, createSweep, createCutPlane, cut, isPinching, toScreen } from '../src/slash.js';
+import { circleAround, createSlasher, createSlashMoment, createSweep, createCutPlane, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse, createTree } from '../src/buildings.js';
 import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
@@ -383,3 +383,23 @@ test('the line stretches both ways along the sheet of the cut', () => {
     assert.ok(Math.abs(point.distanceTo(eyes) - 20) < 1e-6);
   }
 });
+
+for (const [name, left, right, create, narrow, wide] of [
+  ['level, around a tower', 4, 4, redTower, 4, 6],
+  ['slanted, around a tower', 2, 7, redTower, 4, 8.5],
+  ['around a house', 1.5, 1.5, () => createHouse(21, -5, '#d9743a'), 4.5, 10],
+  ['around the trunk of a tree', 1, 1, () => createTree(9, 2), 2, 6],
+]) {
+  test(`the circle lies in the cut: ${name}`, () => {
+    const building = create();
+    const toTarget = building.center.clone().sub(eyes).setY(0).normalize();
+    const across = new THREE.Vector3(-toTarget.z, 0, toTarget.x);
+    const point = (side, height) => building.center.clone().addScaledVector(across, side * 6).setY(building.center.y + height);
+    const [from, to] = [point(-1, left), point(1, right)];
+    const { center, radius, side } = circleAround(building, eyes, from, to);
+    assert.ok(Math.abs(createCutPlane(eyes, from, to).height(center)) < 1e-6);
+    assert.ok(Math.hypot(center.x - building.center.x, center.z - building.center.z) < 1.2, 'around the middle');
+    assert.ok(radius > narrow && radius < wide, `radius ${radius}`);
+    assert.ok(Math.abs(side.dot(to.clone().sub(from).normalize())) > 0.98, 'has the tilt of the line');
+  });
+}

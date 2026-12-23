@@ -1,6 +1,7 @@
 // Particles, flashes and lightning lines.
 import * as THREE from 'three';
-import { createSweep } from './slash.js';
+import { groundHeight } from './ground.js';
+import { circleAround, createSweep } from './slash.js';
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
@@ -222,6 +223,119 @@ export function createSlashLine(camera, color) {
       if (line && line.path.length > 1) shape(line.path, 0.009);
       mesh.visible = flash > 0 || (line?.path.length ?? 0) > 1;
       material.opacity = line ? 1 : flash / FLASH_TIME;
+    },
+  };
+}
+
+// One sign of our own: an upright stroke with a few strokes and dots around it.
+function drawSign(pen, number) {
+  const has = (bit) => (number >> bit) & 1;
+  pen.beginPath();
+  pen.moveTo(0, -20);
+  pen.lineTo(0, 20);
+  if (has(0)) { pen.moveTo(0, -20); pen.lineTo(13, -8); }
+  if (has(1)) { pen.moveTo(0, -4); pen.lineTo(-13, -16); }
+  if (has(2)) { pen.moveTo(-12, 8); pen.lineTo(12, 0); }
+  if (has(3)) { pen.moveTo(0, 20); pen.lineTo(-13, 10); }
+  if (has(4)) { pen.moveTo(13, 14); pen.arc(9, 14, 4, 0, Math.PI * 2); }
+  pen.stroke();
+}
+
+function drawRunes() {
+  const SIZE = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE;
+  const pen = canvas.getContext('2d');
+  pen.translate(SIZE / 2, SIZE / 2);
+  pen.strokeStyle = pen.fillStyle = '#fff';
+  pen.lineCap = 'round';
+  const ring = (radius, width) => {
+    pen.lineWidth = width;
+    pen.beginPath();
+    pen.arc(0, 0, radius, 0, Math.PI * 2);
+    pen.stroke();
+  };
+  ring(496, 16);
+  ring(470, 6);
+  ring(378, 11);
+  ring(258, 8);
+  ring(236, 4);
+  const SIGNS = 20;
+  for (let i = 0; i < SIGNS; i++) {
+    pen.save();
+    pen.rotate((i / SIGNS) * Math.PI * 2);
+    pen.translate(0, -424);
+    pen.scale(1.55, 1.55);
+    pen.lineWidth = 6.5;
+    drawSign(pen, 5 + ((i * 11) % 26));
+    pen.restore();
+  }
+  // Two triangles between the rings, with a small circle on every corner
+  for (let triangle = 0; triangle < 2; triangle++) {
+    const corners = [0, 1, 2].map((i) => ((i / 3) + triangle / 6) * Math.PI * 2);
+    pen.lineWidth = 9;
+    pen.beginPath();
+    for (const angle of corners) pen.lineTo(Math.sin(angle) * 378, -Math.cos(angle) * 378);
+    pen.closePath();
+    pen.stroke();
+    for (const angle of corners) {
+      pen.beginPath();
+      pen.arc(Math.sin(angle) * 327, -Math.cos(angle) * 327, 20, 0, Math.PI * 2);
+      pen.stroke();
+    }
+  }
+  const picture = new THREE.CanvasTexture(canvas);
+  picture.anisotropy = 8; // stays sharp when seen from the side
+  return picture;
+}
+
+// The golden circle that opens around the target of a slash.
+export function createRuneCircle(scene, color) {
+  const OPENS_AT = 1.3; // radians from the sheet of the cut: almost facing the player
+  const LIES_AT = 0.46; // not quite flat, because the player looks along the cut and would see a line
+  const TURN_SPEED = 1.1;
+  const HIDDEN = 0.3; // how much of the circle shines through the building
+  const material = new THREE.MeshBasicMaterial({
+    map: drawRunes(), color: new THREE.Color(color).multiplyScalar(5), transparent: true,
+    side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const throughWalls = material.clone();
+  throughWalls.depthTest = false;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.add(new THREE.Mesh(mesh.geometry, throughWalls));
+  mesh.visible = false;
+  mesh.renderOrder = 4;
+  scene.add(mesh);
+  const basis = new THREE.Matrix4();
+  const up = new THREE.Vector3();
+  const facing = new THREE.Vector3();
+  let place = null;
+  let circle = null;
+  let turned = 0;
+
+  return {
+    update(dt, moment) {
+      mesh.visible = moment.circle > 0;
+      if (!mesh.visible) return;
+      if (place !== moment.place) {
+        place = moment.place;
+        circle = circleAround(place.target, place.eyes, place.from, place.to);
+        // The near side hangs down, but not into the ground.
+        const drop = Math.sin(LIES_AT) * circle.radius + 0.6;
+        const { x, y, z } = circle.center;
+        circle.tip = y - groundHeight(x, z) > drop ? 1 : -1;
+      }
+      const isOpening = moment.sinceCut < 0;
+      const open = isOpening ? moment.circle : 1;
+      const angle = THREE.MathUtils.lerp(OPENS_AT, LIES_AT, open) * circle.tip;
+      facing.copy(circle.normal).applyAxisAngle(circle.side, angle);
+      up.crossVectors(facing, circle.side);
+      mesh.quaternion.setFromRotationMatrix(basis.makeBasis(circle.side, up, facing));
+      mesh.rotateZ((turned += dt * TURN_SPEED));
+      mesh.position.copy(circle.center);
+      mesh.scale.setScalar(circle.radius * (0.35 + 0.65 * open + Math.max(0, moment.sinceCut) * 0.5));
+      material.opacity = Math.min(1, moment.circle * 2);
+      throughWalls.opacity = material.opacity * HIDDEN;
     },
   };
 }

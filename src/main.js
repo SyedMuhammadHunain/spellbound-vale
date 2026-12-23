@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
 import { createPicture } from './glow.js';
-import { createEffects, createSlashLine } from './effects.js';
+import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
@@ -48,6 +48,7 @@ const caster = createCaster({
 });
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
+const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
   const now = performance.now() / 1000;
   if (!caster.spend('slash', now)) return;
@@ -158,6 +159,7 @@ function updateSlash(seen, button, now, dt) {
     effects.burst(fingertips.add(camera.position), SPELLS.slash.color, 1, 0.6, 0.06, 0.4);
   }
   slashLine.update(dt, slasher.line, spells.moment);
+  runeCircle.update(dt, spells.moment);
   $('#edges').classList.toggle('charging', Boolean(slasher.line));
 }
 

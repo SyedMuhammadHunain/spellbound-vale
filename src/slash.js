@@ -12,6 +12,8 @@ const PURPLE_IN = 0.15; // seconds after letting go
 export const CUT_AT = 0.6;
 const PURPLE_OUT = 0.5;
 const FULL_SWEEP = 1.1; // radians to each side
+const SMALLEST_CIRCLE = 2.2;
+const CIRCLE_SIZE = 1.65; // compared with the building
 const CUT_RANGE = 60;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const THROUGH = 0.35; // a building falls when the line cuts this much of the wall
@@ -154,6 +156,23 @@ export function createSweep(eyes, from, to, distance) {
     for (const [point, sign] of [[start, -1], [end, 1]]) {
       point.copy(eyes).addScaledVector(middle, Math.cos(angle) * distance).addScaledVector(side, sign * Math.sin(angle) * distance);
     }
+  };
+}
+
+// A circle in the sheet of the cut, a little wider than the building there.
+export function circleAround(structure, eyes, from, to) {
+  const plane = createCutPlane(eyes, from, to);
+  const onSheet = structure.pieces.filter((p) => Math.abs(plane.height(p.position)) < sizeOf(p));
+  const crossed = onSheet.filter((p) => plane.isCrossed(p.position, sizeOf(p)));
+  const center = new THREE.Box3().setFromPoints(crossed.map((p) => p.position)).getCenter(new THREE.Vector3());
+  center.addScaledVector(plane.normal, -plane.height(center));
+  const reach = Math.max(...crossed.map((p) => p.position.distanceTo(center) + sizeOf(p)));
+  const away = center.clone().sub(eyes).normalize();
+  return {
+    center,
+    radius: Math.max(SMALLEST_CIRCLE, reach * CIRCLE_SIZE),
+    normal: plane.normal,
+    side: away.cross(plane.normal).normalize(),
   };
 }
 
