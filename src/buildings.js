@@ -82,7 +82,7 @@ export function createHouse(x, z, roofColor) {
     b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3 }], windows });
     b.timber({ width, depth, rows: 3, every: 2.3 }); // its posts stand between the windows
     b.roof({ width, depth, from: 2.7, rise, color: roofColor, layer: 4, gable: COLORS.boards });
-    b.chimney([2, -1], 4, 3.5 + rise, { layer: 6 });
+    b.chimney([2, -1], 4, 3.1 + rise, { layer: 6 });
 
     // Flower boxes under the windows in front and at the back
     for (const way of [-1, 1]) for (const at of [-2, 2]) {

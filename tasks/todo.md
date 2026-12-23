@@ -13,7 +13,7 @@
 - [x] **6. Ghaas.** Qareeb se pursukoon: rang ke bare narm dhabbe, tinkon mein kam farq. Check: door aur qareeb ki ghaas ke beech koi lakeer nahi; hawa, jalna aur barf pehle jaise. Files: `plants.js`, `land.js`, tests. Pehle: 5
 
 ## Phase 3: Aasman aur aakhri checks
-- [ ] **7. Pahar, baadal, sooraj.** Hare daaman, neelahat wali chattan, halki chotiyan; gol baadal, roshan kinara, lambe patle brush jaise baadal; sooraj ki saaf tikki aur narm ghera. Check: charon waqt mein achha; sooraj ke paas ke rang dhulen nahi. Files: `sky.js`, `land.js`, `glow.js`, tests. Pehle: koi nahi
+- [x] **7. Pahar, baadal, sooraj.** Hare daaman, neelahat wali chattan, halki chotiyan; gol baadal, roshan kinara, lambe patle brush jaise baadal; sooraj ki saaf tikki aur narm ghera. Check: charon waqt mein achha; sooraj ke paas ke rang dhulen nahi. Files: `sky.js`, `land.js`, `glow.js`, tests. Pehle: koi nahi
 
 - [ ] **Checkpoint B:** waqt aur mausam ke 12 mel, dono view, jungle, jheel aur hawa se dekhe hue; jadoo saaf nazar aaye.
 

@@ -12,7 +12,7 @@ export const MAP_SIZE = CELLS + 1; // points along each side of the maps
 
 const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
-  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', rock: '#8f97a3', high: '#6f9a63',
+  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', high: '#6fa55a', rock: '#7488a8', shade: '#53698f', top: '#dfe6ee',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
 
 // The colour of the ground. Grass takes it too, so nobody sees where the grass ends.
@@ -21,7 +21,13 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   color.lerp(COLORS.deep, smooth(noise(x / 19, z / 19, 70) * 2.6 - 0.9) * 0.75); // wide, soft patches
   for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
   const far = Math.hypot(x, z) - 520;
-  if (far > 0) color.lerp(COLORS.high, smooth(far / 60)).lerp(COLORS.rock, smooth((height - 34 + noise(x / 20, z / 20, 8) * 9) / 14));
+  if (far > 0) { // mountains: green feet, bluish rock with darker folds, light tops
+    const rough = noise(x / 20, z / 20, 8) * 7;
+    const folds = noise(Math.atan2(z, x) * 45, far / 70, 71); // they run down the slope
+    color.lerp(COLORS.high, smooth(far / 60)).lerp(COLORS.rock, smooth((height - 26 + rough + folds * 6) / 9));
+    color.lerp(COLORS.shade, smooth((height - 28 + rough) / 9) * smooth(folds * 2.5 - 0.2) * 0.75);
+    color.lerp(COLORS.top, smooth((height - 55 + rough - folds * 10) / 9));
+  }
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   for (const pond of PONDS) {
     const shore = shoreDistance(pond, x, z);

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hazeAt, paintCloud } from '../src/sky.js';
+import * as THREE from 'three';
+import { groundColor } from '../src/land.js';
+import { hazeAt, paintCloud, paintStroke } from '../src/sky.js';
 import { PONDS, regionAt, WALK_RADIUS } from '../src/ground.js';
 
 const seenAt = (haze, metres) => Math.exp(-((haze * metres) ** 2));
@@ -41,4 +43,48 @@ test('clouds are white above, bluish below, with empty air around them, and all 
     assert.ok(rows[1].light / rows[1].n > rows[0].light / rows[0].n + 15);
   }
   assert.notDeepEqual(pictures[0], pictures[1]);
+});
+
+test('high clouds are long, thin strokes of a brush', () => {
+  const [wide, high] = [128, 64];
+  for (const kind of [0, 1]) {
+    const data = paintStroke(kind, wide, high);
+    let [left, right, covered] = [wide, 0, 0];
+    for (let n = 0; n < wide * high; n++) {
+      const [i, j, alpha] = [n % wide, Math.floor(n / wide), data[n * 4 + 3]];
+      if (i === 0 || j === 0 || i === wide - 1 || j === high - 1) assert.ok(alpha < 10, `cut off at ${i}, ${j}`);
+      if (alpha < 45) continue;
+      covered++;
+      [left, right] = [Math.min(left, i), Math.max(right, i)];
+    }
+    assert.ok(right - left > wide * 0.6, `${right - left} long`);
+    assert.ok(covered / (right - left) < high * 0.35 && covered > 100, `${covered / (right - left)} thick`);
+  }
+});
+
+test('the great clouds are brightest at the edge towards the sun', () => {
+  const [wide, high] = [192, 96];
+  const data = paintCloud(0, wide, high);
+  const [edge, inside] = [[], []];
+  for (let i = 40; i < 150; i++) {
+    let j = high - 1;
+    while (j > 0 && data[(j * wide + i) * 4 + 3] < 230) j--; // from above to the cloud
+    if (j < 30) continue;
+    edge.push(data[(j * wide + i) * 4]);
+    inside.push(data[((j - 14) * wide + i) * 4]);
+  }
+  const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+  assert.ok(edge.length > 20 && mean(edge) > 243 && mean(edge) > mean(inside) + 8, `${mean(edge)} ${mean(inside)}`);
+});
+
+test('mountains have green feet, bluish rock and light tops', () => {
+  const at = (height) => {
+    const sum = new THREE.Color(0, 0, 0);
+    for (let a = 0; a < 200; a++) sum.add(groundColor(Math.cos(a) * 610, Math.sin(a) * 610, height).multiplyScalar(1 / 200));
+    return sum;
+  };
+  const [foot, rock, top] = [at(14), at(42), at(85)];
+  assert.ok(foot.g > foot.b * 1.5 && foot.g > foot.r);
+  assert.ok(rock.b > rock.r * 1.3 && rock.b > rock.g, `${rock.toArray()}`);
+  assert.ok(top.r > rock.r * 1.7 && top.b > 0.5, `${top.toArray()}`);
 });
