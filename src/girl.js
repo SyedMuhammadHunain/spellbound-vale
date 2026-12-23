@@ -44,12 +44,29 @@ const LIMBS = [
   ]),
 ];
 const MOST_BEND = 2.3;
+const LEGS_BEHIND = 5000; // her legs are drawn about 4 cm further away, so the robe always covers them
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
 const UP = new THREE.Vector3(0, 1, 0);
 const STILL = new THREE.Vector3();
 const { smoothstep } = THREE.MathUtils;
 const CALM = { time: 0, storm: new THREE.Vector4() };
+
+// Nobody ever sees her thighs in the robe, so they are not drawn, and cannot come through it.
+function leaveOutThighs({ geometry, skeleton }) {
+  const { index, attributes: { skinIndex, skinWeight } } = geometry;
+  const isThigh = (corner) => {
+    let share = 0;
+    for (let k = 0; k < 4; k++) if (/thigh|calf/.test(skeleton.bones[skinIndex.getComponent(corner, k)].name)) share += skinWeight.getComponent(corner, k);
+    return share > 0.5;
+  };
+  const kept = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [0, 1, 2].map((k) => index.getX(i + k));
+    if (!corners.some(isThigh)) kept.push(...corners);
+  }
+  geometry.setIndex(kept);
+}
 
 // Puts simple materials on her, like everything else in the garden has.
 function prepare(root) {
@@ -58,6 +75,8 @@ function prepare(root) {
     const { map, transparent, alphaTest } = part.material;
     const color = part.name === 'clothes' ? ROBE_COLOR : part.material.color;
     part.material = createPaint({ map, color, transparent, alphaTest, side: part.name === 'hair' ? THREE.DoubleSide : THREE.FrontSide });
+    if (part.name === 'clothes') leaveOutThighs(part);
+    if (part.name === 'boots') part.material.setValues({ polygonOffset: true, polygonOffsetUnits: LEGS_BEHIND });
     part.castShadow = part.name !== 'lines'; // brows and lashes
     const isFace = part.name === 'face' || part.name === 'lines';
     part.receiveShadow = !isFace; // the hat would keep her eyes in the dark

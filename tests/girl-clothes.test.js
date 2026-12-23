@@ -5,6 +5,7 @@ import { createGirl } from '../src/girl.js';
 import { POSES } from '../src/hand-model.js';
 import { windAt } from '../src/girl-clothes.js';
 import { loadGirl } from './load-girl.js';
+import { throughRobe } from './covered.js';
 
 const FLOOR = 5;
 const HAND = { joints: POSES.rest, wrist: new THREE.Vector3(0.5, -0.62, -1.25), isRaised: false };
@@ -108,6 +109,43 @@ for (const [name, velocity] of [['walking', [0, -6]], ['running', [0, -11]], ['g
     });
     assert.ok(all > 60, `only ${all} looked at`);
     assert.ok(seen / all < 0.03, `out of the robe in ${seen} of ${all}`);
+  });
+}
+
+// velocity: to the right, up, back. change: what is different at each moment
+const STORM = { time: 0, storm: new THREE.Vector4(6, -2, 0, 1) };
+const MOVES = {
+  standing: {}, 'a slow walk': { velocity: [0, 0, -1.6] }, 'an easy run': { velocity: [0, 0, -6] }, running: { velocity: [0, 0, -11] },
+  'running fast': { velocity: [0, 0, -14] }, sideways: { velocity: [6, 0, 0] }, back: { velocity: [0, 0, 6] }, across: { velocity: [4, 0, -4] },
+  'round and round': { velocity: [0, 0, -11], spin: 3 }, 'stop and go': { velocity: [0, 0, -11], stops: true },
+  'in the storm': { velocity: [0, 0, -6], wind: STORM }, uphill: { velocity: [0, 0, -6], slope: -0.45 }, downhill: { velocity: [0, 0, -6], slope: 0.45 },
+  'on a slow computer': { velocity: [0, 0, -11], spin: 2, dt: 0.05 },
+  flying: { velocity: [8, 0, -16], mode: 'fly', spin: 3 }, hovering: { mode: 'fly' }, landing: { velocity: [0, -20, 0], mode: 'land' },
+  'on the broom': { velocity: [0, 5, -30], mode: 'broom', spin: 2, turnLean: 0.5 },
+};
+for (const [name, { velocity = [0, 0, 0], mode = 'walk', spin = 0, slope = 0, stops = false, dt = 1 / 60, wind, turnLean = 0 }] of Object.entries(MOVES)) {
+  test(`nothing of her legs comes through the robe: ${name}`, () => {
+    const girl = createGirl(gltf);
+    const floorAt = (x, z) => (mode === 'walk' ? z * slope : 0);
+    const feet = new THREE.Vector3(3, mode === 'walk' ? -2 * slope : 600, -2);
+    let [all, through, deepest] = [0, 0, 0];
+    for (let step = 0; step * dt < 2.5; step++) {
+      const time = step * dt;
+      const yaw = spin * Math.sin(time * 2);
+      const move = new THREE.Vector3(...velocity).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      if (stops && time % 0.8 > 0.4) move.set(0, 0, 0);
+      feet.addScaledVector(move, dt);
+      if (mode === 'walk') feet.y = floorAt(feet.x, feet.z);
+      const storm = wind && { time, storm: wind.storm.clone().add(new THREE.Vector4(feet.x, feet.z, 0, 0)) };
+      girl.update(dt, { feet, yaw, pitch: 0, velocity: move, hand: HAND, time, mode, turnLean, wind: storm, floorAt });
+      if (time < 1 || step % 5) continue;
+      const seen = throughRobe(girl);
+      all += seen.all;
+      through += seen.through.length;
+      deepest = Math.max(deepest, seen.deepest);
+    }
+    assert.ok(all > 1500, `only ${all} looked at`);
+    assert.ok(through / all < 0.015 && deepest < 0.03, `${through} of ${all}, up to ${deepest * 100} cm`);
   });
 }
 

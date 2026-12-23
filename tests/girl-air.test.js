@@ -154,7 +154,11 @@ for (const [name, velocity, mode] of [['hovering', [0, 0, 0]], ['slow', [0, 0, -
               // the piece of the hem that hangs on this side of the boot
               const aside = (p) => { const way = p.clone().sub(middle); return way.addScaledVector(down, -way.dot(down)).angleTo(outward); };
               const edge = hem.reduce((best, p) => (aside(p) < aside(best) ? p : best));
-              if (edge.clone().sub(middle).dot(down) < 0.08) continue; // it shows under the edge of the robe, not through it
+              const toEdge = edge.clone().sub(middle);
+              const lower = toEdge.dot(down);
+              const slant = outward.dot(down) / Math.sqrt(1 - outward.dot(down) ** 2);
+              const sinks = Math.max(0, slant) * toEdge.addScaledVector(down, -lower).length(); // the line itself goes down so far
+              if (lower - sinks < 0.08) continue; // it shows under the edge of the robe, not through it
               all++;
               ray.set(middle.clone().addScaledVector(outward, share > 0.9 ? 0.05 : 0.07), outward);
               if (ray.intersectObject(robe).length === 0) seen++;

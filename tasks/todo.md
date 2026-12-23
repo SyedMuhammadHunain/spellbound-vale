@@ -5,7 +5,7 @@ Source spec: `SPEC-living-girl.md`.
 **Tarteeb:** kapron ka masla → harkatein aur chaal → chari → roshni aur icons → aakhri checks. Sab se bara khatra (jism ka kapron se nikalna) sab se pehle.
 
 ## Phase 1: Kapre aur jism
-- [ ] **1. Jism kabhi bahar na nikle.** Pehle test jo har harkat ke darjanon lamhon mein taang, joota, baazu aur baal dhoondta hai (aaj wo fail hoga), phir chogay ki roktham rings ke beech bhi; kinara kone na banaye. Check: 0 nuqta bahar: chalna, daurna, side, ulta, dhalan, urna, jharoo, toofan, girna. Files: `girl-clothes.js`, `girl.js`, tests. Pehle: koi nahi
+- [x] **1. Jism kabhi bahar na nikle.** Pehle test jo har harkat ke darjanon lamhon mein taang, joota, baazu aur baal dhoondta hai (aaj wo fail hoga), phir chogay ki roktham rings ke beech bhi; kinara kone na banaye. Check: 0 nuqta bahar: chalna, daurna, side, ulta, dhalan, urna, jharoo, toofan, girna. Files: `girl-clothes.js`, `girl.js`, tests. Pehle: koi nahi
 - [ ] **2. Naye kapre aur theek jism.** Fold, halka andar ka skirt, collar, latakti patti, sunehri kaam, cape ka clasp; pajama; gardan aur kandhon mein koi khali jagah nahi. Check: samne, side, peeche aur neeche se tasveer; wahi larki lage. Files: `girl-clothes.js`, `girl.js`, tests. Pehle: 1
 - [ ] **3. Geele aur barfeele kapre.** Baarish mein aahista gehre aur bhari, barf mein topi aur kandhon par safedi jo daurne se jhare. Files: `girl-clothes.js`, `paint.js`, tests. Pehle: 2
 

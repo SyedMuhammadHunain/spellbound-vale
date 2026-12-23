@@ -18,6 +18,8 @@ const STORM_WIND = 22;
 const FLOOR_GAP = 0.02;
 const NEIGHBOUR = 0.9;
 const SIDEWAYS = 0.15;
+const TOES = 1.5; // her boots go on in front of the last bone, in lengths of that bone
+const SOFT = 0.4; // how much a piece of the robe hangs like the pieces beside it
 
 export const ROBE_COLOR = '#4b2a86';
 const GOLD = '#d9a441';
@@ -86,11 +88,12 @@ const PARTS = {
     stiff: 0.035,
     isAround: true, // the legs can never get to the other side of it
     material: () => paint(ROBE_COLOR, 0.045),
-    avoid: ['l', 'r'].flatMap((side) => [[`thigh_${side}`, `calf_${side}`, 0.125], [`calf_${side}`, `foot_${side}`, 0.125]]),
-    avoidInAir: ['l', 'r'].map((side) => [`foot_${side}`, `ball_${side}`, 0.09]),
+    avoid: ['l', 'r'].flatMap((side) => [
+      [`thigh_${side}`, `calf_${side}`, 0.15], [`calf_${side}`, `foot_${side}`, 0.15], [`foot_${side}`, `ball_${side}`, 0.1, TOES],
+    ]),
     shape(t, angle) {
       const fold = 1 + 0.09 * t * Math.cos(angle * 10);
-      const open = t ** 0.7;
+      const open = t ** 0.6;
       return oval(0, lerp(1.09, 0.13, t), -0.02, lerp(0.158, 0.43, open) * fold, lerp(0.132, 0.41, open) * fold, angle);
     },
   },
@@ -145,7 +148,7 @@ const PARTS = {
 };
 
 function createTube(name, part, bones, bind) {
-  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, avoidInAir = [], isAround } = part;
+  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, isAround } = part;
   const bone = bones[part.bone];
   const corner = (row, column) => new THREE.Vector3(...shape(row / (rows - 1), (column / columns) * Math.PI * 2));
   const rest = []; // the corners, seen from the bone
@@ -216,10 +219,8 @@ function createTube(name, part, bones, bind) {
   const boneAxis = new THREE.Vector3(0, 1, 0).transformDirection(bind.get(bone));
   const fromAxis = (to, point) => to.subVectors(point, place).addScaledVector(axis, -to.dot(axis));
   const side = new THREE.Vector3();
-  const toLine = ([from, to, radius]) => ({ from: bones[from], to: bones[to], radius, line: new THREE.Line3() });
-  const linesOnLand = avoid.map(toLine);
-  const linesInAir = [...linesOnLand, ...avoidInAir.map(toLine)];
-  let lines = linesOnLand;
+  const toLine = ([from, to, radius, longer = 1]) => ({ from: bones[from], to: bones[to], radius, longer, line: new THREE.Line3() });
+  const lines = avoid.map(toLine);
   const reaches = new Float32Array(chains);
   let isNew = true;
 
@@ -238,11 +239,22 @@ function createTube(name, part, bones, bind) {
   }
 
   // Cloth has no spikes and no gaps: where one chain is pushed out, its neighbours come along.
-  function smooth(row) {
+  function smooth(row, gathered) {
     const reach = (chain) => {
       const i = row * chains + chain;
       return move.subVectors(now[i], place).dot(fromAxis(side, target[i]).normalize());
     };
+    for (let sweep = 0; sweep < 2; sweep++) {
+      for (let chain = 0; chain < chains; chain++) {
+        const i = row * chains + chain;
+        const next = row * chains + ((chain + 1) % chains);
+        const last = row * chains + ((chain + chains - 1) % chains);
+        move.subVectors(now[next], target[next]).add(side.subVectors(now[last], target[last])).multiplyScalar(0.5);
+        move.add(target[i]).sub(now[i]).multiplyScalar(SOFT * (1 - 0.6 * gathered));
+        now[i].add(move);
+        before[i].add(move);
+      }
+    }
     for (let chain = 0; chain < chains; chain++) reaches[chain] = reach(chain);
     for (let sweep = 0; sweep < 3; sweep++) {
       for (let chain = 0; chain < chains; chain++) {
@@ -260,7 +272,34 @@ function createTube(name, part, bones, bind) {
     }
   }
 
-  function step(push, floor, gathered) {
+  // The cloth between two corners goes straight, so a knee could come through there although no
+  // corner touches it. Its middle is kept outside too, and takes both corners along.
+  const middle = new THREE.Vector3();
+  const pushed = new THREE.Vector3();
+  function coverBetween(first, second) {
+    middle.addVectors(now[first], now[second]).multiplyScalar(0.5);
+    fromAxis(outward, pushed.addVectors(target[first], target[second]).multiplyScalar(0.5)).normalize();
+    pushed.copy(middle);
+    for (const { line, radius } of lines) keepOutside(pushed, line, radius);
+    pushed.sub(middle);
+    if (pushed.lengthSq() < 1e-8) return;
+    if (first >= pinned * chains) now[first].add(pushed);
+    now[second].add(pushed);
+  }
+  function cover() {
+    for (let i = pinned * chains; i < now.length; i++) offset[i].subVectors(now[i], before[i]);
+    for (let i = pinned * chains; i < now.length; i++) {
+      fromAxis(outward, target[i]).normalize();
+      for (const { line, radius } of lines) keepOutside(now[i], line, radius);
+      coverBetween(i - chains, i);
+      const next = (i + 1) % chains === 0 ? i + 1 - chains : i + 1;
+      coverBetween(i, next);
+    }
+    // A leg moves the cloth, but does not throw it.
+    for (let i = pinned * chains; i < now.length; i++) before[i].subVectors(now[i], offset[i]);
+  }
+
+  function step(push, floor, gathered, isLast) {
     for (let i = pinned * chains; i < now.length; i++) {
       const point = now[i];
       const t = Math.floor(i / chains) / (rows - 1);
@@ -284,7 +323,9 @@ function createTube(name, part, bones, bind) {
       }
       point.y = Math.max(point.y, floor.height + (point.x - floor.x) * floor.slopeX + (point.z - floor.z) * floor.slopeZ + FLOOR_GAP);
     }
-    if (isAround) for (let row = pinned; row < rows; row++) smooth(row);
+    if (!isAround) return;
+    for (let row = pinned; row < rows; row++) smooth(row, gathered);
+    if (isLast) for (let sweep = 0; sweep < 2; sweep++) cover();
   }
 
   // Puts the corners around the chains. Written with plain numbers, because it is done for
@@ -327,7 +368,6 @@ function createTube(name, part, bones, bind) {
     meshes: lining ? [mesh, lining] : [mesh],
     // gathered: how far the robe closes around her legs, from 0 on land to 1
     update(dt, steps, push, floor, gathered) {
-      lines = gathered > 0 ? linesInAir : linesOnLand;
       hung.forEach((point, i) => target[i].copy(point).applyMatrix4(bone.matrixWorld));
       place.setFromMatrixPosition(bone.matrixWorld);
       facing.setFromRotationMatrix(bone.matrixWorld);
@@ -349,12 +389,13 @@ function createTube(name, part, bones, bind) {
       }
       lastPlace.copy(place);
       lastFacing.copy(facing);
-      for (const { from, to, line } of lines) {
+      for (const { from, to, longer, line } of lines) {
         line.start.setFromMatrixPosition(from.matrixWorld);
         line.end.setFromMatrixPosition(to.matrixWorld);
+        if (longer !== 1) line.end.sub(line.start).multiplyScalar(longer).add(line.start);
       }
       for (let i = 0; i < pinned * chains; i++) now[i].copy(target[i]);
-      for (let i = 0; i < steps; i++) step(push, floor, gathered);
+      for (let i = 0; i < steps; i++) step(push, floor, gathered, i === steps - 1);
       if (steps > 0) offset.forEach((point, i) => point.subVectors(now[i], target[i]));
       draw();
       if (lining) drawLining();
