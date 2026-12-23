@@ -210,8 +210,8 @@ function updateView(dt, now) {
     for (const part of [girl.root, girl.clothes, girl.fingertip]) part.visible = isVisible;
     girl.setColor(player.hand.light.material.color);
     if (!view.isInEyes) {
-      const { feet, yaw, pitch, velocity, hand, fall } = player;
-      girl.update(dt, { feet, yaw, pitch, velocity, hand, fall, time: now, wind: world.wind, floorAt: groundHeight });
+      const { feet, yaw, pitch, velocity, hand, fall, flightMode: mode } = player;
+      girl.update(dt, { feet, yaw, pitch, velocity, hand, fall, mode, time: now, wind: world.wind, floorAt: groundHeight });
     }
   }
   const from = view.isInEyes ? player.hand : girl;

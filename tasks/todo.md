@@ -4,7 +4,7 @@
 - [x] **1. Sar ki jaanch.** `base_female.zip` download, license file aur banane wale ke page par pakka. Dekhna ke sar us ke jism par baithta hai aur palkein hilti hain. Check: tasveerein, 3 MB tak. License CC0 na ho ya sar na baithe to chehra code se. Pehle: koi nahi
 - [x] **2. Azaad urna.** `F` se uthna, `W` jidhar dekho, 10 aur 20 m/s, naram rukna, 150 m ki hadd. Zameen, deewar, tane aur patthar ke andar na jaye. Check: 100 random uraanein. Files: `flight.js` (naya), `physics.js`, `player.js`, `main.js`, tests. Pehle: koi nahi
 - [x] **3. Utarna aur girna.** Phir se `F` par 6 s mein naram utarna: chhat, malbe aur jheel par bhi. Dhamaka lage to gir kar uthna. Check: 100 m se gir kar zameen chhoone ke 4 s mein khari. Files: `flight.js`, `player.js`, `physics.js`, tests. Pehle: 2
-- [ ] **4. Hawa mein us ka andaz.** Ruki ho to seedhi, tez ho to aage jhuki; chogha aur baal peeche lehrayen, 40 m/s par bhi jism ke andar na jayen. Check: tests, har taraf se screenshots. Files: `girl.js`, `girl-clothes.js`, tests. Pehle: 2
+- [x] **4. Hawa mein us ka andaz.** Ruki ho to seedhi, tez ho to aage jhuki; chogha aur baal peeche lehrayen, 40 m/s par bhi jism ke andar na jayen. Check: tests, har taraf se screenshots. Files: `girl.js`, `girl-clothes.js`, tests. Pehle: 2
 
 - [ ] **Checkpoint A:** urna, utarna, girna aur chhe jadoo hawa se chalte hain. Tests, build aur FPS theek.
 

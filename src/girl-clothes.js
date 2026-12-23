@@ -8,6 +8,11 @@ const MOST_STEPS = 4; // for one picture, on a slow computer
 const GRAVITY = 9.8;
 const DAMPING = 0.93; // speed that is left after each step
 const CARRIED = 0.86; // how much the air around her goes along with her
+const RISE = 0.12; // the share of a push from below that lifts her robe
+const LINING = 0.6; // where in the robe the lining is, from belt to hem
+const SLIP_MOST = 2.8; // metres per second that the air holds her clothes back, however fast she is
+const SLIP_ROBE = 0.2; // and her robe, once it is gathered around her legs
+const JUMP = 3; // metres in one picture; more is not flying but a jump to another place
 const WIND = 1.6;
 const STORM_WIND = 22;
 const FLOOR_GAP = 0.02;
@@ -80,7 +85,7 @@ const PARTS = {
     stiff: 0.035,
     isAround: true, // the legs can never get to the other side of it
     material: () => paint(ROBE_COLOR, 0.045),
-    avoid: ['l', 'r'].flatMap((side) => [[`thigh_${side}`, `calf_${side}`, 0.125], [`calf_${side}`, `foot_${side}`, 0.1]]),
+    avoid: ['l', 'r'].flatMap((side) => [[`thigh_${side}`, `calf_${side}`, 0.125], [`calf_${side}`, `foot_${side}`, 0.125]]),
     shape(t, angle) {
       const fold = 1 + 0.09 * t * Math.cos(angle * 10);
       const open = t ** 0.7;
@@ -153,7 +158,7 @@ function createTube(name, part, bones, bind) {
   }
   const lengths = hung.map((point, i) => (i < chains ? 0 : point.distanceTo(hung[i - chains])));
   const make = () => hung.map(() => new THREE.Vector3());
-  const [target, now, before, offset] = [make(), make(), make(), make()];
+  const [target, wanted, now, before, offset] = [make(), make(), make(), make(), make()];
 
   const geometry = new THREE.BufferGeometry();
   const positions = new Float32Array(rest.length * 3);
@@ -173,6 +178,30 @@ function createTube(name, part, bones, bind) {
   mesh.name = name;
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
+
+  // A piece of cloth across the inside of the robe, so that nobody can look up into it
+  let lining = null;
+  if (isAround) {
+    const inside = new THREE.BufferGeometry();
+    inside.setAttribute('position', new THREE.BufferAttribute(new Float32Array((columns + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    inside.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((columns + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    inside.setIndex(Array.from({ length: columns }, (_, i) => [columns, i, (i + 1) % columns]).flat());
+    lining = new THREE.Mesh(inside, createPaint({ color: ROBE_COLOR, side: THREE.DoubleSide }));
+    lining.name = 'lining';
+    lining.frustumCulled = false;
+  }
+  function drawLining() {
+    const { position, normal } = lining.geometry.attributes;
+    const from = Math.round((rows - 1) * LINING) * columns;
+    side.set(0, 0, 0);
+    for (let i = 0; i < columns; i++) {
+      position.copyAt(i, geometry.attributes.position, from + i);
+      side.addScaledVector(move.fromBufferAttribute(position, i), 1 / columns);
+    }
+    position.setXYZ(columns, side.x, side.y, side.z);
+    for (let i = 0; i <= columns; i++) normal.setXYZ(i, -axis.x, -axis.y, -axis.z);
+    position.needsUpdate = normal.needsUpdate = true;
+  }
 
   const place = new THREE.Vector3();
   const lastPlace = new THREE.Vector3();
@@ -225,7 +254,7 @@ function createTube(name, part, bones, bind) {
     }
   }
 
-  function step(push, floor) {
+  function step(push, floor, gathered) {
     for (let i = pinned * chains; i < now.length; i++) {
       const point = now[i];
       const t = Math.floor(i / chains) / (rows - 1);
@@ -233,7 +262,7 @@ function createTube(name, part, bones, bind) {
       before[i].copy(point);
       point.add(move).addScaledVector(push, STEP * STEP * t);
       point.y -= GRAVITY * STEP * STEP * t;
-      point.lerp(target[i], lerp(0.35, stiff, Math.sqrt(t)));
+      point.lerp(wanted[i], lerp(0.35, stiff + gathered * 0.12, Math.sqrt(t)));
       const above = now[i - chains];
       move.subVectors(point, above).setLength(lengths[i]);
       point.addVectors(above, move);
@@ -289,17 +318,26 @@ function createTube(name, part, bones, bind) {
   }
 
   return {
-    mesh,
-    update(steps, push, floor) {
+    meshes: lining ? [mesh, lining] : [mesh],
+    // gathered: how far the robe closes around her legs, from 0 to 1
+    update(dt, steps, push, floor, gathered) {
       hung.forEach((point, i) => target[i].copy(point).applyMatrix4(bone.matrixWorld));
       place.setFromMatrixPosition(bone.matrixWorld);
       facing.setFromRotationMatrix(bone.matrixWorld);
       axis.copy(boneAxis).transformDirection(bone.matrixWorld);
-      if (isNew || place.distanceTo(lastPlace) > 2 || facing.angleTo(lastFacing) > 1.5) {
+      target.forEach((point, i) => {
+        wanted[i].copy(point);
+        if (isAround) wanted[i].addScaledVector(fromAxis(side, point), (-gathered * Math.floor(i / chains)) / (rows - 1));
+      });
+      if (isNew || place.distanceTo(lastPlace) > JUMP || facing.angleTo(lastFacing) > 1.5) {
         target.forEach((point, i) => { now[i].copy(point); before[i].copy(point); });
         isNew = false;
       } else {
-        const carried = lastPlace.sub(place).multiplyScalar(-CARRIED);
+        const carried = move.subVectors(place, lastPlace);
+        const way = carried.length();
+        const slip = way > 0 ? Math.min(1 - CARRIED, ((isAround ? lerp(SLIP_MOST, SLIP_ROBE, gathered) : SLIP_MOST) * dt) / way) : 0;
+        const upwards = isAround ? Math.min(0, carried.dot(axis)) * slip * (1 - RISE) : 0; // she sinks: the robe stays down
+        carried.multiplyScalar(1 - slip).addScaledVector(axis, upwards);
         for (const points of [now, before]) for (const point of points) point.add(carried);
       }
       lastPlace.copy(place);
@@ -309,9 +347,10 @@ function createTube(name, part, bones, bind) {
         line.end.setFromMatrixPosition(to.matrixWorld);
       }
       for (let i = 0; i < pinned * chains; i++) now[i].copy(target[i]);
-      for (let i = 0; i < steps; i++) step(push, floor);
+      for (let i = 0; i < steps; i++) step(push, floor, gathered);
       if (steps > 0) offset.forEach((point, i) => point.subVectors(now[i], target[i]));
       draw();
+      if (lining) drawLining();
     },
   };
 }
@@ -352,14 +391,14 @@ export function createClothes(bones) {
   addFixedParts(bones);
   const group = new THREE.Group();
   const tubes = Object.entries(PARTS).map(([name, part]) => createTube(name, part, bones, bind));
-  group.add(...tubes.map((tube) => tube.mesh));
+  group.add(...tubes.flatMap((tube) => tube.meshes));
   const push = new THREE.Vector3();
   const place = new THREE.Vector3();
   let unspent = 0;
 
   return {
     group,
-    update(dt, wind, floorAt) {
+    update(dt, wind, floorAt, gathered = 0) {
       unspent = Math.min(unspent + dt, MOST_STEPS * STEP);
       const steps = Math.floor(unspent / STEP + 1e-6);
       unspent -= steps * STEP;
@@ -368,7 +407,7 @@ export function createClothes(bones) {
       const height = floorAt(x, z);
       const floor = { x, z, height, slopeX: (floorAt(x + 0.5, z) - height) * 2, slopeZ: (floorAt(x, z + 0.5) - height) * 2 };
       windAt(place, wind, push);
-      for (const tube of tubes) tube.update(steps, push, floor);
+      for (const tube of tubes) tube.update(dt, steps, push, floor, gathered);
     },
   };
 }
