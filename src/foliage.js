@@ -1,7 +1,7 @@
 // The materials of trees and stones. Leaves are painted pictures of a whole bunch, which always
 // turn towards the viewer; that looks full and costs almost nothing.
 import * as THREE from 'three';
-import { createPaint } from './paint.js';
+import { createPaint, weathered } from './paint.js';
 
 const SEEN_FROM = 0.4; // more transparent parts of a picture are left out
 
@@ -38,6 +38,7 @@ function createPane(windows) {
   const material = createPaint({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.windows = windows;
+    weathered(shader);
     shader.fragmentShader = `uniform float windows;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
       float clear = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));
       vec3 glass = vColor.rgb / clear; // coloured glass colours its light
@@ -51,6 +52,7 @@ function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
   const material = create({ ...(map && { map, alphaTest: SEEN_FROM }), side: isTwoSided ? THREE.DoubleSide : THREE.FrontSide });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { time: wind.time, storm: wind.storm });
+    if (material.isMeshToonMaterial) weathered(shader);
     shader.vertexShader = `${isSwaying ? SWAY : ''}\n${isLeaf ? 'attribute vec3 leaf; varying vec3 puff;' : ''}\n${shader.vertexShader}`
       .replace('#include <project_vertex>', `${place(isSwaying)}
         ${isLeaf ? `${TURN_TO_VIEWER}

@@ -56,7 +56,7 @@ export function createPiece(options) {
   };
 }
 
-// A window that leaves its wall shines no more.
+// A window that leaves its wall, or has burnt, shines no more.
 export function putOut(piece) {
   if (piece.isWindow) piece.color.copy(DARK_GLASS);
 }
@@ -138,6 +138,7 @@ export function ignite(piece) {
   if (piece.burns) piece.burning = piece.burnTime * (0.7 + Math.random() * 0.6);
   else {
     piece.color.lerp(CHARCOAL, 0.55); // stone only gets sooty
+    putOut(piece);
     piece.charred = true;
   }
   piece.changed = true;
@@ -161,6 +162,7 @@ function updateFire(piece, structure, dt) {
   if (piece.burning <= 0) {
     piece.burning = 0;
     piece.charred = true;
+    putOut(piece);
     if (piece.leaf || piece.dry) piece.scale.setScalar(0.001);
     if (burnsDown && piece.state === 'solid') { // it cannot hold anything any more
       loosen(piece, STILL);

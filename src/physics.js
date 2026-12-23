@@ -648,6 +648,11 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     return hit ? Math.min(ground, Math.max(0, hit.time_of_impact - 0.3)) : ground;
   }
 
+  // Is there a wall or a roof overhead? Leaves let the rain through.
+  function isUnderRoof({ x, y, z }) {
+    return world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: 1, z: 0 }), 16, true, undefined, groups(PLAYER, WALL | CHUNK)) !== null;
+  }
+
   // How far a ball can go before it touches the ground, a building or rubble that lies still.
   function freeWay(from, direction, distance, radius) {
     const isStill = (collider) => {
@@ -693,6 +698,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     addWalker,
     freeWay,
     heightOver,
+    isUnderRoof,
     // This structure is not awake any more, see sleepers.js.
     forget({ pieces }) { pieces.forEach(removeBody); },
     addLimpBody,

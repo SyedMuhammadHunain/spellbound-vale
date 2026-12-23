@@ -21,8 +21,9 @@ function waterGeometry(pond) {
 
 // Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
 // glints of the sun. groundUniforms tell how deep it is.
-function createWaterMaterial(groundUniforms, glint, path) {
-  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint }, path }, {
+function createWaterMaterial(groundUniforms, glint, path, rain) {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain }, {
+    weather: 'water',
     vertexHead: 'varying vec3 spot;',
     replaceInVertex: { begin_vertex: 'vec3 transformed = position; spot = (modelMatrix * vec4(position, 1.0)).xyz;' },
     fragmentHead: `
@@ -30,6 +31,16 @@ function createWaterMaterial(groundUniforms, glint, path) {
       uniform vec3 sun;
       uniform vec3 glint;
       uniform float path;
+      uniform float rain;
+      // Small rings where drops fall: one after the other in every cell
+      float dropsAt(vec2 at) {
+        vec2 cell = floor(at);
+        float luck = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+        float turn = time * 1.3 + luck * 7.0;
+        vec2 middle = 0.5 + 0.22 * sin(vec2(1.7, 2.9) * floor(turn) + luck * 40.0);
+        float age = fract(turn);
+        return step(fract(luck * 7.0), rain) * (1.0 - age) * (1.0 - smoothstep(0.02, 0.06, abs(length(at - cell - middle) - age * 0.28)));
+      }
       vec2 cellPoint(vec2 cell) {
         vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
         return 0.5 + 0.38 * sin(time * 0.9 + 6.2831 * h);
@@ -60,6 +71,7 @@ function createWaterMaterial(groundUniforms, glint, path) {
         float near = 1.0 - smoothstep(25.0, 90.0, away);
         float net = near > 0.0 ? netAt(spot.xz * 0.55 + sin(spot.zx * 0.4 + time * 0.3) * 0.25) * near : 0.0;
         water += vec3(0.12, 0.2, 0.18) * net * (1.0 - 0.6 * smoothstep(0.4, 1.6, deep));
+        if (rain > 0.0 && away < 50.0) water += vec3(0.35, 0.42, 0.45) * (dropsAt(spot.xz * 1.4) + dropsAt(spot.xz * 2.3 + 7.3)) * smoothstep(50.0, 20.0, away);
         float lap = 0.1 + 0.05 * sin(time * 1.1 + spot.x * 0.35 + spot.z * 0.27);
         float foam = 1.0 - smoothstep(lap, lap + 0.05, deep);
         diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.85);
@@ -117,7 +129,8 @@ function createRings(scene, daylight) {
 // look: the colours of this moment, see day.js
 export function createWater(scene, groundUniforms, look) {
   const path = { value: 0 };
-  const material = createWaterMaterial(groundUniforms, look.glint, path);
+  const rain = { value: 0 };
+  const material = createWaterMaterial(groundUniforms, look.glint, path, rain);
   const rings = createRings(scene, look.cloud);
   const surfaces = PONDS.map((pond) => {
     const surface = new THREE.Mesh(waterGeometry(pond), material);
@@ -130,6 +143,7 @@ export function createWater(scene, groundUniforms, look) {
     addRings: rings.add,
     update(dt, time) {
       path.value = look.path;
+      rain.value = look.rain;
       surfaces.forEach((surface, i) => { surface.position.y = waveHeight(PONDS[i], time); });
       rings.update(dt, time);
     },

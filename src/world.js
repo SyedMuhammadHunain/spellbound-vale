@@ -1,6 +1,7 @@
 // The world: puts land, plants, water, sky, trees and buildings together, and lights them.
 import * as THREE from 'three';
 import { lightDirection } from './day.js';
+import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
 import { createLand, createLandMap } from './land.js';
 import { createPlants } from './plants.js';
@@ -61,12 +62,16 @@ export function createWorld(scene, look) {
     skylight.groundColor.copy(look.below);
     skylight.intensity = look.ambient;
     windows.value = look.windows;
+    weather.wet.value = look.wet;
+    weather.white.value = look.white;
+    weather.sheen.value.copy(look.low);
   }
 
   return {
     structures,
     sleepers,
     pieceMaterials,
+    groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 

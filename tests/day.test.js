@@ -108,3 +108,60 @@ test('stars come out in the dark only, and white things turn blue at night', () 
   const { r, b } = at.night.white;
   assert.ok(b > r * 2 && b > 0.2 && r < 0.2, 'dim and blue, not black');
 });
+
+test('the key changes the weather softly: clear, rain, snow, clear', () => {
+  const day = createDay();
+  assert.equal(day.weather, 'clear');
+  let before = numbersOf(day.look);
+  for (const [name, falls] of [['rain', [1, 0]], ['snow', [0, 1]], ['clear', [0, 0]]]) {
+    day.nextWeather();
+    assert.equal(day.weather, name);
+    run(day, 4.1, () => {
+      const now = numbersOf(day.look);
+      now.forEach((value, i) => assert.ok(Math.abs(value - before[i]) < 0.09, `${name}: ${before[i]} to ${value}`));
+      before = now;
+    });
+    assert.deepEqual([day.look.rain, day.look.snow], falls);
+  }
+});
+
+test('land gets wet at once and dries in 30 s, snow lies after 30 s and melts in 60', () => {
+  const day = createDay();
+  day.nextWeather();
+  run(day, 15);
+  assert.equal(day.look.wet, 1);
+  day.nextWeather(); // snow
+  run(day, 15);
+  assert.ok(day.look.white > 0.2 && day.look.white < 0.8);
+  run(day, 19);
+  assert.equal(day.look.white, 1);
+  day.nextWeather(); // clear
+  run(day, 25);
+  assert.ok(day.look.white > 0.4);
+  run(day, 40);
+  assert.equal(day.look.white, 0);
+  day.nextWeather();
+  run(day, 15);
+  day.nextWeather();
+  day.nextWeather();
+  run(day, 36);
+  assert.equal(day.look.wet, 0);
+});
+
+test('in every mix one can still see: neither too dark nor too misty', () => {
+  const day = createDay();
+  for (let time = 0; time < 4; time++) {
+    for (let weather = 0; weather < 3; weather++) {
+      const { look } = day;
+      const { r, g, b } = look.above;
+      const name = `${day.time}, ${day.weather}`;
+      assert.ok(look.ambient * (r * 0.3 + g * 0.55 + b * 0.15) > 0.28, name);
+      assert.ok(Math.exp(-((0.00135 * 1.9 * look.haze * 60) ** 2)) > 0.6, `60 m away in the forest: ${name}`);
+      for (const value of numbersOf(look)) assert.ok(value > -1.01 && value < 6, name);
+      day.nextWeather();
+      run(day, 4.1);
+    }
+    day.nextTime();
+    run(day, 4.1);
+  }
+});

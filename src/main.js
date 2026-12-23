@@ -19,6 +19,7 @@ import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createHint } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
+import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -57,6 +58,7 @@ const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
 const broom = createBroom(scene, effects);
 const windLines = createWindLines(scene);
+const weather = createWeather(scene, world.groundUniforms, physics.isUnderRoof);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
@@ -149,6 +151,7 @@ addEventListener('keydown', (event) => {
   if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
   if (event.code === 'KeyT' && !event.repeat) day.nextTime();
+  if (event.code === 'KeyG' && !event.repeat) day.nextWeather();
   if (event.code === 'Space') {
     event.preventDefault();
     spaceDown = true;
@@ -310,6 +313,7 @@ renderer.setAnimationLoop(() => {
   chimneySmoke.update(dt, player.feet);
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
+  weather.update(dt, camera.position, day.look);
   effects.update(dt);
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.moment.purple, day.look.stars);

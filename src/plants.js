@@ -280,6 +280,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
       vertexHead: 'varying vec2 place;',
       replaceInVertex: { begin_vertex: 'vec3 transformed = position; place = position.xz;' },
       fragmentHead: 'varying vec2 place;',
+      weather: 'puddles',
       replaceInFragment: {
         color_fragment: `
           vec4 ground = texture2D(colorMap, onMap(place));

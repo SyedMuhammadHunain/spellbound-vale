@@ -1,4 +1,4 @@
-// What time it is, and what the world looks like then. Only numbers and colours, no drawing.
+// What time it is and what the weather does, and what the world looks like then. Only numbers and colours, no drawing.
 import * as THREE from 'three';
 import { GROUND_LIGHT, SKY_LIGHT } from './paint.js';
 
@@ -7,6 +7,11 @@ export const DAY_LENGTH = 720;
 const NIGHT_FROM = DAY_LENGTH - TIMES.night;
 const NOON = NIGHT_FROM / 2;
 const CHANGE_TIME = 4; // seconds after the key
+const WEATHERS = ['clear', 'rain', 'snow'];
+const SOAK_TIME = 12; // seconds until everything is wet
+const DRY_TIME = 30;
+const SNOW_TIME = 30; // until everything is white
+const MELT_TIME = 60;
 const FULLEST = 0.4; // the key leads to this part of a time, where it looks most like itself
 const LOWEST_LIGHT = 0.26; // lower light would not reach the land any more
 const LIGHT_STEP = 0.0035; // radians; a light that turns in every picture makes shadows tremble
@@ -19,6 +24,7 @@ export const lightDirection = HIGHEST.clone();
 
 const raw = (r, g, b) => new THREE.Color(r, g, b);
 const color = (name) => new THREE.Color(name);
+const brightnessOf = ({ r, g, b }) => 0.3 * r + 0.55 * g + 0.15 * b;
 
 // light and power: sun or moon. above, below and ambient: light from the sky and from the ground.
 // low, middle, high: the sky from the horizon up; low is also the haze. glow: round the sun.
@@ -79,6 +85,31 @@ function mixLooks(target, from, to, share) {
   }
 }
 
+// Clouds take the colours out of the sky and dim sun and moon. How bright they are depends on the time.
+// tint: colour of the clouds. low, middle, high, cloud: how bright the sky is, compared with its horizon in clear weather.
+const OVERCAST = {
+  rain: { tint: raw(0.95, 1.02, 1.05), low: 0.55, middle: 0.4, high: 0.3, cloud: 0.68, power: 0.3, ambient: 0.92, haze: 3 },
+  snow: { tint: raw(1.02, 1, 0.98), low: 1, middle: 0.86, high: 0.7, cloud: 0.95, power: 0.5, ambient: 1.02, haze: 3.4 },
+};
+const grey = new THREE.Color();
+function coverSky(look, { tint, power, ambient, haze, ...sky }, share) {
+  if (share === 0) return;
+  const light = brightnessOf(look.low) + 0.03; // at night never black
+  const air = 1 / brightnessOf(look.above); // clouds have a little of the colour of their time
+  look.ambient += 0.25 * look.stars * share;
+  for (const name of ['low', 'middle', 'high']) look[name].lerp(grey.copy(tint).multiply(look.above).multiplyScalar(air).multiplyScalar(light * sky[name]), share);
+  look.cloud.lerp(grey.copy(tint).multiply(look.above).multiplyScalar(air * brightnessOf(look.cloud) * sky.cloud), share);
+  look.light.lerp(grey.setScalar(brightnessOf(look.light)), share * 0.7);
+  look.power *= 1 + (power - 1) * share;
+  look.ambient *= 1 + (ambient - 1) * share;
+  look.haze *= 1 + (haze - 1) * share;
+  for (const name of ['glow', 'glint']) look[name].multiplyScalar(1 - share);
+  for (const name of ['path', 'stars']) look[name] *= 1 - share;
+}
+
+// Goes towards a goal at a steady pace.
+const approach = (value, goal, step) => (value < goal ? Math.min(goal, value + step) : Math.max(goal, value - step));
+
 // The sun goes over the land by day and under it at night, and the moon is always opposite.
 function sunAngle(clock) {
   return clock < NIGHT_FROM ? (Math.PI * clock) / NIGHT_FROM : Math.PI * (1 + (clock - NIGHT_FROM) / TIMES.night);
@@ -91,11 +122,17 @@ export function createDay() {
   const look = Object.fromEntries(Object.entries(LOOKS.day).map(([name, value]) => [name, value.clone?.() ?? value]));
   look.sun = new THREE.Vector3();
   look.moon = new THREE.Vector3();
+  // rain, snow: how much of it falls. wet, white: how much of it lies on the land. cover: clouds. All from 0 to 1.
+  Object.assign(look, { rain: 0, snow: 0, wet: 0, white: 0, cover: 0 });
+  let weather = 'clear';
+  const falls = { rain: 0, snow: 0 }; // at a steady pace; look has the soft curve of it
 
   function show() {
     const next = MOMENTS.findIndex(({ at }) => at > clock);
     const [from, to] = [MOMENTS[next - 1], MOMENTS[next]];
     mixLooks(look, from.look, to.look, THREE.MathUtils.smoothstep(clock, from.at, to.at));
+    for (const name of ['snow', 'rain']) coverSky(look, OVERCAST[name], look[name]);
+    look.cover = Math.max(look.rain, look.snow);
     const angle = sunAngle(clock);
     placeOnSky(look.sun, angle);
     look.moon.copy(look.sun).negate();
@@ -105,11 +142,22 @@ export function createDay() {
       lightDirection.setY(0).setLength(Math.sqrt(1 - LOWEST_LIGHT ** 2)).setY(LOWEST_LIGHT);
     }
   }
+  function updateWeather(dt) {
+    for (const name of ['rain', 'snow']) {
+      falls[name] = approach(falls[name], weather === name ? 1 : 0, dt / CHANGE_TIME);
+      look[name] = THREE.MathUtils.smoothstep(falls[name], 0, 1);
+    }
+    look.wet = approach(look.wet, weather === 'rain' ? 1 : 0, dt / (weather === 'rain' ? SOAK_TIME : DRY_TIME));
+    look.white = approach(look.white, weather === 'snow' ? 1 : 0, dt / (weather === 'snow' ? SNOW_TIME : MELT_TIME));
+  }
   show();
 
   return {
     look,
     get time() { return timeAt(clock); },
+    get weather() { return weather; },
+
+    nextWeather() { weather = WEATHERS[(WEATHERS.indexOf(weather) + 1) % WEATHERS.length]; },
 
     // Hurries on to the next time of day.
     nextTime() {
@@ -132,6 +180,7 @@ export function createDay() {
       } else {
         clock = (clock + dt) % DAY_LENGTH;
       }
+      updateWeather(dt);
       show();
     },
   };

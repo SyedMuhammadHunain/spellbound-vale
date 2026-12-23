@@ -245,3 +245,12 @@ test('the player stays inside the garden', () => {
   const feet = walk([], { x: WALK_RADIUS - 7, z: 0 }, EAST, 4);
   assert.ok(feet.x < WALK_RADIUS + 1);
 });
+
+test('a wall or roof overhead keeps the rain off, leaves do not', () => {
+  const roof = group(block(0, 4, 0, [4, 0.3, 4]));
+  const crown = group(block(20, 4, 0, [4, 1, 4], { leaf: true, shape: 'leaves' }));
+  const physics = createPhysics([roof, crown]);
+  physics.update(1 / 60);
+  const under = (x) => physics.isUnderRoof(new THREE.Vector3(x, groundHeight(x, 0) + 1.7, 0));
+  assert.deepEqual([under(0), under(10), under(20)], [true, false, false]);
+});

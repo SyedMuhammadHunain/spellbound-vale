@@ -58,8 +58,9 @@ export function paintCloud(kind, wide = WIDE, high = HIGH) {
 
 // look is changed in place, so the sky always has the colours of this moment.
 function createDome(look) {
-  const uniforms = Object.fromEntries(['sun', 'moon', 'low', 'middle', 'high', 'glow'].map((name) => [name, { value: look[name] }]));
+  const uniforms = Object.fromEntries(['sun', 'moon', 'low', 'middle', 'high', 'glow', 'cloud'].map((name) => [name, { value: look[name] }]));
   uniforms.stars = { value: 0 };
+  uniforms.cover = { value: 0 };
   uniforms.time = { value: 0 };
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -80,6 +81,8 @@ function createDome(look) {
       uniform vec3 glow;
       uniform vec3 moon;
       uniform float stars;
+      uniform float cover;
+      uniform vec3 cloud;
       uniform float time;
       varying vec3 way;
       float dice(vec3 at) { return fract(sin(dot(at, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -103,6 +106,18 @@ function createDome(look) {
         dark += smoothstep(0.15, 0.11, length(at - vec2(-0.45, -0.32)));
         return mix(vec3(0.86, 0.9, 0.86), vec3(0.5, 0.62, 0.8), min(dark, 1.0) * 0.75);
       }
+      float hills(vec2 at) {
+        vec3 cell = vec3(floor(at), 5.0);
+        vec2 t = smoothstep(0.0, 1.0, at - cell.xy);
+        return mix(mix(dice(cell), dice(cell + vec3(1.0, 0.0, 0.0)), t.x),
+          mix(dice(cell + vec3(0.0, 1.0, 0.0)), dice(cell + vec3(1.0, 1.0, 0.0)), t.x), t.y);
+      }
+      // A thick blanket of clouds in three clean tones
+      float blanketAt(vec3 to) {
+        vec2 at = to.xz / (to.y + 0.18) * 1.1 + time * vec2(0.02, 0.01);
+        float high = hills(at) * 0.55 + hills(at * 2.3 + 9.0) * 0.3 + hills(at * 5.1 + 4.0) * 0.15;
+        return 0.5 * smoothstep(0.4, 0.45, high) + 0.5 * smoothstep(0.55, 0.6, high);
+      }
       void main() {
         vec3 to = normalize(way);
         float up = max(to.y, 0.0);
@@ -110,7 +125,10 @@ function createDome(look) {
         color = mix(color, high, smoothstep(0.2, 0.95, up));
         float near = max(dot(to, sun), 0.0);
         color += glow * (0.22 * pow(near, 7.0) + 0.45 * pow(near, 90.0));
-        color = mix(color, vec3(2.6, 2.3, 1.7), smoothstep(0.99905, 0.9993, near));
+        color = mix(color, vec3(2.6, 2.3, 1.7), smoothstep(0.99905, 0.9993, near) * (1.0 - cover));
+        if (cover > 0.0 && to.y > 0.0) {
+          color = mix(color, cloud * (0.42 + 0.4 * blanketAt(to)), cover * smoothstep(0.02, 0.3, up) * 0.75);
+        }
         if (stars > 0.0 && to.y > 0.03) {
           float seen = stars * smoothstep(0.03, 0.3, up);
           color += vec3(0.85, 0.92, 1.1) * seen * (starsAt(to, 70.0, 0.05, 0.3) * 0.7 + starsAt(to, 26.0, 0.035, 0.32));
@@ -168,8 +186,12 @@ export function createSky(scene, look) {
     update(dt, { x, z }) {
       clouds.rotation.y += dt * DRIFT;
       uniforms.stars.value = look.stars;
+      uniforms.cover.value = look.cover;
       uniforms.time.value += dt;
-      for (const { color } of materials) color.copy(look.cloud);
+      for (const material of materials) {
+        material.color.copy(look.cloud);
+        material.opacity = 1 - 0.8 * look.cover; // they get lost in the blanket
+      }
       scene.fog.color.copy(look.low);
       scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);
     },

@@ -34,7 +34,8 @@ test('a window that comes off its wall goes dark, and shines again when it is he
 });
 
 test('a window that burns goes dark, also one between stones', () => {
-  for (const building of [createHouse(0, 0, '#d9743a'), createTower(0, 0, '#d1493f')]) {
+  const chapel = villageSites().find((site) => site.kind === 'chapel').create();
+  for (const building of [createHouse(0, 0, '#d9743a'), createTower(0, 0, '#d1493f'), chapel]) {
     const [pane] = panesOf(building);
     ignite(pane);
     for (let t = 0; t < 8; t += 0.05) updateStructures([{ ...building, pieces: [pane] }], 0.05);
