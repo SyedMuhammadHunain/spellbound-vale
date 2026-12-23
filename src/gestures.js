@@ -19,7 +19,8 @@ const SHORTCUTS = {
 const HOLD_TIME = 0.2; // a gesture must last this long before it counts
 const QUIET_TIME = 1; // after a pinch, the opening hand must not cast
 
-export function createCaster({ cast, release }) {
+// refuse is told of a press that came before the spell was ready.
+export function createCaster({ cast, release, refuse = () => {} }) {
   const names = Object.keys(SPELLS);
   const readyAt = Object.fromEntries(names.map((n) => [n, 0]));
   let selected = 'fireball';
@@ -27,6 +28,7 @@ export function createCaster({ cast, release }) {
   let candidate = null;
   let candidateSince = 0;
   let blocked = false; // after a throw, the new gesture must not cast
+  let isPressed = false; // since the last update
   let buttonWasDown = false;
   let lastPinch = -Infinity;
   let pausedUntil = 0;
@@ -59,10 +61,14 @@ export function createCaster({ cast, release }) {
 
     spend,
 
+    // The button went down. It counts even if it is up again before the next update.
+    press() { isPressed = true; },
+
     // For every picture in which nothing can be cast. What is held drops.
     stop(now) {
       if (holding) release(false);
       holding = null;
+      isPressed = false;
       pausedUntil = Math.max(pausedUntil, now + 0.05);
     },
 
@@ -92,9 +98,11 @@ export function createCaster({ cast, release }) {
       const gestureSpell = gesture === 'Open_Palm' ? selected : SHORTCUTS[gesture];
       if (gestureSpell && !blocked && candidate === gesture) tryCast(gestureSpell, 'hand', now);
 
-      if (buttonDown) tryCast(selected, 'button', now);
+      if (isPressed && now < readyAt[selected] && selected !== 'slash') refuse(selected);
+      if (buttonDown || isPressed) tryCast(selected, 'button', now);
       else if (buttonWasDown) endHold('button', true);
-      buttonWasDown = buttonDown;
+      buttonWasDown = buttonDown || isPressed;
+      isPressed = false;
     },
   };
 }

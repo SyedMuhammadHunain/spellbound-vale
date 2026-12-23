@@ -122,6 +122,7 @@ addEventListener('keydown', (event) => {
   if (event.code === 'Space') {
     event.preventDefault();
     spaceDown = true;
+    if (!event.repeat) caster.press();
   }
   const spell = Object.keys(SPELLS).find((id) => event.code === `Digit${SPELLS[id].key}`);
   if (spell) caster.select(spell);
@@ -130,8 +131,12 @@ addEventListener('keyup', (event) => { if (event.code === 'Space') spaceDown = f
 addEventListener('blur', () => { spaceDown = mouseDown = false; });
 canvas.addEventListener('mousedown', (event) => {
   if (!isPlaying || event.button !== 0) return;
-  if (isLocked()) mouseDown = true;
-  else lockMouse(); // this click only takes the mouse back
+  if (!isLocked()) {
+    lockMouse(); // this click only takes the mouse back
+    return;
+  }
+  mouseDown = true;
+  caster.press();
 });
 addEventListener('mouseup', () => { mouseDown = false; });
 addEventListener('mousemove', (event) => {

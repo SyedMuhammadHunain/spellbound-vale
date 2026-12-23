@@ -7,6 +7,7 @@ function setup() {
   const caster = createCaster({
     cast: (spell) => log.push(spell),
     release: (thrown) => log.push(thrown ? 'throw' : 'drop'),
+    refuse: (spell) => log.push(`not yet: ${spell}`),
   });
   let now = 10;
   // Shows one gesture for a while, at 50 steps per second.
@@ -127,4 +128,43 @@ test('nothing is cast while a slash is on its way', () => {
   assert.deepEqual(log, []);
   show('Victory', 0.4);
   assert.deepEqual(log, ['lightning']);
+});
+
+test('a press that is over before the next picture still casts, once', () => {
+  const { log, caster, show } = setup();
+  caster.press();
+  show(null, 1.5);
+  assert.deepEqual(log, ['fireball']);
+});
+
+test('a very short press takes a thing and lets it go', () => {
+  const { log, caster, show } = setup();
+  caster.select('telekinesis');
+  caster.press();
+  show(null, 0.1);
+  assert.deepEqual(log, ['telekinesis', 'throw']);
+});
+
+test('a press while the spell is not ready is refused and does nothing later', () => {
+  const { log, caster, show } = setup();
+  caster.press();
+  show(null, 0.1);
+  caster.press();
+  show(null, 2);
+  assert.deepEqual(log, ['fireball', 'not yet: fireball']);
+});
+
+test('holding the button is refused at most once for each press', () => {
+  const { log, caster, show } = setup();
+  caster.press();
+  show(null, SPELLS.fireball.cooldown * 1.5, true);
+  assert.deepEqual(log, ['fireball', 'fireball']);
+});
+
+test('a press while she lies on the ground is forgotten', () => {
+  const { log, caster, show } = setup();
+  caster.press();
+  caster.stop(10);
+  show(null, 1);
+  assert.deepEqual(log, []);
 });
