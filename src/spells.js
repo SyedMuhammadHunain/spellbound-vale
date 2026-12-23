@@ -57,6 +57,7 @@ export function createSpells({ scene, camera, world, effects, orb }) {
     if (isWater) {
       effects.burst(point, '#8fdcff', 160, 11, 0.4, 1.3, 14);
       effects.puff(point, '#eefaff', 25, 1.5, 2);
+      world.addRings(point, 8);
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
       world.burnPlants(point, radius * 0.7);
     }

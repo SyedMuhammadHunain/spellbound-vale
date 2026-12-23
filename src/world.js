@@ -1,7 +1,7 @@
 // The garden: land, grass, flowers, ponds, sky, sun and clouds.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundHeight, pondAt, waterHeight, TOWERS, HOUSES, PONDS, TREES } from './ground.js';
+import { groundHeight, pondAt, waterHeight, waveHeight, TOWERS, HOUSES, PONDS, TREES } from './ground.js';
 import { createTower, createHouse, createTree } from './buildings.js';
 
 const GRASS_COUNT = 60000;
@@ -9,6 +9,8 @@ const FLOWER_COUNT = 80;
 const GREEN_RADIUS = 58;
 const SUN_DIRECTION = new THREE.Vector3(-0.35, 0.55, -0.75).normalize();
 const FLOWER_COLORS = ['#ff5d8f', '#ffd23f', '#ffffff', '#b57bff', '#ff7b39'];
+const RING_COUNT = 12;
+const RING_TIME = 2.2;
 const BURNT = new THREE.Color('#2a2218');
 
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
@@ -192,6 +194,41 @@ function createSky(scene) {
   return clouds;
 }
 
+// Rings that spread over a pond after a splash. Only a picture; they push nothing.
+function createRings(scene) {
+  const geometry = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
+  const rings = Array.from({ length: RING_COUNT }, () => {
+    const material = new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.visible = false;
+    mesh.age = Infinity;
+    scene.add(mesh);
+    return mesh;
+  });
+  let next = 0;
+  return {
+    add(point, strength) {
+      for (let i = 0; i < 3; i++) {
+        const ring = rings[next++ % RING_COUNT];
+        ring.position.copy(point);
+        ring.age = -i * 0.3;
+        ring.strength = Math.min(1, strength / 8);
+      }
+    },
+    update(dt) {
+      for (const ring of rings) {
+        ring.age += dt;
+        ring.visible = ring.age > 0 && ring.age < RING_TIME;
+        if (!ring.visible) continue;
+        const pond = pondAt(ring.position.x, ring.position.z);
+        ring.position.y = waveHeight(pond, wind.time.value) + 0.03;
+        ring.scale.setScalar(0.3 + ring.age * (1 + ring.strength));
+        ring.material.opacity = 0.6 * (1 - ring.age / RING_TIME) * (0.4 + ring.strength);
+      }
+    },
+  };
+}
+
 export function createWorld(scene) {
   const clouds = createSky(scene);
   scene.add(new THREE.HemisphereLight('#dff4ff', '#6d9a4a', 1.7));
@@ -207,6 +244,7 @@ export function createWorld(scene) {
   const flowers = createField(flowerGeometry(), addWind(new THREE.MeshLambertMaterial({ vertexColors: true })), flowerSpots());
   scene.add(grass, flowers);
 
+  const rings = createRings(scene);
   const waterMaterial = new THREE.MeshPhongMaterial({ color: '#3fb4e0', transparent: true, opacity: 0.82, shininess: 120 });
   const ponds = PONDS.map((pond) => {
     const water = new THREE.Mesh(new THREE.CircleGeometry(pond.r, 40).rotateX(-Math.PI / 2), waterMaterial);
@@ -241,6 +279,8 @@ export function createWorld(scene) {
       for (const field of [grass, flowers]) field.change(isWithin(point, radius), 1, false);
     },
 
+    addRings: rings.add,
+
     setStorm(position, strength) {
       wind.storm.value.set(position.x, position.z, 0, strength);
     },
@@ -249,8 +289,9 @@ export function createWorld(scene) {
       wind.time.value += dt;
       clouds.rotation.y += dt * 0.004;
       ponds.forEach((water, i) => {
-        water.position.y = waterHeight(PONDS[i]) + Math.sin(wind.time.value * 1.3 + i) * 0.03;
+        water.position.y = waveHeight(PONDS[i], wind.time.value);
       });
+      rings.update(dt);
       // Shadows only need to be sharp around the player. Whole steps stop them shimmering.
       sunlight.target.position.set(Math.round(playerPosition.x / 4) * 4, 0, Math.round(playerPosition.z / 4) * 4);
       sunlight.position.copy(sunlight.target.position).addScaledVector(SUN_DIRECTION, 80);

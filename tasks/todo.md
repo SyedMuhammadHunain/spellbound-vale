@@ -14,7 +14,7 @@ Tafseel aur checks: `tasks/plan.md`
 - [ ] **Checkpoint B:** aap tower kaat kar ghar par girayen. Asli lagta hai? Girne ki raftaar aur zor yahan set honge.
 
 ## Phase 3: Pani, hawa, aap
-- [ ] **6. Pani.**
+- [x] **6. Pani.**
 - [ ] **7. Darakht hawa se hilen,**
 - [ ] **8. Tukron par chalna.**
 - [ ] **9. Aakhri naap aur docs.**

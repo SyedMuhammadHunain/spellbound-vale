@@ -19,7 +19,7 @@ function setup() {
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   const tree = createTree(8, 0);
   const structures = [tower, tree];
-  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing };
+  const world = { structures, burnPlants: nothing, regrowPlants: nothing, setStorm: nothing, addRings: nothing };
   const spells = createSpells({ scene: new THREE.Scene(), camera, world, effects, orb: camera });
   const physics = createPhysics(structures);
   let time = 0;

@@ -5,11 +5,11 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
-import { groundHeight, HOUSES, TOWERS, WALK_RADIUS } from './ground.js';
+import { groundHeight, HOUSES, pondAt, TOWERS, WALK_RADIUS, waveHeight } from './ground.js';
 
 const GRAVITY = -9.81;
 const STEP = 1 / 60;
-const MOST_STEPS = 3; // per picture; a very slow computer gets slow motion instead of a jam
+const MOST_STEPS = 2; // per picture; below 30 pictures a second it is slow motion, not a jam
 const DENSITY = { stone: 2.4, wood: 0.6, leaf: 0.15 }; // water is 1
 const FRICTION = 0.7;
 const BOUNCE = 0.12;
@@ -24,6 +24,8 @@ const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
+const WATER_DRAG = 2.5;
+const SPLASH_SPEED = 2;
 const LAND_CELL = 2.2;
 const LAND_DEPTH = 2;
 const PILE_REACH = 14; // rubble of a tower or house lies within this distance
@@ -100,8 +102,9 @@ function wantedBody(piece) {
 
 const jolt = new THREE.Vector3();
 
-// onHit(point, strength) is called when something heavy lands
-export function createPhysics(structures, { onHit = () => {} } = {}) {
+// onHit(point, strength) is called when something heavy lands,
+// onSplash(point, speed) when something falls into a pond.
+export function createPhysics(structures, { onHit = () => {}, onSplash = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   world.timestep = STEP;
   addLand(world);
@@ -111,6 +114,7 @@ export function createPhysics(structures, { onHit = () => {} } = {}) {
   const parts = new Set(); // made by join() in debris.js
   let unspent = 0;
   let stillTime = 0;
+  let time = 0;
 
   function removeBody(piece) {
     const { body } = piece;
@@ -244,6 +248,35 @@ export function createPhysics(structures, { onHit = () => {} } = {}) {
     if (Math.hypot(x, z) > EDGE) rigid.setLinvel({ x: 0, y: rigid.linvel().y, z: 0 }, true);
   }
 
+  // Water carries a piece by the share of it that is under the surface.
+  // Returns that share.
+  function float(rigid, piece, position) {
+    const pond = pondAt(position.x, position.z);
+    if (!pond) return 0;
+    const surface = waveHeight(pond, time);
+    const size = piece.leaf ? piece.scale.y / 2 : Math.min(piece.scale.x, piece.scale.y, piece.scale.z);
+    const share = THREE.MathUtils.clamp((surface - position.y) / size + 0.5, 0, 1);
+    if (share > 0) {
+      const volume = piece.leaf ? size ** 3 / 2 : piece.scale.x * piece.scale.y * piece.scale.z * SHRINK ** 3;
+      rigid.applyImpulseAtPoint({ x: 0, y: -GRAVITY * volume * share * STEP, z: 0 }, position, materialOf(piece) !== 'stone');
+    }
+    return share;
+  }
+
+  function slowInWater(thing, position, share) {
+    const { rigid } = thing;
+    if (share > 0) {
+      const slow = Math.exp(-WATER_DRAG * share * STEP);
+      const speed = jolt.copy(rigid.linvel());
+      if (!thing.isWet && -speed.y > SPLASH_SPEED) {
+        onSplash(place.copy(position).setY(waveHeight(pondAt(position.x, position.z), time)).clone(), -speed.y);
+      }
+      rigid.setLinvel(speed.multiplyScalar(slow), false);
+      rigid.setAngvel(jolt.copy(rigid.angvel()).multiplyScalar(slow), false);
+    }
+    thing.isWet = share > 0;
+  }
+
   // Was this body stopped suddenly? Then remember what it ran into.
   function noticeHit(rigid, before, home) {
     const change = jolt.copy(before).sub(rigid.linvel()).length();
@@ -287,21 +320,30 @@ export function createPhysics(structures, { onHit = () => {} } = {}) {
       breakPart(part);
       return;
     }
+    let wet = 0;
+    for (const piece of part.pieces) {
+      place.copy(piece.body.offset).applyQuaternion(to.rotation).add(to.position);
+      wet += float(rigid, piece, place) / part.pieces.length;
+    }
+    if (pondAt(to.position.x, to.position.z)) slowInWater(part, to.position, wet);
     velocity.copy(rigid.linvel());
     spin.copy(rigid.angvel());
   }
 
   function step() {
+    time += STEP;
     world.step();
     parts.forEach(movePart);
     let fastest = 0;
-    for (const { body } of moving) {
+    for (const piece of moving) {
+      const { body } = piece;
       const { rigid, from, to } = body;
       from.position.copy(to.position);
       from.rotation.copy(to.rotation);
       if (rigid.isSleeping()) continue;
       keepInside(rigid, to.position);
       noticeHit(rigid, body.before, []);
+      slowInWater(body, to.position, float(rigid, piece, to.position));
       body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());
       to.rotation.copy(rigid.rotation());

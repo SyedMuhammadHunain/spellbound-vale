@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createPhysics } from '../src/physics.js';
 import { createHouse, createTower, createTree } from '../src/buildings.js';
 import { createPiece, explode, join, loosen, rebuild, updateStructures } from '../src/debris.js';
-import { groundHeight, HOUSES, TOWERS } from '../src/ground.js';
+import { groundHeight, HOUSES, PONDS, TOWERS, waterHeight } from '../src/ground.js';
 
 const redTower = () => createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
 
@@ -151,4 +151,42 @@ test('the game hears about hard hits, to make dust', () => {
   const physics = createPhysics([pile], { onHit: (point, strength) => hits.push(strength) });
   for (let i = 0; i < 240; i++) physics.update(1 / 60);
   assert.ok(hits.length >= 1 && hits.length < 6, `${hits.length} hits`);
+});
+
+function dropInPond(options) {
+  const [pond] = PONDS;
+  const surface = waterHeight(pond);
+  const center = new THREE.Vector3(pond.x, surface, pond.z);
+  const piece = createPiece({
+    shape: 'box', position: center.clone().setY(surface + 3), scale: new THREE.Vector3(0.6, 0.6, 0.6), color: '#888', ...options,
+  });
+  loosen(piece, STILL);
+  const splashes = [];
+  const physics = createPhysics([{ kind: 'heap', center, pieces: [piece] }], { onSplash: (point, speed) => splashes.push({ point, speed }) });
+  for (let i = 0; i < 480; i++) physics.update(1 / 60);
+  return { depth: surface - piece.position.y, floor: piece.position.y - groundHeight(piece.position.x, piece.position.z), splashes, surface };
+}
+
+test('wood floats on a pond, and stone sinks to the bottom', () => {
+  const wood = dropInPond({ burns: true });
+  assert.ok(Math.abs(wood.depth) < 0.25, `wood is ${wood.depth} deep`);
+  const stone = dropInPond({});
+  assert.ok(stone.floor < 0.6 && stone.depth > 0.6, `stone is ${stone.depth} deep`);
+});
+
+test('falling into a pond makes a splash at the surface', () => {
+  const { splashes, surface } = dropInPond({});
+  assert.equal(splashes.length, 1);
+  assert.ok(Math.abs(splashes[0].point.y - surface) < 0.1 && splashes[0].speed > 3);
+});
+
+test('a felled tree floats', () => {
+  const [pond] = PONDS;
+  const tree = createTree(pond.x, pond.z);
+  for (const p of tree.pieces) p.position.y += 3;
+  join(tree.pieces, {});
+  play([tree])(8);
+  const top = Math.max(...tree.pieces.map((p) => p.position.y));
+  const wet = tree.pieces.filter((p) => p.position.y < waterHeight(pond)).length;
+  assert.ok(top > waterHeight(pond) + 0.5 && wet > 0, `top ${top - waterHeight(pond)}, ${wet} pieces in the water`);
 });

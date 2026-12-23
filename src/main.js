@@ -29,6 +29,10 @@ const physics = createPhysics(world.structures, {
   onHit(point, strength) {
     if (Math.random() < strength / 20) effects.puff(point, '#a89f92', Math.min(24, 1 + strength / 12), 1.2, 1.6);
   },
+  onSplash(point, speed) {
+    effects.burst(point, '#8fdcff', Math.min(40, 6 + speed * 3), speed * 0.7, 0.25, 1, 14);
+    world.addRings(point, speed);
+  },
 });
 const player = createPlayer(camera, world.structures);
 const spells = createSpells({ scene, camera, world, effects, orb: player.hand.orb });
