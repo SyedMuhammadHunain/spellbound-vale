@@ -116,6 +116,7 @@ export function createCutPlane(eyes, from, to, nearest = 0) {
   const offset = new THREE.Vector3();
 
   return {
+    eyes,
     normal,
     height: (point) => offset.copy(point).sub(eyes).dot(normal), // above or below the sheet
 
