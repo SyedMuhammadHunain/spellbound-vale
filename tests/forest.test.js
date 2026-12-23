@@ -92,3 +92,28 @@ test('looking at sleepers does not wake them', () => {
   assert.ok(forest.asleepNear(at(far, 1), 1).length > 0);
   assert.equal(structures.length, 0);
 });
+
+test('on the broom, trunks and stones ahead are awake before she reaches them', () => {
+  const { forest, structures } = setup();
+  const speed = 40;
+  const place = new THREE.Vector3(-400, 0, 85); // through the thick forest
+  let met = 0;
+  for (let x = -400; x < -180; x += speed * 0.05) {
+    place.set(x, groundHeight(x, 85) + 2, 85);
+    updateStructures(structures, 0.05);
+    forest.update(0.05, place, new THREE.Vector3(speed, 0, 0));
+    for (const site of forest.sites) {
+      if (Math.hypot(site.x - place.x - 1.5, site.z - place.z) > 2.5) continue;
+      met++;
+      assert.ok(site.isAwake, `${site.look} asleep ${(site.x - place.x).toFixed(1)} m ahead of her`);
+    }
+  }
+  assert.ok(met > 40, `met only ${met}`);
+  assert.ok(structures.length < 150, `${structures.length} awake at once`);
+});
+
+test('high over the forest nothing wakes', () => {
+  const { forest, structures } = setup();
+  for (let x = -400; x < -180; x += 2) forest.update(0.05, new THREE.Vector3(x, groundHeight(x, 85) + 45, 85), new THREE.Vector3(40, 0, 0));
+  assert.equal(structures.length, 0);
+});

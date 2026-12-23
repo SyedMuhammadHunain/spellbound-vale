@@ -66,9 +66,9 @@ export function createWorld(scene) {
       plants.draw(camera);
     },
 
-    update(dt, playerPosition) {
+    update(dt, playerPosition, playerVelocity) {
       wind.time.value += dt;
-      forest.update(dt, playerPosition);
+      forest.update(dt, playerPosition, playerVelocity);
       sky.update(dt, playerPosition);
       water.update(dt, wind.time.value);
       land.update(playerPosition);

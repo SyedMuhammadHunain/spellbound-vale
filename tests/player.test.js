@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createHouse, createTower } from '../src/buildings.js';
+import { createForest, forestSites } from '../src/forest.js';
 import { chance, groundHeight, HOUSES, PONDS, TOWERS, WALK_RADIUS } from '../src/ground.js';
 import { createPhysics } from '../src/physics.js';
 
@@ -184,5 +185,33 @@ test('knocked out of the air at 100 m, she stands within 4 s of touching the gro
     game.play(0.5);
     assert.ok(heightOf(player) > -0.25);
     assert.ok(physics.isFree(player.feet), 'she stands in a free place');
+  }
+});
+
+test('at full speed through the thick forest she never goes through a trunk', () => {
+  const structures = [];
+  let physics = null;
+  const forest = createForest(structures, forestSites(), { onSleep: (s) => physics.forget(s) });
+  const game = createGame(structures);
+  physics = game.physics;
+  const { player, press, play, lookTo } = game;
+  player.changeFlight();
+  player.changeFlight();
+  const middle = new THREE.Vector3();
+  for (const z of [60, 85, 110]) {
+    player.feet.set(-370, groundHeight(-370, z) + 1.5, z);
+    lookTo(-Math.PI / 2, -0.02);
+    press('KeyW', 'ShiftLeft');
+    play(3, () => {
+      forest.update(0.05, player.feet, player.velocity);
+      middle.copy(player.feet).setY(player.feet.y + 0.9);
+      for (const { pieces } of structures) {
+        for (const { shape, state, position, scale } of pieces) {
+          if (shape !== 'log' || state !== 'solid' || Math.abs(position.y - middle.y) > scale.y / 2) continue;
+          assert.ok(Math.hypot(position.x - middle.x, position.z - middle.z) > scale.x * 0.4, 'inside a trunk');
+        }
+      }
+    }, 0.05);
+    assert.ok(player.feet.x > -330, `stuck at ${player.feet.x}`);
   }
 });

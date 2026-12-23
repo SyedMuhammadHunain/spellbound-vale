@@ -12,6 +12,10 @@ const WAKE_REACH = 6; // metres around the player; the camera behind her is in i
 const SLEEP_REACH = 12;
 const CALM_TIME = 3; // seconds; then an unhurt tree sleeps again
 const LOOK_EVERY = 0.25;
+const FAST = 14; // metres per second; now she needs less room beside her, but more ahead
+const FAST_REACH = 3.2;
+const FAST_CALM = 1;
+const LOOK_AHEAD = 0.35; // seconds
 const MOST_READY = 80; // sleepers that are kept as pieces, because somebody aimed near them
 
 // How likely a cell holds a tree, and how likely a stone, in each region
@@ -24,6 +28,8 @@ const KINDS = {
   wood: ['birch', 'birch', 'oak', 'blossom', 'birch'],
   forest: ['tall', 'tall', 'pine', 'tall', 'oak'],
 };
+
+const STILL = new THREE.Vector3();
 
 const pick = (list, share) => list[Math.floor(share * list.length)];
 
@@ -86,6 +92,7 @@ export function createForest(structures, sites, { onSleep = () => {} } = {}) {
   const squares = new Map();
   const ready = new Set(); // sleepers that exist as pieces already
   const awake = new Set();
+  const spot = new THREE.Vector3();
   let untilLook = 0;
   let time = 0;
 
@@ -161,16 +168,22 @@ export function createForest(structures, sites, { onSleep = () => {} } = {}) {
       }
     },
 
-    update(dt, place) {
+    update(dt, place, velocity = STILL) {
+      const speed = velocity.length();
+      const isFast = speed > FAST;
       time += dt;
-      untilLook -= dt;
+      untilLook -= isFast ? LOOK_EVERY : dt; // at 40 m/s she is 2 m further in every picture
       if (untilLook > 0) return;
       untilLook = LOOK_EVERY;
-      sleepersNear(place, WAKE_REACH).forEach(wake);
+      if (isFast) {
+        for (let ahead = 0; ahead <= speed * LOOK_AHEAD; ahead += FAST_REACH) {
+          sleepersNear(spot.copy(velocity).setLength(ahead).add(place), FAST_REACH).forEach(wake);
+        }
+      } else sleepersNear(place, WAKE_REACH).forEach(wake);
       for (const site of awake) {
         const isNear = Math.hypot(site.x - place.x, site.z - place.z) < SLEEP_REACH + site.reach;
         if (isNear || site.structure.pieces.some((p) => p.state !== 'solid') || isDamaged(site.structure)) site.calmSince = time;
-        else if (time - site.calmSince > CALM_TIME) sleep(site);
+        else if (time - site.calmSince > (isFast ? FAST_CALM : CALM_TIME)) sleep(site);
       }
     },
   };

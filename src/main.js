@@ -252,7 +252,7 @@ renderer.setAnimationLoop(() => {
   spells.update(dt, now);
   updateStructures(world.structures, dt);
   physics.update(dt);
-  world.update(dt, player.feet);
+  world.update(dt, player.feet, player.velocity);
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   effects.update(dt);
