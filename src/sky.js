@@ -111,7 +111,7 @@ function createDome(look) {
         float near = max(dot(to, sun), 0.0);
         color += glow * (0.22 * pow(near, 7.0) + 0.45 * pow(near, 90.0));
         color = mix(color, vec3(2.6, 2.3, 1.7), smoothstep(0.99905, 0.9993, near));
-        if (stars > 0.0) {
+        if (stars > 0.0 && to.y > 0.03) {
           float seen = stars * smoothstep(0.03, 0.3, up);
           color += vec3(0.85, 0.92, 1.1) * seen * (starsAt(to, 70.0, 0.05, 0.3) * 0.7 + starsAt(to, 26.0, 0.035, 0.32));
           float nearMoon = max(dot(to, moon), 0.0);
@@ -126,7 +126,7 @@ function createDome(look) {
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR * 1.1, 32, 24), material);
-  dome.renderOrder = -2;
+  dome.renderOrder = 100; // last of all solid things, so that only what is seen of it costs time
   return { dome, uniforms };
 }
 

@@ -39,8 +39,9 @@ function createPane(windows) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.windows = windows;
     shader.fragmentShader = `uniform float windows;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
-      vec3 glass = vColor.rgb / max(max(vColor.r, vColor.g), max(vColor.b, 0.001)); // coloured glass colours its light
-      totalEmissiveRadiance += mix(vec3(1.45, 0.72, 0.17), glass * 1.1, 0.3) * windows * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));`);
+      float clear = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));
+      vec3 glass = vColor.rgb / clear; // coloured glass colours its light
+      totalEmissiveRadiance += mix(vec3(1.45, 0.72, 0.17), glass * 1.1, 0.3 * clear) * windows * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));`);
   };
   material.customProgramCacheKey = () => 'pane';
   return material;

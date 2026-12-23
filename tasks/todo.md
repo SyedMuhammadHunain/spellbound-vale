@@ -5,7 +5,7 @@
 - [x] **2. Raat.** Bara chaand, taare, neeli chaandni saayon ke saath. Check: 60 m door ghar aur darakht pehchane jayen; paani par chaand ki chamak; jamni slash raat mein bhi saaf. Files: `sky.js`, `day.js`, `water.js`, tests. Pehle: 1
 - [x] **3. Roshan khirkiyan, raat ka jadoo.** Shaam se subah tak sab gharon aur towers ki khirkiyan garam peeli; tooti ya jali khirki bujh jaye. Urta fireball aur bari aag zameen roshan karein. Check: sote aur jaage gharon mein aik jaisi; roshni ek second mein 3 dafa se zyada na chamke. Files: `buildings.js`, `foliage.js`, `debris.js`, `effects.js`, `spells.js`, tests. Pehle: 2
 
-- [ ] **Checkpoint A:** charon waqt, dono view mein, gaon, jheel, jungle aur hawa se dekhe hue. FPS purane code ke muqable mein. Kaam nahi rukega.
+- [x] **Checkpoint A:** charon waqt, dono view mein, gaon, jheel, jungle aur hawa se dekhe hue. FPS purane code ke muqable mein. Kaam nahi rukega.
 
 ## Phase 2: Baarish aur barf
 - [ ] **4. Baarish.** Tirchi tez lakeerein, zameen par choti chhalkein, paani par lehrein, surmayi aasman, geeli chamakti zameen; `G` se agla mausam. Check: chhat ke neeche camera ke qareeb na gire; pehli baarish 35 ms se zyada na atkaye; 5 FPS se zyada na ghate. Files: `weather.js` (naya), `day.js`, `paint.js`, `water.js`, `main.js`, tests. Pehle: 1
