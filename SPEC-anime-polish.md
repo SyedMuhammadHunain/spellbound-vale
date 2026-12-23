@@ -1,6 +1,6 @@
 # Spec Delta: Anime Polish
 
-Status: approved
+Status: implemented
 
 Module 10 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Makes trees, flowers, grass,
 towers, houses, clouds, sun and moon look more like an anime. Changes the look of
@@ -83,6 +83,10 @@ needed, and it is still on this computer:
 |---|---|---|---|
 | Flowers (2 kinds), clover (2), mushrooms (2), bushes (2), small stones, bark picture | [Stylized Nature MegaKit](https://quaternius.itch.io/stylized-nature-megakit), free Standard version, by Quaternius | CC0 | About 1 MB, at most 2 MB |
 
+- **Changed while building:** no model of the pack was added after all. A flower
+  of the pack has 300 to 1,700 triangles, and thousands stand near the player. So
+  flowers, clover, mushrooms, bushes and small stones are light shapes made in
+  code; the blossoms still use the picture from the pack. Nothing more to load.
 - **Its whole trees are not used.** They are one solid model of 3,000 to 10,000
   triangles, so they could not be cut, burnt or blown apart piece by piece, and
   2,500 of them would be too slow. Our trees get their bark and their shape as an
@@ -124,18 +128,19 @@ needed, and it is still on this computer:
 
 ## Success Criteria
 
-- [ ] The towers have a smooth roof, and a door and windows with frames
-- [ ] The garden houses look as rich as the village houses
-- [ ] Wood, stone, plaster and tiles can be told apart from 5 m away
-- [ ] No light shows through a whole building
-- [ ] Trunks have roots, branches and bark
-- [ ] Flowers show stem and leaves from her eyes; mushrooms, clover and small
+- [x] The towers have a smooth roof, and a door and windows with frames
+- [x] The garden houses look as rich as the village houses
+- [x] Wood, stone, plaster and tiles can be told apart from 5 m away
+- [x] No light shows through a whole building
+- [x] Trunks have roots, branches and bark
+- [x] Flowers show stem and leaves from her eyes; mushrooms, clover and small
       stones are there
-- [ ] Mountains, clouds and sun look painted, in all four times of the day
-- [ ] All 12 mixes of time and weather still look right
-- [ ] Everything still breaks, burns and heals; all old tests pass
-- [ ] At most 3 FPS slower than now at 1080p with the camera
-- [ ] At most 2 MB more to load; nothing comes from another site
+- [x] Mountains, clouds and sun look painted, in all four times of the day
+- [x] All 12 mixes of time and weather still look right
+- [x] Everything still breaks, burns and heals; all old tests pass
+- [x] At most 3 FPS slower than now at 1080p with the camera (measured with
+      explosions: 55.5 before, 53.8 after)
+- [x] At most 2 MB more to load; nothing comes from another site
 - [ ] By the owner: the world looks like an anime
 
 ## Boundaries

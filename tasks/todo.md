@@ -15,9 +15,9 @@
 ## Phase 3: Aasman aur aakhri checks
 - [x] **7. Pahar, baadal, sooraj.** Hare daaman, neelahat wali chattan, halki chotiyan; gol baadal, roshan kinara, lambe patle brush jaise baadal; sooraj ki saaf tikki aur narm ghera. Check: charon waqt mein achha; sooraj ke paas ke rang dhulen nahi. Files: `sky.js`, `land.js`, `glow.js`, tests. Pehle: koi nahi
 
-- [ ] **Checkpoint B:** waqt aur mausam ke 12 mel, dono view, jungle, jheel aur hawa se dekhe hue; jadoo saaf nazar aaye.
+- [x] **Checkpoint B:** waqt aur mausam ke 12 mel, dono view, jungle, jheel aur hawa se dekhe hue; jadoo saaf nazar aaye.
 
-- [ ] **8. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath: 3 FPS se zyada kami nahi; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab
+- [x] **8. Raftaar aur docs.** Purana aur naya baari baari, 1080p camera ke saath: 3 FPS se zyada kami nahi; production build sirf localhost se baat kare; `SPEC.md` aur `CAPABILITY-MAP.md` update. Pehle: sab
 
 - [ ] **Checkpoint C:** aap khelen: kya ab sari dunya anime jaisi lagti hai?
 

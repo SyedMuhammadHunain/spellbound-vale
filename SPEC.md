@@ -115,7 +115,7 @@ src/ground.js     → shape of the land, its regions, where things stand
 src/land.js       → draws the land; maps of height, colour and plants
 src/land-blocks.js → the land for physics, only where something moves
 src/meadow.js     → what grows where; remembers burnt and cut plants
-src/plants.js     → draws grass, flowers, ferns, bushes and reeds near the player
+src/plants.js     → draws grass, flowers, ferns, bushes, reeds, clover, mushrooms and pebbles near the player
 src/ground-shader.js → how shaders read the land; the wind
 src/water.js      → ponds, lakes and rings on the water
 src/day.js        → time and weather as plain numbers and colours, for everything else
@@ -124,6 +124,8 @@ src/weather.js    → falling rain and snow
 src/paint.js      → the two-tone anime light; wet and snowy things
 src/foliage.js    → materials of leaves and branches
 src/shapes.js     → the shapes that pieces are made of
+src/surface.js    → how pieces are painted: wood, stone, plaster, tiles, bark
+src/petals.js     → petals that drift down under blossom trees
 src/trees.js      → kinds of trees and stones, piece by piece
 src/forest.js     → where the trees and stones stand
 src/forest-view.js → draws the sleeping ones
