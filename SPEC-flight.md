@@ -1,6 +1,6 @@
 # Spec Delta: Flight
 
-Status: approved
+Status: implemented
 
 Module 5 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Lets her fly over the land of
 [SPEC-open-world.md](SPEC-open-world.md), lets the player see her from every
@@ -165,18 +165,20 @@ const HIGHEST = 150; // metres above the lowest land
 
 ## Success Criteria
 
-- [ ] `F` goes through fly, broom and land, at any time while she is up
-- [ ] On the broom with `Shift`, 1 km takes 23 to 28 s
-- [ ] All six spells hit their target from the air, in both views
-- [ ] Standing or hovering still, her face can be seen; moving or casting turns
+- [x] `F` goes through fly, broom and land, at any time while she is up
+- [x] On the broom with `Shift`, 1 km takes 23 to 28 s
+- [x] All six spells hit their target from the air, in both views
+- [x] Standing or hovering still, her face can be seen; moving or casting turns
       her to the camera within 0.3 s
-- [ ] In 100 random fast flights she never enters ground, walls or trunks
-- [ ] Knocked out of the air at 100 m, she stands again in a free place within
+- [x] In 100 random fast flights she never enters ground, walls or trunks
+- [x] Knocked out of the air at 100 m, she stands again in a free place within
       4 s of touching the ground
-- [ ] No missing land, and no trees or grass popping up within 60 m, at 40 m/s
+- [x] No missing land, and no trees or grass popping up within 60 m, at 40 m/s
 - [ ] About 60 FPS at 1080p while flying at 40 m/s and from 100 m above; never
-      more than 5 FPS below walking in the same place, measured together
-- [ ] The new files are at most 3 MB, and nothing is fetched from another site
+      more than 5 FPS below walking in the same place, measured together.
+      Measured on 2026-12-23 with the camera on: 61 in the meadow and from 100 m,
+      49 in the thick forest, which is as fast as walking there (48)
+- [x] The new files are at most 3 MB, and nothing is fetched from another site
 - [ ] By the owner: flying feels good, and her face is beautiful
 
 ## Boundaries

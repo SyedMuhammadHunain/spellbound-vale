@@ -6,7 +6,8 @@ Status: approved. The details are in their own files: the land in
 [SPEC-spell-menu.md](SPEC-spell-menu.md), how things break and fall in
 [SPEC-physics.md](SPEC-physics.md), the bare hand and the slash in
 [SPEC-hand-slash.md](SPEC-hand-slash.md), and the girl seen from behind in
-[SPEC-wizard-girl.md](SPEC-wizard-girl.md).
+[SPEC-wizard-girl.md](SPEC-wizard-girl.md), and flying in
+[SPEC-flight.md](SPEC-flight.md).
 
 ## Objective
 
@@ -62,6 +63,13 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
 `V` switches between first and third person at any time.
 
+`F` goes round: walk, fly (10 m/s, with `Shift` 20), broom (22 and 40 m/s), land.
+In the air `W` goes where the player looks, up to 150 m above the lowest land.
+All spells work from the air. A strong blast in third person knocks her down.
+
+In third person the mouse turns the camera round her while she stands or hovers,
+so her face can be seen. When she moves or casts she turns to where it looks.
+
 ## Tech Stack
 
 - JavaScript (ES modules), no framework, no TypeScript
@@ -105,9 +113,13 @@ src/forest.js     → sleeping trees and stones; wakes them when magic comes nea
 src/forest-view.js → draws the sleeping ones
 src/world.js      → puts the world together and lights it
 src/buildings.js  → towers and houses, piece by piece
-src/player.js     → walking and looking; standing, lying and getting up
-src/view.js       → the camera: in her eyes or behind her, never in a wall
-src/girl.js       → the girl: her steps, her right arm and fingers, how she falls
+src/player.js     → walking, flying and looking; where she faces; lying and getting up
+src/flight.js     → pure logic: flying, the broom, landing, how high she can go
+src/broom.js      → the broom and its trail of lights
+src/wind-lines.js → lines of wind at the edge of the picture in fast flight
+src/view.js       → the camera: in her eyes or round her, never in a wall
+src/girl.js       → the girl: her steps, her poses in the air, her right arm and fingers, how she falls
+src/face.js       → blinking, shutting her eyes, opening her mouth
 src/girl-clothes.js → hat, robe, cape, sleeves and hair, and how they swing
 src/hand-model.js → the hand on screen: poses, wraps, sleeve, light at the fingertip
 src/hand-skin.js  → the smooth skin of the hand and its bones
