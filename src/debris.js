@@ -23,7 +23,8 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
-// matter (what it is made of, see surface.js), isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js), isChimneyTop (see chimney-smoke.js)
+// matter (what it is made of, see surface.js), isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js),
+// waves (metres from the pole of its flag), isChimneyTop (see chimney-smoke.js)
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -40,6 +41,7 @@ export function createPiece(options) {
     leaf: options.leaf ?? false,
     dry: options.dry ?? false,
     moves: options.moves ?? false,
+    waves: options.waves ?? 0,
     isChimneyTop: options.isChimneyTop ?? false,
     burnTime: options.burnTime ?? (options.dry ? 1.6 : BURN_TIME),
     home,
@@ -236,7 +238,9 @@ export function updateStructures(structures, dt, rain = 0) {
 // storm holds the storm's x and z, and its strength in w.
 export function swayOf(piece, { kind, center }, time, storm) {
   sway.set(0, 0, 0);
-  if (kind !== 'tree' || piece.state !== 'solid') return sway;
+  if (piece.state !== 'solid') return sway;
+  if (piece.waves) return sway.setZ(Math.sin(time * 5 - piece.waves * 3.5) * 0.11 * piece.waves);
+  if (kind !== 'tree') return sway;
   const bend = Math.max(0, (piece.position.y - center.y) / 6) ** 2;
   sway.x = Math.sin(time * 1.1 + center.x * 0.4 + center.z * 0.3) * 0.16 * bend;
   sway.z = Math.sin(time * 0.8 + center.x) * 0.07 * bend;
@@ -302,7 +306,7 @@ export function createPieceRenderer(scene, materials) {
       for (const structure of structures) {
         const isTree = structure.kind === 'tree';
         for (const piece of structure.pieces) {
-          if (!piece.changed && !(isTree && piece.state === 'solid')) continue;
+          if (!piece.changed && !((isTree || piece.waves) && piece.state === 'solid')) continue;
           const isNew = piece.index === undefined;
           piece.index ??= takePlace(piece.shape);
           const { mesh } = drawn[piece.shape];

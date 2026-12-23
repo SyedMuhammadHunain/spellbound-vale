@@ -2,7 +2,7 @@
 
 ## Phase 1: Imaratein
 - [x] **1. Paint ki hui satah.** Lakri mein reshe, patthar mein narm dhabbe, chhat par tiles, plaster par brush; dhoop wale kinare halke, deewar neeche se zara gehri; poori imarat mein koi roshan darz nahi. Check: soti, jaagti aur tooti imarat mein satah aik jaisi; 5 m se chaaron cheezein alag pehchani jayen; barf aur baarish theek. Files: `paint.js`, `foliage.js`, `shapes.js`, `debris.js`, `village-view.js`, tests. Pehle: koi nahi
-- [ ] **2. Towers.** Nokili hamwar chhat jo neeche se bahar muray, gol sar wala darwaza aur khirkiyan patthar ke frame mein, upar ke ghere ke neeche sahare, lehrata jhanda. Check: kam se kam 30 tukre; girna, jalna aur heal pehle jaisa; khirkiyan raat ko roshan. Files: `buildings.js`, `building-parts.js`, `shapes.js`, `motion.js`, tests. Pehle: 1
+- [x] **2. Towers.** Nokili hamwar chhat jo neeche se bahar muray, gol sar wala darwaza aur khirkiyan patthar ke frame mein, upar ke ghere ke neeche sahare, lehrata jhanda. Check: kam se kam 30 tukre; girna, jalna aur heal pehle jaisa; khirkiyan raat ko roshan. Files: `buildings.js`, `building-parts.js`, `shapes.js`, `motion.js`, tests. Pehle: 1
 - [ ] **3. Bagh ke 2 ghar.** Gaon wale hisson se: beam, frame, shutter, chimney, phoolon ke dabbe. Check: wahi jagah, size aur chhat ka rang; tukre hawa mein latke na hon. Files: `buildings.js`, `building-parts.js`, tests. Pehle: 1
 
 - [ ] **Checkpoint A:** towers, bagh aur paanchon gaon ki pehle/baad ki tasveerein; kaat, jala aur heal kar ke dekha hua. FPS purane code ke muqable mein. Kaam nahi rukega.

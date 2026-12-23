@@ -1,14 +1,13 @@
 // The kinds of buildings. The towers and houses of the garden are described piece by piece,
 // those of the villages are put together from parts, see building-parts.js.
 import * as THREE from 'three';
-import { COLORS } from './building-parts.js';
+import { COLORS, createBuilder } from './building-parts.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
-const STONE = ['#b9b3a6', '#a9a498', '#c7c1b3', '#9f9a90'];
 const WALL = ['#f4e3bf', '#efdab0', '#f8ebcf'];
 const WOOD = '#7a4a28';
 
@@ -21,36 +20,71 @@ function createStructure(kind, x, z, build) {
   return { kind, center: base, pieces };
 }
 
+// The same, put together from parts
+function construct(kind, x, z, build) {
+  const base = vec(x, groundHeight(x, z), z);
+  const builder = createBuilder(Math.round(x * 7 + z * 13), (dx, dz) => groundHeight(x + dx, z + dz) - base.y);
+  build(builder);
+  return { kind, center: base, pieces: builder.parts.map((part) => createPiece({ ...part, position: part.position.add(base) })) };
+}
+
+const TOWER = {
+  radius: 2.2, rows: 12, high: 0.6, // of the round wall
+  // half: half of the width. from, to: the first row, and the row above the last
+  openings: [
+    { angle: 0, half: 0.6, from: 0, to: 3 }, // the door
+    { angle: 0, half: 0.36, from: 6, to: 8 }, { angle: 2.1, half: 0.36, from: 8, to: 10 }, { angle: 4.2, half: 0.36, from: 4, to: 6 },
+  ],
+};
+
 export function createTower(x, z, roofColor) {
-  return createStructure('tower', x, z, (add) => {
-    // extra: what else the pieces are, for each or for all
-    function ring(layer, y, radius, count, height, color, depth = 0.6, extra = {}) {
-      const width = (2 * Math.PI * radius) / count;
-      for (let i = 0; i < count; i++) {
-        const angle = ((i + (layer % 2) / 2) / count) * Math.PI * 2;
-        const position = vec(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
-        const rotation = new THREE.Euler(0, angle, 0);
-        add('box', position, vec(width, height, depth), color(i), { layer, rotation, ...(typeof extra === 'function' ? extra(i) : extra) });
+  return construct('tower', x, z, (b) => {
+    const { radius, rows, high, openings } = TOWER;
+    const layerAt = (y) => Math.min(rows - 1, Math.floor(y / high));
+    for (let r = 0; r < rows; r++) {
+      const gap = openings.find(({ from, to }) => r >= from && r < to);
+      const [begin, wide] = gap ? [gap.angle + Math.asin(gap.half / radius), 2 * (Math.PI - Math.asin(gap.half / radius))] : [0, Math.PI * 2];
+      const count = Math.round(wide * radius);
+      // Every second row starts with half a stone, so that no two joints lie above each other.
+      const joints = Array.from({ length: count + 1 }, (_, i) => i);
+      if (r % 2) joints.splice(1, count - 1, ...joints.slice(0, count).map((i) => i + 0.5));
+      for (let i = 1; i < joints.length; i++) {
+        const share = (joints[i] - joints[i - 1]) / count;
+        const angle = begin + ((joints[i] + joints[i - 1]) / 2 / count) * wide;
+        b.add('box', [Math.sin(angle) * radius, (r + 0.5) * high, Math.cos(angle) * radius], [share * wide * radius * 1.02, high * 0.98, 0.6],
+          r < 2 && b.random() < 0.2 ? COLORS.moss : COLORS.stone, { turn: [0, angle, 0], layer: r });
       }
     }
 
-    for (let layer = 0; layer < 12; layer++) {
-      const isWindow = (i) => (layer === 6 || layer === 7) && i % 5 === 0;
-      ring(layer, 0.3 + layer * 0.6, 2.2, 14, 0.58, (i) => {
-        if (layer < 3 && (i === 0 || i === 13)) return WOOD;
-        if (isWindow(i)) return '#2f4259';
-        return pick(STONE);
-      }, 0.6, (i) => ({ isWindow: isWindow(i) }));
+    const [door, ...windows] = openings;
+    for (const way of [-1, 1]) {
+      for (const r of [0, 1]) b.add('box', [way * 0.31, 0.475 + r * 0.95, radius + 0.2], [0.61, 0.95, 0.22], COLORS.door, { layer: r, burns: true });
+      b.add('box', [way * 0.1, 0.95, radius + 0.34], [0.1, 0.2, 0.12], '#e0a92e', { layer: 0 });
     }
-    ring(12, 7.4, 2.6, 16, 0.4, () => '#8e897f', 0.9);
-    ring(13, 7.9, 2.8, 16, 0.6, (i) => pick(STONE), 0.4);
+    b.archFrame(door.angle, radius + 0.24, { half: door.half, bottom: 0, spring: 1.3, layerAt });
+    for (const { angle, half, from, to } of windows) {
+      const bottom = from * high;
+      const at = (out, y) => [Math.sin(angle) * (radius + out), y, Math.cos(angle) * (radius + out)];
+      for (let r = from; r < to; r++) { // no piece is higher than a stone: it would hold the top of a cut tower like a nail
+        b.add('box', at(0.1, (r + 0.5) * high), [half * 2, high, 0.24], COLORS.window, { turn: [0, angle, 0], layer: r, isWindow: true });
+        b.add('box', at(0.25, (r + 0.5) * high), [0.1, high, 0.12], COLORS.beam, { turn: [0, angle, 0], layer: r, burns: true });
+      }
+      b.add('box', at(0.25, bottom + 0.62), [half * 2, 0.1, 0.12], COLORS.beam, { turn: [0, angle, 0], layer: from, burns: true });
+      b.archFrame(angle, radius + 0.24, { half, bottom, spring: bottom + 0.76, stone: 0.22, hasSill: true, layerAt });
+    }
 
-    [14, 12, 10, 8, 6, 3].forEach((count, i) => {
-      const color = new THREE.Color(roofColor).offsetHSL(0, 0, (i % 2) * 0.04);
-      ring(14 + i, 8.45 + i * 0.6, 2.6 - i * 0.45, count, 0.65, () => color, 0.8, { burns: true });
-    });
-    add('box', vec(0, 12.6, 0), vec(0.1, 1.6, 0.1), WOOD, { layer: 20, burns: true });
-    add('box', vec(0.55, 13.1, 0), vec(1, 0.55, 0.06), roofColor, { layer: 21, burns: true });
+    // Supports, and the wider top on them
+    b.ring(2.62, 6.9, 14, { high: 0.62, deep: 0.5, color: COLORS.frame, layer: rows - 1, at: () => ({ wide: 0.36 }) });
+    b.ring(2.6, 7.4, 16, { high: 0.4, deep: 0.9, color: '#8e897f', matter: 'stone', layer: rows });
+    b.ring(2.8, 7.9, 16, { high: 0.6, deep: 0.4, color: COLORS.stone, layer: rows + 1, begin: 0.5 });
+
+    const { top } = b.spire(3.35, 8.1, [0.55, 0.75, 0.85, 0.8, 0.65, 0.5], { color: roofColor, layer: rows + 2 });
+    for (let i = 0; i < 5; i++) {
+      b.add('box', [0.2 + i * 0.28, top + 1.35, 0], [0.3, 0.66 - i * 0.1, 0.1], roofColor, { layer: rows + 9, burns: true, matter: 'plain', waves: 0.15 + i * 0.28 });
+    }
+    b.add('log', [0, top + 0.05, 0], [0.85, 0.3, 0.85], '#e0a92e', { layer: rows + 7 });
+    // Square: a round one would roll down the hill for ever.
+    b.post([0, 0], top + 0.2, top + 1.8, { wide: 0.12, layer: rows + 8, size: 0.8 });
   });
 }
 

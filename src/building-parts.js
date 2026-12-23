@@ -3,14 +3,16 @@
 import * as THREE from 'three';
 import { createPiece } from './debris.js';
 import { chance, groundHeight } from './ground.js';
+import { TILE_TAPER } from './shapes.js';
 
 export const COLORS = {
   plaster: ['#f7e8c8', '#f2dfb8', '#fbeed4'], stone: ['#b9b3a6', '#a9a498', '#c7c1b3', '#9f9a90'],
   boards: ['#a9744a', '#9c6a42', '#b47f54'], logs: ['#8f5d38', '#9b6840', '#84532f'], beam: '#6b4128',
   moss: ['#7f9a58', '#8fa565', '#74904f'], window: '#ffd27a', door: '#7a4a28',
+  frame: ['#e9e1cd', '#e2d9c2', '#efe8d8'], // light stone around doors and windows
 };
 // What a part is made of, where nobody says it
-const MATTER = new Map([[COLORS.plaster, 'plaster'], [COLORS.stone, 'stone'], [COLORS.moss, 'stone']]);
+const MATTER = new Map([[COLORS.plaster, 'plaster'], [COLORS.stone, 'stone'], [COLORS.moss, 'stone'], [COLORS.frame, 'stone']]);
 const matterOf = (shape, color, { burns, dry, leaf }) => {
   const own = MATTER.get(color) ?? (burns && !dry && !leaf ? 'wood' : 'plain');
   return shape !== 'log' ? own : { wood: 'round', stone: 'rock' }[own] ?? own;
@@ -220,9 +222,46 @@ export function createBuilder(seed, groundAt = () => 0) {
       const angle = ((i + begin) / count) * Math.PI * 2;
       const own = at(angle, i);
       if (!own) continue;
-      const { color: ownColor = color, ...rest } = own;
-      add('box', [Math.sin(angle) * radius, y, Math.cos(angle) * radius], [((2 * Math.PI * radius) / count) * 1.02, high, deep], ownColor, { turn: [0, angle, 0], ...extra, ...rest });
+      const { color: ownColor = color, wide = ((2 * Math.PI * radius) / count) * 1.02, ...rest } = own;
+      add('box', [Math.sin(angle) * radius, y, Math.cos(angle) * radius], [wide, high, deep], ownColor, { turn: [0, angle, 0], ...extra, ...rest });
     }
+  }
+
+  // A pointed roof with straight sides. rises: how high each row is, from the eaves to the top.
+  // Every row is narrower than the last by the same share. Returns how high and how wide its top is.
+  function spire(radius, from, rises, { count = 12, thick = 0.2, color, layer }) {
+    const wide = 2 * Math.tan(Math.PI / count);
+    rises.forEach((rise, r) => {
+      const inner = radius * TILE_TAPER;
+      const slope = Math.atan2(rise, radius - inner);
+      const paint = new THREE.Color(color).offsetHSL(0, 0, r % 2 ? 0.035 : 0);
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const out = (radius + inner) / 2;
+        add('tile', [Math.sin(angle) * out, from + rise / 2, Math.cos(angle) * out], [wide * radius * 1.04 + 0.04, thick, Math.hypot(rise, radius - inner) * 1.06], paint,
+          { turn: [slope, angle, 0, 'YXZ'], layer: layer + r, burns: true, matter: 'tiles' });
+      }
+      [radius, from] = [inner, from + rise];
+    });
+    return { top: from, radius };
+  }
+
+  // Light stones around a door or a window with a round top, on the outside of a round wall.
+  // half: half of its width. bottom, spring: where it starts, and where its sides turn into the arch.
+  function archFrame(angle, out, { half, bottom, spring, stone = 0.26, deep = 0.34, hasSill = false, layerAt }) {
+    const put = (along, y, size, tilt = 0) => add('box',
+      [Math.sin(angle) * out + Math.cos(angle) * along, y, Math.cos(angle) * out - Math.sin(angle) * along], size, COLORS.frame,
+      { turn: [0, angle, tilt, 'YXZ'], layer: layerAt(y) });
+    const middle = half + stone / 2;
+    const rows = Math.max(1, Math.round((spring - bottom) / 0.62));
+    const high = (spring - bottom) / rows;
+    for (const way of [-1, 1]) for (let r = 0; r < rows; r++) put(way * middle, bottom + (r + 0.5) * high, [stone, high, deep]);
+    const stones = 5;
+    for (let i = 0; i < stones; i++) {
+      const at = ((i + 0.5) / stones - 0.5) * Math.PI;
+      put(Math.sin(at) * middle, spring + Math.cos(at) * middle, [((Math.PI * (half + stone)) / stones) * 0.98, stone, i === 2 ? deep + 0.08 : deep], -at);
+    }
+    if (hasSill) put(0, bottom - 0.07, [half * 2 + stone * 2.6, 0.16, deep + 0.14]);
   }
 
   // A wall that has fallen down in part. heightAt(share) says how many rows are left there.
@@ -246,7 +285,7 @@ export function createBuilder(seed, groundAt = () => 0) {
     post([x, z], water, to, { ...own, layer: 1 });
   }
 
-  return { parts, add, leg, row, ring, ruin, post, walls, logWalls, timber, roof, chimney, random, pick };
+  return { parts, add, leg, row, ring, spire, archFrame, ruin, post, walls, logWalls, timber, roof, chimney, random, pick };
 }
 
 // Makes the pieces of something that stands at site.x, y, z, turned by site.turn. site.build(builder, site) adds its parts.

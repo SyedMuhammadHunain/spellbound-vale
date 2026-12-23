@@ -142,6 +142,10 @@ function firGeometry() {
   return geometry;
 }
 
+// One side of a pointed roof. It is narrower at the top (-z), so that a whole round of them has no gaps.
+export const TILE_TAPER = 0.7;
+solids.tile = cube(0.5).map(({ corners }) => ({ corners: corners.map((c) => (c.z < 0 ? c.setX(c.x * TILE_TAPER) : c)), isInner: false }));
+
 const plain = {
   box: () => new THREE.BoxGeometry(1, 1, 1),
   pane: () => new THREE.BoxGeometry(1, 1, 1), // a window

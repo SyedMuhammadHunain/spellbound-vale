@@ -84,10 +84,11 @@ function createShape({ shape, scale, leaf }, shrink) {
   return RAPIER.ColliderDesc.cuboid((scale.x / 2) * shrink, (scale.y / 2) * shrink, (scale.z / 2) * shrink);
 }
 
+const isSmall = ({ scale: { x, y, z } }) => x * y * z < SMALL;
+
 function createCollider(piece, shrink) {
   // Leaves only touch what stands still, because a crown is full of leaves inside each other.
-  const { x, y, z } = piece.scale;
-  const touches = piece.leaf || x * y * z < SMALL ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
+  const touches = piece.leaf || isSmall(piece) ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
   return createShape(piece, shrink).setCollisionGroups(touches)
     .setDensity(DENSITY[materialOf(piece)]).setFriction(FRICTION).setRestitution(BOUNCE);
 }
@@ -297,10 +298,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   // Nothing leaves the garden or sinks through the land.
-  function keepInside(rigid, { x, y, z }) {
+  // up: half as thick as a small piece is. A blast can press one into the land, and nothing would lift it out.
+  function keepInside(rigid, { x, y, z }, up = 0) {
     const floor = groundHeight(x, z);
     land.need(x, z, LAND_UNDER);
     if (y < floor - 1) rigid.setTranslation({ x, y: floor + 0.5, z }, true);
+    else if (up > 0 && y < floor + up - 0.06) rigid.setTranslation({ x, y: floor + up, z }, true);
     if (Math.hypot(x, z) > EDGE) rigid.setLinvel({ x: 0, y: rigid.linvel().y, z: 0 }, true);
   }
 
@@ -515,7 +518,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       from.position.copy(to.position);
       from.rotation.copy(to.rotation);
       if (rigid.isSleeping()) continue;
-      keepInside(rigid, to.position);
+      keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       noticeHit(rigid, body.before, []);
       slowInWater(body, to.position, float(rigid, piece, to.position));
