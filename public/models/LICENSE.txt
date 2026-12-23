@@ -1,3 +1,8 @@
+The models in this folder come from different makers.
+
+girl.glb
+--------
+
 girl.glb was put together from three free packs.
 
 Two by Quaternius (https://quaternius.com):
@@ -19,3 +24,23 @@ added in front.
 
 All packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
+
+
+parrots.bin
+-----------
+
+Five birds from "Parrots and Tropical Birds" by vinish.dev
+(https://vinish.dev/free-3d-models/parrots-and-tropical-birds):
+
+- "Blue and Gold Macaw" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "Hyacinth Macaw" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "Sulphur Crested Cockatoo" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "Rosy Faced Lovebird" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "Rainbow Lorikeet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+Changed for this game: about 52,000 triangles made into 3,000 near and 300 to 550 far away;
+pictures turned into colours of the corners; larger eyes; movements kept as single moments
+in a file format of the game's own.
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/

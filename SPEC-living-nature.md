@@ -146,7 +146,7 @@ They stand in the license file beside the models and, short, on the start page.
   with the sleeping trees; only fallen fruit is known to the physics, **40 at most**.
 - `src/day.js`: the new times. `src/paint.js`: wetness in spots, dusting before the
   full snow. The unevenness comes from the noise that is there already.
-- `public/models/parrots.glb` (new): the five light parrots with only the movements that
+- `public/models/parrots.bin` (new): the five light parrots with only the movements that
   are used, and their license beside it. The large files stay outside the project.
 - `src/parrots.js` (new): pure rules for a flock (sit, frightened, fly, settle), easy to
   test. `src/parrot-view.js` (new): all parrots in few drawing

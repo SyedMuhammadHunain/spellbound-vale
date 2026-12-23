@@ -2,7 +2,7 @@
 
 ## Phase 1: Chhota kaam aur khatre
 - [x] **1. Barish aur barf aahista.** Geela 90 s, sookhna 2 min, safed 2.5 min, pighalna 3 min, aasman 15 s; barish ya barf khud 3–5 min. Pehle dhabbe ya chhirkan, phir phail kar milein; gaddhe aakhir mein; jungle mein barf kam. Check: beech mein mausam badle to wahin se aage chale, koi jhatka nahi; poora geela ya safed aaj jaisa; aag par barish ka asar pehle jaisa. Files: `day.js`, `paint.js`, tests. Pehle: koi nahi
-- [ ] **2. Aik tota aazmana.** vinish.dev se 5 tote download (12 MB, project se bahar). Blue and Gold Macaw ko 52,000 se 3,000 tikon tak halka karna, door ke liye 500; game ke rang aur roshni mein baithna aur urna. Check: qareeb aur door se tasveer; harkat mein par na tootein; 35 toton ke saath raftaar. **Bigar gaya to rukunga aur aap ko tasveer dikhaunga.** Files: `parrot-view.js` (nayi), `public/models/`, tests. Pehle: koi nahi
+- [x] **2. Aik tota aazmana.** vinish.dev se 5 tote download (12 MB, project se bahar). Blue and Gold Macaw ko 52,000 se 3,000 tikon tak halka karna, door ke liye 500; game ke rang aur roshni mein baithna aur urna. Check: qareeb aur door se tasveer; harkat mein par na tootein; 35 toton ke saath raftaar. **Bigar gaya to rukunga aur aap ko tasveer dikhaunga.** Files: `parrot-view.js` (nayi), `public/models/`, tests. Pehle: koi nahi
 
 ## Phase 2: Darakht
 - [ ] **3. Ghane darakht.** Pehle jungle, bagh aur jheel ki purani raftaar naapun. Phir aaj ki 5 qismein ghani, kai dheron wali; 60 m se door kam magar bare guchhe. Check: 10 m se pattay ke beech aasman mushkil se dikhe (pine ke siwa); soya aur jaaga darakht aik jaisa; jungle mein 45+ FPS. Files: `tree-kinds.js` (nayi), `trees.js`, `forest-view.js`, tests. Pehle: koi nahi
