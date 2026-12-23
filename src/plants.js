@@ -15,6 +15,7 @@ import { createPressedGrass, PRESSED_SIZE } from './pressed-grass.js';
 import { landHeights } from './surface.js';
 
 const AHEAD = 0.55; // of the reach
+const LOOK_AGAIN = 1; // metres
 
 // Where each kind of flower is in its picture: middle and half of its size
 const BLOSSOMS = [[0.236, 0.776, 0.235], [0.77, 0.768, 0.225], [0.518, 0.488, 0.19], [0.217, 0.218, 0.22], [0.822, 0.206, 0.21]];
@@ -157,25 +158,39 @@ const SHAKE = `
 
 // A plant that stands within some metres of a place, or null. It is where the shader puts it.
 // growsAt(x, z) is what the growth map says there.
+const wrap = (value, center, reach) => center + ((((value - center + reach) % (2 * reach)) + 2 * reach) % (2 * reach)) - reach;
+const luckOf = (size) => (size * 57.3) % 1;
 export function findPlant(spots, middle, reach, place, near, growsAt) {
-  const wrap = (value, center) => center + ((((value - center + reach) % (2 * reach)) + 2 * reach) % (2 * reach)) - reach;
   for (let i = 0; i < spots.length; i += 4) {
-    const x = wrap(spots[i], middle.x);
+    const x = wrap(spots[i], middle.x, reach);
     if (Math.abs(x - place.x) > near) continue;
-    const z = wrap(spots[i + 1], middle.y);
+    const z = wrap(spots[i + 1], middle.y, reach);
     if (Math.hypot(x - place.x, z - place.z) > near) continue;
-    if (growsAt(x, z) > ((spots[i + 3] * 57.3) % 1) + 0.06) return { x, z, size: spots[i + 3] };
+    if (growsAt(x, z) > luckOf(spots[i + 3]) + 0.06) return { x, z, size: spots[i + 3] };
   }
   return null;
 }
 
-function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor }, growth, isNear, map, uniforms, storm) {
+// Copies the plants that grow where they stand now into kept, and says how many they are.
+// The graphics chip gets only these; most places have none of a kind.
+export function keepGrowing(spots, kept, middle, reach, growsAt) {
+  let count = 0;
+  for (let i = 0; i < spots.length; i += 4) {
+    if (growsAt(wrap(spots[i], middle.x, reach), wrap(spots[i + 1], middle.y, reach)) < luckOf(spots[i + 3]) - 0.01) continue;
+    for (let n = 0; n < 4; n++) kept[count * 4 + n] = spots[i + n];
+    count++;
+  }
+  return count;
+}
+
+function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor }, growth, growsAt, isNear, map, uniforms, storm) {
   const geometry = createGeometry();
   const spots = new Float32Array(count * 4); // x, z, angle, size
   for (let i = 0; i < spots.length; i += 4) {
     spots.set([Math.random() * reach * 2, Math.random() * reach * 2, Math.random() * 6.28, 0.65 + Math.random() * 0.5], i);
   }
-  geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4));
+  const kept = new THREE.InstancedBufferAttribute(spots.slice(), 4);
+  geometry.setAttribute('spot', kept);
   geometry.instanceCount = count;
   const middle = { value: new THREE.Vector2() };
   const own = {
@@ -228,10 +243,23 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
   field.frustumCulled = false;
   field.receiveShadow = true;
   field.find = (place, near, growsAt) => findPlant(spots, middle.value, reach, place, near, growsAt);
+  // A plant changes its place only at the edge of the field, where it is too small to see. So it is enough
+  // to look again when the field has moved a little.
+  const lookedAt = new THREE.Vector2(Infinity, Infinity);
+  function keepOnlyGrowing() {
+    if (lookedAt.distanceTo(middle.value) < LOOK_AGAIN) return;
+    lookedAt.copy(middle.value);
+    geometry.instanceCount = keepGrowing(spots, kept.array, middle.value, reach, growsAt);
+    kept.clearUpdateRanges();
+    kept.addUpdateRange(0, geometry.instanceCount * 4);
+    kept.needsUpdate = geometry.instanceCount > 0;
+  }
+
   // Moves with the player. isAll: also draw it where none of its plants are.
   field.follow = ({ x, z }, ahead, isAll) => {
     middle.value.set(x + ahead.x * reach * AHEAD, z + ahead.z * reach * AHEAD);
     field.visible = isAll || isNear(middle.value.x, middle.value.y, reach);
+    if (field.visible && !isAll && growsAt) keepOnlyGrowing();
   };
   return field;
 }
@@ -293,7 +321,8 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   const fields = FIELDS.map((look) => {
     const growth = look.plant && createGrowthTexture(plants[look.plant], flowerKinds);
     const isNear = look.plant ? createPresence(plants[look.plant]) : () => true;
-    return createField(look, growth, isNear, pictures[look.picture], plantUniforms, wind.storm);
+    const growsAt = look.plant && ((x, z) => plants[look.plant][mapIndex(x, z)] ?? 0);
+    return createField(look, growth, growsAt, isNear, pictures[look.picture], plantUniforms, wind.storm);
   });
   const bushes = FIELDS.flatMap(({ plant, leafColor, height }, i) => (leafColor ? [{ field: fields[i], shares: plants[plant], color: new THREE.Color(leafColor), height }] : []));
   scene.add(...fields);

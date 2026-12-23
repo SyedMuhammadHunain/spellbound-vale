@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createTower, createHouse } from '../src/buildings.js';
 import { createTree } from '../src/trees.js';
-import { explode, findBroken, ignite, isDamaged, loosen, rebuild, swayOf, updateStructures } from '../src/debris.js';
+import { createPiece, explode, findBroken, ignite, isDamaged, loosen, rebuild, swayOf, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
 import { groundHeight, pondAt, pondRadius, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
 
@@ -121,4 +121,19 @@ test('fallen pieces and buildings do not sway', () => {
   assert.equal(swayOf(tree.pieces.at(-1), tree, 1, calm).length(), 0);
   const tower = createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
   assert.equal(swayOf(tower.pieces.at(-1), tower, 1, calm).length(), 0);
+});
+
+test('about half of the torn bunches of leaves fall apart at once, no wood does, and healing brings them all back', () => {
+  const of = (options) => createPiece({ shape: 'box', position: new THREE.Vector3(0, 30, 0), scale: new THREE.Vector3(1, 1, 1), color: 'green', ...options });
+  const leaves = Array.from({ length: 200 }, () => of({ leaf: true, shape: 'leaves' }));
+  const wood = Array.from({ length: 20 }, () => of({ burns: true }));
+  const tree = { kind: 'tree', center: new THREE.Vector3(0, 30, 0), pieces: [...leaves, ...wood] };
+  for (const piece of tree.pieces) loosen(piece, new THREE.Vector3());
+  for (let t = 0; t < 1; t += 1 / 60) updateStructures([tree], 1 / 60);
+  const gone = tree.pieces.filter((p) => p.scale.x < 0.01);
+  assert.ok(gone.length > 60 && gone.length < 140, `${gone.length}`);
+  assert.ok(gone.every((p) => p.leaf));
+  rebuild(tree);
+  for (let t = 0; t < 2; t += 1 / 60) updateStructures([tree], 1 / 60);
+  assert.ok(tree.pieces.every((p) => p.state === 'solid' && p.scale.x > 0.99));
 });

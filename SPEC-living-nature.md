@@ -1,6 +1,6 @@
 # Spec Delta: Living Nature
 
-Status: approved, being built
+Status: implemented
 
 Module 11 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Brings trees, plants and birds
 to life, on top of [SPEC-open-world.md](SPEC-open-world.md) and
@@ -185,21 +185,28 @@ They stand in the license file beside the models and, short, on the start page.
 
 ## Success Criteria
 
-- [ ] 13 kinds of trees, from 2 to 14 m; about 3,500 trees; in the forest crowns touch
-- [ ] Hardly any sky shows through a crown from 10 m away, pines apart
-- [ ] Fruit can be seen from 40 m, falls when the tree is hit, rolls and floats
-- [ ] Parrots of 5 kinds fly up when she comes near, and settle again
-- [ ] Their maker is named in the license file and on the start page
-- [ ] Land gets wet in about 90 s and white in about 2.5 min, in patches, with no jump
-- [ ] Grass bends under her feet and rises again
-- [ ] Leaves fall by themselves and whirl up when she runs through them
-- [ ] 4 new flowers, 3 new bushes, 3 kinds of grass, each in its own places
-- [ ] Every new tree can be cut, burnt, lifted and healed
-- [ ] All 12 mixes of time and weather look right; all old tests pass
-- [ ] At least 45 FPS in normal play in the forest, and 35 in five explosions there, at
+- [x] 13 kinds of trees, from 2 to 14 m; about 3,500 trees; in the forest crowns touch
+- [x] Hardly any sky shows through a crown from 10 m away, pines apart
+- [x] Fruit can be seen from 40 m, falls when the tree is hit, rolls and floats
+- [x] Parrots of 5 kinds fly up when she comes near, and settle again
+- [x] Their maker is named in the license file and on the start page
+- [x] Land gets wet in about 90 s and white in about 2.5 min, in patches, with no jump
+- [x] Grass bends under her feet and rises again
+- [x] Leaves fall by themselves and whirl up when she runs through them
+- [x] 4 new flowers, 3 new bushes, 3 kinds of grass, each in its own places
+- [x] Every new tree can be cut, burnt, lifted and healed
+- [x] All 12 mixes of time and weather look right; all old tests pass
+- [x] At least 45 FPS in normal play in the forest, and 35 in five explosions there, at
       1080p with the camera
-- [ ] At most 5 MB more to load, parrots included
+- [x] At most 5 MB more to load, parrots included
 - [ ] By the owner: the world feels alive, and the parrots are beautiful
+
+Measured on 2026-12-23 at 1080p with the camera: forest 50 to 57 FPS, in rain 47 to 51, in
+snow 49 to 52, five explosions in the forest 41 to 47. 1.3 MB more to load.
+
+To keep that speed, two things were added: only plants that really grow at a place are sent
+to the graphics chip, and half of the bunches torn off a tree fall apart into single leaves
+at once.
 
 ## Boundaries
 

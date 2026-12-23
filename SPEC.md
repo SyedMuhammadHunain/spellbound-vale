@@ -32,13 +32,14 @@ ahead breaks into pieces.
 3. One hand is enough for every spell. This keeps detection simple and reliable.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
 5. The world is built in code. The girl's body, hair and steps, and the pictures
-   of leaves, flowers and fern, come from free CC0 packs.
+   of leaves, flowers and fern, come from free CC0 packs. The parrots are by
+   vinish.dev (CC BY 4.0); the start page names their maker.
 
 ### World
 
 An open land 1 km wide with mountains around it: meadows, dense forest, a light
-wood, a field of stones, hills and 4 lakes, with about 2,500 trees and 1,500
-stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Trodden
+wood, a field of stones, hills and 4 lakes, with about 3,500 trees of 13 kinds
+and 1,500 stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Trodden
 paths lead from it to 5 small places with 28 buildings: a farm, houses on legs in
 a lake, log cabins in the forest, a hill with a windmill and a chapel, and the
 ruins of a fort. Everything can be cut or broken, and wood burns. What breaks stays broken until it is healed or the
@@ -46,10 +47,18 @@ page is reloaded. In third person a blast close by, also her own, or a big fast
 stone throws her over; she gets up within about 3 s. In first person it only
 shakes the view. She has no health.
 
+The land is alive and answers her. Fruit hangs in the trees, falls when its tree is
+hit, rolls, floats, and grows again. Leaves fall, lie and whirl up when she runs.
+About 35 parrots of 5 kinds sit on trees and roofs, fly up from her and from magic,
+eat fallen fruit and fly beside her; nothing hurts them. Grass bends under her feet
+and in the ring of an explosion. There are 3 kinds of grass, 9 colours and shapes of
+flowers and 4 kinds of bushes, each in its own places.
+
 A whole day takes 12 minutes: morning, day, evening, and a night with a moon and
 shining windows. It is clear, rains or snows, in any mix with the time. Rain makes
 the land wet and puts fire out sooner; snow turns the upper sides of everything
-white in 30 s, and fire melts it. Both change by themselves or by key.
+white, and fire melts it. The land follows slowly and in patches: wet in 90 s, white in
+2.5 minutes. Both change by themselves or by key.
 
 ### Spells
 
@@ -116,6 +125,8 @@ src/land.js       → draws the land; maps of height, colour and plants
 src/land-blocks.js → the land for physics, only where something moves
 src/meadow.js     → what grows where; remembers burnt and cut plants
 src/plants.js     → draws grass, flowers, ferns, bushes, reeds, clover, mushrooms and pebbles near the player
+src/plant-shapes.js → the shapes of all these plants
+src/pressed-grass.js → where grass is pressed down and bushes tremble
 src/ground-shader.js → how shaders read the land; the wind
 src/water.js      → ponds, lakes and rings on the water
 src/day.js        → time and weather as plain numbers and colours, for everything else
@@ -125,8 +136,13 @@ src/paint.js      → the two-tone anime light; wet and snowy things
 src/foliage.js    → materials of leaves and branches
 src/shapes.js     → the shapes that pieces are made of
 src/surface.js    → how pieces are painted: wood, stone, plaster, tiles, bark
-src/petals.js     → petals that drift down under blossom trees
-src/trees.js      → kinds of trees and stones, piece by piece
+src/falling-leaves.js → leaves and petals that fall, lie and whirl up
+src/fruit.js      → fruit that hangs, falls, lies and grows again
+src/parrots.js    → the flocks: sitting, flying up, coming down
+src/parrot-habits.js → what a sitting parrot does
+src/parrot-view.js → draws the parrots and their movements
+src/tree-kinds.js → the kinds of trees, piece by piece
+src/trees.js      → builds trees and stones
 src/forest.js     → where the trees and stones stand
 src/forest-view.js → draws the sleeping ones
 src/sleepers.js   → trees, stones and buildings sleep until she or magic comes near
@@ -163,7 +179,7 @@ src/lightning.js  → bolts with branches, and the marks they leave on the groun
 src/menu.js       → round spell icons at the top left, and the name of the chosen one
 src/icons.js      → the pictures of the spells, the hand sign, the slash in three steps
 src/hint.js       → which line stands at the bottom of the screen
-public/           → MediaPipe model and WASM files; the girl and the plant pictures, with licenses
+public/           → MediaPipe model and WASM files; the girl, the parrots and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
 ```
 

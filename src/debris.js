@@ -12,6 +12,8 @@ const RAIN_QUENCHES = 3; // in rain a piece burns this much faster out,
 const RAIN_SPREADS = 0.08; // and this share of the sparks still catches
 const HEAL_REACH = 9; // how far from the line of sight heal still finds rubble
 const sway = new THREE.Vector3();
+const BURSTS = 0.5; // this share of the torn bunches falls apart into single leaves at once, see falling-leaves.js
+const BURST_SPEED = 6;
 const STILL = new THREE.Vector3();
 const CHARCOAL = new THREE.Color('#1d1a19');
 const DARK_GLASS = new THREE.Color('#151b26');
@@ -56,6 +58,7 @@ export function createPiece(options) {
     part: null, // see join()
     delay: 0,
     burning: 0,
+    isBursting: false, // a bunch of leaves that falls apart
     charred: false,
     changed: true,
     body: null, // belongs to physics.js
@@ -70,6 +73,7 @@ export function putOut(piece) {
 export function loosen(piece, velocity, delay = 0) {
   putOut(piece);
   piece.state = 'loose';
+  piece.isBursting = piece.leaf && Math.random() < BURSTS; // a full crown would be too much for the physics
   piece.velocity.copy(velocity);
   piece.spin.set(random(6), random(6), random(6));
   piece.delay = delay;
@@ -207,6 +211,7 @@ export function rebuild(structure) {
       color: piece.color.clone(),
     };
     piece.state = 'returning';
+    piece.isBursting = false;
     piece.progress = -piece.layer * 0.12; // bottom layers go first
     piece.burning = 0;
     piece.charred = false;
@@ -231,6 +236,11 @@ export function updateStructures(structures, dt, rain = 0) {
     for (const piece of structure.pieces) {
       if (piece.state === 'returning') updateReturning(piece, dt);
       if (piece.burning > 0) updateFire(piece, structure, dt, rain);
+      if (piece.isBursting && piece.state !== 'held' && piece.scale.x > 0.001) {
+        piece.scale.multiplyScalar(Math.exp(-dt * BURST_SPEED));
+        if (piece.scale.x < 0.03) piece.scale.setScalar(0.001);
+        piece.changed = true;
+      }
     }
   }
 }

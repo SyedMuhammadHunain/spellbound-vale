@@ -1,6 +1,6 @@
 // The anime look: every surface has two clean tones, lit and in shadow, with a soft edge.
 import * as THREE from 'three';
-import { LAND_SIZE } from './ground.js';
+import { chance, LAND_SIZE } from './ground.js';
 
 const TONES = 64;
 const SHADOW = 0.1; // how much sunlight is left on the side turned away
@@ -21,7 +21,15 @@ tones.needsUpdate = true;
 
 // What the weather leaves on the world. sheen: the sky that wet things mirror. snowMap: where fire has
 // melted the snow, see meadow.js. Set by world.js and plants.js.
+const DICE = 64; // the unevenness of rain and snow repeats after so many cells
+const dice = new THREE.DataTexture(
+  Uint8Array.from({ length: DICE * DICE }, (_, i) => chance(i % DICE, Math.floor(i / DICE), 90) * 255), DICE, DICE, THREE.RedFormat);
+dice.wrapS = dice.wrapT = THREE.RepeatWrapping;
+dice.minFilter = dice.magFilter = THREE.LinearFilter;
+dice.needsUpdate = true;
+
 export const weather = {
+  dice: { value: dice },
   snowMap: { value: null },
   wet: { value: 0 }, pools: { value: 0 }, white: { value: 0 }, sheen: { value: new THREE.Color() },
 };
@@ -32,18 +40,21 @@ const WEATHER_HEAD = `
   uniform float white;
   uniform vec3 sheen;
   uniform sampler2D snowMap;
-  float weatherDice(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
-  float weatherNoise(vec2 at) {
+  uniform sampler2D dice;
+  float weatherDice(vec2 cell) { return texture2D(dice, (cell + 0.5) / ${DICE.toFixed(1)}).r; }
+  float weatherNoise(vec2 at) { // read from a picture: reckoned for every leaf, it would halve the speed
     vec2 cell = floor(at);
-    vec2 t = smoothstep(0.0, 1.0, at - cell);
-    return mix(mix(weatherDice(cell), weatherDice(cell + vec2(1.0, 0.0)), t.x),
-      mix(weatherDice(cell + vec2(0.0, 1.0)), weatherDice(cell + 1.0), t.x), t.y);
+    return texture2D(dice, (cell + smoothstep(0.0, 1.0, at - cell) + 0.5) / ${DICE.toFixed(1)}).r;
   }`;
 
 // Rain makes single dark spots first, which grow and run together. Fully wet is wet everywhere.
 const WET = `
+  if (wet > 0.0) {
   float spots = weatherNoise(spotAt.xz * 2.6 + spotAt.y * 1.9) * 0.6 + weatherNoise(spotAt.xz * 0.55 - spotAt.y * 0.4) * 0.4;
-  float damp = smoothstep(0.0, 0.2, wet * 1.2 - smoothstep(0.2, 0.8, spots));`;
+  float damp = smoothstep(0.0, 0.2, wet * 1.2 - smoothstep(0.2, 0.8, spots));
+  diffuseColor.rgb *= 1.0 - 0.36 * damp * smoothstep(-0.3, 0.5, upward);
+  totalEmissiveRadiance += sheen * damp * 0.22 * flatness * smoothstep(0.2, 0.8, upward);
+  }`;
 const PUDDLES = `
   float puddle = smoothstep(0.62, 0.66, weatherNoise(spotAt.xz * 0.45) * 0.75 + weatherNoise(spotAt.xz * 1.9) * 0.25 + 0.2 * pools - 0.2) * smoothstep(0.0, 0.3, pools) * smoothstep(0.55, 0.15, ground.a); // not where grass grows
   diffuseColor.rgb *= 1.0 - 0.5 * puddle;
@@ -54,8 +65,10 @@ const PUDDLES = `
 const LATE = 'pow(max(0.0, (white - 0.12 - 0.2 * crowns) / (0.88 - 0.2 * crowns)), 1.7) * (1.0 - 0.12 * crowns)';
 const SNOW = `
   float lies = SHARE * texture2D(snowMap, spotAt.xz / ${LAND_SIZE.toFixed(1)} + 0.5).b;
-  float dust = smoothstep(0.0, 0.4, white) * smoothstep(1.0, 0.6, white) * smoothstep(0.15, 0.7, upward);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.87, 0.97), dust * 0.55 * smoothstep(0.45, 0.75, weatherNoise(spotAt.xz * 9.0 + spotAt.y * 7.0)));
+  if (white < 1.0) {
+    float dust = smoothstep(0.0, 0.4, white) * smoothstep(1.0, 0.6, white) * smoothstep(0.15, 0.7, upward);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.87, 0.97), dust * 0.55 * smoothstep(0.45, 0.75, weatherNoise(spotAt.xz * 9.0 + spotAt.y * 7.0)));
+  }
   float uneven = weatherNoise(spotAt.xz * 1.7 + spotAt.y * 1.3) * 0.7 + weatherNoise(spotAt.xz * 5.3 - spotAt.y * 3.1) * 0.3 - 0.5;
   float needs = mix(1.25, 0.12, smoothstep(0.15, 0.7, upward)) + looksOut;
   float snowed = smoothstep(0.0, 0.08, lies * 1.12 - needs - uneven * (0.75 - 0.55 * lies));
@@ -74,8 +87,6 @@ export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) 
       float upward = (vec4(normal, 0.0) * viewMatrix).y;
       float flatness = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 4.0);
       ${WET}
-      diffuseColor.rgb *= 1.0 - 0.36 * damp * smoothstep(-0.3, 0.5, upward);
-      totalEmissiveRadiance += sheen * damp * 0.22 * flatness * smoothstep(0.2, 0.8, upward);
       ${hasPuddles ? PUDDLES : ''}
       float looksOut = ${isGrass ? TUFTS : '0.0'};
       if (white > 0.0) {

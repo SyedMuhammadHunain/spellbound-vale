@@ -5,7 +5,7 @@ import { HOUSES, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDist
 import { createLandMap, MAP_SIZE } from '../src/land.js';
 import { bushesAt, cloverAt, earsAt, fineAt, FLOWER_NAMES, flowersAt, mushroomsAt, pebblesAt, PICTURED } from '../src/meadow.js';
 import { pathAt } from '../src/paths.js';
-import { createPresence, FIELDS, findPlant } from '../src/plants.js';
+import { createPresence, FIELDS, findPlant, keepGrowing } from '../src/plants.js';
 import { wallDistance } from '../src/villages.js';
 
 const places = [];
@@ -115,4 +115,15 @@ test('the new bushes have their own shapes: berries on one, one broad, one three
   for (const plant of ['berries', 'broad']) assert.ok(sizeOf(plant).high > 0.8 && sizeOf(plant).high < 1.7, plant);
   const { uv } = field('berries').geometry().attributes;
   assert.ok(uv.array.filter((_, i) => i % 2 === 0 && uv.array[i] === -2).length === 18 * 18);
+});
+
+test('only plants that grow where they stand are sent to the graphics chip', () => {
+  const spots = new Float32Array([3, 5, 0, 1, 13, 5, 0, 1, 23, 5, 0, 1]); // their luck is 0.3
+  const kept = new Float32Array(12);
+  const middle = { x: 100, y: 40 };
+  const seen = [];
+  const count = keepGrowing(spots, kept, middle, 20, (x, z) => { seen.push([x, z]); return x > 90 && x < 100 ? 0.5 : 0.1; });
+  assert.deepEqual(seen, [[83, 45], [93, 45], [103, 45]]);
+  assert.equal(count, 1);
+  assert.deepEqual([...kept.slice(0, 4)], [13, 5, 0, 1]);
 });
