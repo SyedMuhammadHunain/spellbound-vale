@@ -221,11 +221,11 @@ const LUCKY = 'smoothstep(luck, luck + 0.12, growth.x)';
 const BLADES = 'min(1.0, size * 4.0)';
 const GRASS_SHARE = 'smoothstep(0.06, 0.3, ground.a) * (0.4 + 0.6 * ground.a)';
 const GRASS_PAINT = `
-  painted = vec4(ground.rgb * mix(0.6, 1.22, position.y) + vec3(0.05, 0.06, 0.0) * position.y * (0.35 + gust * 1.5), 0.0);
+  painted = vec4(ground.rgb * mix(0.84, 1.1, position.y) + vec3(0.05, 0.06, 0.0) * position.y * (0.35 + gust * 1.5), 0.0);
   painted.rgb = mix(painted.rgb, ground.rgb, smoothstep(0.45, 0.95, away));`;
 export const FIELDS = [
-  { reach: 15, count: 8500, height: 0.44, geometry: () => tuftGeometry({ blades: 5, width: 0.034 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
-  { reach: 46, count: 26000, height: 0.42, geometry: () => tuftGeometry({ blades: 4, width: 0.06 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
+  { reach: 15, count: 7000, height: 0.42, geometry: () => tuftGeometry({ blades: 5, width: 0.044 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
+  { reach: 46, count: 20000, height: 0.42, geometry: () => tuftGeometry({ blades: 4, width: 0.074 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
   {
     reach: 42, count: 6200, height: 0.74, geometry: flowerGeometry, picture: 'flowers', plant: 'flowers',
     share: `${LUCKY} * step(0.6, scar.r)`,

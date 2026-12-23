@@ -12,12 +12,13 @@ export const MAP_SIZE = CELLS + 1; // points along each side of the maps
 
 const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
-  sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', rock: '#8f97a3', high: '#6f9a63',
+  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', rock: '#8f97a3', high: '#6f9a63',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
 
 // The colour of the ground. Grass takes it too, so nobody sees where the grass ends.
 export function groundColor(x, z, height, color = new THREE.Color(), region = regionAt(x, z)) {
   color.copy(COLORS.meadow).lerp(COLORS.dry, smooth(noise(x / 38, z / 38, 7) * 0.7 + 0.2) * 0.7);
+  color.lerp(COLORS.deep, smooth(noise(x / 19, z / 19, 70) * 2.6 - 0.9) * 0.75); // wide, soft patches
   for (const name of ['hills', 'wood', 'forest', 'stones']) color.lerp(COLORS[name], region[name] * 0.85);
   const far = Math.hypot(x, z) - 520;
   if (far > 0) color.lerp(COLORS.high, smooth(far / 60)).lerp(COLORS.rock, smooth((height - 34 + noise(x / 20, z / 20, 8) * 9) / 14));
