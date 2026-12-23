@@ -1,34 +1,33 @@
-# Plan: Khali haath aur slash (V2, hissa 2)
+# Plan: Wizard larki (V2, hissa 3)
 
-Source spec: SPEC-hand-slash.md
-Status: manzoor (2026-12-23). Progress `tasks/todo.md` mein hai. Hissa 1 ka plan git history mein hai.
+Source spec: SPEC-wizard-girl.md
+Status: manzoor (2026-12-23). Progress `tasks/todo.md` mein hai. Hissa 2 ka plan git history mein hai.
 
-**Tarteeb:** haath → ungli ki roshni → waqt par kat → jamni duniya → circle → aap ka test
+**Tarteeb:** raftaar → model ki jaanch → peeche wala view → jadoo → haath → kapre → girna → uthna → docs
 
-**Bare faisle**
-- Haath ka code `player.js` se nikal kar `hand-model.js` mein jayega. Haath wahi 21 points follow karega, koi model download nahi.
-- Line, nazar ki jagah aur nishana chhorte hi yaad rakhe jayenge. Is liye baad mein ghoomne ya chalne se kat nahi hilega.
-- Jamni rang poori tasveer par ek chhota filter hoga (`glow.js`). Sunehri cheezen sunehri rahengi. Duniya ke apne rang nahi badlenge.
+## Phase 1: Pehle khatre wali cheezein
+- **1. Raftaar ka naap.** 1080p, camera ke saath, sab towers aur ghar tootte hue; aap ka Chrome band ho. 30 FPS se kam aye to wajah dhoond kar ruk jaunga aur aap ko bataunga.
+- **2. Model ki jaanch.** Quaternius ke do muft packs download: larki aur harkatein. License, ungliyon ki haddiyan, chalne/bhaagne/uthne ke clips aur size check. Sirf zaroori hissa `public/models/` mein, 5 MB tak. Kuch theek na nikle to ruk kar poochunga.
 
-## Phase 1: Khali haath
-- **1. Chari hatao, asli haath lagao.** Gol ungliyan, hatheli, lipta kapra, jamni aasteen; camera ke baghair aadha khula. Fireball hatheli se nikle. Check: chhe isharon ke screenshots, purane tests. Files: `hand-model.js` (naya), `player.js`, `spells.js`, `main.js`, `tests/spells.test.js`
-- **2. Ungli ki roshni.** Nok par chune hue jadoo ka rang; chutki mein ungliyon ke beech sunehri roshni; baqi jadoo ungli se niklen. Check: har jadoo ka screenshot. Files: `hand-model.js`, `spells.js`, `main.js`. Pehle: 1
+## Phase 2: Dono view
+- **3. `V` se larki peeche se dikhe.** Khari ho, chale, bhaage; paon zameen par. Camera deewar aur zameen se bache. Check: camera ke tests, screenshots, pehla view waisa hi. Files: `view.js`, `girl.js` (naye), `player.js`, `physics.js`, `main.js`. Pehle: 2
+- **4. Chhe jadoo dono view mein.** Nishana ek hi rahe, pohanch larki se napi jaye, camera aur larki ke beech ki cheez na lage. Slash bhi. Check: dono view ke tests aur screenshots. Files: `spells.js`, `slash.js`, `main.js`, tests. Pehle: 3
+- **5. Daayan haath aap ka.** Bazu webcam ke haath ke peeche jaye, ungliyan naqal karen, jadoo aur roshni wahin se niklen. Camera ke baghair har jadoo ki harkat. Check: chhe isharon ke screenshots. Files: `girl.js`, `hand-model.js`, `main.js`. Pehle: 4
 
-**Checkpoint A:** chhe jadoo chalen, tests aur build theek. Aap webcam se haath dekhen aur 10 slash karen. 8 se kam chalen to chutki ki hadein yahin theek hongi.
+**Checkpoint A:** aap `V` daba kar dono view mein khelen. Camera ki doori aur haath theek hain?
 
-## Phase 2: Slash ka bara lamha
-- **3. Kat 0.6 second baad.** Ghari pehle Node mein test hogi: chhorna, 0.6 s, kat. Ghoomne se kat na hile, beech mein doosra jadoo na chale, waqfa 1.5 s. Line kisi cheez par na ho to foran sirf ghaas kate. Files: `slash.js`, `spells.js`, `gestures.js`, `main.js`, `tests/slash.test.js`, `tests/gestures.test.js`. Pehle: 2
-- **4. Jamni duniya.** 0.15 s mein aye, kat ke baad 0.5 s mein jaye; line poori screen par phaile. Ghaas aur aasman jamni, jadoo sunehra. Check: har qadam ka screenshot, FPS pehle aur baad. Files: `glow.js`, `effects.js`, `main.js`. Pehle: 3
-- **5. Sunehra jadui circle.** Apne banaye harf; sab se qareebi nishane ke gird, kat jitna tircha, aahista ghoome. Check: size aur jhukao ke tests, tower/ghar/darakht ke screenshots. Files: `effects.js`, `slash.js`, `main.js`, `tests/slash.test.js`. Pehle: 4
+## Phase 3: Kapre aur physics
+- **6. Hat, chogha, baal, belt.** Code se; chalne, hawa aur toofan se lehrayen, tangon mein na ghusein. Check: lehrane ke tests, aage/peeche/side ke screenshots. Files: `girl-clothes.js` (naya), `girl.js`, tests. Pehle: 5
+- **7. Dhamake se girna.** Kareeb 11 jure hue hisse, sirf girte waqt. 2 m par fireball giraye, 10 m par nahi; bara tez tukra bhi giraye. Files: `physics.js`, `spells.js`, `girl.js`, `player.js`, tests. Pehle: 6
+- **8. Uthna.** 4 s ke andar khali jagah par khari ho; us waqt chalna aur jadoo band, pakri cheez gir jaye. Pehle view mein sirf halka hilna. Check: 100 baar girane ka test. Files: `player.js`, `girl.js`, `view.js`, `main.js`, tests. Pehle: 7
 
-**Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.
+**Checkpoint B:** aap larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
 
-## Phase 3: Pakka karna
-- **6. Aakhri checks aur docs.** Slash haath ki sample video, mouse aur `Space` se; Heal; production build; FPS, aur saath hissa 1 ka ruka hua naap (computer khali ho tab). `SPEC.md` mein chari ki jagah khali haath. Pehle: 5
+## Phase 4: Pakka karna
+- **9. Aakhri checks aur docs.** Raftaar pehle aur baad (chalte 2 ms, girte 3 ms tak), production build, bahar se koi file na aye, `SPEC.md` update. Pehle: 8
 
-**Checkpoint C:** spec ki shartein poori, aap ka test ho gaya. Phir hissa 3 (wizard larki) ka spec.
+Har kaam mein: pehle test, phir code, saare tests aur build, alag commit. Push nahi.
 
 ## Khatre
-- **Haath code se:** joron par ungliyan tooti lag sakti hain. Is liye pehla kaam yehi hai; achha na lage to model download karne se pehle aap se poochunga.
-- **Jamni filter aur sunehra rang:** suraj aur safed baadal bhi roshan hain, wo sunehre bach sakte hain. Kaam 4 mein screenshot se check hoga.
-- **Der:** 0.6 s aap ko lamba lag sakta hai. Teeno waqt ek jagah likhe honge, badalna aasan hoga.
+- **Ungliyan:** 21 points ko model ki haddiyon par bithana sab se mushkil hissa hai. Isi liye haddiyan kaam 2 mein check hongi.
+- **Kapre jism mein ghusna:** thora bohat ho sakta hai; tez rehna pehle hai.

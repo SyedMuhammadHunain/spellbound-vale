@@ -1,22 +1,26 @@
-# Tasks: Khali haath aur slash (V2, hissa 2)
+# Tasks: Wizard larki (V2, hissa 3)
 
 Tafseel aur checks: `tasks/plan.md`
 
-## Phase 1: Khali haath
-- [x] **1. Chari hatao, asli haath lagao.**
-- [x] **2. Ungli ki roshni.**
-- [ ] **Checkpoint A:** chhe jadoo chalen, tests aur build theek. Aap webcam se haath dekhen aur 10 slash karen. 8 se kam chalen to chutki ki hadein yahin theek hongi.
+## Phase 1: Pehle khatre wali cheezein
+- [ ] **1. Raftaar ka naap.**
+- [ ] **2. Model ki jaanch.**
+## Phase 2: Dono view
+- [ ] **3. `V` se larki peeche se dikhe.**
+- [ ] **4. Chhe jadoo dono view mein.**
+- [ ] **5. Daayan haath aap ka.**
+- [ ] **Checkpoint A:** aap `V` daba kar dono view mein khelen. Camera ki doori aur haath theek hain?
 
-## Phase 2: Slash ka bara lamha
-- [x] **3. Kat 0.6 second baad.**
-- [x] **4. Jamni duniya.**
-- [x] **5. Sunehra jadui circle.**
-- [ ] **Checkpoint B:** aap tower aur ghar kaaten. Video jaisa lagta hai? Waqt, rang aur circle ka size yahan set honge.
+## Phase 3: Kapre aur physics
+- [ ] **6. Hat, chogha, baal, belt.**
+- [ ] **7. Dhamake se girna.**
+- [ ] **8. Uthna.**
+- [ ] **Checkpoint B:** aap larki ko dhamake se girayen. Girna asli lagta hai? Kapre theek hain?
 
-## Phase 3: Pakka karna
-- [x] **6. Aakhri checks aur docs.** FPS ka naap neeche khula hai; sample video par chutki theek nahi pehchani jati, is liye asli webcam ka test Checkpoint A mein hai.
-- [ ] **Checkpoint C:** spec ki shartein poori, aap ka test ho gaya. Phir hissa 3 (wizard larki) ka spec.
+## Phase 4: Pakka karna
+- [ ] **9. Aakhri checks aur docs.**
 
-## Hissa 1 (physics) se baqi
-- [ ] **FPS ka naap:** 1080p, camera ke saath, dono tower aur dono ghar toote hue, khali computer par.
-- [ ] **Aap ka physics test:** girne ki raftaar theek hai? Ghar ka bacha hua kona rahe ya gire?
+## Hissa 1 aur 2 se baqi (Checkpoint A ke saath)
+- [ ] **Slash ka test:** webcam se 10 slash, kam se kam 8 pehchane jayen; baqi 5 ishare bhi.
+- [ ] **Slash ka andaz:** waqt, rang aur circle ka size video jaisa?
+- [ ] **Physics:** girne ki raftaar theek hai? Ghar ka bacha hua kona rahe ya gire?
