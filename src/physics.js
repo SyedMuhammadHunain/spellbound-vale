@@ -17,6 +17,8 @@ const BOUNCE = 0.12;
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
+const TREMBLE = 0.03; // metres; what stays within this for two seconds only trembles, and may sleep
+const TREMBLE_TIME = 2;
 const TIP_SPEED = 0.3; // radians per second; no push once it turns faster than this
 const TIP_GROWTH = 1.5; // the push grows this fast, per second
 const TIP_MOST = 2.5; // times its weight; then the stones it is caught on give way
@@ -153,6 +155,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     body.spin = new THREE.Vector3();
     body.from = { position: position.clone(), rotation: rotation.clone() }; // one step ago
     body.to = { position: position.clone(), rotation: rotation.clone() };
+    body.anchor = position.clone(); // where it was when it last really moved
+    body.calmFor = 0;
     moving.add(piece);
     land.need(position.x, position.z, LAND_UNDER);
     movers.set(body.rigid.handle, body);
@@ -502,8 +506,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());
       to.rotation.copy(rigid.rotation());
+      if (body.anchor.distanceTo(to.position) > TREMBLE) {
+        body.anchor.copy(to.position);
+        body.calmFor = 0;
+      } else body.calmFor += STEP;
       const { x, y, z } = rigid.linvel();
-      fastest = Math.max(fastest, Math.hypot(x, y, z));
+      if (body.calmFor < TREMBLE_TIME) fastest = Math.max(fastest, Math.hypot(x, y, z));
     }
     stillTime = fastest < STILL ? stillTime + STEP : 0;
     if (stillTime > 1) for (const { body } of moving) body.rigid.sleep();
