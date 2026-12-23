@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { collapse, explode, ignite, loosen, rebuild, updateStructures } from '../src/debris.js';
-import { createPetals } from '../src/petals.js';
+import { createPetals } from '../src/falling-leaves.js';
 import { createShapeGeometry } from '../src/shapes.js';
 import { KINDS } from '../src/tree-kinds.js';
 import { createPlant, createTree, looks } from '../src/trees.js';

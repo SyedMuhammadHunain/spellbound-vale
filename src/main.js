@@ -10,7 +10,7 @@ import { createGirl } from './girl.js';
 import { groundHeight } from './ground.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
-import { createPetals } from './petals.js';
+import { createFallingLeaves, createLeavesView, createPetals } from './falling-leaves.js';
 import { createFruit, createFruitView } from './fruit.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createSpells } from './spells.js';
@@ -41,7 +41,9 @@ const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm, day.look.cloud);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
-const petals = createPetals(world.sleepers.sites, effects.petals);
+const petals = createPetals(world.plantSites, effects.petals);
+const fallingLeaves = createFallingLeaves(world.plantSites);
+const leavesView = createLeavesView(scene, fallingLeaves);
 const physics = createPhysics(world.structures, {
   onHit(point, strength) {
     if (Math.random() < strength / 20) effects.puff(point, Math.min(24, 1 + strength / 12), 1.2, 1.6);
@@ -257,6 +259,7 @@ function pushPlayer(push) {
 
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
+  fallingLeaves.blow(point, radius);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
 }
@@ -320,9 +323,11 @@ renderer.setAnimationLoop(() => {
   world.update(dt, player.feet, player.velocity);
   chimneySmoke.update(dt, player.feet);
   petals.update(dt, player.feet);
+  fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
+  leavesView.draw();
   fruitView.draw(camera.position, world.wind);
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
@@ -331,5 +336,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, day, fruit, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, day, fruit, fallingLeaves, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }
