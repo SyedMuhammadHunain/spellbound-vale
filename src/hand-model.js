@@ -55,7 +55,7 @@ function createSleeve() {
   puff.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: puff.attributes.position.count }, (_, i) => (puff.attributes.position.getY(i) > 0.405 ? gold : purple).toArray()).flat(), 3));
   const sleeve = new THREE.Mesh(puff, createPaint({ vertexColors: true, side: THREE.DoubleSide }));
   const wraps = new THREE.Group();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 3; i++) {
     const strip = new THREE.Mesh(new THREE.TorusGeometry(0.074 + i * 0.004, 0.02, 7, 22), cloth);
     strip.scale.set(1, 0.72, 1);
     strip.position.y = -0.03 - i * 0.026;
@@ -221,7 +221,7 @@ export function createHand(camera) {
       elbow.copy(group.position).add(ELBOW);
       wraps.position.copy(group.position);
       wraps.quaternion.setFromUnitVectors(UP, cloth.copy(ELBOW).negate().normalize());
-      stretch(sleeve, elbow, cloth.copy(ELBOW).setLength(0.17).add(group.position));
+      stretch(sleeve, elbow, cloth.copy(ELBOW).setLength(0.085).add(group.position));
     },
   };
 }
