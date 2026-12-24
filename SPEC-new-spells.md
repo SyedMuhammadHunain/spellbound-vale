@@ -242,18 +242,18 @@ finger up) and `Thumb_Down`. Tried with this very model:
 
 ## Success Criteria
 
-- [ ] `7`, `8` and `9` work by key and by open palm; two of them by their own sign
-- [ ] A frozen tower bursts like glass at the next hit, and thaws if nothing hits it
-- [ ] The black hole swallows most of a garden house in its 5 seconds
-- [ ] The purple ball goes through two things in a row and leaves a track
-- [ ] Heal brings back everything that the three destroyed
-- [ ] Fields, water, leaves, fruit and birds answer as in the table
-- [ ] The three look different from each other and from the old six, in every light
-- [ ] The row with nine icons takes at most half the width at 1280×720, and the start page still
+- [x] `7`, `8` and `9` work by key and by open palm; two of them by their own sign
+- [x] A frozen tower bursts like glass at the next hit, and thaws if nothing hits it
+- [x] The black hole swallows most of a garden house in its 5 seconds
+- [x] The purple ball goes through two things in a row and leaves a track
+- [x] Heal brings back everything that the three destroyed
+- [x] Fields, water, leaves, fruit and birds answer as in the table
+- [x] The three look different from each other and from the old six, in every light
+- [x] The row with nine icons takes at most half the width at 1280×720, and the start page still
       fits without scrolling
-- [ ] None is more than 3 FPS slower than the storm spell, and none goes below 35 FPS; a calm
+- [x] None is more than 3 FPS slower than the storm spell, and none goes below 35 FPS; a calm
       world is not slower and keeps its 45 FPS
-- [ ] All old tests pass, but for the two adapted ones
+- [x] All old tests pass, but for the two adapted ones
 - [ ] **Open, by the owner with the real webcam:** 8 of 10 signs are recognised for each of the two
       new signs. The ice sign could only be tried with a drawn hand
 - [ ] By the owner: the three spells are fun and look like an anime
@@ -282,6 +282,10 @@ As in SPEC.md, and:
 6. The purple ball starts no fire in dry wheat: its track is clean.
 7. The edge of frozen things is not painted white; white crystals sit on them instead. That needs
    no change in the painting of all buildings.
+8. While the black hole is open, what has lost its hold hangs in the air until it is pulled in too.
+   It falls when the hole closes. Else a whole village would come down at once.
+9. The growing ball hangs a little to the right and below the line of sight, so that she sees
+   where she aims. The world gets purple by 0.8 at most, so the ball stays bright.
 
 ## Out of Scope (Deferred)
 

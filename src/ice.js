@@ -185,6 +185,9 @@ export function createIce({ world, effects, meets, onMagic }) {
   };
 }
 
+// A crystal is gone when its piece moves, bursts or melts.
+export const isSeen = ({ isBroken, piece, from }) => !isBroken && (!piece || (piece.state === 'solid' && piece.thawed !== null && piece.position.distanceToSquared(from) < 0.01));
+
 // Draws all spikes and crystals in one call.
 export function createIceView(scene) {
   const geometry = new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0).toNonIndexed();
@@ -204,9 +207,9 @@ export function createIceView(scene) {
     draw(places) {
       mesh.count = 0;
       for (const { age, left, thorns } of places) {
-        for (const { place, lean, high, wide, wait, piece, from, isBroken } of thorns) {
-          if (isBroken || mesh.count === MOST) continue;
-          if (piece && (piece.state !== 'solid' || piece.position.distanceToSquared(from) > 0.01)) continue;
+        for (const thorn of thorns) {
+          if (!isSeen(thorn) || mesh.count === MOST) continue;
+          const { place, lean, high, wide, wait } = thorn;
           const t = Math.min(1, Math.max(0, (age - wait) / 0.25));
           const grown = t * (1 + 0.9 * (1 - t)) * Math.min(1, left > 0 ? 1 : 1 + left / WHITENS_IN); // shoots up a little too far
           if (grown <= 0) continue;

@@ -193,6 +193,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     if (broken) {
       rebuild(broken);
       world.regrowPlants(broken.center, 11);
+      ice.heal(broken.center, 11);
       effects.healMarks(broken.center, 11);
       for (const p of broken.pieces) if (Math.random() < 0.3) effects.leaves(p.position, 1);
     } else if (!(fieldAt(point.x, point.z)?.inside > -2)) { // no trees in the fields

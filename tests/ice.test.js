@@ -7,10 +7,12 @@ import { createTree } from '../src/trees.js';
 import { ignite, isDamaged } from '../src/debris.js';
 import { groundHeight, PONDS, TOWERS } from '../src/ground.js';
 import { cropAt } from '../src/fields.js';
+import { isSeen } from '../src/ice.js';
 import { weather } from '../src/paint.js';
 import { villageSites } from '../src/villages.js';
 
 const [spot] = TOWERS;
+const crystalsOf = (places) => places.flatMap(({ thorns }) => thorns).filter((thorn) => thorn.piece && isSeen(thorn)).length;
 const frozen = (thing) => thing.pieces.filter((p) => p.frozen > 0).length;
 const tower = () => createTower(spot.x, spot.z, '#d1493f');
 
@@ -171,4 +173,19 @@ test('the sails of a frozen windmill stand still and go on without a jump', () =
   });
   assert.ok(sail.position.distanceTo(still) > 0.1, 'turns again');
   assert.ok(jump < 0.15, `jumped ${jump} m`);
+});
+
+test('heal takes the crystals away for good', () => {
+  const thing = tower();
+  const world = magicWorld({ at: [spot.x, spot.z + 16], structures: [thing], hasPhysics: false });
+  let shown = [];
+  world.effects.showIce = (places) => { shown = places; };
+  world.aimAt(spot.x, 4, spot.z);
+  world.spells.cast('ice');
+  world.run(1);
+  assert.ok(crystalsOf(shown) > 10);
+  world.spells.cast('heal');
+  world.run(8);
+  assert.ok(thing.pieces.every((p) => p.state === 'solid'));
+  assert.equal(crystalsOf(shown), 0);
 });

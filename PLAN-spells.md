@@ -1,6 +1,6 @@
 # Plan: New Spells (module 17)
 
-Source spec: [SPEC-new-spells.md](SPEC-new-spells.md). Nothing is built before the owner says yes.
+Source spec: [SPEC-new-spells.md](SPEC-new-spells.md). The owner said yes on 2026-12-24.
 
 **Order:** signs and row → freeze and vanish → ice → purple ball → black hole → whole check. The
 greatest risk is the speed of the black hole. It needs `vanish` from slice 2, so slice 5 begins with
@@ -39,7 +39,7 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
     150 in the air hold; she and what she holds stay; storm and hole together; swallows a fireball.
   - Files: `black-hole.js` (new), `spells.js`, `physics.js`, `strokes.js`, `effects.js`,
     `falling-leaves.js`, `main.js`, `style.css`, tests. First: 1, 2.
-- [ ] **6. Whole check.** All pictures below, all three one after the other, speed, the whole suite with
+- [x] **6. Whole check.** All pictures below, all three one after the other, speed, the whole suite with
   the build, the faults that show up. Files: only repairs. First: all.
 
 The whole suite with the build runs after slice 3 and before the last commit.
@@ -72,6 +72,18 @@ and after:
 | Nothing cast | 5173, old code | garden, forest, lake, fields | Same, within 2 FPS |
 
 Also: the first cast of each spell takes no picture longer than 35 ms.
+
+Measured on a calm machine (average, lowest second in brackets):
+
+| Place | Storm | Ice | Hole | Ball | Hole and ball |
+|---|---|---|---|---|---|
+| Farm | 59 (53), 52 (47), 51 (39) | 60 (59) | 57 (55), 49 (45), 48 (42) | 60 (58) | 54 (50), 48 (44) |
+| Tower | 56 (48), 52 (45) | 60 (58) | 59 (55) | 60 (57), 55 (50) | |
+| Fields | 58 (54) | 60 (56) | 55 (49) | 58 (55) | |
+| Farm, from behind | 53 (48) | 59 (57) | 50 (44) | 57 (54) | |
+
+Six frozen places: fields 58, forest 56. Nothing cast: as the old code. The goal of 35 ms for the
+longest picture is not met: it is 31 to 50 ms, and 39 to 63 ms for the storm.
 
 ## Risks
 

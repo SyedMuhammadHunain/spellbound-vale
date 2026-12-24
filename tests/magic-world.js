@@ -16,7 +16,7 @@ export function magicWorld({ at = [0, 8], structures = [], sites = [], hasPhysic
   const calls = {}; // name of each effect → how often it was asked for
   const count = (name) => { calls[name] = (calls[name] ?? 0) + 1; };
   const handle = { fly() {}, end() {}, isAlive: () => true };
-  const effects = new Proxy({}, { get: (_, name) => () => { count(name); return name === 'mark' ? [] : handle; } });
+  const effects = new Proxy({}, { get: (own, name) => own[name] ?? (() => { count(name); return name === 'mark' ? [] : handle; }) });
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(at[0], groundHeight(...at) + 1.75, at[1]);
   camera.updateMatrixWorld();
@@ -43,7 +43,7 @@ export function magicWorld({ at = [0, 8], structures = [], sites = [], hasPhysic
   const moving = sites.filter((site) => site.motion);
   let time = 0;
   return {
-    camera, structures, sleepers, meadow, fieldFire, world, storm, spells, physics, calls, heard,
+    camera, structures, sleepers, meadow, fieldFire, world, effects, storm, spells, physics, calls, heard,
     aimAt(x, up, z) {
       camera.lookAt(x, groundHeight(x, z) + up, z);
       camera.updateMatrixWorld();
