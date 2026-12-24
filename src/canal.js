@@ -2,6 +2,7 @@
 import { COLORS, putTogether } from './building-parts.js';
 import { chance, courses, PONDS, shoreDistance } from './ground.js';
 import { pathDistance } from './paths.js';
+import { THINGS } from './things.js';
 
 const [, , canal] = courses;
 const LENGTH = 12; // metres of the edge that are one thing
@@ -10,6 +11,7 @@ const WALL = 0.45; // metres from the edge of the bed to the middle of the stone
 const GAPS = 0.12; // this share of the stones has gone long ago; grass hangs over there
 const STEPS_AT = [0.2, 0.72]; // of the way
 const STEPS_WIDE = 2.6;
+const BOATS = [{ at: 0.064, side: 1, paint: '#c9553f' }, { at: 0.487, side: 1, paint: '#3f8f8a' }]; // at: share of the way
 const OLD_STONE = ['#dcd4c0', '#cfc7b4', '#d3ccb6', '#bfc0a2', '#aeb78c']; // the last ones with moss
 
 const isInLake = ({ x, z }, room) => PONDS.some((pond) => shoreDistance(pond, x, z) > -room);
@@ -171,7 +173,13 @@ function edges() {
   })];
 }
 
+// They are tied to the edge, along the water.
+const boats = () => BOATS.map(({ at, side, paint }, i) => {
+  const place = canal[Math.round(at * canal.length)];
+  return siteOf('boat', { ...THINGS.boat, ...beside(place, side * (place.half - WALL - 1.1)), y: place.level, turn: Math.atan2(-place.dz, place.dx), clock: 0, paint }, 970 + i);
+});
+
 // Everything that stands there. Like the things of the villages it sleeps until she or magic comes near.
-export const canalSites = () => [...bridges(), ...edges()];
+export const canalSites = () => [...bridges(), ...edges(), ...boats()];
 
 export const bridgeSites = bridges;

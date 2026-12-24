@@ -2,7 +2,8 @@
 // Under blossom trees petals drift down instead.
 import * as THREE from 'three';
 import { isDamaged } from './debris.js';
-import { groundHeight, flowAt, waterAt } from './ground.js';
+import { courses, groundHeight, flowAt, waterAt } from './ground.js';
+import { reedsAt } from './meadow.js';
 import { waveHeight } from './waves.js';
 import { createPaint } from './paint.js';
 import { looks } from './trees.js';
@@ -31,8 +32,24 @@ const PETALS_TORN = 40;
 const BRUSHED = 5;
 const PETALS_EVERY = 0.3;
 
+const CORNER = 3; // metres: leaves nearer than this are drawn into a quiet corner
+const STAYS = [9, 20]; // seconds
+
 const random = (size) => (Math.random() - 0.5) * 2 * size;
+const between = ([least, most]) => least + Math.random() * (most - least);
 const ball = (size) => new THREE.Vector3(random(size), random(size), random(size));
+
+// Where reeds stand in the water of the river and the canal, it turns slowly and leaves gather.
+export const quietCorners = [];
+for (const course of courses.slice(1)) {
+  for (const { x, z, dx, dz, half } of course) for (const side of [-1, 1]) {
+    const off = side * (half - 0.95);
+    const corner = { x: x - dz * off, z: z + dx * off };
+    const isApart = quietCorners.every((o) => Math.hypot(o.x - corner.x, o.z - corner.z) > CORNER * 2);
+    if (isApart && reedsAt(corner.x, corner.z) > 0.4 && waterAt(corner.x, corner.z)?.isRiver) quietCorners.push(corner);
+  }
+}
+const cornerNear = ({ x, z }) => quietCorners.find((corner) => Math.hypot(corner.x - x, corner.z - z) < CORNER);
 
 // sites: all trees. The rules only; createLeavesView draws them.
 export function createFallingLeaves(sites) {
@@ -49,7 +66,7 @@ export function createFallingLeaves(sites) {
     leaves.push({
       position: position.clone(), velocity: velocity?.clone() ?? new THREE.Vector3(), color: color.clone().multiplyScalar(LIGHTER), isNeedle,
       size: size * (0.8 + Math.random() * 0.5), phase: Math.random() * 6.28, turn: Math.random() * 6.28,
-      isLying: false, isAfloat: false, lyingFor: 0, share: 1,
+      isLying: false, isAfloat: false, lyingFor: 0, share: 1, staysFor: between(STAYS), wasIn: null, // a quiet corner that it has left
     });
   }
 
@@ -104,9 +121,21 @@ export function createFallingLeaves(sites) {
   function lie(leaf, dt) {
     const { position } = leaf;
     if (leaf.isAfloat) {
-      position.addScaledVector(WIND, dt * 0.4);
+      if (!waterAt(position.x, position.z)?.isRiver) position.addScaledVector(WIND, dt * 0.4);
       const flow = flowAt(position.x, position.z);
-      if (flow) position.addScaledVector(air.set(flow.x, 0, flow.z), dt);
+      const corner = flow && cornerNear(position);
+      if (corner && corner !== leaf.wasIn && (leaf.staysFor -= dt) > 0) {
+        // Towards its own place in the corner, which turns slowly
+        const angle = leaf.phase + time * 0.12;
+        const out = 0.25 + (leaf.phase % 1) * 0.6;
+        air.set(corner.x + Math.cos(angle) * out - position.x, 0, corner.z + Math.sin(angle) * out - position.z);
+        position.addScaledVector(air.clampLength(0, 0.8), dt);
+        leaf.turn += dt * 0.12;
+      } else if (corner) {
+        leaf.wasIn = corner;
+        leaf.staysFor = between(STAYS);
+      }
+      if (flow && (!corner || corner === leaf.wasIn)) position.addScaledVector(air.set(flow.x, 0, flow.z), dt);
       if (flow) leaf.lyingFor -= dt * 0.8; // it goes a long way
       const pond = waterAt(position.x, position.z);
       if (pond) position.y = waveHeight(pond, position.x, position.z) + 0.03;

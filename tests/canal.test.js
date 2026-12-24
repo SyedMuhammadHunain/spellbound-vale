@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { canalSites } from '../src/canal.js';
 import { explode, ignite, isDamaged, rebuild, updateStructures } from '../src/debris.js';
+import { quietCorners } from '../src/falling-leaves.js';
 import { groundHeight, riverAt, waterAt } from '../src/ground.js';
 import { reedsAt } from '../src/meadow.js';
 import { pathDistance } from '../src/paths.js';
@@ -90,6 +91,20 @@ test('stone edges line both sides, with gaps, and leave room for bridges and ste
   }
   assert.equal(sites.filter((s) => s.kind === 'canalSteps').length, 2);
   assert.ok(sites.every((s) => s.reach <= 8), 'sleepers are only looked for so far');
+});
+
+test('two boats lie at the edge of the canal, along it and out of the way', () => {
+  const boats = sites.filter((s) => s.kind === 'boat');
+  assert.equal(boats.length, 2);
+  for (const boat of boats) {
+    const water = riverAt(boat.x, boat.z);
+    assert.ok(water.isBuilt && Math.abs(water.height - boat.y) < 0.01 && boat.motion === 'rocking' && boat.clock === 0);
+    assert.ok(water.half - water.off > 1.2 && water.half - water.off < 2, `${water.half - water.off} m from the edge`);
+    assert.ok(Math.abs(Math.cos(boat.turn) * water.flow.x - Math.sin(boat.turn) * water.flow.z) > Math.hypot(water.flow.x, water.flow.z) * 0.98, 'along the canal');
+    for (const s of sites) if (!['boat', 'canalEdge'].includes(s.kind)) assert.ok(Math.hypot(s.x - boat.x, s.z - boat.z) > s.reach + boat.reach);
+  }
+  for (const { x, z } of boats) assert.ok(quietCorners.every((c) => Math.hypot(c.x - x, c.z - z) > 4), 'in a corner where leaves gather');
+  assert.ok(boats[0].paint !== boats[1].paint);
 });
 
 test('she gets out of the water by the steps and over the edge', () => {

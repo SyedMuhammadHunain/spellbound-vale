@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { explode, loosen } from '../src/debris.js';
-import { createFallingLeaves } from '../src/falling-leaves.js';
-import { groundHeight, PONDS, waterHeight } from '../src/ground.js';
+import { createFallingLeaves, quietCorners } from '../src/falling-leaves.js';
+import { groundHeight, PONDS, riverAt, waterAt, waterHeight } from '../src/ground.js';
 import { createPlant, looks } from '../src/trees.js';
 
 const calm = new THREE.Vector4(0, 0, 0, 0);
@@ -128,4 +128,19 @@ test('a bush she runs through loses a few leaves of its colour', () => {
   falling.brush({ x: feet.x, z: feet.z, height: 1, color: new THREE.Color('#00ff00') }, new THREE.Vector3(9, 0, 0));
   assert.ok(falling.leaves.length >= 2 && falling.leaves.length <= 5);
   assert.ok(falling.leaves.every(({ color, velocity }) => color.g > 0.9 && color.r === 0 && velocity.y > 1));
+});
+
+test('leaves on the canal and the river gather in quiet corners, stay a while and drift on', () => {
+  assert.ok(quietCorners.length > 8, `${quietCorners.length} corners`);
+  for (const { x, z } of quietCorners) assert.ok(waterAt(x, z), `${x}, ${z} is dry`);
+  const { falling, run } = setup();
+  const corner = quietCorners[Math.floor(quietCorners.length / 2)];
+  const { flow } = riverAt(corner.x, corner.z);
+  const speed = Math.hypot(flow.x, flow.z);
+  for (let i = 0; i < 12; i++) falling.add(new THREE.Vector3(corner.x - (flow.x / speed) * (2 + i * 0.3), waterHeight(riverAt(corner.x, corner.z)) + 0.05, corner.z - (flow.z / speed) * (2 + i * 0.3)), GREEN);
+  const gathered = () => falling.leaves.filter(({ position }) => Math.hypot(position.x - corner.x, position.z - corner.z) < 1.1).length;
+  run(9);
+  assert.ok(gathered() >= 5, `${gathered()} lie there`);
+  run(24);
+  assert.ok(gathered() <= 3, `${gathered()} still lie there`);
 });

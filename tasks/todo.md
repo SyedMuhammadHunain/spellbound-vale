@@ -15,7 +15,7 @@ Source spec: `SPEC-water-fields.md`.
 - [x] **4. Bahao aur rang.** Bahao larki ko 0.7 m/s tak dhakele, gir jaye to le jaye; saaf darjon mein rang, aasman ki roshni, kinare par safed lakeer aur geeli ret. Check: wo hamesha bahao ke khilaf chal sake. Files: `player.js`, `physics.js`, `water.js`, `river-view.js`, tests. Pehle: 2
 - [x] **5. Us ke peeche lehr.** Chalne par V lehr aur chheente, neeche urne par phuwar ki lakeer. Files: `waves.js`, `water.js`, `main.js`, tests. Pehle: 1
 - [x] **6. Jadoo aur pani.** Dhamake ki gol lehr jo cheezein uthaye aur kamzor ho; hawa se phuwar, bijli ki shaakhein, slash ki lakeer. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `waves.js`, `spells.js`, `effects.js`, tests. Pehle: 5
-- [ ] **7. Pani ke upar.** Kamal ke phool jo raat ko band hon aur us se hatein, do kashtiyan, pattay jo konon mein jama hon. Files: `lilies.js` (nayi), `falling-leaves.js`, `canal.js`, tests. Pehle: 3, 5
+- [x] **7. Pani ke upar.** Kamal ke phool jo raat ko band hon aur us se hatein, do kashtiyan, pattay jo konon mein jama hon. Files: `lilies.js` (nayi), `falling-leaves.js`, `canal.js`, tests. Pehle: 3, 5
 
 - [ ] **Checkpoint B:** har jadoo pani par, dono view, raftaar. Kaam nahi rukega.
 

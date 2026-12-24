@@ -304,6 +304,7 @@ function onBlast(point, radius, force) {
   fruit.shake(point, radius);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
+  world.lilies.blow(point, radius);
   fallingLeaves.tearPetals(point, radius, flowersAt, petalColors);
   world.pressed.wave(point, radius);
   parrots.frighten(point, player.feet);

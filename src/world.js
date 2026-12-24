@@ -12,6 +12,7 @@ import { createMountainClouds } from './mountain-clouds.js';
 import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
+import { createLilies, createLiliesView } from './lilies.js';
 import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
@@ -68,6 +69,9 @@ export function createWorld(scene, look) {
   const movingSites = buildingSites.filter((site) => site.motion);
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
+  const lilies = createLilies(buildingSites);
+  const liliesView = createLiliesView(scene, lilies, plants.groundUniforms);
+
   function shine() {
     sunlight.color.copy(look.light);
     sunlight.intensity = look.power;
@@ -103,6 +107,7 @@ export function createWorld(scene, look) {
     bushAt: plants.bushAt,
 
     addRings: water.addRings,
+    lilies,
     waterfall,
 
     setStorm(position, strength) {
@@ -116,6 +121,7 @@ export function createWorld(scene, look) {
       forestView.draw(camera);
       villageView.draw(camera);
       plants.draw(camera);
+      liliesView.draw();
     },
 
     update(dt, playerPosition, playerVelocity) {
@@ -127,6 +133,7 @@ export function createWorld(scene, look) {
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
       water.update(dt, wind.time.value);
+      lilies.update(dt, playerPosition, wind.storm.value, look);
       farWaterfall.update();
       stoneFoam.update();
       waterfall.update(dt, { feet: playerPosition, storm: wind.storm.value, structures });
