@@ -52,6 +52,19 @@ const MOVEMENTS = {
   // The inner ends of the brows up: worried. Below 0 they go down: angry.
   worry: (at, move) => { if (at.kind === 'brow') move.y = -0.3 * (at.aside - BROW.x); },
   oneBrow: (at, move) => { if (at.kind === 'brow') move.y = at.side > 0 ? 0.013 : -0.004; },
+  // Thicker brows in front of her fringe, as in a drawing. Without this the hair hides them.
+  brow: (at, move) => {
+    if (at.kind !== 'brow') return;
+    move.y = (at.y - BROW.y) * 0.9 - 0.006;
+    move.z = 0.02;
+  },
+  // The mouth goes to one side
+  aslant: (at, move) => {
+    const near = at.kind === 'mouth' ? 1 : at.kind !== 'skin' ? 0
+      : (1 - smoothstep(at.aside, 0.02, 0.045)) * (1 - smoothstep(Math.abs(at.y - MIDDLE_OF_MOUTH), 0.008, 0.024)) * smoothstep(at.z, 0.03, 0.05);
+    move.x = 0.009 * near * at.side; // both halves the same way
+    move.y = 0.2 * at.aside * at.side * near;
+  },
   // Eyes wide open
   wide: (at, move) => {
     if (at.kind === 'brow' || at.kind === 'mouth') return;
@@ -76,8 +89,8 @@ const MOVEMENTS = {
   bow: (at, move) => {
     if (at.kind !== 'lash') return;
     const across = clamp((at.aside - EYE.x) / 0.036, -1.3, 1.3);
-    move.y = 0.017 * (1 - across * across) + 0.002;
-    move.z = 0.0025;
+    move.y = 0.013 * (1 - across * across) + 0.001;
+    move.z = 0.009;
   },
   puff: (at, move) => {
     if (at.kind !== 'skin') return;
@@ -142,11 +155,11 @@ export const LOOKS = {
   calm: {},
   glad: { smile: 1, open: 0.3, browUp: 0.4, iris: 0.15, shine: 0.8, blush: 0.7 },
   wow: { browUp: 1, wide: 1, iris: 0.25, shine: 1, open: 0.95, round: 0.55, blush: 0.4 },
-  afraid: { worry: 1, browUp: 0.7, wide: 0.7, iris: -0.9, open: 0.4, smile: -0.9, round: -0.2 },
-  angry: { worry: -1, browUp: -0.5, puff: 1, smile: -0.7, round: 0.7, blush: 0.9 },
-  brave: { worry: -0.8, browUp: -0.2, smile: 0.75, iris: 0.05, shine: 0.6 },
+  afraid: { brow: 1, worry: 1, browUp: 0.7, wide: 0.7, iris: -0.9, open: 0.4, smile: -0.9, round: -0.2 },
+  angry: { brow: 1, worry: -1.5, browUp: -0.5, blink: 0.2, puff: 1.1, smile: -0.7, round: 0.7, blush: 0.9 },
+  brave: { brow: 1, worry: -1, browUp: -0.1, smile: 0.75, iris: 0.05, shine: 0.6 },
   tired: { blink: 0.55, worry: 0.6, smile: -0.3 },
-  puzzled: { oneBrow: 1, round: 0.8, smile: -0.4, iris: -0.1 },
+  puzzled: { brow: 1, oneBrow: 1, aslant: 1, round: 0.5, smile: -0.5, iris: -0.1 },
 };
 // Two that belong to a movement: laughing with shut eyes, and a yawn
 export const MORE_LOOKS = {

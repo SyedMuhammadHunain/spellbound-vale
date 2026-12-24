@@ -56,7 +56,7 @@ const sized = (place) => place.map((value) => value * SIZE);
 
 // Where a place of the tall girl is on the small one. bone: what it hangs on
 function placeOn(bone, [x, y, z]) {
-  if (bone === 'Head' && y > 1.7) return sized(CLOTHES.hat([x, y + 0.028, z - 0.008])); // the band goes along with the hat
+  if (bone === 'Head' && y > 1.7) return sized(CLOTHES.hat([x, y + 0.074, z - 0.008])); // the band goes along with the hat
   if (bone === 'Head') return sized(onHead([x, y, z]));
   if (/arm|hand/.test(bone)) return sized([outTo(x), chest + (y - HEIGHTS.chest) * TRUNK, z]);
   if (bone === 'spine_03' && y > HEIGHTS.neck) return sized([x * 0.96, neck + (y - HEIGHTS.neck) * 0.4 - 0.012, z]); // her collar, below her round chin

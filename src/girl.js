@@ -642,7 +642,7 @@ export function createGirl({ scene: root, animations }, look = TALL) {
         isBusy: hand.isRaised || isCasting, isUp: !isInAir && !fall,
       });
       const { squint, smile } = moves.pose;
-      face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile });
+      face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile, look: around.look });
       if (wasInAir && !isInAir && !fall) moves.land(1);
       wasInAir = isInAir;
       const isRiding = isInAir && mode === 'broom';
