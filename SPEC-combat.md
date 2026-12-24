@@ -96,3 +96,7 @@ Nothing in the world attacks. She can be thrown over by things, but has no life.
 7. **What a creature was made of crumbles after 7 s,** so that the ring is tidy for the next round. Heal does not mend creatures.
 8. **Heal on a creature calms it:** a wolf flowers and sits down, a giant sleeps, a ghost loses strength because its light
    remembers the way home.
+9. **When all is quiet again the ring mends itself:** its stones stand up, and the grass is green again.
+10. **In a fight there is less smoke and dust,** so that her own spells do not hide what is about to strike.
+11. **A creature that has staggered keeps its feet for 2.6 s,** and while it rises out of the ground only a third of a spell
+    counts. No single spell fells a giant.
