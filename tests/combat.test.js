@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createCombat } from '../src/combat.js';
+import { createDizzyStars } from '../src/dizzy-stars.js';
 import { MOST, ROUNDS } from '../src/creatures.js';
 import { groundHeight } from '../src/ground.js';
 import { isDamaged, vanish } from '../src/debris.js';
@@ -33,7 +34,7 @@ function arrive() {
   const elements = { life: fakeElement(), dangers: fakeElement(), hurt: fakeElement() };
   const combat = createCombat({
     scene: new THREE.Scene(), camera: w.camera, world: w.world, effects: w.effects, player, elements, forget: (s) => w.physics.forget(s), say: (text) => told.push(text),
-    onHurt: () => told.push('hurt'), onFall: () => told.push('falls'), onStand: (place) => { told.push('stands'); feet.copy(place); }, onGift: () => told.push('gift'), onWon: (kinds) => told.push(kinds),
+    onHurt: () => told.push('hurt'), onFall: () => told.push('falls'), onStand: (place) => { told.push('stands'); feet.copy(place); }, onGift: () => told.push('gift'), onLastBlow: (spell) => told.push(`last ${spell}`), onWon: (kinds) => told.push(kinds),
   });
   const run = (seconds, each = () => {}) => w.run(seconds, (time) => {
     combat.update((1 / 60) * combat.fight.pace, 1 / 60);
@@ -69,6 +70,46 @@ test('one round after the other can be won, never more than 8 are awake, and all
     assert.equal(m.structures.length, 0);
   }
   assert.equal(m.combat.round, 0);
+});
+
+test('only the spell that fells the last creature of a round is the last blow', () => {
+  const m = arrive();
+  m.combat.begin();
+  m.run(2);
+  const count = () => m.told.filter((word) => word === 'last ball').length;
+  const [first, ...others] = m.combat.pack.creatures.map((c) => m.combat.foes.bodies.get(c).structure.foe);
+  first.hit(first.middle, 'ball', 9);
+  assert.equal(count(), 0);
+  for (const foe of others) foe.hit(foe.middle, 'ball', 9);
+  assert.equal(count(), 1);
+});
+
+test('she is in danger with little life, or when a giant near her lifts his arms, and never outside of a fight', () => {
+  const m = arrive();
+  assert.ok(!m.combat.isInDanger);
+  m.combat.begin(['giant']);
+  let seen = false;
+  m.run(8, () => { seen ||= m.combat.isInDanger && m.combat.pack.creatures[0]?.state === 'announcing'; });
+  assert.ok(seen);
+  beatAll(m);
+  m.run(1);
+  assert.ok(!m.combat.isInDanger);
+});
+
+test('little stars go round her head while she lies, and are gone when she stands', () => {
+  const scene = new THREE.Scene();
+  const dizzy = createDizzyStars(scene);
+  const camera = new THREE.PerspectiveCamera();
+  const play = (seconds, hasFallen, head) => { for (let t = 0; t < seconds; t += 1 / 60) dizzy.update(1 / 60, { hasFallen, head, camera }); };
+  play(1, false, null);
+  assert.ok(!dizzy.stars.visible);
+  play(1, true, new THREE.Vector3(3, 1, 2));
+  assert.ok(dizzy.stars.visible);
+  const matrix = new THREE.Matrix4();
+  dizzy.stars.getMatrixAt(0, matrix);
+  assert.ok(new THREE.Vector3().setFromMatrixPosition(matrix).distanceTo(new THREE.Vector3(3, 1.4, 2)) < 0.5);
+  play(3, false, null);
+  assert.ok(!dizzy.stars.visible);
 });
 
 test('when all is quiet the ring sets its own stones up again, with their signs, but not while they fight', () => {

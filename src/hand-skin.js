@@ -6,12 +6,13 @@ import { createPaint } from './paint.js';
 const CELL = 0.0036; // metres; smaller is smoother and slower to make
 const BLEND = 0.012; // how softly fingers grow out of the palm
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+// Round and small, as the rest of her
 const THICK = [
-  [0.0165, 0.0125, 0.011, 0.0085],
-  [0.0112, 0.0098, 0.0086, 0.0068],
-  [0.0114, 0.0101, 0.0088, 0.007],
-  [0.011, 0.0096, 0.0084, 0.0067],
-  [0.0102, 0.0084, 0.0074, 0.006],
+  [0.0191, 0.0145, 0.0128, 0.0099],
+  [0.013, 0.0114, 0.01, 0.0079],
+  [0.0132, 0.0117, 0.0102, 0.0081],
+  [0.0128, 0.0111, 0.0097, 0.0078],
+  [0.0118, 0.0097, 0.0086, 0.007],
 ];
 const PALM_WIDTH = 0.62; // at the wrist, compared with the knuckles
 const ARM_LENGTH = 0.07;

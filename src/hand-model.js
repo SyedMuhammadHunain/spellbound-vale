@@ -5,11 +5,12 @@ import { createSkin, handTurn, makePose, placeBones } from './hand-skin.js';
 import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP, GRIP_TURN, LONGER, MOVE_TIME, MOVES } from './wand.js';
 import { SPELLS } from './gestures.js';
-import { ROBE_COLOR } from './girl-clothes.js';
+import { GOLD, ROBE_COLOR } from './girl-clothes.js';
 
-const HAND_SIZE = 2.1;
+const HAND_SIZE = 1.85;
+const WAND_SIZE = 2.1; // the wand is as long as ever, so spells start where they always did
 const HAND_DISTANCE = -1.25;
-const REST_WRIST = new THREE.Vector3(0.5, -0.62, HAND_DISTANCE);
+const REST_WRIST = new THREE.Vector3(0.49, -0.6, HAND_DISTANCE);
 const RAISED_TIME = 0.8; // seconds the girl keeps her arm up after a spell
 const GLOW_SCALE = 1.9;
 const WAND_TIME = 0.2; // seconds the wand takes to dissolve, and to come back
@@ -47,10 +48,14 @@ function stretch(mesh, from, to) {
 // Strips of cloth around the wrist, and the sleeve they go into
 function createSleeve() {
   const cloth = createPaint({ color: '#e6dcc6' });
-  const purple = createPaint({ color: ROBE_COLOR });
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.19, 1, 18), purple);
+  // Gathered with a golden border at the wrist, and full like a small balloon behind it
+  const outline = [[0.105, 0.5], [0.118, 0.485], [0.118, 0.41], [0.108, 0.4], [0.16, 0.33], [0.195, 0.2], [0.205, 0.05], [0.2, -0.2], [0.19, -0.5]];
+  const puff = new THREE.LatheGeometry(outline.map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 24);
+  const [gold, purple] = [new THREE.Color(GOLD), new THREE.Color(ROBE_COLOR)];
+  puff.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: puff.attributes.position.count }, (_, i) => (puff.attributes.position.getY(i) > 0.405 ? gold : purple).toArray()).flat(), 3));
+  const sleeve = new THREE.Mesh(puff, createPaint({ vertexColors: true, side: THREE.DoubleSide }));
   const wraps = new THREE.Group();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 3; i++) {
     const strip = new THREE.Mesh(new THREE.TorusGeometry(0.074 + i * 0.004, 0.02, 7, 22), cloth);
     strip.scale.set(1, 0.72, 1);
     strip.position.y = -0.03 - i * 0.026;
@@ -93,7 +98,7 @@ export function createHand(camera) {
   const fingertip = new THREE.Object3D();
   const glow = createTipGlow(createLight(), GLOW_SCALE);
   const wand = createWand();
-  wand.object.scale.setScalar(HAND_SIZE);
+  wand.object.scale.setScalar(WAND_SIZE);
   const group = new THREE.Group();
   group.add(skin, wand.object, fingertip);
   group.position.copy(REST_WRIST);
@@ -209,13 +214,14 @@ export function createHand(camera) {
       if (isBare) fingertip.position.lerp(target, isPinching || wand.share > 0 ? follow : 1);
       else wand.findTip(fingertip.position);
       wand.setColor(magic.color);
+      wand.wake(dt, magic);
       const { charge = 0 } = this.magic;
       glow.update(dt, { ...this.magic, at: tipNow.copy(fingertip.position).add(group.position), charge: Math.max(charge, kick) });
 
       elbow.copy(group.position).add(ELBOW);
       wraps.position.copy(group.position);
       wraps.quaternion.setFromUnitVectors(UP, cloth.copy(ELBOW).negate().normalize());
-      stretch(sleeve, elbow, cloth.copy(ELBOW).setLength(0.17).add(group.position));
+      stretch(sleeve, elbow, cloth.copy(ELBOW).setLength(0.085).add(group.position));
     },
   };
 }

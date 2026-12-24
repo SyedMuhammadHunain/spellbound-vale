@@ -48,7 +48,7 @@ export function hitFoes(structures, point, radius, spell, seconds = null) {
 }
 
 // pack: see creatures.js. effects: see effects.js. forget(structure) when it is gone for good. stones: { x, z, r, high }
-export function createFoes({ structures, effects, pack, floorAt, stones = [], middle, radius, forget = () => {} }) {
+export function createFoes({ structures, effects, pack, floorAt, stones = [], middle, radius, forget = () => {}, onFelled = () => {} }) {
   const bodies = new Map(); // creature → its body
   const views = new Map(); // light → its structure
   let dead = []; // { body, age }
@@ -85,6 +85,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
       dead.push({ body, age: 0 });
       bodies.delete(creature);
       pack.remove(creature);
+      onFelled(spell, point);
     }
 
     let owed = 0; // pieces that have to come off

@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createDizzyStars } from './dizzy-stars.js';
 import { createDay } from './day.js';
 import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
 import { createButterflies, createButterflyView } from './butterflies.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
+import { createNearMiss } from './near-miss.js';
 import { fallAt } from './falling-water.js';
 import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
@@ -22,6 +24,8 @@ import { COUNT, createParrots } from './parrots.js';
 import { flowersAt } from './meadow.js';
 import { BLOSSOM_COLORS } from './plants.js';
 import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
+import { createScenes } from './scenes.js';
+import { createSceneView } from './scene-view.js';
 import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
@@ -87,7 +91,10 @@ const physics = createPhysics(world.structures, {
     effects.splash(point, Math.min(7, 0.5 + speed * 0.5));
     world.addRings(point, speed);
   },
-  onPlayerHit: (push) => pushPlayer(push),
+  onPlayerHit(push) {
+    nearMiss.hit();
+    pushPlayer(push);
+  },
   onQuench: (point) => effects.puff(point, 3, 0.4, 0.8, 'chimney'), // steam
   wakeNear: world.sleepers.wakeNear,
 });
@@ -121,7 +128,7 @@ let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
   applyView();
-  scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow);
+  scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow, girl.extras);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying, vegetables.lying, vegetables.pecks);
@@ -182,10 +189,13 @@ function updatePeople(dt) {
 // Where spells start: her wand, or the one on the screen
 const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
-const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
+const sceneView = createSceneView(scene, effects, camera.position);
+const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
+const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
+    girl?.reactions.stop();
     lastCast = pause.now();
     player.hand.castMotion(spell);
     if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
@@ -195,16 +205,22 @@ const caster = createCaster({
   release(isThrown) {
     player.hand.castMotion('release');
     spells.release(isThrown);
+    scenes.letGo();
   },
-  refuse: (spell) => menu.shake(spell),
+  refuse(spell) {
+    menu.shake(spell);
+    girl?.reactions.react('refused');
+  },
 });
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
 const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
   const now = pause.now();
+  girl?.reactions.stop();
   if (!caster.spend('slash', now)) {
     menu.shake('slash');
+    girl?.reactions.react('refused');
     return;
   }
   lastCast = now;
@@ -252,18 +268,26 @@ const menu = createMenu($('#menu'), (spell) => {
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime });
 
 const hint = createHint();
+const dizzyStars = createDizzyStars(scene);
 const combat = createCombat({
   scene, camera, world, effects, player, forget,
   say: (text, seconds) => hint.say(text, seconds),
   elements: { life: $('#life'), dangers: $('#dangers'), hurt: $('#hurt') },
-  onHurt: (push) => view.shake(push.length()),
+  onHurt(push, isGround) {
+    view.shake(push.length());
+    if (!isGround) girl?.reactions.react('stagger');
+  },
+  onLastBlow: scenes.full,
   onFall() {
     const isSeen = girl && view.isBehind && !view.isInEyes;
     player.swoon(isSeen ? physics.addLimpBody(girl.limbs(), player.velocity.clone().multiplyScalar(0.4)) : null);
   },
   onStand: player.standAt,
   onGift: () => caster.gift(),
-  onWon: () => story.quests.happened('ring'),
+  onWon() {
+    story.quests.happened('ring');
+    girl?.reactions.react('dance');
+  },
 });
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
@@ -307,6 +331,7 @@ addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === 'Escape') return;
+  if (!event.repeat) girl?.reactions.stop(); // she never makes the player wait
   if (event.code !== 'Tab') pause.anyKey();
   else if (!event.repeat && pause.tab()) event.preventDefault();
   if (event.code === 'KeyV' && !event.repeat && girl) {
@@ -338,6 +363,7 @@ canvas.addEventListener('mousedown', (event) => {
     return;
   }
   mouseDown = true;
+  girl?.reactions.stop();
   caster.press();
 });
 addEventListener('mouseup', () => { mouseDown = false; });
@@ -410,7 +436,7 @@ function applyView() {
   if (girl && view.isBehind !== (settings.get('view') === 'behind')) view.toggle();
 }
 function applyCalm() {
-  view.isCalm = settings.get('calm');
+  view.isCalm = scenes.isCalm = settings.get('calm');
   document.body.classList.toggle('calm', view.isCalm);
 }
 function applyGraphics() {
@@ -463,7 +489,12 @@ function splashInFall(dt) {
   }
 }
 
+const GREAT = 4; // metres: a blast this wide amazes her,
+const AMAZES = 45; // so near
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
+function amaze(point, radius) {
+  if (radius >= GREAT && point.distanceTo(player.feet) < AMAZES) girl?.reactions.react('blast');
+}
 function onBlast(point, radius, force) {
   strikes.touched(point, radius);
   livingSky.hit(point, radius);
@@ -484,6 +515,7 @@ function onBlast(point, radius, force) {
   parrots.frighten(point, player.feet);
   const [x, z] = [point.x - player.feet.x, point.z - player.feet.z];
   if (girl && Math.hypot(x, z) < STARTLES) girl.moves.startle(Math.sin(Math.atan2(-x, -z) - player.facing));
+  amaze(point, radius);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
 }
@@ -521,6 +553,7 @@ function strike() {
 
 // The new spells do not push. Birds and butterflies fly up, and lilies rock.
 function onMagic(point, radius) {
+  amaze(point, radius);
   strikes.touched(point, radius);
   livingSky.hit(point, radius);
   fogHoles.open(point);
@@ -563,19 +596,48 @@ function lookAround(dt) {
   return around;
 }
 
+// How she answers what happens, see reactions.js. Keys and spells end it where they are read.
+const nearMiss = createNearMiss();
+let wasUp = true;
+let lastChosen = null;
+// What shines in the sky and which way it is: { kind: 'star' or 'rainbow', direction }, or null
+const SHINES = { meteor: 'star', shootingStar: 'star', rainbow: 'rainbow' };
+function shiningInSky() {
+  const { now } = world.skyEvents;
+  return SHINES[now?.kind] ? { kind: SHINES[now.kind], direction: now.direction } : null;
+}
+function updateReactions(dt) {
+  if (!girl) return;
+  const { reactions } = girl;
+  if (lastChosen !== caster.selected) {
+    if (lastChosen) {
+      reactions.stop();
+      reactions.react('chosen');
+    }
+    lastChosen = caster.selected;
+  }
+  if (player.isUp && !wasUp) reactions.react('thrown');
+  wasUp = player.isUp;
+  if (combat.isInDanger) reactions.react('afraid');
+  if (nearMiss.update(dt, world.structures, player.feet) && player.isUp) reactions.react('miss');
+  const shining = shiningInSky();
+  around.star = shining?.kind === 'star' ? shining.direction : null;
+  around.rainbow = shining?.kind === 'rainbow' ? shining.direction : null;
+}
+
 // Places the camera, and shows her or only her hand.
 function updateView(dt, now) {
   const isCasting = caster.isHolding || slasher.line || mouseLine || spells.isGrowing || now - lastCast < CAST_TIME;
   player.face(dt, !view.isBehind || isCasting);
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
-  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned });
+  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake });
   windLines.update(dt, player.eyes, player.velocity, player.rush);
   const { rain, snow } = lookAround(dt);
   girl?.damp.update(dt, { rain, snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;
-    for (const part of [girl.root, girl.clothes, girl.glow]) part.visible = isVisible;
+    for (const part of [girl.root, girl.clothes, girl.glow, girl.extras]) part.visible = isVisible;
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
@@ -664,14 +726,13 @@ let drawn = 0;
 renderer.setAnimationLoop(() => {
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
-    if (mustDraw) picture.draw(0, spells.purple, day.look.stars);
+    if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);
     mustDraw = false;
     return;
   }
   const { isPlaying } = pause;
   const now = pause.now();
-  const own = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
-  const dt = own * combat.fight.pace; // the world goes slower after a leap at the last moment, she does not
+  const dt = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
   lastTime = now;
 
   let seen = lookAtHand(realTime());
@@ -693,50 +754,57 @@ renderer.setAnimationLoop(() => {
   });
   player.hand.isSlash = selected === 'slash';
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
-  player.update(own, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
-  updateView(own, now);
+  player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
+  updateReactions(isPlaying ? dt : 0);
+  updateView(dt, now);
   if (isPlaying) updateSlash(seen, button, now, dt);
-  spells.update(dt, now);
-  combat.update(dt, own, { hasCamera, isCalm: view.isCalm });
-  updateStructures(world.structures, dt, day.look.rain, spells.shatter);
-  physics.update(dt);
-  if (isPlaying) day.update(dt);
-  updateThunder(isPlaying ? dt : 0);
-  world.update(dt, player.feet, player.velocity, day.clock);
-  livingSky.update(dt, player);
-  splashInFall(dt);
-  chimneySmoke.update(dt, player.feet);
-  petals.update(dt, player.feet);
+  // Her own steps, her mouse and what she has cast go on in real time; the world can hold its breath.
+  scenes.update(dt);
+  const worldDt = dt * scenes.world * combat.fight.pace; // slower too after a leap at the last moment
+  const magicDt = dt * scenes.magic * combat.fight.pace;
+  spells.update(dt, now, { world: worldDt, magic: magicDt });
+  combat.update(worldDt, dt, { hasCamera, isCalm: view.isCalm });
+  dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
+  updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
+  physics.update(worldDt);
+  if (isPlaying) day.update(worldDt);
+  updateThunder(isPlaying ? worldDt : 0);
+  world.update(worldDt, player.feet, player.velocity, day.clock);
+  livingSky.update(worldDt, player);
+  splashInFall(worldDt);
+  chimneySmoke.update(worldDt, player.feet);
+  petals.update(worldDt, player.feet);
   brushBushes(dt);
   kickDust(dt);
   sprayWake(dt);
   sparkWand();
-  wells.update(dt, player.feet);
-  townLife.update(dt, { clock: day.clock, feet: player.feet, storm: world.wind.storm });
-  world.burnFields(dt, effects);
-  fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
-  fruit.update(dt, player.feet, player.velocity.length());
-  vegetables.update(dt, world.wind.storm);
-  gusts.update(dt, player.feet, world.wind.storm);
+  wells.update(worldDt, player.feet);
+  townLife.update(worldDt, { clock: day.clock, feet: player.feet, storm: world.wind.storm });
+  world.burnFields(worldDt, effects);
+  fallingLeaves.update(worldDt, player.feet, player.velocity, world.wind.storm);
+  fruit.update(worldDt, player.feet, player.velocity.length());
+  vegetables.update(worldDt, world.wind.storm);
+  gusts.update(worldDt, player.feet, world.wind.storm);
   pieceRenderer.draw([...world.structures, ...world.houseLife.asleep], world.wind);
   world.draw(camera);
   leavesView.draw();
-  updateParrots(dt);
-  updatePeople(dt);
+  updateParrots(worldDt);
+  updatePeople(worldDt);
   story.update(dt, isPlaying);
-  butterflies.update(dt, { feet: player.feet, isDay: day.look.stars < 0.35 && day.look.rain < 0.1 && day.look.snow < 0.1, storm: world.wind.storm });
+  butterflies.update(worldDt, { feet: player.feet, isDay: day.look.stars < 0.35 && day.look.rain < 0.1 && day.look.snow < 0.1, storm: world.wind.storm });
   butterflyView.draw();
   fruitView.draw(camera.position, world.wind);
-  weather.update(dt, camera.position, day.look);
-  effects.update(dt);
-  fogHoles.update(dt, { storm: world.wind.storm, feet: player.feet, velocity: player.velocity });
+  weather.update(worldDt, camera.position, day.look);
+  effects.update(magicDt, dt);
+  sceneView.update(magicDt);
+  fogHoles.update(worldDt, { storm: world.wind.storm, feet: player.feet, velocity: player.velocity });
   answerInFog(fogHoles.list, effects.lamp);
   picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
-  picture.draw(isPlaying ? dt : 0, spells.purple, day.look.stars);
+  picture.draw(isPlaying ? dt : 0, spells.purple, day.look.stars, scenes.look, scenes.magic);
   if (++drawn === 3) book.unfold(); // the first pictures take long
 });
 
 if (import.meta.env.DEV) {
-  window.game = { combat, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

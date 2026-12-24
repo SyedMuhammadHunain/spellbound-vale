@@ -77,7 +77,7 @@ const LANDS_ON = 1.6; // metres further than where it struck
 const MOUTH = 1.5; // metres
 const LIGHT = { count: 3, apart: 0.24, pace: 7.5, turn: 0.55, lasts: 4, reach: 0.95, back: 20, hurts: 17, catches: 1.5 };
 export const RING = { pace: 11, far: 17, reach: 0.85, inAir: 2.2 };
-const HER_MIDDLE = 0.9; // metres above her feet
+const HER_MIDDLE = 0.8; // metres above her feet
 
 const { clamp, smoothstep } = THREE.MathUtils;
 const turnTo = (from, to, most) => from + clamp(Math.atan2(Math.sin(to - from), Math.cos(to - from)), -most, most);

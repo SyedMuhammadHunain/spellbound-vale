@@ -4,6 +4,7 @@ import { createPack, ROUNDS } from './creatures.js';
 import { createFight } from './fight.js';
 import { createFoes } from './foes.js';
 import { groundHeight } from './ground.js';
+import { SPELLS } from './gestures.js';
 import { createLifeBar } from './life-bar.js';
 import { createSlamRings } from './slam-ring.js';
 import { ARENA, ENDS_ABOVE, ENDS_AT, isAtStone, lightSigns, mendRing, PLACE, standing } from './stone-ring.js';
@@ -11,14 +12,16 @@ import { FIGHT } from './words.js';
 
 const HER_FEET = 3; // metres: heal that near to her heals her
 const COME_FROM = 9; // metres from her at least
+const LITTLE = 30; // life
+const TOO_NEAR = 12; // metres to a giant
 const SEEN = 0.62; // cosine: what she sees; beyond it a mark warns her
 const HURT_SHAKES = 6; // metres a second, as a push would
 const THIN = 0.3; // so much smoke and dust is left in a fight: whatever is about to strike must be seen
 const NOTHING = new THREE.Vector3();
 
 // player: see player.js. onHurt(push), onFall(), onStand(place): what she does. onGift: the next spell is ready at once.
-// onWon(kinds) when all creatures of a round are gone. say(text, seconds)
-export function createCombat({ scene, camera, world, effects, player, forget, say, elements, onHurt = () => {}, onFall = () => {}, onStand = () => {}, onGift = () => {}, onWon = () => {} }) {
+// onLastBlow(spell, point) when a spell fells the last one, onWon(kinds) when all creatures of a round are gone. say(text, seconds)
+export function createCombat({ scene, camera, world, effects, player, forget, say, elements, onHurt = () => {}, onFall = () => {}, onStand = () => {}, onGift = () => {}, onWon = () => {}, onLastBlow = () => {} }) {
   const middle = new THREE.Vector3(PLACE.x, groundHeight(PLACE.x, PLACE.z), PLACE.z);
   const bar = createLifeBar(elements.life, elements.dangers);
   const rings = createSlamRings(scene);
@@ -46,7 +49,12 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
   });
 
   const pack = createPack({ middle, radius: ARENA, fight, floorAt: groundHeight, stones: standing, tell });
-  const foes = createFoes({ structures: world.structures, effects, pack, floorAt: groundHeight, stones: standing, middle, radius: ARENA, forget });
+  const foes = createFoes({ structures: world.structures, effects, pack, floorAt: groundHeight, stones: standing, middle, radius: ARENA, forget, onFelled });
+
+  // The last one of a round falls with a full scene.
+  function onFelled(spell, point) {
+    if (fight.isOn && pack.creatures.length === 0 && spell in SPELLS) onLastBlow(spell, point);
+  }
 
   function tell(what, creature, more) {
     foes.tell(what, creature);
@@ -124,6 +132,10 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     foes,
     begin,
     get round() { return round; },
+    // A great danger: little life, or a giant beside her lifts his arms
+    get isInDanger() {
+      return fight.isOn && (fight.life < LITTLE || pack.creatures.some((c) => c.kind === 'giant' && c.state === 'announcing' && c.at.distanceTo(player.feet) < TOO_NEAR));
+    },
 
     // The middle stone, for the key E
     stone: {

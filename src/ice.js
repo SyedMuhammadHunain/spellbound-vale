@@ -24,7 +24,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const hitsFoe = ({ pieces }, point) => pieces.some((p) => p.state === 'solid' && p.position.distanceTo(point) < REACH * 0.7);
 
 // meets(point) says whether something stands there.
-export function createIce({ world, effects, meets, onMagic }) {
+export function createIce({ world, effects, meets, onMagic, onHit = () => {} }) {
   const { structures, sleepers, meadow, fieldFire } = world;
   const splinters = [];
   const stopped = new Map(); // site → how far it was
@@ -65,6 +65,7 @@ export function createIce({ world, effects, meets, onMagic }) {
 
   function freezeAt(point, isThing) {
     onMagic(point, REACH);
+    onHit(point);
     const isInFall = fallingWaterAt(point, 1.5) !== null;
     const water = waterAt(point.x, point.z);
     const isOnLand = !isInFall && !(water && point.y < water.height + 1);
