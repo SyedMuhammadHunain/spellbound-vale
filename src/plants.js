@@ -29,7 +29,9 @@ export const BLOSSOM_COLORS = ['#ffd9ae', '#b58ce6', '#f79aa5', '#f0503a', '#ffd
 // share: how large a plant is here because of the place, from 0 to 1. paint: its colour, painted.a
 // is how much of the picture is seen. wide: how wide it is; as large as it is high if not given.
 // leafColor: a bush; it shakes and loses leaves when she runs through, and is not pressed down.
+// glow: the light that it has at night, as a colour that rests on painted and uv.
 // isStiff: does not bend in the wind and has light and dark sides. growth.x is what meadow.js says, luck is another number for every plant.
+export const plantGlow = { value: 0 }; // how much of it there is now, from 0 to 1
 const LUCKY = 'smoothstep(luck, luck + 0.12, growth.x)';
 const BLADES = 'min(1.0, size * 4.0)';
 const GRASS_SHARE = 'smoothstep(0.06, 0.3, ground.a) * (0.4 + 0.6 * ground.a)';
@@ -37,8 +39,8 @@ const GRASS_PAINT = `
   painted = vec4(ground.rgb * mix(0.84, 1.1, position.y) + vec3(0.05, 0.06, 0.0) * position.y * (0.35 + gust * 1.5), 0.0);
   painted.rgb = mix(painted.rgb, ground.rgb, smoothstep(0.45, 0.95, away)) * (1.0 - 0.22 * down); // pressed blades are darker`;
 // A flower that is built from parts: u is 0 on green, 1 on a petal, 2 in the middle.
-const ownFlower = (plant, height, geometry, petal) => ({
-  reach: 32, count: 2600, height, geometry, plant, share: `${LUCKY} * step(0.6, scar.r)`,
+const ownFlower = (plant, height, geometry, petal, glow) => ({
+  reach: 32, count: 2600, height, geometry, plant, glow, share: `${LUCKY} * step(0.6, scar.r)`,
   paint: `
     vec3 petal = ${petal};
     painted = vec4(uv.x < 0.5 ? ground.rgb * vec3(0.4, 0.74, 0.5) * (0.7 + position.y * 0.6) : uv.x > 1.5 ? vec3(1.0, 0.62, 0.06) * (0.85 + 0.3 * uv.y) : petal, 0.0);`,
@@ -64,8 +66,8 @@ export const FIELDS = [
   },
   ownFlower('daisies', 0.56, daisyGeometry, 'mix(vec3(0.86, 0.88, 0.95), vec3(1.0), uv.y)'),
   ownFlower('tulips', 0.66, tulipGeometry, `mix(vec3(0.95, 0.62, 0.2), luck < 0.2 ? vec3(0.95, 0.2, 0.18) : luck < 0.45 ? vec3(1.0, 0.42, 0.55) : luck < 0.7 ? vec3(1.0, 0.72, 0.16) : vec3(0.98, 0.9, 0.86), smoothstep(0.0, 0.5, uv.y))`),
-  ownFlower('bellflowers', 0.68, bellflowerGeometry, 'mix(vec3(0.2, 0.2, 0.66), vec3(0.48, 0.52, 1.0), uv.y)'),
-  ownFlower('lavender', 0.72, lavenderGeometry, 'mix(vec3(0.26, 0.16, 0.56), vec3(0.66, 0.48, 0.98), uv.y)'),
+  ownFlower('bellflowers', 0.68, bellflowerGeometry, 'mix(vec3(0.2, 0.2, 0.66), vec3(0.48, 0.52, 1.0), uv.y)', 'uv.x < 0.5 ? vec3(0.0) : uv.x > 1.5 ? vec3(0.9, 0.8, 0.4) : vec3(0.16, 0.42, 1.0) * (0.4 + 0.9 * uv.y)'),
+  ownFlower('lavender', 0.72, lavenderGeometry, 'mix(vec3(0.26, 0.16, 0.56), vec3(0.66, 0.48, 0.98), uv.y)', 'uv.x < 0.5 ? vec3(0.0) : vec3(0.52, 0.2, 0.95) * (0.25 + 0.75 * uv.y)'),
   {
     reach: 48, count: 5200, height: 0.8, geometry: fernGeometry, picture: 'fern', plant: 'ferns', share: LUCKY,
     paint: 'painted = vec4(mix(vec3(0.5, 0.75, 0.6), vec3(1.15, 1.35, 0.9), position.y * uv.y), 1.0);',
@@ -119,7 +121,7 @@ export const FIELDS = [
     paint: 'painted = vec4(mix(vec3(0.3, 0.6, 0.2), vec3(0.04, 0.27, 0.07), smoothstep(0.1, 0.75, uv.y)) * (0.85 + luck * 0.4), 0.0);',
   },
   {
-    reach: 32, count: 1000, height: 0.45, geometry: mushroomGeometry, plant: 'mushrooms', isStiff: true, share: `${LUCKY} * smoothstep(0.03, 0.12, ground.a)`,
+    reach: 32, count: 1000, height: 0.45, geometry: mushroomGeometry, plant: 'mushrooms', isStiff: true, glow: 'uv.x > 0.5 ? mix(vec3(0.1, 0.95, 0.75), vec3(0.65, 0.35, 1.0), step(0.75, fract(luck * 13.0))) * (1.0 - 0.45 * smoothstep(0.35, 0.7, position.y)) : vec3(0.08, 0.4, 0.34)', share: `${LUCKY} * smoothstep(0.03, 0.12, ground.a)`,
     paint: `
       vec3 cap = mix(vec3(0.85, 0.24, 0.04), vec3(0.42, 0.2, 0.5), step(0.75, fract(luck * 13.0)));
       painted = vec4(uv.x > 0.5 ? mix(cap * 1.25, cap, smoothstep(0.35, 0.65, position.y)) : vec3(0.75, 0.62, 0.42), 0.0);`,
@@ -187,7 +189,7 @@ export function keepGrowing(spots, kept, middle, reach, growsAt) {
   return count;
 }
 
-function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor }, growth, growsAt, isNear, map, uniforms, storm) {
+function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor, glow }, growth, growsAt, isNear, map, uniforms, storm) {
   const geometry = createGeometry();
   const spots = new Float32Array(count * 4); // x, z, angle, size
   for (let i = 0; i < spots.length; i += 4) {
@@ -198,7 +200,7 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
   geometry.instanceCount = count;
   const middle = { value: new THREE.Vector2() };
   const own = {
-    storm, middle, reach: { value: reach }, tall: { value: height }, growthMap: { value: growth },
+    plantGlow, storm, middle, reach: { value: reach }, tall: { value: height }, growthMap: { value: growth },
     blossoms: { value: BLOSSOMS.map((b) => new THREE.Vector3(...b)) },
   };
   const material = createPaint({ side: THREE.DoubleSide, ...(map && { map, alphaTest: 0.4 }) });
@@ -214,6 +216,7 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
       uniform sampler2D pressedMap;
       uniform vec3 blossoms[${BLOSSOMS.length}];
       varying vec4 painted;
+      ${glow ? 'uniform float plantGlow; varying vec3 glows;' : ''}
       ${isBunch ? 'attribute vec2 leaf;' : ''}`,
     replaceInVertex: {
       beginnormal_vertex: `${STAND}
@@ -227,7 +230,8 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
         transformed.y += position.y * size * (1.0 - 0.25 * gust * bend)${isStiff ? '' : ' * (1.0 - 0.72 * down)'};
         if (size < 0.03) transformed = vec3(0.0, -1000.0, 0.0);
         ${paint}
-        painted.rgb = mix(BURNT, painted.rgb, scar.g);`,
+        painted.rgb = mix(BURNT, painted.rgb, scar.g);
+        ${glow ? `glows = (${glow}) * plantGlow * scar.g * (0.4 + 0.12 * sin(time * 0.8 + luck * 40.0) + 1.1 * smoothstep(9.0, 2.0, length(seat - cameraPosition.xz)));` : '' /* brighter near her */}`,
       ...(isBunch && {
         project_vertex: `
           vec4 mvPosition = viewMatrix * vec4(transformed, 1.0);
@@ -235,13 +239,14 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
           gl_Position = projectionMatrix * mvPosition;`,
       }),
     },
-    fragmentHead: 'varying vec4 painted;',
+    fragmentHead: `varying vec4 painted;${glow ? ' varying vec3 glows;' : ''}`,
     weather: 'grass',
     replaceInFragment: {
       // painted.a: 0 is one plain colour, 1 the picture's own colours, 2 a grey picture on a colour
       color_fragment: picture === 'leaves' ? 'diffuseColor.rgb = painted.rgb * (painted.a > 1.0 ? 0.62 + 1.5 * diffuseColor.r : 1.0);'
         : 'diffuseColor.rgb = painted.rgb * mix(vec3(1.0), diffuseColor.rgb, painted.a);',
       normal_fragment_begin: 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;', // both sides are lit alike
+      ...(glow && { emissivemap_fragment: 'totalEmissiveRadiance += glows;' }),
     },
   });
   const field = new THREE.Mesh(geometry, material);

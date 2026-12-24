@@ -16,9 +16,9 @@ export const LOOKS = {
   // Strong arms, flour to the elbows
   berta: { body: 'womanPeasant', tall: 0.99, broad: 1.12, belly: 0.35, skin: ROSY, hairColor: '#c2632c', hair: 'bun', hat: ['toque', '#fffaf0'], tool: 'pin',
     colors: colors('#d8705a', '#fff4e2', '#6a4a3a', '#a84a3c', '#7a4a34'), skirt: ['#c9604e', 0.68, '#f3d9b0'], apron: ['#fff8ea', 0.52, true], head: { jaw: 0.24, cheeks: 0.9, wide: 1.04 }, face: { eyes: '#5f8a3f', blush: 0.6, lashes: true, mouth: 'smile', freckles: true } },
-  // White from top to toe, it is the flour
-  tomlin: { body: 'manPeasant', tall: 1.05, broad: 0.94, skin: FAIR, hairColor: '#efe6d6', hair: 'messy', hat: ['cap', '#f2ead8', '#d8cdb4'], beard: 'moustache',
-    colors: colors('#e9dfc8', '#f7f0e0', '#a8a08c', '#c4b594', '#8c7a60'), apron: ['#fbf6ea', 0.5, true], head: { jaw: 0.42, chin: 0.7, nose: 1.5 }, face: { eyes: '#6a86a0', brows: '#cfc2ac', eye: 0.9, lids: 0.7, blush: 0.2, mouth: 'flat' } },
+  // White over blue, it is the flour
+  tomlin: { body: 'manPeasant', tall: 1.05, broad: 0.94, skin: FAIR, hairColor: '#efe6d6', hair: 'messy', hat: ['cap', '#f2ead8', '#5f86a8'], beard: 'moustache',
+    colors: colors('#6f96b4', '#f7f0e0', '#7a6e62', '#a8743c', '#6a5240'), apron: ['#fbf6ea', 0.5, true], head: { jaw: 0.42, chin: 0.7, nose: 1.5 }, face: { eyes: '#6a86a0', brows: '#cfc2ac', eye: 0.9, lids: 0.7, blush: 0.2, mouth: 'flat' } },
   // Soot on the cheeks, the strongest arms of the town
   hilda: { body: 'womanRanger', tall: 1.07, broad: 1.13, skin: BROWN, gloves: '#5a3f34', hairColor: '#2c2430', hair: 'tail', tool: 'hammer',
     colors: colors('#7a4438', '#5a4a48', '#4a4650', '#4a332c', '#3a2c2a'), apron: ['#6a4630', 0.5, true], head: { jaw: 0.28 }, face: { eyes: '#c98a2c', lashes: true, tilt: 1, brow: 1.3, mouth: 'crooked', blush: 0.25 } },
@@ -56,8 +56,8 @@ export const LOOKS = {
     colors: colors('#4f7a4a', '#c9503c', '#5a4a40', '#7a5236', '#4f3a2c'), head: { jaw: 0.18, wide: 1.05 }, face: { eyes: '#4a8a5a', brow: 1.7, eye: 0.95, mouth: 'smile', blush: 0.45 } },
   fenna: { body: 'womanRanger', tall: 0.95, broad: 0.92, skin: BROWN, hairColor: '#5a7048', hair: 'long', hat: ['floppy', '#7a6a3c', '#a8c060'],
     colors: colors('#8a8a44', '#e0d8b0', '#5a5a3c', '#6a5034', '#4f4030'), skirt: ['#6f7f44', 0.66, '#c8b45a'], head: { jaw: 0.42, nose: 1.2 }, face: { eyes: '#7ab04a', eye: 1.1, lashes: true, lids: 0.4, mouth: 'crooked' } },
-  anselm: { body: 'manPeasant', tall: 1.1, broad: 0.9, stoop: 0.08, skin: DARK, hairColor: '#dcd8d4', hair: 'bald',
-    colors: colors('#4a4f78', '#e8e0d0', '#3f4460', '#8a6a3c', '#4a3c38'), skirt: ['#4a4f78', 0.84, '#c9a24a'], scarf: '#e8dcc0', head: { jaw: 0.36, chin: 0.4, nose: 1.3 }, face: { eyes: '#6a4a30', old: true, brow: 1.4, lids: 0.4, mouth: 'smile' } },
+  anselm: { body: 'manPeasant', tall: 1.1, broad: 0.9, stoop: 0.08, skin: DARK, hairColor: '#eeeae4', hair: 'short', beard: 'full',
+    colors: colors('#4a4f78', '#e8e0d0', '#3f4460', '#8a6a3c', '#4a3c38'), skirt: ['#4a4f78', 0.84, '#c9a24a'], scarf: '#e8dcc0', head: { jaw: 0.36, chin: 0.4, nose: 1.3 }, face: { eyes: '#c08a3a', eye: 1.08, old: true, brow: 1.4, mouth: 'smile' } },
   dorte: { body: 'womanPeasant', tall: 1.02, broad: 1.1, belly: 0.3, skin: ROSY, hairColor: '#d8d0c8', hair: 'bun', hat: ['kerchief', '#7aa0c0'],
     colors: colors('#6a88a8', '#fbf4e6', '#5a5660', '#5a6a84', '#5a4840'), skirt: ['#5f7c9c', 0.74, '#f0e6d0'], apron: ['#f5efe0', 0.54, true], head: { jaw: 0.2, cheeks: 0.9, wide: 1.04 }, face: { eyes: '#5a7a90', old: true, blush: 0.6, lashes: true } },
 };

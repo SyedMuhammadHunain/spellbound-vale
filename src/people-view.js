@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { createFacePicture, FACES } from './people-faces.js';
 import { LOOKS } from './people-looks.js';
-import { personGeometry } from './people-shapes.js';
+import { personGeometry, WHITE } from './people-shapes.js';
 
 const LEGS = ['l', 'r'].flatMap((side) => ['thigh', 'calf', 'foot', 'ball'].map((name) => `${name}_${side}`));
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -86,7 +86,11 @@ export function createPerson(file, look, picture = null) {
   if (picture) material.setValues({ emissive: '#ffffff', emissiveIntensity: FACE_GLOW, emissiveMap: picture });
   // Only the face and what is beside it glows, and only in its own colours.
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;');
+    // No shadow falls on a face, or a hat would keep the eyes in the dark.
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFace;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvFace = step(0.02, distance(uv, vec2(${WHITE.join(', ')})));`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFace;')
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('&& receiveShadow', '&& receiveShadow && vFace < 0.5'))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;');
   };
   const root = new THREE.Group();
   root.rotation.order = 'YXZ';

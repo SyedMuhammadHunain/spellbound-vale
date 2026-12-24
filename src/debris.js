@@ -186,7 +186,7 @@ function updateFire(piece, structure, dt, rain) {
     }
   } else if (Math.random() < dt * spreads * 2.5) {
     const other = structure.pieces[Math.floor(Math.random() * structure.pieces.length)];
-    if (catches(other)) ignite(other);
+    if (other !== piece && catches(other)) ignite(other); // itself it would set on fire again in its last moment
   }
   if (piece.burning <= 0) {
     piece.burning = 0;

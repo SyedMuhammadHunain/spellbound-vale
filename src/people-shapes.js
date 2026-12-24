@@ -56,7 +56,10 @@ export function createMould(names, bones) {
         const [x, y, z] = [0, 1, 2].map((k) => position[i * 3 + k] / 16000);
         const round = Math.abs(x) < 0.25 ? belly * Math.exp(-((y - waist - 0.04) ** 2) / 0.022) : 0;
         data.position.push(x * (1 + round * 0.22), y, z + round * (z > -0.02 ? 0.13 * (1 - (x / 0.22) ** 2) : 0));
-        data.normal.push(flat[i * 3] / 127, flat[i * 3 + 1] / 127, flat[i * 3 + 2] / 127);
+        const isNeck = region[i] === 0 && y > waist + 0.2 && Math.abs(x) < 0.11;
+        const way = [flat[i * 3] / 127, (flat[i * 3 + 1] / 127) * (isNeck ? 0.3 : 1), flat[i * 3 + 2] / 127 + (isNeck ? 0.5 : 0)];
+        const long = Math.hypot(...way) || 1;
+        data.normal.push(...way.map((n) => n / long));
         color.copy(palette[region[i]]).multiplyScalar(region[i] === 0 || region[i] === 7 ? 1 : shade[i] / 180);
         data.color.push(color.r, color.g, color.b);
         data.uv.push(...WHITE);
@@ -161,11 +164,14 @@ export function faceUv(px, py, isBehind) {
 
 function addHead(mould, look, isNear) {
   const at = headMiddle(mould.bones);
-  mould.add(surface(isNear ? 22 : 10, isNear ? 18 : 8, (u, v) => {
+  const skull = surface(isNear ? 22 : 10, isNear ? 18 : 8, (u, v) => {
     const [x, y, z] = directionOf(u, v);
     const place = headAt(x, y, z, look.head);
     return [...place, ...faceUv(place[0], place[1], z < 0)];
-  }), '#ffffff', 'Head', { at, isFace: true });
+  });
+  const { normal } = skull.attributes; // what looks down does so less, or there would be a hard shadow under the chin
+  for (let i = 0; i < normal.count; i++) if (normal.getY(i) < 0) normal.setY(i, normal.getY(i) * 0.3);
+  mould.add(skull, '#ffffff', 'Head', { at, isFace: true });
   if (isNear) for (const side of [-1, 1]) mould.add(ball(0.03, 7), look.skin, 'Head', { at: [at[0] + side * HEAD.wide * 0.97 * (look.head?.wide ?? 1), at[1] - 0.012, at[2] - 0.006], size: [0.45, 1.05, 0.75], turn: [0, side * 0.4, side * -0.15] });
 }
 
