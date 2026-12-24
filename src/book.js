@@ -191,6 +191,9 @@ export function createBook(root, { settings }) {
       document.activeElement?.blur();
     },
 
+    // Writes a page anew. now: see pageHtml
+    write(name, now) { pageHtml(name, now).forEach((html, i) => { sides[name][i].innerHTML = html; }); },
+
     // A line on the page of the settings, about the camera
     say(text) { root.querySelector('.news').textContent = text; },
   };

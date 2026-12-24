@@ -11,8 +11,9 @@ const ALLOWED = {
   camera: oneOf(true, false),
   view: oneOf('eyes', 'behind'),
   calm: oneOf(true, false),
+  guide: oneOf(true, false),
 };
-export const NORMAL = { graphics: 'high', mouse: 50, camera: false, view: 'eyes', calm: false };
+export const NORMAL = { graphics: 'high', mouse: 50, camera: false, view: 'eyes', calm: false, guide: true };
 
 // How much quicker than normal the view turns; the middle of the slider is 1.
 export const lookSpeed = (mouse) => 4 ** ((mouse - 50) / 50);

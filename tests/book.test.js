@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SPELLS } from '../src/gestures.js';
 import { NORMAL } from '../src/settings.js';
+import { QUEST_WORDS } from '../src/story.js';
 import { BOOK, SPELL_WORDS } from '../src/words.js';
 import { PAGES, pageHtml } from '../src/book-pages.js';
 import { bend, STRIPS } from '../src/book.js';
 
 const both = (name) => pageHtml(name).join('');
 
-test('the book has four pages, each with a left and a right side', () => {
-  assert.deepEqual(PAGES, ['play', 'spells', 'controls', 'settings']);
+test('the book has five pages, each with a left and a right side', () => {
+  assert.deepEqual(PAGES, ['play', 'quests', 'spells', 'controls', 'settings']);
   for (const name of PAGES) {
     assert.equal(pageHtml(name).length, 2);
     for (const side of pageHtml(name)) assert.ok(side.length > 200, name);
@@ -41,7 +42,7 @@ test('every spell is on its page with icon, name, text, key and a drawing of its
 
 test('every key of the game is explained', () => {
   const html = both('controls');
-  for (const key of ['W', 'A', 'S', 'D', 'Shift', 'C', 'F', 'V', 'T', 'G', 'Tab', 'Esc', 'Space', 'Click', '1', '9']) assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
+  for (const key of ['W', 'A', 'S', 'D', 'Shift', 'C', 'E', 'F', 'V', 'T', 'G', 'Tab', 'Esc', 'Space', 'Click', '1', '9']) assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
 });
 
 test('every setting can be changed, and all can be set back', () => {
@@ -67,4 +68,20 @@ test('a page lies flat, bends while it turns, and lies flat again on the other s
     for (let i = 1; i < STRIPS; i++) assert.ok(now[i] >= now[i - 1] && now[i] - now[i - 1] < 40, 'a soft curve, no fold');
   }
   for (let i = 0; i < STRIPS; i++) for (let t = 0.05; t < 1; t += 0.05) assert.ok(bend(t, i) >= bend(t - 0.05, i), 'never back');
+});
+
+test('the page of the quests shows what is running, what is done, and nothing of what is still hidden', () => {
+  const now = {
+    quests: [
+      { id: 'hat', state: 'done' }, { id: 'bread', state: 'running', step: 2, isShown: true },
+      { id: 'lights', state: 'open', step: 0 }, { id: 'ring', state: 'hidden' }, { id: 'mountains', state: 'hidden' },
+    ],
+  };
+  const html = pageHtml('quests', now).join('');
+  assert.ok(html.includes(QUEST_WORDS.hat.name) && html.includes(QUEST_WORDS.bread.steps[2].goal));
+  assert.ok(html.includes(QUEST_WORDS.lights.steps[0].goal));
+  assert.match(html, /data-follow="lights"/);
+  assert.doesNotMatch(html, /data-follow="(hat|ring|bread)"/, 'only what can be chosen');
+  for (const id of ['ring', 'mountains']) assert.ok(!html.includes(QUEST_WORDS[id].name), 'no surprise is spoiled');
+  assert.match(html, /id="restart"/);
 });

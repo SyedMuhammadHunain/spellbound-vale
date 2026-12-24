@@ -91,6 +91,7 @@ function createWheel(site, { onSpray }) {
   let extra = 0; // of magic, gets less
   let pace = FLOWS;
   let wait = 0;
+  let held = 0;
   site.angles = {};
   return {
     get pace() { return pace; },
@@ -101,6 +102,11 @@ function createWheel(site, { onSpray }) {
       }
       if (isBroken(site)) {
         [angle, extra, pace, site.angles.wheel] = [0, 0, 0, 0]; // healed, it begins slowly
+        return;
+      }
+      if (site.isStuck) { // see quest-things.js: it wants to turn, and cannot
+        [extra, pace] = [0, 0];
+        site.angles.wheel = angle + 0.022 * Math.sin((held += dt) * 9) * Math.max(0, Math.sin(held * 1.7));
         return;
       }
       const far = farFrom(site, feet);
