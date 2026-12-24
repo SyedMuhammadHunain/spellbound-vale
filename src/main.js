@@ -106,7 +106,14 @@ const wells = createWells(world.buildingSites, {
   onDrop: (point) => effects.splash(point, 1),
   onShoot: (point) => effects.fountain(point),
 });
-const townLife = createTownLife(world.buildingSites);
+const thrown = new THREE.Vector3();
+const townLife = createTownLife(world.buildingSites, {
+  onSpray: (point, strength, turn) => effects.spray(point, thrown.set(Math.cos(turn) * strength, 0.8 + strength * 0.6, -Math.sin(turn) * strength), 2, 0.05 + strength * 0.012),
+  onFlame(point, size, hasSparks) {
+    effects.flame(point, size);
+    if (hasSparks) effects.sparks(point, 'ember');
+  },
+});
 const butterflyView = createButterflyView(scene, butterflies);
 let parrotView = null;
 let parrotClips = null;

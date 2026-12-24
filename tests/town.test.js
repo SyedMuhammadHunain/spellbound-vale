@@ -124,7 +124,7 @@ test('no house has a piece outside of its reach, above its height, or hanging in
 });
 
 test('each house breaks and heals to what it was, and its wood burns but not its stone', () => {
-  for (const site of buildings.filter((s) => s.kind !== 'mill')) {
+  for (const site of buildings) {
     const structure = site.create();
     explode([structure], structure.center.clone().add(new THREE.Vector3(1, 1.5, 1)), 5, 8, false);
     assert.ok(isDamaged(structure), site.kind);

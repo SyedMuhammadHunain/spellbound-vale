@@ -1,6 +1,6 @@
 // The new town on the west bank of the canal: what stands where, and how its lanes run. Only data, but for the paving.
 import * as THREE from 'three';
-import { chance, groundHeight, waterAt } from './ground.js';
+import { chance, courses, groundHeight, waterAt } from './ground.js';
 import { siteOf } from './villages.js';
 
 export const TOWN = { x: 160, z: -26, r: 48 }; // all of it lies in this circle
@@ -122,6 +122,14 @@ function layDown({ x, z, angle, wide, deep }, mx, mz) {
   return { x: x - mx, z: z - mz, y: at(0, 0) - groundHeight(mx, mz), wide, deep, isStep, turn: isStep ? [0, angle, 0] : [-Math.atan(alongZ), angle, Math.atan(alongX), 'YXZ'] };
 }
 
+// Where the canal drops, on the side of the mill: its middle, and which way it runs
+const quick = courses[2].reduce((best, p) => (Math.hypot(p.x - 168.2, p.z + 59.5) < Math.hypot(best.x - 168.2, best.z + 59.5) ? p : best));
+const WHEEL = { kind: 'waterWheel', x: quick.x + quick.dz * 1.55, z: quick.z - quick.dx * 1.55, turn: Math.atan2(-quick.dz, quick.dx) };
+
 let paving;
 // Everything of the town, as sites like those of the villages
-export const townSites = () => [...PLACES, ...(paving ??= pavingSites())].map((item, seed) => siteOf({ ...item, seed, village: 'town' }));
+export const townSites = () => [...PLACES, WHEEL, ...(paving ??= pavingSites())].map((item, seed) => {
+  const site = siteOf({ ...item, seed, village: 'town' });
+  if (site.above) site.y = waterAt(site.x, site.z).height + site.above;
+  return site;
+});

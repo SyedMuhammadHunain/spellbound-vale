@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createTownLife, hourAt } from '../src/clock.js';
 import { createDay, DAY_LENGTH, NIGHT_FROM } from '../src/day.js';
 import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
+import { groundHeight, riverAt } from '../src/ground.js';
 import { motionOf, updateMotion } from '../src/motion.js';
 import { createPhysics } from '../src/physics.js';
 import { cut } from '../src/slash.js';
@@ -102,4 +103,68 @@ test('cut through at its foot the tower falls, and heals to the same place', () 
   rebuild(structure);
   for (let t = 0; t < 15; t += 0.05) { updateStructures([structure], 0.05, () => {}); physics.update(0.05); }
   assert.ok(structure.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6));
+});
+
+test('the wheel stands in the quick water beside the mill, turns with the stream, and only it touches the water', () => {
+  const site = siteFor('waterWheel');
+  const water = riverAt(site.x, site.z);
+  assert.ok(water.off < water.half && Math.hypot(water.flow.x, water.flow.z) > 2, `${Math.hypot(water.flow.x, water.flow.z)} m/s`);
+  const mill = siteFor('mill');
+  assert.ok(Math.hypot(site.x - mill.x, site.z - mill.z) < 5.5);
+  const paddles = site.create().pieces.filter((p) => p.moves).map((p) => p.position);
+  assert.ok(Math.min(...paddles.map((p) => p.y)) < water.height - 0.1 && Math.min(...paddles.map((p) => p.y)) > groundHeight(site.x, site.z) - 0.2);
+  // The lowest paddle goes the way of the water
+  const { play } = setup('waterWheel');
+  const low = new THREE.Vector3(site.x, site.y - 1.6, site.z);
+  site.angles = { wheel: 0.05 };
+  const moved = low.clone().applyMatrix4(motionOf(site, 'wheel')).sub(low);
+  assert.ok(moved.x * water.flow.x + moved.z * water.flow.z > 0);
+  play(1);
+});
+
+test('magic hurries the wheel, her nearness a little; then it slows down. Broken it stands, healed it goes on', () => {
+  const drops = [];
+  const site = siteFor('waterWheel');
+  Object.assign(site, { isAwake: true, structure: site.create() });
+  const life = createTownLife([site], { onSpray: (...drop) => drops.push(drop) });
+  const [wheel] = life.lives;
+  const play = (seconds, feet = FAR, storm = CALM) => { for (let t = 0; t < seconds; t += 0.05) { updateStructures([site.structure], 0.05, () => {}); life.update(0.05, { clock: 0, feet, storm }); updateMotion([site], 0.05); } };
+  play(4);
+  const calm = wheel.pace;
+  assert.ok(calm > 0.4 && calm < 0.9 && drops.length === 0, 'nobody sees it from far away');
+  const near = new THREE.Vector3(site.x + 4, site.y, site.z);
+  play(4, near);
+  assert.ok(wheel.pace > calm * 1.3 && drops.length > 5);
+  life.hit(new THREE.Vector3(site.x + 3, site.y, site.z), 4);
+  play(1);
+  assert.ok(wheel.pace > calm * 4, `${wheel.pace}`);
+  play(20);
+  assert.ok(wheel.pace < calm * 1.1);
+  play(2, FAR, { x: site.x + 2, y: site.z, z: 0, w: 1 });
+  assert.ok(wheel.pace > calm * 3, 'the wind spell drives it');
+  explode([site.structure], new THREE.Vector3(site.x, site.y, site.z), 1.5, 6, false);
+  play(1);
+  assert.equal(wheel.pace, 0);
+  rebuild(site.structure);
+  play(18);
+  assert.ok(!isDamaged(site.structure) && Math.abs(wheel.pace - calm) < 0.1);
+});
+
+test('the forge burns until it is broken, and flares up after a blast', () => {
+  const flames = [];
+  const site = siteFor('smithy');
+  Object.assign(site, { isAwake: true, structure: site.create() });
+  const life = createTownLife([site], { onFlame: (point) => flames.push(point.clone()) });
+  const play = (seconds) => { for (let t = 0; t < seconds; t += 0.05) life.update(0.05, { clock: 0, feet: site, storm: CALM }); };
+  play(3);
+  const calm = flames.length;
+  const glow = site.structure.pieces.filter((p) => p.isWindow);
+  assert.ok(calm > 10 && glow.some((p) => p.position.distanceTo(flames[0]) < 0.7), 'the flames are not over the coals');
+  life.hit(flames[0].clone(), 1);
+  play(2);
+  assert.ok(flames.length - calm > calm);
+  explode([site.structure], flames[0], 2, 6, false);
+  const { length } = flames;
+  play(3);
+  assert.equal(flames.length, length);
 });

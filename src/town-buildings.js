@@ -76,11 +76,6 @@ function awning(b, { x = 0, z, y, wide, deep, color, layer }) {
   }
 }
 
-function plain(b, { roof, width, depth }) {
-  b.walls({ width, depth, rows: 5, size: 1.3, color: COLORS.plaster, burns: true, doors: [{ side: 0, at: 1 }] });
-  b.roof({ width, depth, from: 4.5, rise: 2.6, color: roof, layer: 6, gable: COLORS.plaster, size: 1.3 });
-}
-
 export const TOWN_KINDS = {
   clockTower: { // axes: what turns, see clock.js
     width: 5, depth: 5, reach: 4.6, height: 26, motion: 'telling', axes: TOWER_AXES,
@@ -381,7 +376,30 @@ export const TOWN_KINDS = {
       }
     },
   },
-  mill: { width: 5.4, depth: 4.6, reach: 5.2, height: 9, build: plain },
+  mill: { // a stone foot in the bank and boards above; the water wheel is a thing of its own, behind it
+    width: 5.6, depth: 4.6, reach: 5.4, height: 9.4,
+    build(b, { roof, width, depth }) {
+      const boards = ['#b98a58', '#ad7f4f', '#c59764'];
+      const [w, d] = [width / 2, depth / 2];
+      for (const [x0, z0, x1, z1] of [[w, d, w, -d], [w, -d, -w, -d], [-w, -d, -w, d], [-w, d, w, d]]) { // down to the ground
+        b.row([x0, -0.55, z0], [x1, -0.55, z1], { size: 1.4, high: 1.1, deep: 0.7, color: COLORS.stone, layer: 0 });
+      }
+      b.walls({ width, depth, rows: 3, size: 1.4, color: COLORS.stone, thick: 0.5, frame: COLORS.frame,
+        doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 3 }, { side: 1, at: 1 }, { side: 3, at: 1 }] });
+      band(b, width + 0.2, depth + 0.2, 2.82, 3);
+      b.walls({ width: width + 0.2, depth: depth + 0.2, from: 2.94, rows: 2, size: 1.4, color: boards, burns: true, layer: 4, windowRow: 0, shutters: '#f0e2c0',
+        windows: [{ side: 0, at: 0 }, { side: 0, at: 3 }, { side: 2, at: 1 }, { side: 1, at: 1 }, { side: 3, at: 1 }] });
+      b.timber({ width: width + 0.2, depth: depth + 0.2, from: 2.94, rows: 2, layer: 4, every: 3 });
+      b.roof({ width: width + 0.2, depth: depth + 0.2, from: 4.74, rise: 3.2, line: 'bent', rows: 5, size: 1.4, color: roof, layer: 7, gable: boards, over: 0.6, sag: 0.1 });
+      dormer(b, 0, 6.05, 1.5, roof, 8);
+      b.add('box', [0, 7, 2.4], [0.16, 0.16, 1.7], COLORS.beam, { layer: 9, burns: true }); // to pull up the sacks
+      b.add('box', [0, 6.1, 3.05], [0.05, 1.7, 0.05], '#d9c79a', { layer: 9 });
+      b.add('box', [0, 0.9, -d - 0.32], [0.9, 0.9, 0.3], COLORS.boards, { layer: 0, burns: true }); // the axle of the wheel goes in here
+      for (const [x, z, y, tilt] of [[1.75, 0.55, 0.36, 0.1], [2.4, 0.6, 0.36, -0.12], [2.08, 0.6, 0.98, 0.2]]) {
+        b.add('log', [x, y, d + z], [0.58, 0.72, 0.58], ['#efe3c6', '#e6d7b4'], { turn: [0, 0, tilt], layer: 1, burns: true, matter: 'plain' });
+      }
+    },
+  },
   weaver: { // of dark boards, with coloured cloth on a frame beside the door
     width: 6, depth: 4.6, reach: 6, height: 7.6,
     build(b, { roof, width, depth }) {
