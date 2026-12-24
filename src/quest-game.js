@@ -9,7 +9,9 @@ import { createQuestThings } from './quest-things.js';
 import { createQuestThingsView } from './quest-things-view.js';
 import { createQuests, QUESTS } from './quests.js';
 import { createSave } from './save.js';
-import { QUEST_WORDS, STORY } from './story.js';
+import { createSecrets } from './secrets.js';
+import { createSecretsView } from './secrets-view.js';
+import { QUEST_WORDS, SECRET_WORDS, STORY } from './story.js';
 import { createStoryView } from './story-view.js';
 import { createTalk } from './talk.js';
 import { waveHeight } from './waves.js';
@@ -25,6 +27,11 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     },
   });
   const thingsView = createQuestThingsView(scene, things, effects);
+  const secrets = createSecrets(quests, (id) => {
+    secretsView.take(id);
+    view.tell(STORY.secret, SECRET_WORDS[id].text);
+  });
+  const secretsView = createSecretsView(scene, secrets, effects);
   const light = createGuideLight(scene);
   const view = createStoryView();
   const isNight = () => day.look.stars > 0.35;
@@ -63,12 +70,19 @@ export function createStory({ scene, store, world, people, player, day, camera, 
         const step = quests.stepOf(id);
         return { id, state: quests.stateOf(id), step: quests.doneOf(id), isShown: shown?.quest === id, count: step?.count && `${quests.haveOf(step.event).length} / ${step.count}` };
       }),
+      secrets: quests.story.secrets,
+      light: quests.story.colors.light ?? null,
     });
   }
   document.querySelector('#start').addEventListener('click', ({ target }) => {
     const follow = target.closest('[data-follow]');
     if (follow) {
       quests.follow(follow.dataset.follow);
+      write();
+    }
+    const color = target.closest('[data-light]');
+    if (color) {
+      quests.wear('light', color.dataset.light);
       write();
     }
     const restart = target.closest('#restart');
@@ -83,16 +97,20 @@ export function createStory({ scene, store, world, people, player, day, camera, 
 
   return {
     quests, talk, things, write, light,
+    // The colour she has chosen for the light of her wand, or nothing
+    get wandLight() { return quests.story.colors.light || null; },
     update(dt, isPlaying) {
       const { feet } = player;
       if (isPlaying) {
         quests.update(dt, feet, camera.getWorldDirection(way));
         talk.update(dt, feet);
         things.update(dt, { feet, storm: world.wind.storm, isNight: isNight() });
+        secrets.update(feet);
         const goal = quests.goal();
         view.update(dt, talk, goal);
         light.update(dt, settings.get('guide') ? goalPlace(goal) : null, camera.position, day.look.stars);
       }
+      secretsView.update(dt, camera.position);
       dressPim();
       thingsView.update(dt, camera.position, day.look.stars, (x, z) => {
         const water = waterAt(x, z);

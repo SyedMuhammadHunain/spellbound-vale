@@ -666,7 +666,7 @@ renderer.setAnimationLoop(() => {
   if (isPlaying) caster.update(seen.gesture, button, now);
   const { selected } = caster;
   player.hand.setMagic({
-    spell: selected, color: SPELLS[selected].color, night: day.look.stars,
+    spell: selected, color: story.wandLight ?? SPELLS[selected].color, night: day.look.stars,
     left: caster.cooldownLeft(selected, now), charge: caster.charge(now),
   });
   player.hand.isSlash = selected === 'slash';

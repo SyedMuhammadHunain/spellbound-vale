@@ -210,9 +210,10 @@ function addHair(mould, { hair, head = {}, hairColor, hat }, isNear) {
   }
   put(shell(LINES[kind], { head, torn: hair === 'messy' ? 0.2 : 0.12, spikes: hair === 'messy' ? 11 : 8, thick: hat ? 1.06 : 1.1, lift: hat ? 0 : 0.012, ...grid }));
   const w = HEAD.wide * (head.wide ?? 1);
+  const under = hat ? 0.045 : 0; // or they would stick out of the hat
   if (isNear) { // locks over the forehead and before the ears
     const fringe = { short: [-0.6, -0.2, 0.25, 0.65], messy: [-0.75, -0.35, 0.05, 0.4, 0.75], curls: [], long: [-0.7, -0.3, 0.35, 0.75], plait: [-0.75, 0.75], bun: [-0.8, 0.8], tail: [-0.6, 0.1, 0.7] }[hair];
-    for (const x of fringe) put(lock([x * w * 0.7, 0.115, 0.075], [x * w * 1.05, 0.1, 0.135], [x * w * 1.2, 0.035 - Math.abs(x) * 0.03, 0.128 - Math.abs(x) * 0.045], 0.026, { flat: 0.6 }));
+    for (const x of fringe) put(lock([x * w * 0.7, 0.115 - under, 0.075], [x * w * 1.05, 0.1 - under, 0.135 - under * 0.3], [x * w * 1.2, 0.035 - Math.abs(x) * 0.03, 0.128 - Math.abs(x) * 0.045], 0.026, { flat: 0.6 }));
     if (kind !== 'short') for (const side of [-1, 1]) put(lock([side * w * 0.86, 0.07, 0.07], [side * w * 1.22, 0, 0.075], [side * w * 0.98, -0.13, 0.06], 0.021, { flat: 0.7 }));
   }
   if (hair === 'messy' && !hat && isNear) for (const [x, z, h] of [[-0.05, 0, 0.19], [0.03, 0.02, 0.2], [0.07, -0.05, 0.17], [-0.01, -0.07, 0.18]]) put(lock([x, 0.12, z], [x * 1.4, h, z], [x * 2.1 + 0.02, h + 0.012, z - 0.03], 0.03));
@@ -397,7 +398,7 @@ const TOOLS = {
   staff: (put) => { put(rod(0.018, 1.75, 7, 0.024), '#7a5334', -0.12); put(ball(0.045, 7), '#7a5334', 0.77); put(ball(0.024, 6), '#8fd0c8', 0.82); },
   spear: (put) => { put(rod(0.016, 2.1), WOOD, 0.05); put(new THREE.ConeGeometry(0.045, 0.24, 4), IRON, 1.21); put(ball(0.03, 6), '#c9553f', 1.07); },
   axe: (put) => { put(rod(0.016, 0.8), WOOD, 0.18); put(box(0.03, 0.15, 0.2), IRON, 0.5, [0, 0.07]); },
-  pin: (put) => { put(rod(0.032, 0.26, 9), '#d9b07a', 0.02); put(rod(0.014, 0.4, 6), WOOD, 0.02); },
+  pin: (put) => { put(rod(0.032, 0.26, 9), '#d9b07a', 0.1); put(rod(0.014, 0.36, 6), WOOD, 0.1); },
   rod: (put) => { put(rod(0.016, 2.3, 5, 0.005), '#a8804a', 0.95); put(rod(0.0022, 1.5, 3), '#eef4f6', 2.08, [0, -0.75], [Math.PI / 2, 0, 0]); put(ball(0.022, 6), '#d8433b', 2.08, [0, -1.5]); },
   spoon: (put) => { put(rod(0.012, 0.42), WOOD, 0.12); put(ball(0.035, 7), WOOD, 0.35); },
 };
