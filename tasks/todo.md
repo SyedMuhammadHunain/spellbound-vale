@@ -25,9 +25,9 @@ Tafseel: [plan.md](plan.md)
 ## Phase 1C: Cute jadoogarni aur models (agent 3)
 - [x] **13. Models ki talash.**
 - [x] **14. Wand.**
-- [ ] **15. Tasveerein game ke andar.**
-- [ ] **16. Nayi jadoogarni.**
-- [ ] **17. Reactions.**
+- [x] **15. Tasveerein game ke andar.**
+- [x] **16. Nayi jadoogarni.**
+- [x] **17. Reactions.**
 
 ## Phase 2: Jorna (main khud)
 - [ ] **18. Chuna hua Rani model khake mein.**

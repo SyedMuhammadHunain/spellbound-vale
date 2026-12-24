@@ -14,7 +14,7 @@ const { smoothstep } = THREE.MathUtils;
 // when: for those that begin by themselves while she stands. It answers where the thing is, or true.
 export const REACTIONS = {
   thrown: { rank: 6, time: 2.4, steps: [[0, 'angry', 'dust'], [0.8, 'brave', null]] },
-  stagger: { rank: 6, time: 0.9, steps: [[0, 'shut', 'stagger'], [0.6, 'angry', 'stagger']] },
+  stagger: { rank: 6, again: 1, time: 0.9, steps: [[0, 'shut', 'stagger'], [0.6, 'angry', 'stagger']] },
   afraid: { rank: 5, time: 2.6, steps: [[0, 'afraid', 'shrink'], [0.65, 'brave', 'fist']] },
   blast: { rank: 5, time: 2.6, steps: [[0, 'shut', 'hat'], [0.42, 'wow', 'hat']] },
   miss: { rank: 4, time: 2, steps: [[0, 'afraid', 'jump'], [0.45, 'tired', 'breathe']] },

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
 import { besideFields, cropAt, fieldAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
+import { ringAt, ringDaisiesAt, ringFernsAt } from './ring-place.js';
 import { wallDistance } from './walls.js';
 
 const COVER_TIME = 30; // seconds until snow has covered a bare place
@@ -16,6 +17,7 @@ const CUT_REACH = 62; // metres from the eyes
 const CUT_WIDTH = 0.75;
 export const PICTURED = 5; // the first kinds are drawn from a picture: peach, violet, pink, red, yellow
 export const FLOWER_NAMES = ['peach', 'violet', 'pink', 'red', 'yellow', 'daisies', 'tulips', 'bellflowers', 'lavender'];
+const DAISIES = FLOWER_NAMES.indexOf('daisies');
 const PATCH = 29; // metres from one patch of flowers to the next
 const LONELY = 0.05; // flowers between the patches
 const FLOWERS = { meadow: [0, 5, 2, 6, 3, 5, 4, 6, 1], hills: [8, 3, 5, 8, 4], wood: [2, 7, 0, 7, 1], forest: [7, 1, 0], stones: [8, 4], slopes: [7, 3, 8, 5], peak: [8, 3] };
@@ -35,12 +37,14 @@ export function grassAt(x, z, region = regionAt(x, z)) {
   for (const s of TOWERS) grass *= smooth(Math.hypot(x - s.x, z - s.z) - 2.4);
   for (const s of HOUSES) grass *= smooth(Math.max(Math.abs(x - s.x) - 3.4, Math.abs(z - s.z) - 2.5));
   grass *= besideFields(x, z);
+  grass *= 1 - 0.45 * ringAt(x, z); // short and mossy
   grass *= smooth(wallDistance(x, z)) * (1 - pathAt(x, z));
   return grass * smooth((WALK_RADIUS + 60 - Math.hypot(x, z)) / 50);
 }
 
 // How many flowers stand here, from 0 to 1, and of which kind.
 export function flowersAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
+  if (ringAt(x, z) > 0.4) return { share: ringDaisiesAt(x, z) * smooth(grass * 6 - 0.3), kind: DAISIES };
   const place = Object.entries(region).find(([, share]) => share > 0.5)?.[0] ?? 'meadow';
   const [ci, cj] = [Math.round(x / PATCH), Math.round(z / PATCH)];
   const best = { near: -Infinity, pick: 0 };
@@ -63,7 +67,7 @@ export function flowersAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, r
 // Tall grass with ears stands in patches of the open land, fine short grass on the hills.
 export function earsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
   const open = Math.max(0, 1 - 1.6 * (region.forest + region.stones + region.slopes + region.wood * 0.6) - region.hills * 0.6);
-  return smooth(grass * 6 - 3) * offPath(x, z) * smooth(noise(x / 13, z / 13, 63) * 4 - 1.5) * open;
+  return smooth(grass * 6 - 3) * offPath(x, z) * smooth(noise(x / 13, z / 13, 63) * 4 - 1.5) * open * (1 - ringAt(x, z));
 }
 
 export function fineAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
@@ -71,7 +75,8 @@ export function fineAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, regi
 }
 
 export function fernsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
-  return smooth(grass * 5) * smooth(noise(x / 9, z / 9, 50) * 2.4 - 0.7) * (region.forest * 0.9 + region.slopes * 0.6 + region.wood * 0.35);
+  const wild = smooth(noise(x / 9, z / 9, 50) * 2.4 - 0.7) * (region.forest * 0.9 + region.slopes * 0.6 + region.wood * 0.35);
+  return smooth(grass * 5) * Math.max(wild, ringFernsAt(x, z));
 }
 
 export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {

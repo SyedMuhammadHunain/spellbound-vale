@@ -168,3 +168,16 @@ test('a press while she lies on the ground is forgotten', () => {
   show(null, 1);
   assert.deepEqual(log, []);
 });
+
+test('a gift makes the next spell ready at once, but only that one', () => {
+  const { log, caster, show } = setup();
+  show('None', 0.1, true);
+  show('None', 0.1);
+  caster.gift();
+  assert.equal(caster.cooldownLeft('fireball', 10.3), 0);
+  show('None', 0.1, true);
+  show('None', 0.1);
+  show('None', 0.1, true);
+  assert.deepEqual(log.filter((entry) => entry === 'fireball').length, 2);
+  assert.ok(caster.cooldownLeft('fireball', 10.6) > 0);
+});

@@ -234,7 +234,11 @@ export function cut(structures, eyes, from, to, nearest) {
   const lean = push.clone().addScaledVector(plane.normal, DOWNHILL).setY(0).normalize();
   const touched = [];
 
-  for (const structure of structures) {
+  for (const structure of [...structures]) {
+    if (structure.foe?.isAlive) {
+      touched.push(...structure.foe.cut(plane, push));
+      continue;
+    }
     // Cut again, a part that is already falling breaks up.
     const falling = structure.pieces.filter((p) => p.state === 'joined' && plane.isCrossed(p.position, sizeOf(p)));
     for (const piece of falling) loosen(piece, push);

@@ -37,6 +37,15 @@ export const HINTS = {
   cameraFailed: 'The camera did not start. Use click or Space for magic.',
 };
 
+export const FIGHT = {
+  wake: 'E: lay your hand on the stone',
+  wakes: 'The old ring wakes!',
+  won: 'Quiet again. The stone waits for you.',
+  wonAll: 'You have beaten all that slept here!',
+  left: 'They go back to sleep.',
+  fallen: 'You stand up again in a moment',
+};
+
 // What the line says after the keys for time and weather
 export const SKY_NAMES = {
   morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night',
@@ -57,7 +66,7 @@ export const BOOK = {
   // [title, [keys, text]...]
   controls: {
     ground: ['On foot', [
-      ['W A S D', 'Run'], ['Shift', 'Run fast; hold it for more'], ['C', 'Slow walk, and back'],
+      ['W A S D', 'Run'], ['Shift', 'Run fast; hold it for more'], ['C', 'Slow walk, and back'], ['Q', 'Leap out of the way'],
     ]],
     air: ['In the air', [
       ['F', 'Fly, then the broom, then land'], ['W', 'Go where you look'], ['Shift', 'Faster'],
@@ -66,7 +75,7 @@ export const BOOK = {
       ['1 – 9', 'Choose a spell, or turn the mouse wheel'], ['Click Space', 'Cast it'], ['Tab', 'Free the mouse to pick a spell'],
     ]],
     world: ['The world', [
-      ['E', 'Talk to somebody'], ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'],
+      ['E', 'Talk, or touch what is near you'], ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'],
     ]],
   },
   settings: {

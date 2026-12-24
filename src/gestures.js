@@ -44,11 +44,13 @@ export function createCaster({ cast, release, refuse = () => {} }) {
   let lastPinch = -Infinity;
   let lastThrow = -Infinity;
   let pausedUntil = 0;
+  let isGift = false; // the next spell needs no waiting
   let holding = null; // 'hand' or 'button' while telekinesis is active
 
   // Starts the cooldown. Returns false if the spell is not ready yet.
   function spend(spell, now) {
-    if (now < readyAt[spell]) return false;
+    if (now < readyAt[spell] && !isGift) return false;
+    isGift = false;
     readyAt[spell] = now + SPELLS[spell].cooldown;
     return true;
   }
@@ -72,6 +74,8 @@ export function createCaster({ cast, release, refuse = () => {} }) {
     get isHolding() { return Boolean(holding); },
 
     spend,
+    // For a leap at the last moment, see fight.js
+    gift() { isGift = true; },
 
     // The button went down. It counts even if it is up again before the next update.
     press() { isPressed = true; },
@@ -94,13 +98,13 @@ export function createCaster({ cast, release, refuse = () => {} }) {
       selected = names[(i + names.length) % names.length];
     },
 
-    cooldownLeft: (spell, now) => Math.max(0, readyAt[spell] - now) / SPELLS[spell].cooldown,
+    cooldownLeft: (spell, now) => (isGift ? 0 : Math.max(0, readyAt[spell] - now) / SPELLS[spell].cooldown),
 
     // How far a gesture is on its way to a cast, from 0 to 1. What is held stays at 1.
     charge(now) {
       if (holding) return 1;
       const spell = candidate === 'Open_Palm' ? selected : SHORTCUTS[candidate];
-      if (candidate === gesture || !spell || spell === 'slash' || now < readyAt[spell]) return 0;
+      if (candidate === gesture || !spell || spell === 'slash' || (now < readyAt[spell] && !isGift)) return 0;
       return Math.min(1, (now - candidateSince) / holdTime(candidate));
     },
 
@@ -122,7 +126,7 @@ export function createCaster({ cast, release, refuse = () => {} }) {
       const gestureSpell = gesture === 'Open_Palm' ? selected : SHORTCUTS[gesture];
       if (gestureSpell && !blocked && candidate === gesture) tryCast(gestureSpell, 'hand', now);
 
-      if (isPressed && now < readyAt[selected] && selected !== 'slash') refuse(selected);
+      if (isPressed && now < readyAt[selected] && !isGift && selected !== 'slash') refuse(selected);
       if (buttonDown || isPressed) tryCast(selected, 'button', now);
       else if (buttonWasDown) endHold('button', true);
       buttonWasDown = buttonDown || isPressed;

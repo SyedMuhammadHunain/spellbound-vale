@@ -31,6 +31,7 @@ import { createVillageView } from './village-view.js';
 import { fieldSites } from './field-things.js';
 import { canalSites } from './canal.js';
 import { townSites } from './town.js';
+import { ringSites } from './stone-ring.js';
 
 // storm: x and z of the whirlwind; the wind of the weather, from 0 to 1; the strength of the whirlwind
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
@@ -77,7 +78,7 @@ export function createWorld(scene, look) {
   let onMown = () => {};
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
-  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites()];
+  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites()];
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
