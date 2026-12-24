@@ -9,6 +9,7 @@ const CELL = PRESSED_SIZE / CELLS;
 const RISES_IN = 2; // seconds
 const REACH = 14; // metres from her
 const FOOT = 0.6;
+const STILL_DOWN = 0.9; // what lies still only presses again when the grass has risen this far
 const SHAKES = 1.5; // metres; bushes this near to her tremble when she runs
 const SHAKES_FOR = 0.7; // seconds
 const FLY_LOW = 5; // metres; below this the grass parts under her
@@ -97,6 +98,7 @@ export function createPressedGrass() {
         if (Math.hypot(center.x - feet.x, center.z - feet.z) > REACH + 12) continue;
         for (const { state, leaf, position: { x, y, z }, scale, velocity: motion } of pieces) {
           if (leaf || (state !== 'loose' && state !== 'resting' && state !== 'joined')) continue;
+          if (state === 'resting' && down[indexOf(x, z)] > STILL_DOWN) continue; // much rubble lies around
           const wide = Math.max(scale.x, scale.z) * 0.5;
           if (Math.hypot(x - feet.x, z - feet.z) < REACH && y - groundHeight(x, z) < wide + 0.3) press(x, z, Math.min(2, wide + 0.2), 1, motion);
         }

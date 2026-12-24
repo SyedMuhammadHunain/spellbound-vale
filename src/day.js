@@ -4,7 +4,7 @@ import { GROUND_LIGHT, SKY_LIGHT } from './paint.js';
 
 export const TIMES = { morning: 90, day: 300, evening: 120, night: 210 }; // seconds
 export const DAY_LENGTH = 720;
-const NIGHT_FROM = DAY_LENGTH - TIMES.night;
+export const NIGHT_FROM = DAY_LENGTH - TIMES.night;
 const NOON = NIGHT_FROM / 2;
 const CHANGE_TIME = 4; // seconds after the key for the time
 const CLOUD_TIME = 15; // until rain or snow falls fully, or the sky is clear again
@@ -170,6 +170,7 @@ export function createDay() {
   return {
     look,
     get time() { return timeAt(clock); },
+    get clock() { return clock; }, // seconds since sunrise
     get weather() { return weather; },
 
     // Both return the name of what comes now.

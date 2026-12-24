@@ -6,6 +6,7 @@ import { fieldSites } from './field-things.js';
 import { fieldAt } from './fields.js';
 import { pathDistance } from './paths.js';
 import { ledgeStones, oldStone, packStones, seatAt, steppingStones } from './stones.js';
+import { TOWN_TREES, townSites } from './town.js';
 import { createPlant, looks } from './trees.js';
 
 const CELL = 5.2; // there is at most one tree or stone in a cell of this size
@@ -30,7 +31,7 @@ const ORCHARDS = [
     .map(([name, kinds]) => ({ ...VILLAGES[name], from: VILLAGES[name].r, to: VILLAGES[name].r + 32, share: 0.13, kinds })),
 ];
 
-const FIELD_SITES = fieldSites();
+const FIELD_SITES = [...fieldSites(), ...townSites()];
 // Single ones beside the fields: look, x, z
 export const FRUIT_TREES = [
   ['apple', 300, -33], ['orange', 204, -27], ['plum', 246, -33.5], ['apple', 279, -33.5], ['orange', 299.5, -20],
@@ -83,7 +84,7 @@ function isClear(x, z, room) {
   if ([...TOWERS, ...HOUSES].some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 4 + room)) return false;
   if (Object.values(VILLAGES).some((v) => Math.hypot(v.x - x, v.z - z) < v.r + Math.max(0, room))) return false;
   if (FIELD_SITES.some((s) => Math.hypot(s.x - x, s.z - z) < s.reach + 1.8 + room)) return false;
-  if (FRUIT_TREES.some(([, tx, tz]) => Math.hypot(tx - x, tz - z) < 5 + room)) return false;
+  if ([...FRUIT_TREES, ...TOWN_TREES].some(([, tx, tz]) => Math.hypot(tx - x, tz - z) < 5 + room)) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
   if (fieldAt(x, z)?.inside > -1.8 - room) return false;
@@ -139,6 +140,7 @@ export function forestSites() {
   }
   sites.push(...small.filter((own) => !sites.some((s) => Math.abs(s.x - own.x) < 2 && Math.hypot(s.x - own.x, s.z - own.z) < 2)));
   sites.push(...FRUIT_TREES.map(([look, x, z], i) => treeSite(look, x, z, i, 5000)));
+  sites.push(...TOWN_TREES.map(([look, x, z], i) => treeSite(look, x, z, i, 5001)));
   sites.push(...steppingStones(), ...ledgeStones());
   sites.push(...packStones(isClear, isOpen, sites));
   for (const site of sites) {

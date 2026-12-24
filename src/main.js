@@ -31,6 +31,7 @@ import { handSign, slashSteps } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
+import { createTownLife } from './clock.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
@@ -103,6 +104,19 @@ const parrots = createParrots([...world.plantSites, ...world.buildingSites], fru
 const butterflies = createButterflies();
 const wells = createWells(world.buildingSites, {
   onDrop: (point) => effects.splash(point, 1),
+  onShoot: (point) => effects.fountain(point),
+});
+const thrown = new THREE.Vector3();
+const townLife = createTownLife(world.buildingSites, {
+  onSpray: (point, strength, turn) => effects.spray(point, thrown.set(Math.cos(turn) * strength, 0.8 + strength * 0.6, -Math.sin(turn) * strength), 2, 0.05 + strength * 0.012),
+  onFlame(point, size, hasSparks) {
+    effects.flame(point, size);
+    if (hasSparks) effects.sparks(point, 'ember');
+  },
+  onDrop(point, force) {
+    const angle = Math.random() * 6.28;
+    effects.spray(point, thrown.set(Math.cos(angle) * force * 0.24, force, Math.sin(angle) * force * 0.24), 2, 0.06 + force * 0.006);
+  },
   onShoot: (point) => effects.fountain(point),
 });
 const butterflyView = createButterflyView(scene, butterflies);
@@ -327,6 +341,7 @@ function onBlast(point, radius, force) {
   vegetables.blow(point, radius, force);
   butterflies.frighten(point, radius);
   wells.hit(point, radius);
+  townLife.hit(point, radius);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   world.lilies.blow(point, radius);
@@ -500,6 +515,7 @@ renderer.setAnimationLoop(() => {
   sprayWake(dt);
   sparkWand();
   wells.update(dt, player.feet);
+  townLife.update(dt, { clock: day.clock, feet: player.feet, storm: world.wind.storm });
   world.burnFields(dt, effects);
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());

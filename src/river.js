@@ -136,8 +136,7 @@ export function createRiver(pool, lake, north) {
     courses,
     riverAt,
     // Digs the bed into the land, and brings the land beside it to the height of the water.
-    dig(x, z, height) {
-      const river = riverAt(x, z);
+    dig(x, z, height, river = riverAt(x, z)) {
       if (!river) return height;
       const { off, half, depth, edge, isBuilt } = river;
       let { height: level } = river;

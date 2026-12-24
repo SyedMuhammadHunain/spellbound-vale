@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { TRAIL_PLACES } from './mountains.js';
 import { noise, pondAt, smooth, VILLAGES } from './ground.js';
+import { LANE_HALF, LANES, MARKET } from './town.js';
 import { villageSites } from './villages.js';
 
 const HALF = 1.5; // metres from the middle of a path to its edge
-const REACH = 6; // further away nobody needs to know the distance
+const NEAR = 6; // further away nobody needs to know the distance
 const CELL = 12;
 
 // Through these places. A path may begin on another one.
@@ -50,14 +51,19 @@ for (const { village, isBuilding, kind, long, x, z, turn, depth = 0, door = [0, 
   if (!pondAt(doorX, doorZ)) segments.push([doorX, doorZ, ...PATHS[village].at(-1), 0]);
 }
 
+// The lanes of the town and its market place. Less than 0 at the end means wider than a path.
+for (const places of Object.values(LANES)) for (let i = 1; i < places.length; i++) segments.push([...places[i - 1], ...places[i], HALF - LANE_HALF]);
+segments.push([MARKET.x, MARKET.z, MARKET.x + 0.01, MARKET.z, HALF - MARKET.r]);
+
 // Which pieces of path are near each square of land
 const near = new Map();
 const keyOf = (i, j) => i * 4096 + j;
 for (const segment of segments) {
-  const [x0, z0, x1, z1] = segment;
+  const [x0, z0, x1, z1, narrower] = segment;
+  const reach = NEAR - Math.min(0, narrower);
   const cell = (value) => Math.floor(value / CELL);
-  for (let i = cell(Math.min(x0, x1) - REACH); i <= cell(Math.max(x0, x1) + REACH); i++) {
-    for (let j = cell(Math.min(z0, z1) - REACH); j <= cell(Math.max(z0, z1) + REACH); j++) {
+  for (let i = cell(Math.min(x0, x1) - reach); i <= cell(Math.max(x0, x1) + reach); i++) {
+    for (let j = cell(Math.min(z0, z1) - reach); j <= cell(Math.max(z0, z1) + reach); j++) {
       const key = keyOf(i, j);
       if (!near.has(key)) near.set(key, []);
       near.get(key).push(segment);

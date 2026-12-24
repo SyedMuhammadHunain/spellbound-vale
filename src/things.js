@@ -2,6 +2,7 @@
 import { COLORS } from './building-parts.js';
 import { ARM, TILT } from './motion.js';
 import { cropShapes } from './crop-shapes.js';
+import { TOWN_THINGS } from './town-things.js';
 
 const HAY = ['#e6c14f', '#dcb342', '#efcf66'];
 const IRON = '#4a4f57';
@@ -40,6 +41,7 @@ function water(b, y, wide) {
 // Like KINDS in buildings.js. width and depth: no grass grows there. isLight: it can be lifted whole.
 // motion: see motion.js.
 export const THINGS = {
+  ...TOWN_THINGS,
   well: {
     width: 2.2, depth: 2.2, reach: 1.4, height: 3,
     build(b, { roof = '#8a5a3a' }) {

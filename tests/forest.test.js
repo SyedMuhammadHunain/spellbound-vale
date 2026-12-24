@@ -7,6 +7,7 @@ import { createSleepers } from '../src/sleepers.js';
 import { groundHeight, HOUSES, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, VILLAGES } from '../src/ground.js';
 import { pathDistance } from '../src/paths.js';
 import { createPlant, looks } from '../src/trees.js';
+import { TOWN_TREES } from '../src/town.js';
 
 const sites = forestSites();
 const roomOf = ({ look, size }) => (looks[look].isStone ? size * Math.min(0.4, looks[look].reach) : 0.4);
@@ -54,7 +55,8 @@ test('fruit trees stand near villages and the garden, and red maples are few', (
     const own = trees.filter((t) => t.look === look);
     assert.ok(own.length >= 20, `${own.length} ${look}`);
     const isAtField = (t) => FRUIT_TREES.some(([, x, z]) => x === t.x && z === t.z);
-    for (const t of own) assert.ok(isAtField(t) || places.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < p.r + 33), look);
+    const isInTown = (t) => TOWN_TREES.some(([, x, z]) => x === t.x && z === t.z);
+    for (const t of own) assert.ok(isAtField(t) || isInTown(t) || places.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < p.r + 33), look);
   }
   for (const v of places) assert.ok(trees.filter((t) => ['apple', 'orange', 'mango', 'plum'].includes(t.look) && Math.hypot(v.x - t.x, v.z - t.z) < v.r + 33).length >= 6, JSON.stringify(v));
   const maples = trees.filter((t) => t.look === 'maple').length;
