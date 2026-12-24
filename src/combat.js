@@ -6,13 +6,14 @@ import { createFoes } from './foes.js';
 import { groundHeight } from './ground.js';
 import { createLifeBar } from './life-bar.js';
 import { createSlamRings } from './slam-ring.js';
-import { ARENA, ENDS_ABOVE, ENDS_AT, isAtStone, lightSigns, PLACE, standing } from './stone-ring.js';
+import { ARENA, ENDS_ABOVE, ENDS_AT, isAtStone, lightSigns, mendRing, PLACE, standing } from './stone-ring.js';
 import { FIGHT } from './words.js';
 
 const HER_FEET = 3; // metres: heal that near to her heals her
 const COME_FROM = 9; // metres from her at least
 const SEEN = 0.62; // cosine: what she sees; beyond it a mark warns her
 const HURT_SHAKES = 6; // metres a second, as a push would
+const THIN = 0.3; // so much smoke and dust is left in a fight: whatever is about to strike must be seen
 const NOTHING = new THREE.Vector3();
 
 // player: see player.js. onHurt(push), onFall(), onStand(place): what she does. onGift: the next spell is ready at once.
@@ -25,6 +26,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
   const way = new THREE.Vector3();
   let round = 0;
   let isWon = false;
+  let isTidy = true; // the ring has mended itself since the last fight
   let glow = 0; // of the signs
   let time = 0;
 
@@ -91,6 +93,8 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
   function begin(kinds = ROUNDS[round]) {
     if (fight.isOn || !foes.isEmpty || fight.hasFallen) return false;
     isWon = false;
+    isTidy = false;
+    effects.haze = THIN;
     fight.begin(player.feet);
     wake(kinds);
     say(FIGHT.wakes, 2.5);
@@ -167,6 +171,13 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       pack.update(dt, her);
       foes.update(dt);
       rings.update(dt, pack.rings, foes.fadeOf);
+      if (!isTidy && !fight.isOn && !fight.hasFallen && foes.isEmpty) {
+        isTidy = true;
+        effects.haze = 1;
+        world.regrowPlants(middle, ENDS_AT);
+        effects.healMarks(middle, ENDS_AT);
+        for (const place of mendRing()) effects.leaves(place, 8);
+      }
       const wanted = fight.isOn ? 1 : isAtStone(player.feet) ? 0.35 : 0;
       if (glow !== wanted || glow > 0) {
         glow += (wanted - glow) * (1 - Math.exp(-dt * 3));

@@ -1,5 +1,6 @@
 // The old ring of stones in the wild, where the creatures sleep. Its stones break and are healed as all stones are.
 import * as THREE from 'three';
+import { isDamaged, rebuild, vanish } from './debris.js';
 import { forms } from './creature-forms.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
@@ -95,12 +96,25 @@ let sites = null;
 export const ringSites = () => (sites ??= [middleStone(), ...STONES.map(ringStone)]);
 export const isAtStone = ({ x, y, z }) => Math.hypot(x - PLACE.x, z - PLACE.z) < TOUCHES && y - groundHeight(x, z) < 3;
 
+function stoneUnder(sign, { pieces }) {
+  const far = (p) => p.home.position.distanceToSquared(sign.home.position);
+  return (sign.stone ??= pieces.filter((p) => !p.isSign).reduce((best, p) => (far(p) < far(best) ? p : best)));
+}
+
+// When all is quiet again the old stones set themselves up. Returns the middles of those that were broken.
+export function mendRing() {
+  const broken = (sites ?? []).filter(({ structure }) => structure && isDamaged(structure));
+  for (const { structure } of broken) rebuild(structure);
+  return broken.map(({ structure }) => structure.center);
+}
+
 // The signs shine brighter while the ring is awake. power: from 0 to 1
 const color = new THREE.Color();
 export function lightSigns(power, time) {
   sites?.forEach(({ structure }, n) => {
     if (!structure) return;
     for (const piece of structure.pieces) {
+      if (piece.isSign && piece.state === 'solid' && stoneUnder(piece, structure).state !== 'solid') vanish(piece); // it was cut into that stone
       if (!piece.isSign || piece.state !== 'solid' || piece.thawed) continue;
       const bright = 0.75 + power * (1.5 + 0.7 * Math.sin(time * 2.4 - n * 0.6));
       piece.color.copy(color.set(SIGN)).multiplyScalar(bright);

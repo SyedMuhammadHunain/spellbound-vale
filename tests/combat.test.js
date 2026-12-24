@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { createCombat } from '../src/combat.js';
 import { MOST, ROUNDS } from '../src/creatures.js';
 import { groundHeight } from '../src/ground.js';
-import { ENDS_AT, PLACE } from '../src/stone-ring.js';
+import { isDamaged, vanish } from '../src/debris.js';
+import { ENDS_AT, PLACE, ringSites } from '../src/stone-ring.js';
 import { magicWorld } from './magic-world.js';
 
 const AT = [PLACE.x, PLACE.z + 2.4];
@@ -68,6 +69,24 @@ test('one round after the other can be won, never more than 8 are awake, and all
     assert.equal(m.structures.length, 0);
   }
   assert.equal(m.combat.round, 0);
+});
+
+test('when all is quiet the ring sets its own stones up again, with their signs, but not while they fight', () => {
+  const m = arrive();
+  const site = ringSites()[0];
+  site.structure = site.create();
+  m.structures.push(site.structure);
+  const sign = site.structure.pieces.find((p) => p.isSign);
+  m.combat.begin();
+  m.run(0.5);
+  for (const piece of site.structure.pieces) if (!piece.isSign) vanish(piece);
+  m.run(1);
+  assert.equal(sign.state, 'gone', 'no sign floats where no stone is');
+  assert.ok(isDamaged(site.structure));
+  beatAll(m);
+  m.run(18);
+  assert.ok(site.structure.pieces.every((p) => p.state === 'solid'));
+  site.structure = null;
 });
 
 test('who leaves the ring ends the fight, on foot or in the air, and has not won it', () => {
