@@ -2,6 +2,7 @@
 // Each one is a tube of rings. The first rings sit on her body, the others hang from them in chains.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
+import { TALL } from './proportions.js';
 import { gustPower, WIND_WAY } from './storm.js';
 
 const STEP = 1 / 60;
@@ -256,9 +257,16 @@ const PARTS = {
   sleeve_r: sleeve('r'),
 };
 
-function createTube(name, part, bones, bind) {
-  const { rows, columns, chains, pinned = 1, stiff, shape, avoid, isLong, isLoose, over = 0, up = [0, 1, 0] } = part;
+// A look can have its own numbers for a part. draw: its own pattern, see paint
+function partFor(name, part, look) {
+  const own = look.parts?.[name];
+  return own ? { ...part, ...own, material: own.draw ? () => paint(own.draw) : part.material } : part;
+}
+
+function createTube(name, part, bones, bind, look) {
+  const { rows, columns, chains, pinned = 1, stiff, avoid, isLong, isLoose, over = 0, up = [0, 1, 0] } = part;
   const bone = bones[part.bone];
+  const shape = (t, angle) => (part.isOwn ? null : look.clothes?.(name, part.shape(t, angle))) ?? part.shape(t, angle);
   const corner = (row, column) => new THREE.Vector3(...shape(row / (rows - 1), (column / columns) * Math.PI * 2));
   const rest = []; // the corners, seen from the bone
   const hung = []; // the chains, seen from the bone
@@ -349,7 +357,7 @@ function createTube(name, part, bones, bind) {
   const side = new THREE.Vector3();
   // Which way the cloth gives way at a point
   const findOutward = (point) => fromAxis(outward, point).normalize().addScaledVector(axis, over).normalize();
-  const toLine = ([from, to, radius, longer = 1]) => ({ from: bones[from], to: bones[to], radius, longer, line: new THREE.Line3() });
+  const toLine = ([from, to, radius, longer = 1]) => ({ from: bones[from], to: bones[to], radius: radius * look.size, longer, line: new THREE.Line3() });
   const lines = avoid.map(toLine);
   const reaches = new Float32Array(chains);
   let isNew = true;
@@ -534,12 +542,14 @@ function createTube(name, part, bones, bind) {
 }
 
 // Things that do not swing: belt, hat band, and the strips of cloth around her wrists
-function addFixedParts(bones) {
+function addFixedParts(bones, look) {
+  const at = (bone, place) => look.place?.(bone, place) ?? place;
+  const girth = (bone) => look.girth?.(bone) ?? 1;
   const solid = (color) => createPaint({ color });
   const ring = (bone, radius, thickness, [x, y, z], [wide, deep, high], material, back = 0) => {
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 7, 26).rotateX(Math.PI / 2), material);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(wide, high, deep);
+    mesh.position.set(...at(bone, [x, y, z]));
+    mesh.scale.set(wide, high, deep).multiplyScalar(girth(bone));
     mesh.rotation.x = -Math.atan(back);
     mesh.castShadow = true;
     mesh.updateMatrixWorld();
@@ -550,12 +560,14 @@ function addFixedParts(bones) {
   ring('pelvis', 0.15, 0.017, [0, 1.085, -0.012], [1.08, 0.92, 2], leather);
   ring('Head', 0.133, 0.011, [0, 1.741, -0.032], [1, 1.1, 2], gold, HAT_BACK);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.02), gold);
-  buckle.position.set(0, 1.085, 0.143);
+  buckle.position.set(...at('pelvis', [0, 1.085, 0.143]));
+  buckle.scale.setScalar(girth('pelvis'));
   buckle.updateMatrixWorld();
   bones.pelvis.attach(buckle);
   // A standing collar, open at the front, and a clasp with a stone that holds the cape
   const attach = (bone, mesh, x, y, z) => {
-    mesh.position.set(x, y, z);
+    mesh.position.set(...at(bone, [x, y, z]));
+    mesh.scale.setScalar(girth(bone));
     mesh.castShadow = true;
     mesh.updateMatrixWorld();
     bones[bone].attach(mesh);
@@ -568,10 +580,12 @@ function addFixedParts(bones) {
   attach('spine_03', rim, 0, 1.57, -0.045);
   attach('spine_03', new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.014, 20).rotateX(1.1), gold), 0, 1.485, 0.142);
   attach('spine_03', new THREE.Mesh(new THREE.OctahedronGeometry(0.02).scale(1, 1.2, 0.8), createPaint({ color: '#c04bd8', emissive: '#7a2a9a' })), 0, 1.485, 0.152);
+  look.addMore?.({ attach, solid });
   for (const side of ['l', 'r']) {
     for (let i = 0; i < 4; i++) {
       const strip = new THREE.Mesh(new THREE.TorusGeometry(0.031 + i * 0.002, 0.009, 6, 16).rotateY(Math.PI / 2), cloth);
-      strip.position.set((side === 'l' ? 1 : -1) * (0.625 - i * 0.015), 1.42, -0.055);
+      strip.position.set(...at(`lowerarm_${side}`, [(side === 'l' ? 1 : -1) * (0.625 - i * 0.015), 1.42, -0.055]));
+      strip.scale.setScalar(girth('lowerarm'));
       strip.rotation.z = i % 2 ? 0.15 : -0.12;
       strip.updateMatrixWorld();
       bones[`lowerarm_${side}`].attach(strip);
@@ -580,11 +594,11 @@ function addFixedParts(bones) {
 }
 
 // Call this while she stands as the model came: at the middle of the world, with stretched arms.
-export function createClothes(bones, damp = createDamp()) {
+export function createClothes(bones, damp = createDamp(), look = TALL) {
   const bind = new Map(Object.values(bones).map((bone) => [bone, bone.matrixWorld.clone().invert()]));
-  addFixedParts(bones);
+  addFixedParts(bones, look);
   const group = new THREE.Group();
-  const tubes = Object.entries(PARTS).map(([name, part]) => createTube(name, part, bones, bind));
+  const tubes = Object.entries(PARTS).map(([name, part]) => createTube(name, partFor(name, part, look), bones, bind, look));
   group.add(...tubes.flatMap((tube) => tube.meshes));
   const materials = new Set();
   for (const part of [group, bones.pelvis]) part.traverse((mesh) => { if (mesh.isMesh) materials.add(mesh.material); });

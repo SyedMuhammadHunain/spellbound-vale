@@ -1,13 +1,14 @@
 // The player's own character: her body, how she walks and flies, and her right arm.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
-import { addSmile, createFace } from './face.js';
+import { addBlush, addMovements, addSmile, createFace } from './face.js';
 import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP as HOLD } from './wand.js';
 import { createMoves } from './girl-moves.js';
 import { createClothes, createDamp, ROBE_COLOR, stormAt, windAt } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
+import { reshape, TALL } from './proportions.js';
 
 // The speed at which the feet of each clip do not slip
 const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
@@ -29,7 +30,7 @@ const ELBOW_SIDE = new THREE.Vector3(0.55, -1, 0.25); // the elbow points down a
 const GLOW_SCALE = 1.6; // bigger than it would be, because the camera is far from her
 
 // In the air. Angles in radians, speeds in metres per second.
-const HIPS = 0.95; // she leans around this height
+const TALL_HIPS = 0.95; // she leans around this height
 const LEAN_FROM = 3;
 const LEAN_FULL = 17;
 const LEAN_MOST = 1.3;
@@ -101,7 +102,8 @@ function prepare(root) {
   });
 }
 
-export function createGirl({ scene: root, animations }) {
+// look: how she is built, see proportions.js
+export function createGirl({ scene: root, animations }, look = TALL) {
   prepare(root);
   root.rotation.order = 'YXZ';
   const bone = Object.fromEntries(root.getObjectByName('root').getObjectsByProperty('isBone', true).map((b) => [b.name, b]));
@@ -109,18 +111,20 @@ export function createGirl({ scene: root, animations }) {
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0);
   root.updateMatrixWorld(true);
-  const damp = createDamp();
-  const clothes = createClothes(bone, damp);
-  for (const name of ['clothes', 'boots', 'hair']) damp.show(root.getObjectByName(name).material);
   const faceParts = ['face', 'lines'].map((name) => root.getObjectByName(name));
   for (const part of faceParts) {
     addSmile(part);
-    part.morphTargetInfluences = part.geometry.morphAttributes.position.map(() => 0);
+    addMovements(part);
   }
-  const face = createFace(faceParts);
+  if (look.place) animations = reshape(root, bone, animations, look);
+  const damp = createDamp();
+  const clothes = createClothes(bone, damp, look);
+  if (look.hairColor) root.getObjectByName('hair').material.color.set(look.hairColor);
+  for (const name of ['clothes', 'boots', 'hair']) damp.show(root.getObjectByName(name).material);
+  const face = createFace(faceParts, addBlush(faceParts[0].material, look.blush), look.calm);
   const moves = createMoves();
   // Places for her hands, given while she stands as the model came, kept on a bone
-  const onBone = (name, x, y, z) => ({ part: bone[name], place: bone[name].worldToLocal(new THREE.Vector3(x, y, z)) });
+  const onBone = (name, x, y, z) => ({ part: bone[name], place: bone[name].worldToLocal(new THREE.Vector3(...(look.place?.(name, [x, y, z]) ?? [x, y, z]))) });
   const HANDS = {
     hat: onBone('Head', 0.29, 1.62, 0.07),
     hairTop: onBone('Head', 0.17, 1.55, 0.07),
@@ -131,12 +135,14 @@ export function createGirl({ scene: root, animations }) {
   const actions = GAITS.map(([name]) => mixer.clipAction(THREE.AnimationClip.findByName(animations, name)).play());
 
   const broom = createBroomModel();
-  broom.position.y = HIPS - SEAT;
+  const HIPS = TALL_HIPS * look.hips;
+  broom.position.y = HIPS - SEAT * look.size;
+  broom.scale.setScalar(look.size);
   broom.visible = false;
   root.add(broom);
 
   const wand = createWand();
-  wand.object.scale.copy(WAND_SIZE);
+  wand.object.scale.copy(WAND_SIZE).multiplyScalar(look.size);
   const gripTurn = new THREE.Matrix4();
   const inHand = new THREE.Matrix4(); // the wand as seen from her hand
   const fingertip = new THREE.Object3D();
@@ -277,10 +283,13 @@ export function createGirl({ scene: root, animations }) {
     }
     turn += (THREE.MathUtils.clamp(wantedTurn, -MOST_TURN, MOST_TURN) - turn) * follow;
 
-    const next = GAITS.findIndex(([, natural]) => natural >= speed);
+    // Shorter legs take quicker steps. When she is fast the steps get longer too, or she would only flicker.
+    const legs = THREE.MathUtils.lerp(look.legs, 1, 0.45 * smoothstep(speed, 5, 13));
+    const pace = speed / legs;
+    const next = GAITS.findIndex(([, natural]) => natural >= pace);
     const i = next === -1 ? GAITS.length - 1 : Math.max(1, next); // faster than all clips she still runs
     const [low, high] = [GAITS[i - 1][1], GAITS[i][1]];
-    const share = THREE.MathUtils.clamp((speed - low) / (high - low), 0, 1);
+    const share = THREE.MathUtils.clamp((pace - low) / (high - low), 0, 1);
     // One moment of a clip is enough: how she bends her knees when she lands, and how she starts from a blast
     const { land, startle } = moves.pose;
     landing.setEffectiveWeight(LAND_BEND * land * (1 - crouching));
@@ -297,7 +306,7 @@ export function createGirl({ scene: root, animations }) {
       strideLength += weight * natural * action.getClip().duration;
     });
     if (i === 1) strideLength = GAITS[1][1] * actions[1].getClip().duration;
-    stride = (stride + ((isBackward ? -speed : speed) * dt) / strideLength + 1) % 1;
+    stride = (stride + ((isBackward ? -pace : pace) * dt) / strideLength + 1) % 1;
     actions.forEach((action, k) => {
       const { duration } = action.getClip();
       action.time = k === 0 ? time % duration : stride * duration;
@@ -393,7 +402,7 @@ export function createGirl({ scene: root, animations }) {
     upper.updateWorldMatrix(true, true);
     broom.updateWorldMatrix(true, false);
     c.setFromMatrixPosition(upper.matrixWorld);
-    target.set(0.02, 0.075, GRIP - 0.05).applyMatrix4(broom.matrixWorld).sub(c);
+    target.set(0.02, 0.075, (GRIP * look.arms) / look.size - 0.05).applyMatrix4(broom.matrixWorld).sub(c);
     pole.set(0.8, -0.6, -0.3).applyQuaternion(root.quaternion);
     reach(upper, lower, wrist);
     // The back of her hand is up, her fingers go down around the handle.
@@ -505,7 +514,7 @@ export function createGirl({ scene: root, animations }) {
       const rub = Math.sin(time * 7) * 0.05;
       for (const [name, other, way] of [['l', 'r', 1], ['r', 'l', -1]]) {
         spot.setFromMatrixPosition(bone[`upperarm_${other}`].matrixWorld).lerp(spot2.setFromMatrixPosition(bone[`lowerarm_${other}`].matrixWorld), 1.05); // below the cape
-        spot.add(spot2.set(way * 0.06, rub * way, 0.12 + (way > 0 ? 0.05 : 0)).applyQuaternion(root.quaternion));
+        spot.add(spot2.set(way * 0.06, rub * way, 0.12 + (way > 0 ? 0.05 : 0)).multiplyScalar(look.arms).applyQuaternion(root.quaternion));
         moveHand(name, cold, spot, fingers.set(-way, 0.15, -0.25), elbowTo.set(way * 0.6, -1, 0.4));
       }
     }
@@ -581,6 +590,7 @@ export function createGirl({ scene: root, animations }) {
     view.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
     target.set((hand.wrist.x - 0.3) * 0.42, (hand.wrist.y + 0.4) * 0.45, -0.47 + (hand.wrist.z + 1.25) * 0.3);
     if (!hand.isBare) target.add(WAND_ASIDE);
+    target.multiplyScalar(look.arms);
     target.applyQuaternion(view);
     pole.copy(ELBOW_SIDE).applyAxisAngle(UP, yaw);
     reach(upper, lower, wrist);

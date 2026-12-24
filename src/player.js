@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { flowAt, groundHeight, TOWERS, waterAt, waterHeight } from './ground.js';
 import { createFlight } from './flight.js';
 import { createHand } from './hand-model.js';
+import { TALL } from './proportions.js';
 
-const EYE_HEIGHT = 1.75;
 const LYING_VIEW = 1.2;
 const STROLL_SPEED = 1.6;
 const WALK_SPEED = 6;
@@ -29,7 +29,8 @@ const SAFE_TIME = 1; // after getting up, before she can be thrown again
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function createPlayer(camera, physics) {
+// eyeHeight: how high her eyes are, see proportions.js
+export function createPlayer(camera, physics, { eyeHeight: EYE_HEIGHT } = TALL) {
   const velocity = new THREE.Vector3();
   const before = new THREE.Vector3();
   const keys = new Set();
