@@ -1,0 +1,15 @@
+/* What a fight shows: her life, and from where something is about to strike. */
+#life { position: fixed; left: 1.1em; bottom: .9em; width: 21em; font-size: clamp(14px, .55rem + 7px, 24px); opacity: 0; translate: 0 1.6em; transition: opacity .35s, translate .35s; filter: drop-shadow(0 .25em .3em #0007); pointer-events: none; }
+#life.shown { opacity: 1; translate: 0; }
+#life svg { display: block; width: 100%; overflow: visible; }
+#life .heart { transform-box: fill-box; transform-origin: center; }
+#life.low .heart { animation: beat .62s ease-in-out infinite; }
+@keyframes beat { 0%, 60%, 100% { scale: 1; } 25% { scale: 1.22; } }
+
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, #0000 48%, #a3132fcc 100%); }
+
+#dangers { position: fixed; left: 50%; top: 50%; font-size: clamp(14px, .55rem + 7px, 24px); pointer-events: none; }
+#dangers i { position: absolute; left: -1.3em; top: -.6em; width: 2.6em; height: 1.2em; opacity: 0; background: linear-gradient(#ffe9a6, #ff6a2a 60%, #b31c2e); clip-path: polygon(50% 0, 100% 78%, 86% 100%, 50% 46%, 14% 100%, 0 78%); filter: drop-shadow(0 0 .3em #ff5a2a); }
+
+body.calm #life { transition-duration: .01s; }
+body.calm #life .heart { animation: none; }

@@ -41,6 +41,7 @@ import { createStrikePlaces, createStrikes } from './storm-strikes.js';
 import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
+import { createCombat } from './combat.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
@@ -162,7 +163,7 @@ const stormPlace = new THREE.Vector3();
 // Where spells start: her wand, or the one on the screen
 const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
-const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn });
+const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -224,8 +225,25 @@ const menu = createMenu($('#menu'), (spell) => {
 });
 
 const hint = createHint();
+const combat = createCombat({
+  scene, camera, world, effects, player, forget,
+  say: (text, seconds) => hint.say(text, seconds),
+  elements: { life: $('#life'), dangers: $('#dangers'), hurt: $('#hurt') },
+  onHurt: (push) => view.shake(push.length()),
+  onFall() {
+    const isSeen = girl && view.isBehind && !view.isInEyes;
+    player.swoon(isSeen ? physics.addLimpBody(girl.limbs(), player.velocity.clone().multiplyScalar(0.4)) : null);
+  },
+  onStand: player.standAt,
+  onGift: () => caster.gift(),
+});
+
+// What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
+const things = [combat.stone];
+const nearThing = () => (player.isUp ? things.find((thing) => thing.isNear(player.feet)) : null);
+const useNear = () => nearThing()?.use();
 function updateHint(now, seesHand) {
-  const text = hint.at({
+  const text = nearThing()?.words ?? hint.at({
     now, hasCamera, seesHand,
     selected: caster.selected,
     isHolding: caster.isHolding,
@@ -269,6 +287,8 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? HINTS.slow : HINTS.normal, 3);
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
+  if (event.code === 'KeyQ' && !event.repeat) combat.leap();
+  if (event.code === 'KeyE' && !event.repeat) useNear();
   if (event.code === 'KeyT' && !event.repeat) hint.say(SKY_NAMES[day.nextTime()], 3);
   if (event.code === 'KeyG' && !event.repeat) hint.say(SKY_NAMES[day.nextWeather()], 3);
   if (event.code === 'Space') {
@@ -616,7 +636,8 @@ renderer.setAnimationLoop(() => {
   }
   const { isPlaying } = pause;
   const now = pause.now();
-  const dt = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
+  const own = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
+  const dt = own * combat.fight.pace; // the world goes slower after a leap at the last moment, she does not
   lastTime = now;
 
   let seen = lookAtHand(realTime());
@@ -638,10 +659,11 @@ renderer.setAnimationLoop(() => {
   });
   player.hand.isSlash = selected === 'slash';
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
-  player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
-  updateView(dt, now);
+  player.update(own, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
+  updateView(own, now);
   if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);
+  combat.update(dt, own, { hasCamera, isCalm: view.isCalm });
   updateStructures(world.structures, dt, day.look.rain, spells.shatter);
   physics.update(dt);
   if (isPlaying) day.update(dt);
@@ -679,5 +701,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { combat, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }
