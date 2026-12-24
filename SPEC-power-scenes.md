@@ -70,6 +70,13 @@ The other seven are good effects, but the world does not hold its breath for the
 - Scenes only darken the picture. At night they are lifted less than the purple of Slash, frost is dimmer.
 - Signs on the land lean towards her eyes and are bigger far away, or she would see only a line.
 - The signs, clouds and ink are our own: paths of small moons, a wreath of leaves and flowers, a snowflake, wind arms.
+- Her pose for each spell is in `src/casts.js` and goes through the same reactions as all she does. It never moves
+  her feet. A key does not end it, because it belongs to the spell; a hit or a fall does. While she holds something
+  or the ball grows, she stays in it. What happens meanwhile (her dance, "wow") comes when it is over.
+- While she casts, no bird and not her own blast turns her eyes away. Cape and hat fly, her robe never does.
+- Close to her eyes, blasts, bolts, flames, sparks and the lamp are smaller and softer, and the more of them there
+  are, the less each glows. Far away all is as before.
+- Over an edge of the land a sign hangs like cloth and never falls down in points.
 
 ## Boundaries
 
