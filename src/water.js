@@ -35,8 +35,8 @@ function waterGeometry(pond) {
 
 // Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
 // glints of the sun. groundUniforms tell how deep it is.
-function createWaterMaterial(groundUniforms, glint, path, rain) {
-  return extend(createPaint({ transparent: true }), { ...groundUniforms, ...swellUniforms, ...answerUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain }, {
+function createWaterMaterial(groundUniforms, glint, path, rain, night) {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, ...swellUniforms, ...answerUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain, ...night }, {
     weather: 'water',
     vertexHead: `attribute vec2 swell; varying vec2 swellHere; varying vec3 spot; ${SWELL} ${ANSWERS}`,
     replaceInVertex: {
@@ -57,6 +57,18 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
       uniform vec3 glint;
       uniform float path;
       uniform float rain;
+      uniform float stars;
+      uniform float lights; // over the snow
+      uniform vec4 meteor; // where one flies, and how bright it is
+      // The stars as soft, upright strokes of light. ray: where the eye looks over the water
+      vec3 starsIn(vec3 ray, float bent) {
+        vec2 at = vec2(atan(ray.x, ray.z) * 26.0, ray.y * 9.0 + bent);
+        vec2 cell = floor(at);
+        float luck = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+        vec2 off = abs(fract(at) - vec2(0.3 + 0.4 * fract(luck * 91.0), 0.5));
+        float shown = step(luck, 0.2) * smoothstep(0.09, 0.0, off.x + bent * 0.03) * smoothstep(0.5, 0.05, off.y);
+        return mix(vec3(0.75, 0.88, 1.1), vec3(1.1, 0.9, 0.7), step(0.13, luck)) * shown * (0.75 + 0.25 * sin(time * (1.0 + luck * 9.0) + luck * 300.0));
+      }
       ${STEPS}
       // Small rings where drops fall: one after the other in every cell
       float dropsAt(vec2 at) {
@@ -121,7 +133,14 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
         float towards = dot(normalize(-toEye.xz), normalize(sun.xz));
         float stroke = sin(spot.x * 1.3 + ripple.y * 1.2 + time * 0.6) + sin(spot.z * 1.7 - ripple.x + time * 0.8);
         float wide = smoothstep(0.988, 0.9995, towards - 0.003 * stroke);
-        totalEmissiveRadiance += glint * path * 0.75 * wide * smoothstep(1.35 - wide, 1.5 - wide, stroke) * smoothstep(4.0, 14.0, away);`,
+        totalEmissiveRadiance += glint * path * 0.75 * wide * smoothstep(1.35 - wide, 1.5 - wide, stroke) * smoothstep(4.0, 14.0, away);
+        if (stars > 0.01) {
+          float open = stars * flatness * smoothstep(3.0, 12.0, away) * smoothstep(420.0, 160.0, away);
+          totalEmissiveRadiance += starsIn(-toEye, 0.18 * stroke) * open * 1.1;
+          totalEmissiveRadiance += mix(vec3(0.05, 0.1, 0.24), vec3(0.06, 0.5, 0.34), lights) * open * (0.6 + 0.4 * sin(atan(toEye.x, toEye.z) * 3.0)); // the band of stars
+          float below = dot(normalize(-toEye.xz), normalize(meteor.xz));
+          totalEmissiveRadiance += vec3(1.3, 0.85, 0.42) * meteor.w * smoothstep(0.985, 0.9995, below - 0.004 * stroke) * smoothstep(0.4, 1.2, stroke + 0.5) * smoothstep(4.0, 14.0, away);
+        }`,
     },
   });
 }
@@ -176,10 +195,11 @@ function createRings(scene, daylight) {
 }
 
 // look: the colours of this moment, see day.js
-export function createWater(scene, groundUniforms, look) {
+export function createWater(scene, groundUniforms, look, skyEvents) {
   const path = { value: 0 };
   const rain = { value: 0 };
-  const material = createWaterMaterial(groundUniforms, look.glint, path, rain);
+  const night = { stars: { value: 0 }, lights: { value: 0 }, meteor: { value: new THREE.Vector4(0, 1, 1, 0) } };
+  const material = createWaterMaterial(groundUniforms, look.glint, path, rain, night);
   const rings = createRings(scene, look.cloud);
   const surfaces = PONDS.map((pond) => {
     const surface = new THREE.Mesh(waterGeometry(pond), material);
@@ -195,6 +215,10 @@ export function createWater(scene, groundUniforms, look) {
       updateWaves(dt, time, look);
       path.value = look.path;
       rain.value = look.rain;
+      night.stars.value = look.stars;
+      const { lightAt, light, lights } = skyEvents;
+      night.lights.value = lights;
+      night.meteor.value.set(lightAt.x, lightAt.y, lightAt.z, light);
       surfaces.forEach((surface, i) => { surface.position.y = waterHeight(PONDS[i]) + lapOf(PONDS[i]); });
       rings.update(dt);
     },

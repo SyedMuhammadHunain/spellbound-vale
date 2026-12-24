@@ -130,14 +130,14 @@ night, once the clouds have gone, the lights always do.
 
 ## Success Criteria
 
-- [ ] Four kinds of stars and the band can be told apart in a picture of the night
-- [ ] Shooting stars are fast, meteors are great and slow, and both come often enough to be seen
-- [ ] The light of the meteors moves over the land
-- [ ] A rainbow stands in the sky after rain, and lights move over the snow at night
-- [ ] The figure behind the mountains is seen at once, looks alive and as big as intended, its face is
+- [x] Four kinds of stars and the band can be told apart in a picture of the night
+- [x] Shooting stars are fast, meteors are great and slow, and both come often enough to be seen
+- [x] The light of the meteors moves over the land
+- [x] A rainbow stands in the sky after rain, and lights move over the snow at night
+- [x] The figure behind the mountains is seen at once, looks alive and as big as intended, its face is
       never seen, and it cannot be reached
-- [ ] Every one of the 20 mixes has a beauty of its own, as in the table
-- [ ] Fireflies, lanterns, dew, glitter, glowing plants and sky lights answer her
+- [x] Every one of the 20 mixes has a beauty of its own, as in the table
+- [x] Fireflies, lanterns, dew, glitter, glowing plants and sky lights answer her
 - [ ] At least 45 FPS everywhere, and at most 3 FPS less than before
 - [ ] All old tests pass
 - [ ] By the owner: each time and weather makes one want to stop and look
@@ -163,3 +163,13 @@ As in SPEC.md, and:
 3. The lights in the sky come after snow only, so that they stay something special.
 4. Fireflies are gone in rain, storm and snow.
 5. The shape stands on one side of the world only, where it is seen from garden and town.
+6. Stars are drawn as points and not in the shader of the sky, because small stars stay sharp that way.
+   The band and all else in the sky are in the shader of the dome (`sky-wonders.js`).
+7. Meteors have their own small drawing (`falling-stars.js`) instead of the strokes of magic: their tails
+   are far longer. Their light on the land uses the lamp of the spells, and a spell goes first.
+8. The middle of the rainbow is raised a little, so that it stands well above the mountains.
+9. Under a cover of clouds sun and moon shine through softly: warm by day, silver in rain, lilac over
+   falling snow. In the evening and morning a strip of light burns below the clouds. Without it, rain and
+   snow looked much alike.
+10. In fog there are fireflies and lanterns too, but fewer stars. Lanterns go out sooner when rain comes.
+11. At the edge of the world torn clouds blow against her.
