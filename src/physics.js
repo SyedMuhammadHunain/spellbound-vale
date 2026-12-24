@@ -23,6 +23,7 @@ const SMALL = 0.07; // cubic metres; window frames and thin beams fall through o
 const SHRINK = 0.94; // a little smaller than drawn, so neighbours do not push each other away
 const FAST = 20; // from here on, extra care that nothing jumps through a wall
 const STILL = 0.05; // when everything is slower than this for a second, it may sleep
+const SUNK = 0.2; // metres its middle may be in the land
 const TREMBLE = 0.03; // metres; what stays within this for two seconds only trembles, and may sleep
 const TREMBLE_TIME = 2;
 const TIP_SPEED = 0.3; // radians per second; no push once it turns faster than this
@@ -38,6 +39,8 @@ const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
 const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
+const CROWD = 300; // from so many pieces in motion on, steps are longer and what is calm sleeps at once, or the picture stutters
+const stepFor = (awake) => (awake > CROWD + 100 ? 1 / 30 : awake > CROWD ? 1 / 40 : STEP);
 const MANY = 300; // pieces moving at once; then the engine works a little less exactly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
@@ -130,7 +133,9 @@ const jolt = new THREE.Vector3();
 // wakeNear(point, reach) where something moves, so that sleeping trees can be hit.
 export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {}, onQuench = () => {}, wakeNear = () => {} } = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
-  world.timestep = STEP;
+  let tick = STEP; // seconds of one step
+  let awake = 0; // how many pieces moved in the last step
+  world.timestep = tick;
   const land = createLandBlocks(
     (shape) => world.createCollider(shape.setFriction(FRICTION).setCollisionGroups(groups(GROUND, EVERYTHING))),
     (collider) => world.removeCollider(collider, false),
@@ -271,12 +276,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const { rigid, tip, velocity, spin } = part;
     const isUpright = place.copy(UP).applyQuaternion(part.to.rotation).y > TIP_UNTIL;
     if (isUpright && spin.dot(tip.axis) < TIP_SPEED) {
-      if (tip.force < tip.most) tip.force *= 1 + STEP * TIP_GROWTH;
+      if (tip.force < tip.most) tip.force *= 1 + tick * TIP_GROWTH;
       else crumbleTeeth(part);
-      rigid.applyTorqueImpulse(jolt.copy(tip.axis).multiplyScalar(tip.force * STEP), true);
+      rigid.applyTorqueImpulse(jolt.copy(tip.axis).multiplyScalar(tip.force * tick), true);
     }
     const isStill = leans(part) && velocity.length() + spin.length() < 0.2;
-    part.stillTime = isStill ? part.stillTime + STEP : 0;
+    part.stillTime = isStill ? part.stillTime + tick : 0;
     if (part.stillTime > 1 && part.breakJolt === BREAK_JOLT) breakPart(part);
   }
 
@@ -324,6 +329,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const floor = groundHeight(x, z);
     land.need(x, z, LAND_UNDER);
     if (y < floor - 1) rigid.setTranslation({ x, y: floor + 0.5, z }, true);
+    else if (y < floor - SUNK) rigid.setTranslation({ x, y: floor + 0.1, z }, true); // a heavy pile has pressed it down
     else if (up > 0 && y < floor + up - 0.06) rigid.setTranslation({ x, y: floor + up, z }, true);
     if (Math.hypot(x, z) > EDGE) rigid.setLinvel({ x: 0, y: rigid.linvel().y, z: 0 }, true);
   }
@@ -339,7 +345,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     if (share > 0.3 && piece.burning > 0) piece.burning = 0.001; // water puts it out
     if (share > 0) {
       const volume = piece.leaf ? size ** 3 / 2 : piece.scale.x * piece.scale.y * piece.scale.z * SHRINK ** 3;
-      rigid.applyImpulseAtPoint({ x: 0, y: -GRAVITY * volume * share * STEP, z: 0 }, position, materialOf(piece) !== 'stone');
+      rigid.applyImpulseAtPoint({ x: 0, y: -GRAVITY * volume * share * tick, z: 0 }, position, materialOf(piece) !== 'stone');
     }
     return share;
   }
@@ -370,7 +376,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const water = fallingWaterAt(position, 0.2);
     if (!water) return;
     const speed = jolt.copy(rigid.linvel());
-    rigid.setLinvel(speed.lerp(water, 1 - Math.exp(-FALL_DRAG * STEP)), true);
+    rigid.setLinvel(speed.lerp(water, 1 - Math.exp(-FALL_DRAG * tick)), true);
     if (piece?.burning > 0.01) {
       piece.burning = 0.001;
       onQuench(piece.position);
@@ -380,7 +386,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   function slowInWater(thing, position, share) {
     const { rigid } = thing;
     if (share > 0) {
-      const slow = Math.exp(-WATER_DRAG * share * STEP);
+      const slow = Math.exp(-WATER_DRAG * share * tick);
       const speed = jolt.copy(rigid.linvel());
       if (!thing.isWet && -speed.y > SPLASH_SPEED) {
         onSplash(place.copy(position).setY(waveHeight(waterAt(position.x, position.z), position.x, position.z)).clone(), -speed.y);
@@ -528,7 +534,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const spin = jolt.copy(rigid.angvel());
     const away = place.set(turned.x, turned.y, turned.z).multiplyScalar(2 * LIMP_SPRING); // about the angle
     away.addScaledVector(spin, LIMP_DAMPING).addScaledVector(parentSpin.copy(hangsOn.rigid.angvel()), -LIMP_DAMPING);
-    spin.addScaledVector(away, -STEP);
+    spin.addScaledVector(away, -tick);
     const beyond = 2 * Math.acos(Math.min(1, turned.w)) - swing;
     if (beyond > 0) { // a hip has an end, unlike a spring
       const around = place.set(turned.x, turned.y, turned.z).normalize();
@@ -563,7 +569,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const pond = waterAt(x, z);
       const isWet = Boolean(pond) && after.position.y < waveHeight(pond, x, z);
       if (pond) slowInWater(limb, after.position, isWet ? 1 : 0);
-      if (isWet && flowAt(x, z)) rigid.applyImpulse({ x: 0, y: -GRAVITY * LIMP_FLOATS * rigid.mass() * STEP, z: 0 }, true); // a stream carries her, she does not lie on its bed
+      if (isWet && flowAt(x, z)) rigid.applyImpulse({ x: 0, y: -GRAVITY * LIMP_FLOATS * rigid.mass() * tick, z: 0 }, true); // a stream carries her, she does not lie on its bed
       carryDown(rigid, null, after.position);
     }
   }
@@ -582,14 +588,17 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
   function step() {
     world.numSolverIterations = moving.size > MANY ? 2 : 4;
-    land.update(STEP);
-    untilTidy -= STEP;
+    world.timestep = tick;
+    land.update(tick);
+    untilTidy -= tick;
     if (untilTidy <= 0) tidyLand();
     world.step();
     noticePlayerHit();
     if (limp) moveLimp();
     parts.forEach(movePart);
     let fastest = 0;
+    const isCrowd = awake > CROWD;
+    awake = 0;
     for (const piece of moving) {
       const { body } = piece;
       const { rigid, from, to } = body;
@@ -599,6 +608,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         if (body.rides !== null) ride(body);
         continue;
       }
+      awake += 1;
       if (body.isLifted) stopRiding(body);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
@@ -613,8 +623,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       to.rotation.copy(rigid.rotation());
       // On a lake only what it does besides going up and down with the waves counts. It may rest where it floats, not while it bobs or dives.
       const height = to.position.y - (wave ?? 0);
-      const bob = Math.abs(height - body.height) / STEP;
-      body.usual += (height - body.usual) * (wave === null ? 1 : STEP);
+      const bob = Math.abs(height - body.height) / tick;
+      body.usual += (height - body.usual) * (wave === null ? 1 : tick);
       body.isBobbing = wave !== null && (bob > 0.2 || Math.abs(height - body.usual) > 0.03);
       body.height = height;
       const away = Math.hypot(body.anchor.x - to.position.x, wave === null ? body.anchor.y - to.position.y : 0, body.anchor.z - to.position.z);
@@ -622,11 +632,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (away > TREMBLE) {
         body.anchor.copy(to.position);
         body.calmFor = 0;
-      } else body.calmFor += STEP;
+      } else body.calmFor += tick;
       const { x, y, z } = rigid.linvel();
+      if (isCrowd && wave === null && body.calmFor > TREMBLE_TIME) rigid.sleep();
       if (body.calmFor < TREMBLE_TIME) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
     }
-    stillTime = fastest < STILL ? stillTime + STEP : 0;
+    stillTime = fastest < STILL ? stillTime + tick : 0;
     if (stillTime > 1) for (const { body } of moving) if (!body.isBobbing) body.rigid.sleep();
   }
 
@@ -805,14 +816,15 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
     update(dt) {
       prepare(dt);
-      unspent = Math.min(unspent + dt, STEP * MOST_STEPS);
-      while (unspent >= STEP) {
+      tick = stepFor(awake);
+      unspent = Math.min(unspent + dt, tick * MOST_STEPS);
+      while (unspent >= tick) {
         step();
         smash();
         prepare(0);
-        unspent -= STEP;
+        unspent -= tick;
       }
-      writeBack(unspent / STEP);
+      writeBack(unspent / tick);
       if (playerHit) onPlayerHit(playerHit);
       playerHit = null;
     },
