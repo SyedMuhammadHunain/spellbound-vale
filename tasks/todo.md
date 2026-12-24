@@ -20,7 +20,7 @@ Source spec: `SPEC-water-fields.md`.
 - [ ] **Checkpoint B:** har jadoo pani par, dono view, raftaar. Kaam nahi rukega.
 
 ## Phase 3: Khet
-- [ ] **8. Crops Pack.** Pehle license (CC0) aur size (13.4 MB) dobara dekhna, phir project se bahar download; andar ki list, game ki roshni mein tasveer, kaam ke paudhe halke kar ke aik file mein; jo na mile wo code se. Check: 1 MB tak izafa, license file. Files: `crops.bin` (nayi), `LICENSE.txt`, `index.html`, tests. Pehle: koi nahi
+- [x] **8. Crops Pack.** Pehle license (CC0) aur size (13.4 MB) dobara dekhna, phir project se bahar download; andar ki list, game ki roshni mein tasveer, kaam ke paudhe halke kar ke aik file mein; jo na mile wo code se. Check: 1 MB tak izafa, license file. Files: `crops.bin` (nayi), `LICENSE.txt`, `index.html`, tests. Pehle: koi nahi
 - [ ] **9. 10 se 12 khet.** Seedhi qataarein, kam se kam 10 qisam, do teen umrein; hawa ki lehr, larki ke guzarne par jhukna; paas poore, door sada. Check: pani, raaste ya deewar mein koi paudha nahi; khet ke beech 45+ FPS. Files: `fields.js`, `crops.js` (nayi), `land.js`, `meadow.js`, tests. Pehle: 2, 8
 - [ ] **10. Katna, jalna, ugna.** Slash saaf qataar kaate; sookhi gandum aur makai jale, hari sirf kali ho; aag raaste, pani aur barish par ruke; heal se chote se bare. Check: heal ke baad har paudha wapas. Files: `crops.js`, `fields.js`, `spells.js`, tests. Pehle: 9
 - [ ] **11. Urti sabziyan.** Hawa aur dhamake se nikalti, lurhakti, phat-ti aur nehr mein behti hain; ginti ki hadd. Files: `vegetables.js` (nayi), `physics.js`, `spells.js`, tests. Pehle: 10

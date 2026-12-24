@@ -59,3 +59,16 @@ a file format of the game's own.
 
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
+
+
+crops.bin
+---------
+
+Beet, carrot, corn, lettuce, tomato, and the fruits of pumpkin and watermelon from "LowPoly Crops Pack"
+by Quaternius (https://opengameart.org/content/lowpoly-crops-pack), CC0 1.0
+
+Changed for this game: three stages of growth, at most 580 triangles near and 180 further
+away; the colours are the game's own; a file format of the game's own.
+
+Creative Commons Zero 1.0 (CC0)
+https://creativecommons.org/publicdomain/zero/1.0/

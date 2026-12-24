@@ -1,21 +1,13 @@
 // The stones from the Stylized Rock Pack, each cut into pieces that fit together exactly.
 // public/models/LICENSE.txt says who made them. The world is built from them, so they are loaded first.
 import * as THREE from 'three';
+import { loadFile, readList } from './load-file.js';
 import { noise, smooth } from './noise.js';
 
 const FILE = '/models/rocks.bin';
 
-// The tests run without a browser and read the file from the disk.
-async function load() {
-  const { process } = globalThis;
-  if (process?.versions?.node) return Uint8Array.from(process.getBuiltinModule('node:fs').readFileSync(`public${FILE}`)).buffer;
-  return (await fetch(FILE)).arrayBuffer();
-}
-
-// The file: length of the list of contents, the list, and then all numbers one after the other.
 export function readRocks(buffer) {
-  const start = 4 + new DataView(buffer).getUint32(0, true);
-  const list = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, start - 4)));
+  const { start, list } = readList(buffer);
   function shape({ corners, position, normal }) {
     const [from, turned] = [new Int16Array(buffer, start + position, corners * 3), new Int8Array(buffer, start + normal, corners * 3)];
     const geometry = new THREE.BufferGeometry();
@@ -52,4 +44,4 @@ function fitted(geometry) {
   return { geometry, position, size };
 }
 
-export const packRocks = readRocks(await load());
+export const packRocks = readRocks(await loadFile(FILE));
