@@ -25,7 +25,7 @@ function fakeElement() {
 
 function arrive() {
   const w = magicWorld({ at: AT });
-  w.effects.strokes = { add() {} };
+  w.effects.strokes = { add(kind, position, velocity) { position.toArray(); velocity.toArray(); } }; // as the real one, it needs vectors
   const feet = new THREE.Vector3(AT[0], groundHeight(...AT), AT[1]);
   const told = [];
   const player = { feet, velocity: new THREE.Vector3(), canLeap: true, leap() { return this.canLeap; } };

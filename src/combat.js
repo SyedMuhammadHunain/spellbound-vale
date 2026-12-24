@@ -13,7 +13,7 @@ const HER_FEET = 3; // metres: heal that near to her heals her
 const COME_FROM = 9; // metres from her at least
 const SEEN = 0.62; // cosine: what she sees; beyond it a mark warns her
 const HURT_SHAKES = 6; // metres a second, as a push would
-const NOTHING = { x: 0, y: 0, z: 0 };
+const NOTHING = new THREE.Vector3();
 
 // player: see player.js. onHurt(push), onFall(), onStand(place): what she does. onGift: the next spell is ready at once.
 // onWon(kinds) when all creatures of a round are gone. say(text, seconds)
