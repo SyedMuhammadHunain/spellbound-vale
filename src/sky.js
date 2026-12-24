@@ -4,6 +4,13 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
+import { updateCloudShadows } from './cloud-shadows.js';
+import { createFallingStars } from './falling-stars.js';
+import { createFarShape } from './far-shape.js';
+import { SKY_COLORS } from './sky-colors.js';
+import { createSkyEvents } from './sky-events.js';
+import { createWonders } from './sky-wonders.js';
+import { createBand, createStars } from './stars.js';
 
 const HAZE = 0.00135;
 const FAR = 1900; // metres to the clouds
@@ -89,12 +96,14 @@ export function paintStroke(kind, wide = WIDE, high = HIGH) {
 }
 
 // look is changed in place, so the sky always has the colours of this moment.
-function createDome(look) {
+function createDome(look, band, wonders) {
   const uniforms = Object.fromEntries(['sun', 'moon', 'low', 'middle', 'high', 'glow', 'cloud'].map((name) => [name, { value: look[name] }]));
   uniforms.stars = { value: 0 };
   uniforms.cover = { value: 0 };
   uniforms.time = { value: 0 };
   uniforms.flash = { value: new THREE.Vector4(0, 1, 0, 0) }; // where lightning lights up the clouds from inside, and how brightly
+  uniforms.burns = { value: new THREE.Vector4() };
+  Object.assign(uniforms, band.uniforms, wonders.uniforms);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -103,34 +112,15 @@ function createDome(look) {
     vertexShader: `
       varying vec3 way;
       void main() {
-        way = position;
+        way = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition; // also right when she flies high
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
-      uniform vec3 sun;
-      uniform vec3 low;
-      uniform vec3 middle;
-      uniform vec3 high;
-      uniform vec3 glow;
+      ${SKY_COLORS}
       uniform vec3 moon;
-      uniform float stars;
-      uniform float cover;
-      uniform vec3 cloud;
-      uniform float time;
-      uniform vec4 flash;
       varying vec3 way;
-      float dice(vec3 at) { return fract(sin(dot(at, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      // The sky is cut into small cubes, and in a few of them is a star with four rays.
-      float starsAt(vec3 to, float cubes, float share, float size) {
-        vec3 cell = floor(to * cubes);
-        float luck = dice(cell);
-        if (luck > share) return 0.0;
-        vec3 middle = normalize(cell + 0.3 + 0.4 * vec3(dice(cell + 1.0), dice(cell + 2.0), dice(cell + 3.0)));
-        vec3 right = normalize(cross(middle, vec3(0.0, 1.0, 0.0)));
-        vec2 off = abs(vec2(dot(to - middle, right), dot(to - middle, cross(right, middle)))) * cubes / size;
-        float twinkle = 0.7 + 0.3 * sin(time * (1.0 + 2.0 * dice(cell + 4.0)) + luck * 900.0);
-        return twinkle * smoothstep(1.0, 0.35, sqrt(off.x) + sqrt(off.y));
-      }
+      ${band.head}
+      ${wonders.head}
       // A pale disc with a few round, darker places
       vec3 moonAt(vec2 at) {
         float dark = 0.0;
@@ -140,42 +130,20 @@ function createDome(look) {
         dark += smoothstep(0.15, 0.11, length(at - vec2(-0.45, -0.32)));
         return mix(vec3(0.86, 0.9, 0.86), vec3(0.5, 0.62, 0.8), min(dark, 1.0) * 0.75);
       }
-      float hills(vec2 at) {
-        vec3 cell = vec3(floor(at), 5.0);
-        vec2 t = smoothstep(0.0, 1.0, at - cell.xy);
-        return mix(mix(dice(cell), dice(cell + vec3(1.0, 0.0, 0.0)), t.x),
-          mix(dice(cell + vec3(0.0, 1.0, 0.0)), dice(cell + vec3(1.0, 1.0, 0.0)), t.x), t.y);
-      }
-      // A thick blanket of clouds in three clean tones
-      float blanketAt(vec3 to) {
-        vec2 at = to.xz / (to.y + 0.18) * 1.1 + time * vec2(0.02, 0.01);
-        float high = hills(at) * 0.55 + hills(at * 2.3 + 9.0) * 0.3 + hills(at * 5.1 + 4.0) * 0.15;
-        return 0.5 * smoothstep(0.4, 0.45, high) + 0.5 * smoothstep(0.55, 0.6, high);
-      }
       void main() {
         vec3 to = normalize(way);
         float up = max(to.y, 0.0);
-        vec3 color = mix(low, middle, smoothstep(0.0, 0.3, up));
-        color = mix(color, high, smoothstep(0.2, 0.95, up));
-        float near = max(dot(to, sun), 0.0);
-        color += glow * (0.13 * pow(near, 7.0) + 0.16 * pow(near, 120.0));
-        color += glow * 0.17 * smoothstep(0.9945, 0.9982, near) * (1.0 - cover); // a soft ring
-        color = mix(color, vec3(1.38, 1.3, 1.08), smoothstep(0.99865, 0.99885, near) * (1.0 - cover));
-        if (cover > 0.0 && to.y > 0.0) {
-          color = mix(color, cloud * (0.42 + 0.4 * blanketAt(to)), cover * smoothstep(0.02, 0.3, up) * 0.75);
-          if (flash.w > 0.0) color += vec3(0.34, 0.4, 0.52) * flash.w * (0.35 + 0.65 * blanketAt(to)) * smoothstep(0.55, 1.0, dot(to, flash.xyz));
-        }
+        vec3 color = skyAt(to);
         if (stars > 0.0 && to.y > 0.03) {
-          float seen = stars * smoothstep(0.03, 0.3, up);
-          color += vec3(0.85, 0.92, 1.1) * seen * (starsAt(to, 70.0, 0.05, 0.3) * 0.7 + starsAt(to, 26.0, 0.035, 0.32));
           float nearMoon = max(dot(to, moon), 0.0);
+          color += bandAt(to) * stars * smoothstep(0.03, 0.3, up) * smoothstep(0.998, 0.93, nearMoon);
           color += vec3(0.16, 0.24, 0.42) * stars * (0.4 * pow(nearMoon, 12.0) + 0.6 * pow(nearMoon, 120.0));
           vec3 right = normalize(cross(moon, vec3(0.0, 1.0, 0.0)));
           vec2 at = vec2(dot(to, right), dot(to, cross(right, moon))) / 0.075;
           if (nearMoon > 0.9) color += vec3(0.09, 0.14, 0.23) * stars * smoothstep(2.3, 1.2, length(at)); // a soft ring
           if (nearMoon > 0.9) color = mix(color, moonAt(at), stars * smoothstep(1.0, 0.97, length(at)));
         }
-        gl_FragColor = vec4(color, 1.0);
+        gl_FragColor = vec4(withWonders(to, color), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -211,18 +179,40 @@ function createClouds() {
   return { clouds, materials };
 }
 
+const [EMBER, ROSE] = [new THREE.Color(1.25, 0.42, 0.12), new THREE.Color(1.1, 0.66, 0.5)]; // the sky at the horizon in the evening, and in the morning under clouds
+
 export function createSky(scene, look) {
   scene.fog = new THREE.FogExp2(look.low, HAZE);
-  const { dome, uniforms } = createDome(look);
+  const band = createBand();
+  const wonders = createWonders();
+  const { dome, uniforms } = createDome(look, band, wonders);
+  const stars = createStars(FAR * 1.05, band);
   const { clouds, materials } = createClouds();
   const sky = new THREE.Group();
-  sky.add(dome, clouds);
+  sky.add(dome, stars.points, clouds);
   sky.traverse((part) => { part.frustumCulled = part.isMesh && part.parent === clouds; });
   scene.add(sky);
+  const farShape = createFarShape(scene, look, uniforms);
+  const events = createSkyEvents();
+  const falling = createFallingStars(sky);
+  const burning = new THREE.Color();
+  const ahead = new THREE.Vector3(0, 0, -1); // where she looks
 
   return {
-    update(dt, { x, z }) {
+    farShape,
+    events,
+    update(dt, { x, z }, clock) {
       updateFog(dt, look);
+      stars.update(dt, look);
+      farShape.update(dt);
+      events.update(dt, look, Math.atan2(-ahead.x, -ahead.z), clock);
+      falling.update(events, dt);
+      wonders.update(dt, events, look);
+      updateCloudShadows(dt, events.own);
+      const { ember, rose } = events.own;
+      const share = Math.max(ember, rose);
+      burning.copy(EMBER).lerp(ROSE, share > 0 ? rose / (ember + rose) : 0);
+      uniforms.burns.value.set(burning.r, burning.g, burning.b, share * (1 - 0.6 * look.fog));
       clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
@@ -235,8 +225,15 @@ export function createSky(scene, look) {
       scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);
     },
     // way: where in the clouds. power: from 0 to 1
-    flash: ({ x, y, z }, power) => uniforms.flash.value.set(x, y, z, 0).normalize().setW(power),
+    flash({ x, y, z }, power) {
+      if (power > 0) events.flashed();
+      uniforms.flash.value.set(x, y, z, 0).normalize().setW(power);
+    },
     // Nobody can come closer to the sky.
-    draw: (camera) => sky.position.copy(camera.position),
+    draw(camera) {
+      sky.position.copy(camera.position);
+      farShape.draw(camera);
+      camera.getWorldDirection(ahead);
+    },
   };
 }

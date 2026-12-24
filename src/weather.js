@@ -2,6 +2,7 @@
 // everything: what leaves the box round the camera comes in again on the other side.
 import * as THREE from 'three';
 import { COMMON } from './ground-shader.js';
+import { lightDirection } from './day.js';
 import { gustPower } from './storm.js';
 
 const BOX = new THREE.Vector3(30, 18, 30); // metres of air that are filled
@@ -18,6 +19,8 @@ const HEAD = `
   uniform float dry;
   varying vec2 place;
   varying float age;
+  uniform vec3 sunward;
+  varying float lit; // this drop sparkles against the light
   const vec3 BOX = vec3(${BOX.toArray().map((v) => v.toFixed(1)).join(', ')});
   bool isLeftOut(vec3 at) { return seat.w > amount || length(at.xz - eyes.xz) < dry; }`;
 
@@ -33,6 +36,7 @@ const KINDS = {
         place = position.xy;
         age = 0.0;
         vec3 at = eyes + mod(seat.xyz * BOX + moved - eyes, BOX) - BOX * 0.5;
+        lit = step(0.55, fract(seat.w * 57.0)) * pow(max(dot(normalize(at.xz - eyes.xz), normalize(sunward.xz)), 0.0), 5.0);
         vec3 along = normalize(way);
         float far = length(at - eyes);
         bool isHidden = isLeftOut(at) || far < 2.0; // asked for the middle, so that no stroke is torn apart
@@ -50,6 +54,7 @@ const KINDS = {
       void main() {
         place = position.xy;
         age = seat.w;
+        lit = 0.3; // a little light of sun or moon in each
         vec3 sways = vec3(sin(clock * 1.3 + seat.w * 40.0), 0.0, cos(clock * 1.1 + seat.w * 60.0)) * 0.35;
         vec3 at = eyes + mod(seat.xyz * BOX + moved - eyes, BOX) - BOX * 0.5 + sways;
         vec4 seen = viewMatrix * vec4(at, 1.0);
@@ -67,6 +72,7 @@ const KINDS = {
       ${COMMON}
       void main() {
         place = position.xy;
+        lit = 0.0;
         float turn = clock * 2.6 + seat.w * 90.0;
         age = fract(turn);
         vec2 jump = fract(seat.xz + floor(turn) * vec2(0.618, 0.367)); // the next one lands somewhere else
@@ -98,10 +104,12 @@ function createKind(scene, { count, way, vertex, fragment }, shared) {
       uniform vec3 daylight;
       varying vec2 place;
       varying float age;
+      varying float lit;
+      uniform vec3 shine;
       void main() {
         ${fragment}
         if (shown < 0.02) discard;
-        gl_FragColor = vec4(vec3(0.85, 0.94, 1.0) * daylight, shown);
+        gl_FragColor = vec4(vec3(0.85, 0.94, 1.0) * daylight + shine * lit, min(1.0, shown * (1.0 + lit)));
         #include <colorspace_fragment>
       }`,
   }));
@@ -113,7 +121,7 @@ function createKind(scene, { count, way, vertex, fragment }, shared) {
 // isUnderRoof(place) says whether something keeps the rain off there.
 export function createWeather(scene, groundUniforms, isUnderRoof) {
   const daylight = new THREE.Color();
-  const shared = { ...groundUniforms, eyes: { value: new THREE.Vector3() }, clock: { value: 0 }, dry: { value: 0 }, storm: { value: 0 }, daylight: { value: daylight } };
+  const shared = { ...groundUniforms, eyes: { value: new THREE.Vector3() }, clock: { value: 0 }, dry: { value: 0 }, storm: { value: 0 }, daylight: { value: daylight }, sunward: { value: lightDirection }, shine: { value: new THREE.Color() } };
   const kinds = Object.entries(KINDS).map(([name, kind]) => ({ name, ...kind, ...createKind(scene, kind, shared) }));
   let isFirst = true;
   let isDry = false;
@@ -127,6 +135,7 @@ export function createWeather(scene, groundUniforms, isUnderRoof) {
       shared.eyes.value.copy(eyes);
       shared.clock.value += dt;
       daylight.copy(look.cloud).lerp(look.low, 0.4).multiplyScalar(1.5);
+      if (look.light) shared.shine.value.copy(look.light).multiplyScalar(0.35 + 0.4 * Math.min(1, look.power));
       if (look.rain + look.snow > 0 && (untilLook -= dt) <= 0) {
         untilLook = LOOK_EVERY;
         isDry = isUnderRoof(eyes);

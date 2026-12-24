@@ -12,12 +12,12 @@ Source specs: `SPEC-living-sky.md`, `SPEC-spell-book.md`, `SPEC-little-witch.md`
 **Checkpoint A:** aap naya sheher, ghar, toofan aur jadoo khelen. Agents ka kaam is ke liye nahi rukega.
 
 ## Phase 1A: Zinda aasman (agent 1)
-- [ ] **4. Taare aur kehkashan.** 4 qisam ke taare, ghoomti kehkashan. Check: raat ki tasveer, raftaar. Files: `sky.js`. Pehle: 3
-- [ ] **5. Rani ka khaka.** Hamesha paharon ke peeche: seengh, tairta diamond, kandhe, saans, sar ka murna. Jism pehle code se. Check: test ke chehra kabhi na khule; dunya ke kinare tak ur kar bhi utna hi door. Files: `far-shape.js` (nayi), `sky.js`. Pehle: 4
-- [ ] **6. Tootte taare aur meteors.** Waqt aur raasta test mein; roshni zameen aur jheel par. Files: `sky-events.js` (nayi), `strokes.js`. Pehle: 4
-- [ ] **7. Indradhanush aur rangeen roshniyan.** Barish ke baad din mein, barf ke baad saaf raat mein; jadoo par lehrayen. Pehle: 6
-- [ ] **8. Subah, din, dhund, toofan.** Kirnein, os, badalon ke saaye, barf ki chamak, sooraj ka halqa. Files: `ground-shader.js`, `plants.js`, `sky.js`. Pehle: 4
-- [ ] **9. Jugnu, lantern, chamakte phool.** Larki ko jawab dein. Files: `fireflies.js`, `sky-lanterns.js` (nayi). Check: 20 mix, koi do aik jaise nahi. Pehle: 8
+- [x] **4. Taare aur kehkashan.** 4 qisam ke taare, ghoomti kehkashan. Check: raat ki tasveer, raftaar. Files: `sky.js`. Pehle: 3
+- [x] **5. Rani ka khaka.** Hamesha paharon ke peeche: seengh, tairta diamond, kandhe, saans, sar ka murna. Jism pehle code se. Check: test ke chehra kabhi na khule; dunya ke kinare tak ur kar bhi utna hi door. Files: `far-shape.js` (nayi), `sky.js`. Pehle: 4
+- [x] **6. Tootte taare aur meteors.** Waqt aur raasta test mein; roshni zameen aur jheel par. Files: `sky-events.js` (nayi), `strokes.js`. Pehle: 4
+- [x] **7. Indradhanush aur rangeen roshniyan.** Barish ke baad din mein, barf ke baad saaf raat mein; jadoo par lehrayen. Pehle: 6
+- [x] **8. Subah, din, dhund, toofan.** Kirnein, os, badalon ke saaye, barf ki chamak, sooraj ka halqa. Files: `ground-shader.js`, `plants.js`, `sky.js`. Pehle: 4
+- [x] **9. Jugnu, lantern, chamakte phool.** Larki ko jawab dein. Files: `fireflies.js`, `sky-lanterns.js` (nayi). Check: 20 mix, koi do aik jaise nahi. Pehle: 8
 
 ## Phase 1B: Jadoo ki kitaab (agent 2)
 - [x] **10. English aur settings.** Saare lafz `words.js` mein, `settings.js` yaad rakhe; screen se models ke naam hatein, `LICENSE.txt` poori rahe. Check: koi Roman Urdu lafz na bache. Pehle: 3

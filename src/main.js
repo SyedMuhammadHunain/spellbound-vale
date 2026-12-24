@@ -26,6 +26,7 @@ import { createSpells } from './spells.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
+import { createLivingSky } from './living-sky.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createGusts } from './gusts.js';
@@ -67,6 +68,7 @@ const day = createDay();
 const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm, day.look.cloud);
+const livingSky = createLivingSky(scene, world, effects, day.look);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const petals = createPetals(world.plantSites, effects.petals);
 const fallingLeaves = createFallingLeaves(world.plantSites);
@@ -169,6 +171,7 @@ const caster = createCaster({
     lastCast = pause.now();
     player.hand.castMotion(spell);
     spells.cast(spell);
+    livingSky.answer(player.yaw);
   },
   release(isThrown) {
     player.hand.castMotion('release');
@@ -188,6 +191,7 @@ const slasher = createSlasher((from, to) => {
   lastCast = now;
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
+  livingSky.answer(player.yaw);
   caster.pauseUntil(now + spells.slash(inWorld(from), inWorld(to)));
   slashLine.flash(from, to);
 });
@@ -418,6 +422,7 @@ function splashInFall(dt) {
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
 function onBlast(point, radius, force) {
   strikes.touched(point, radius);
+  livingSky.hit(point, radius);
   fogHoles.open(point);
   fruit.shake(point, radius);
   vegetables.blow(point, radius, force);
@@ -471,6 +476,7 @@ function strike() {
 // The new spells do not push. Birds and butterflies fly up, and lilies rock.
 function onMagic(point, radius) {
   strikes.touched(point, radius);
+  livingSky.hit(point, radius);
   fogHoles.open(point);
   butterflies.frighten(point, radius);
   world.lilies.blow(point, radius * 0.4);
@@ -646,7 +652,8 @@ renderer.setAnimationLoop(() => {
   physics.update(dt);
   if (isPlaying) day.update(dt);
   updateThunder(isPlaying ? dt : 0);
-  world.update(dt, player.feet, player.velocity);
+  world.update(dt, player.feet, player.velocity, day.clock);
+  livingSky.update(dt, player);
   splashInFall(dt);
   chimneySmoke.update(dt, player.feet);
   petals.update(dt, player.feet);
@@ -679,5 +686,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { livingSky, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

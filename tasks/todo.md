@@ -10,12 +10,12 @@ Tafseel: [plan.md](plan.md)
 - [ ] **Checkpoint A:** aap naya sheher, ghar, toofan aur jadoo khelen. Agents ka kaam is ke liye nahi rukega.
 
 ## Phase 1A: Zinda aasman (agent 1)
-- [ ] **4. Taare aur kehkashan.**
-- [ ] **5. Rani ka khaka.**
-- [ ] **6. Tootte taare aur meteors.**
-- [ ] **7. Indradhanush aur rangeen roshniyan.**
-- [ ] **8. Subah, din, dhund, toofan.**
-- [ ] **9. Jugnu, lantern, chamakte phool.**
+- [x] **4. Taare aur kehkashan.**
+- [x] **5. Rani ka khaka.**
+- [x] **6. Tootte taare aur meteors.**
+- [x] **7. Indradhanush aur rangeen roshniyan.**
+- [x] **8. Subah, din, dhund, toofan.**
+- [x] **9. Jugnu, lantern, chamakte phool.**
 
 ## Phase 1B: Jadoo ki kitaab (agent 2)
 - [x] **10. English aur settings.**
