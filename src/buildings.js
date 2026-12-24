@@ -81,7 +81,7 @@ export function createHouse(x, z, roofColor) {
   const [width, depth, rise] = [7, 5, 2.5];
   return construct('house', x, z, (b) => {
     const windows = [{ side: 0, at: 1 }, { side: 0, at: 5 }, { side: 2, at: 1 }, { side: 2, at: 5 }, ...[1, 3].flatMap((side) => [{ side, at: 1 }, { side, at: 3 }])];
-    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3, sill: 0.2 }], windows });
+    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3, sill: 0.2, lampAt: 1.17 }], windows });
     b.timber({ width, depth, rows: 3, every: 2.3 }); // its posts stand between the windows
     b.roof({ width, depth, from: 2.7, rise, color: roofColor, layer: 4, gable: COLORS.boards });
     b.chimney([2, -1], 4, 3.1 + rise, { layer: 6 });
@@ -256,7 +256,7 @@ export const KINDS = {
     build(b, { roof, width, depth, logs = COLORS.logs, rise = 2.5, porch = false }) {
       const ends = Math.round((width + 0.7) / 1.2) - 1;
       const wall = 6 * 0.423 + 0.2;
-      b.logWalls({ width, depth, rows: 6, color: logs, doors: [{ side: 0, at: Math.floor(ends / 2) }],
+      b.logWalls({ width, depth, rows: 6, color: logs, shutters: roof, doors: [{ side: 0, at: Math.floor(ends / 2) }],
         windows: [{ side: 0, at: ends - 1 }, { side: 2, at: 1 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
       b.roof({ width, depth, from: wall, rise, rows: 4, over: 0.7, end: 0.6, color: roof, layer: 6, gable: logs, thick: 0.28, sag: 0.16, size: 1.15 });
       b.chimney([-width / 2 + 1.2, -0.8], wall + 0.5, wall + rise + 0.6, { layer: 7, wide: 0.75 });

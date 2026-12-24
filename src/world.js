@@ -74,7 +74,7 @@ export function createWorld(scene, look) {
   const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
   const movingSites = buildingSites.filter((site) => site.motion);
   let forgetAsleep = () => {};
-  const houseLife = createHouseLife(buildingSites, structures, { onWake: (house) => forgetAsleep(house) });
+  const houseLife = createHouseLife(buildingSites, structures, { look, onWake: (house) => forgetAsleep(house) });
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
   const crops = createCrops(scene, plants.plantUniforms, wind.storm);
@@ -153,7 +153,7 @@ export function createWorld(scene, look) {
       wind.time.value += dt;
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
-      houseLife.update(dt, playerPosition);
+      houseLife.update(dt, playerPosition, wind.storm.value);
       plants.meadow.settle(dt, look.snow);
       plants.meadow.grow(dt);
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);

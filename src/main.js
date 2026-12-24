@@ -328,6 +328,7 @@ function onBlast(point, radius, force) {
   vegetables.blow(point, radius, force);
   butterflies.frighten(point, radius);
   wells.hit(point, radius);
+  world.houseLife.hit(point, radius);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   world.lilies.blow(point, radius);
