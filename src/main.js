@@ -29,7 +29,8 @@ import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createGusts } from './gusts.js';
-import { createHint, SKY_NAMES } from './hint.js';
+import { createHint } from './hint.js';
+import { BOOK, HINTS, SKY_NAMES } from './words.js';
 import { handSign, slashSteps } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createThunder, darkness } from './storm.js';
@@ -234,7 +235,7 @@ addEventListener('keydown', (event) => {
     else lockMouse();
   }
   if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
-  if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? 'Aahista chalna. C: wapas' : 'Halki daur', 3);
+  if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? HINTS.slow : HINTS.normal, 3);
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
   if (event.code === 'KeyT' && !event.repeat) hint.say(SKY_NAMES[day.nextTime()], 3);
   if (event.code === 'KeyG' && !event.repeat) hint.say(SKY_NAMES[day.nextWeather()], 3);
@@ -282,25 +283,22 @@ function start() {
   lockMouse();
 }
 
-const STEP_NAMES = ['1. Chutki', '2. Kheencho', '3. Chhoro'];
-$('#start .steps').innerHTML = slashSteps.map((step, i) => `<div>${step}${STEP_NAMES[i]}</div>`).join('');
+$('#start .steps').innerHTML = slashSteps.map((step, i) => `<div>${step}${BOOK.slashSteps[i]}</div>`).join('');
 
 $('#without-camera').addEventListener('click', start);
 $('#with-camera').addEventListener('click', async () => {
   start();
-  hint.say('Camera shuru ho raha hai...', Infinity);
+  hint.say(HINTS.cameraStarts, Infinity);
   try {
     const { startHand } = await import('./hand.js');
     lookAtHand = await startHand($('#camera'));
     hasCamera = true;
     $('#hand-sign').innerHTML = handSign();
-    hint.say('Tayyar! Khuli hatheli camera ko dikhao.', 5);
+    hint.say(HINTS.cameraReady, 5);
   } catch (error) {
     console.warn('Camera could not start:', error);
     const isDenied = error.name === 'NotAllowedError';
-    hint.say(isDenied
-      ? 'Camera ki ijazat nahi mili. Click ya Space se magic chalao.'
-      : 'Camera nahi chal saka. Click ya Space se magic chalao.', 7);
+    hint.say(isDenied ? HINTS.cameraDenied : HINTS.cameraFailed, 7);
   }
 });
 
