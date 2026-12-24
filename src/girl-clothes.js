@@ -558,7 +558,7 @@ function addFixedParts(bones, look) {
   };
   const [leather, gold, cloth] = [solid(LEATHER), solid(GOLD), solid('#e6dcc6')];
   ring('pelvis', 0.15, 0.017, [0, 1.085, -0.012], [1.08, 0.92, 2], leather);
-  ring('Head', 0.133, 0.011, [0, 1.741, -0.032], [1, 1.1, 2], gold, HAT_BACK);
+  ring('Head', 0.133 * (look.band ?? 1), 0.011, [0, 1.741, -0.032], [1, 1.1, 2], gold, HAT_BACK);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.02), gold);
   buckle.position.set(...at('pelvis', [0, 1.085, 0.143]));
   buckle.scale.setScalar(girth('pelvis'));

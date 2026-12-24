@@ -121,3 +121,9 @@ As in SPEC.md, and:
 
 1. Purple and gold stay her colours, so that she is still the witch of this game.
 2. She stays the same size for all spells and collisions; only looks and the height of the eyes change.
+3. The first small witch is the present girl with new numbers (`src/proportions.js`). She is seen only while developing, with `?witch=1`. Without it the game has the tall girl, until the owner has chosen.
+4. She has a plait with a golden ribbon, earrings, a pouch and always slightly red cheeks. Her eyes in the first person are at 1.4 m instead of 1.75 m.
+5. In a fast run her steps get longer again, or her feet would only flicker.
+6. A reaction that begins by itself waits until she has stood quietly for 1.5 s. Some wait longer than 20 s until they come again: rain 60 s, rainbow 90 s, parrot 45 s, snow and yawning 40 s.
+7. While she walks or casts, only her face answers; hands and feet belong to the player.
+8. For clear looks her brows are drawn over her fringe, as in a drawing.

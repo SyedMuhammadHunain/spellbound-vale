@@ -152,6 +152,7 @@ export const SMALL = {
   parts: { hair, cape: CAPE },
   calm: { smile: 0.5, open: 0.05 }, // she is always a little glad
   addMore,
+  band: 0.95, // her hat band sits higher, where the hat is narrower
   blush: BLUSH,
   place: placeOn,
   shareOf,

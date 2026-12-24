@@ -158,7 +158,7 @@ export const LOOKS = {
   afraid: { brow: 1, worry: 1, browUp: 0.7, wide: 0.7, iris: -0.9, open: 0.4, smile: -0.9, round: -0.2 },
   angry: { brow: 1, worry: -1.5, browUp: -0.5, blink: 0.2, puff: 1.1, smile: -0.7, round: 0.7, blush: 0.9 },
   brave: { brow: 1, worry: -1, browUp: -0.1, smile: 0.75, iris: 0.05, shine: 0.6 },
-  tired: { blink: 0.55, worry: 0.6, smile: -0.3 },
+  tired: { blink: 0.45, worry: 0.6, smile: -0.3 },
   puzzled: { brow: 1, oneBrow: 1, aslant: 1, round: 0.5, smile: -0.5, iris: -0.1 },
 };
 // Two that belong to a movement: laughing with shut eyes, and a yawn
