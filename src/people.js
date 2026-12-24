@@ -19,6 +19,7 @@ const RUNS = 4.6;
 const HIDES = 5; // seconds, at least
 const ROOM = 0.78; // metres they leave her
 const TURNS = 7;
+const LEARNS = 45; // cells in each picture
 
 // What somebody does at a place, for people-view.js
 const DOES = {
@@ -41,6 +42,7 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
   const trees = plants.map(({ x, z, look, reach = 0.5 }) => ({ x, z, thick: looks[look]?.isStone ? reach : 0.45 }));
   const ways = {};
   const waysOf = (area) => (ways[area] ??= createWays(AREAS[area], sites, trees));
+  const learnt = new Set(); // areas all of whose cells are known
   const benches = sites.filter(({ kind }) => kind === 'bench');
   const houses = sites.filter(({ isBuilding }) => isBuilding);
   const nearestOf = (list, x, z) => list.reduce((best, site) => (Math.hypot(site.x - x, site.z - z) < Math.hypot(best.x - x, best.z - z) ? site : best));
@@ -255,6 +257,8 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
     // now: { feet, eyes, night, rain, dangers: [{ x, z, r }], isEverywhere: moves all, for tests }
     update(dt, now) {
       time += dt;
+      const unknown = Object.keys(AREAS).find((area) => !learnt.has(area) && Math.hypot(AREAS[area].x - now.feet.x, AREAS[area].z - now.feet.z) < NEAR + AREAS[area].r);
+      if (unknown && waysOf(unknown).learn(LEARNS)) learnt.add(unknown);
       findWay();
       for (const person of list) {
         person.isNear = now.isEverywhere || Math.hypot(person.x - now.feet.x, person.z - now.feet.z) < NEAR;

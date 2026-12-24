@@ -202,3 +202,11 @@ test('the file of the people is small', () => {
   const size = readFileSync(new URL('../public/models/people.bin', import.meta.url)).length;
   assert.ok(size < 1e6, `${size} bytes`);
 });
+
+test('the ground is learnt little by little, so that nobody looks for a way for long', () => {
+  const ways = createWays(AREAS.lake, sites, []);
+  let pictures = 0;
+  while (!ways.learn(45)) pictures++;
+  assert.ok(pictures > 20 && pictures < 600, `${pictures} pictures`);
+  assert.deepEqual(ways.find([AREAS.lake.x, AREAS.lake.z], doorOf(make().by.tove.home)), createWays(AREAS.lake, sites, []).find([AREAS.lake.x, AREAS.lake.z], doorOf(make().by.tove.home)));
+});

@@ -345,6 +345,7 @@ function addClothes(mould, look, isNear) {
   const waist = mould.bones.spine_01.y - 0.015;
   const sides = isNear ? 24 : 10;
   const folds = (angle, down) => 1 + 0.055 * Math.sin(angle * 9) * down;
+  if (look.body.endsWith('Ranger')) mould.add(round([[0.122, 0.2], [0.124, 0.1], [0.13, -0.02]], isNear ? 14 : 7, ([x, y, z]) => [x, y, z * 0.78]), look.colors.leather, 'spine_01', { at: [0, waist, -0.012] }); // or one would look through between the belts
   if (skirt) {
     const [color, long, hem = color] = skirt;
     for (const [tint, from, to, rows] of [[color, 0, 0.9, isNear ? 7 : 3], [hem, 0.9, 1, 1]]) mould.add(surface(sides, rows, (u, v) => {

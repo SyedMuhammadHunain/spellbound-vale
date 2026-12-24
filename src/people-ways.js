@@ -85,8 +85,15 @@ export function createWays(middle, sites, trees = []) {
     return true;
   }
 
+  let next = 0; // the cell that is looked at next, see learn
+
   return {
     isFree,
+    // Looks at some more cells beforehand, so that no search for a way has to look at thousands at once.
+    learn(some) {
+      for (const end = Math.min(known.length, next + some); next < end; next++) isOpen(next % count, Math.floor(next / count));
+      return next === known.length;
+    },
     nearest(x, z) {
       if (isFree(x, z)) return [x, z];
       const cell = openNear(x, z);
