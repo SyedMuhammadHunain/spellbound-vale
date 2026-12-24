@@ -80,6 +80,7 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
       const { foe } = structure;
       for (const piece of structure.pieces) {
         if (piece.isFixed || piece.state === 'held' || piece.state === 'gone' || distanceTo(piece, position) > radius) continue;
+        if (foe?.isAlive && foe.keeps(piece)) continue;
         if (piece.frozen > 0) crack(structure, piece.position);
         if (sparks-- > 0) effects.erased(piece.position, ball.velocity);
         vanish(piece);

@@ -4,6 +4,7 @@
 // structure.foe = {
 //   isAlive, state, announce,        // announce: 0, or how far its announcement is, up to 1
 //   middle,                          // where one aims at it
+//   keeps(piece),                    // whether the purple ball has to leave this piece
 //   hit(point, spell, strength),     // strength is 1 for a full hit, or seconds for what lasts
 //   freeze(point),                   // ice: returns the pieces that are frozen now
 //   cut(plane, push),                // slash: returns the pieces it went through
@@ -87,6 +88,8 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
       pack.remove(creature);
     }
 
+    let asked = null; // the limb that the ball has reached
+    let holed = null; // the one that it may take
     const foe = structure.foe = {
       get isAlive() { return creature.isAlive && creature.state !== 'leaving'; },
       get state() { return creature.state; },
@@ -98,6 +101,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
 
       hit(point, spell, strength = 1, how = {}) {
         if (!foe.isAlive) return null;
+        if (spell === 'ball') holed = asked; // where it goes in
         last = { point: point.clone(), spell, plane: null, push: null, ...how };
         const answer = creature.hit(point, spell, strength);
         if (!creature.isAlive) return answer; // die() has done the rest
@@ -152,6 +156,14 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
         stone.isCounted = true;
         stone.blend = null;
         return [stone];
+      },
+      // What has to stay of a giant while it lives, so that one hole does not fell it: more than half of all but one arm or leg
+      keeps(piece) {
+        if (kind !== 'giant' || !/^(chest|head|pelvis|arm|leg)/.test(piece.limb)) return false;
+        asked = piece.limb;
+        if (asked === holed && /^(arm|leg)/.test(asked)) return false;
+        const limb = pieces.filter((p) => p.limb === piece.limb);
+        return limb.filter((p) => p.state === 'solid').length <= limb.length * 0.65;
       },
       get isHeldWhole() { return creature.state === 'lifted'; },
       carry(center) {
@@ -240,6 +252,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
       state: 'light',
       announce: 0,
       get middle() { return light.at; },
+      keeps: () => false,
       hit(point, spell, strength) { if (spell !== 'storm' || Math.random() < strength * 3) end(); },
       freeze() { end(); return []; },
       cut(plane) {

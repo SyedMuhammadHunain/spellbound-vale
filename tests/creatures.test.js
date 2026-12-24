@@ -211,6 +211,17 @@ test('while they rise out of the ground most of a spell goes by', () => {
   assert.ok(wolf.full - wolf.life < ANSWERS.wolf.lightning.life / 2);
 });
 
+test('the first attack comes soon', () => {
+  for (const kind of ['wolf', 'ghost', 'giant']) {
+    for (let seed = 1; seed < 6; seed++) {
+      const { play, log } = setup([kind, kind, kind], { seed });
+      play(6);
+      const first = log.find(({ what }) => what === 'announcing');
+      assert.ok(first?.time < (kind === 'giant' ? 6 : 3.6), `${kind}: ${first?.time}`);
+    }
+  }
+});
+
 test('heal calms them: they do not attack for some seconds', () => {
   for (const kind of ['wolf', 'giant']) {
     const { creatures: [creature], play } = setup([kind]);

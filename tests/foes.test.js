@@ -81,6 +81,14 @@ for (const kind of Object.keys(KINDS)) {
   });
 }
 
+test('no single spell fells a giant: even the purple ball only makes a round hole in it', () => {
+  for (const spell of SPELLS) {
+    const m = meet('giant');
+    castAt(m, spell);
+    assert.ok(m.creature.isAlive && m.creature.life > m.creature.full * 0.35, `${spell}: ${m.creature.life}`);
+  }
+});
+
 test('frozen, one more hit shatters a wolf into ice', () => {
   const m = meet('wolf');
   castAt(m, 'ice');
