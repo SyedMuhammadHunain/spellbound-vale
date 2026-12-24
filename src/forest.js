@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
 import { BIG, FALL } from './mountains.js';
+import { fieldAt } from './fields.js';
 import { pathDistance } from './paths.js';
 import { ledgeStones, oldStone, packStones, seatAt, steppingStones } from './stones.js';
 import { createPlant, looks } from './trees.js';
@@ -75,6 +76,7 @@ function isClear(x, z, room) {
   if (Object.values(VILLAGES).some((v) => Math.hypot(v.x - x, v.z - z) < v.r + Math.max(0, room))) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
+  if (fieldAt(x, z)?.inside > -1.8 - room) return false;
   if (Math.hypot(x - BIG.x, z - BIG.z) < 9) return false; // the view from the top
   const water = riverAt(x, z);
   if (water?.isBuilt && water.off - water.half < 2.2 + room) return false; // the edges of the canal

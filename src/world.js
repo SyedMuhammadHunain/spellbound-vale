@@ -12,6 +12,7 @@ import { createMountainClouds } from './mountain-clouds.js';
 import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
+import { createCrops } from './crops.js';
 import { createLilies, createLiliesView } from './lilies.js';
 import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
@@ -69,6 +70,7 @@ export function createWorld(scene, look) {
   const movingSites = buildingSites.filter((site) => site.motion);
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
+  const crops = createCrops(scene, plants.plantUniforms, wind.storm);
   const lilies = createLilies(buildingSites);
   const liliesView = createLiliesView(scene, lilies, plants.groundUniforms);
 
@@ -108,6 +110,7 @@ export function createWorld(scene, look) {
 
     addRings: water.addRings,
     lilies,
+    crops,
     waterfall,
 
     setStorm(position, strength) {
@@ -122,6 +125,7 @@ export function createWorld(scene, look) {
       villageView.draw(camera);
       plants.draw(camera);
       liliesView.draw();
+      crops.draw(camera);
     },
 
     update(dt, playerPosition, playerVelocity) {

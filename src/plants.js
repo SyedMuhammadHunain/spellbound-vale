@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createTexture, extend } from './ground-shader.js';
 import { WET_SHORE } from './waves.js';
+import { SOIL } from './fields.js';
 import { MAP_SIZE } from './land.js';
 import { LAND_CELL, LAND_SIZE } from './ground.js';
 import { createMeadow, FLOWER_NAMES, PICTURED, SCAR_SIZE } from './meadow.js';
@@ -130,7 +131,8 @@ export const FIELDS = [
 // The first half of every plant's vertex shader: where it stands and how big it is there.
 const STAND = `
   vec2 seat = middle + mod(spot.xy - middle + reach, 2.0 * reach) - reach;
-  float away = length(seat - middle) / reach;
+  float away = length(seat - middle) / reach;`;
+export const GROUND_BELOW = `
   vec4 ground = texture2D(colorMap, onMap(seat));
   vec4 scar = texture2D(scarMap, onScars(seat));
   float floorHeight = texture2D(heightMap, onMap(seat)).r;
@@ -141,7 +143,7 @@ const STAND = `
   float luck = fract(spot.w * 57.3);
   mat2 turn = mat2(cos(spot.z), sin(spot.z), -sin(spot.z), cos(spot.z));`;
 
-const SWAY = `
+export const SWAY = `
   float bend = position.y * position.y;
   vec2 toStorm = seat - storm.xy;
   float pull = storm.w * exp(-dot(toStorm, toStorm) / 60.0);
@@ -214,6 +216,7 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
       ${isBunch ? 'attribute vec2 leaf;' : ''}`,
     replaceInVertex: {
       beginnormal_vertex: `${STAND}
+        ${GROUND_BELOW}
         vec2 growth = ${growth ? 'texture2D(growthMap, onMap(seat)).rg' : 'vec2(1.0, 0.0)'};
         ${isStiff ? 'objectNormal = vec3(normal.x, normal.y, normal.z); objectNormal.xz = turn * objectNormal.xz;' : ''}`,
       begin_vertex: `${SWAY}${leafColor ? SHAKE : ''}
@@ -344,18 +347,27 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
       return null;
     },
     groundUniforms: uniforms,
+    plantUniforms, // and what presses them down
 
     // The ground between the plants: the same colour, the same wind, the same scars
     landMaterial: extend(createPaint({}), uniforms, {
       vertexHead: 'varying vec2 place; varying float up;',
       replaceInVertex: { begin_vertex: 'vec3 transformed = position; place = position.xz; up = position.y;' },
-      fragmentHead: `varying vec2 place; varying float up; ${WET_SHORE}`,
+      fragmentHead: `varying vec2 place; varying float up; ${WET_SHORE} ${SOIL}`,
       weather: 'puddles',
       replaceInFragment: {
         color_fragment: `
           vec4 ground = texture2D(colorMap, onMap(place));
           diffuseColor.rgb = ground.rgb * (1.0 + gustAt(place) * ground.a * 0.16);
           diffuseColor.rgb *= 1.0 - 0.3 * wetShoreAt(place, up);
+          vec3 soil = soilAt(place);
+          if (soil.x > 0.0) {
+            float crumbs = sin(place.x * 9.0 + sin(place.y * 7.0) * 1.7) * sin(place.y * 8.0 + sin(place.x * 5.0));
+            float away = length(cameraPosition.xz - place);
+            float row = mix(smoothstep(0.35, 0.6, soil.y + 0.1 * crumbs), 0.5, smoothstep(25.0, 70.0, away)); // no flicker far away
+            vec3 earth = mix(vec3(0.085, 0.04, 0.02), vec3(0.19, 0.095, 0.045), row) * (0.94 + 0.1 * crumbs);
+            diffuseColor.rgb = mix(diffuseColor.rgb, earth, soil.x);
+          }
           diffuseColor.rgb = mix(BURNT, diffuseColor.rgb, 0.15 + 0.85 * texture2D(scarMap, onScars(place)).g);`,
       },
     }),
