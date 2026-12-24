@@ -1,19 +1,22 @@
 // The kinds of buildings: the towers and houses of the garden, and those of the villages.
 // All are put together from parts, see building-parts.js.
 import * as THREE from 'three';
-import { COLORS, createBuilder } from './building-parts.js';
+import { CHAPEL, COLORS, createBuilder, GLASSHOUSE, settle, STORE } from './building-parts.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
 import { TOWN_KINDS } from './town-buildings.js';
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
+const IVY = ['#4f8f3a', '#457f35', '#5f8f46'];
+const UNTURNED = new THREE.Quaternion();
+
 // Puts a building of the garden together from parts
 function construct(kind, x, z, build) {
   const base = vec(x, groundHeight(x, z), z);
   const builder = createBuilder(Math.round(x * 7 + z * 13), (dx, dz) => groundHeight(x + dx, z + dz) - base.y);
   build(builder);
-  return { kind, center: base, pieces: builder.parts.map((part) => createPiece({ ...part, position: part.position.add(base) })) };
+  return { kind, center: base, pieces: builder.parts.map((part) => createPiece({ ...part, lives: settle(part.lives, UNTURNED, base), position: part.position.add(base) })) };
 }
 
 const TOWER = {
@@ -80,7 +83,7 @@ export function createHouse(x, z, roofColor) {
   const [width, depth, rise] = [7, 5, 2.5];
   return construct('house', x, z, (b) => {
     const windows = [{ side: 0, at: 1 }, { side: 0, at: 5 }, { side: 2, at: 1 }, { side: 2, at: 5 }, ...[1, 3].flatMap((side) => [{ side, at: 1 }, { side, at: 3 }])];
-    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3 }], windows });
+    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, hasBox: false, hasVines: false, doors: [{ side: 0, at: 3, sill: 0.2, lampAt: 1.17, signUp: 2.08 }], windows });
     b.timber({ width, depth, rows: 3, every: 2.3 }); // its posts stand between the windows
     b.roof({ width, depth, from: 2.7, rise, color: roofColor, layer: 4, gable: COLORS.boards });
     b.chimney([2, -1], 4, 3.1 + rise, { layer: 6 });
@@ -123,6 +126,7 @@ export const KINDS = {
         doors: [{ side: 0, at: Math.floor(width / 2) }],
         windows: [{ side: 0, at: 1 }, { side: 0, at: width - 2 }, { side: 2, at: 1 }, { side: 2, at: width - 2 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
       b.timber({ width, depth, rows: 3 });
+      b.eaves({ width, depth, y: 2.5, layer: 2 });
       b.roof({ width, depth, from: 2.7, rise, color: roof, layer: 4, gable: COLORS.boards });
       b.chimney([width / 2 - 1.4, -0.9], 4, 3.4 + rise, { layer: 6 });
     },
@@ -137,12 +141,7 @@ export const KINDS = {
       b.roof({ width, depth, from: 2.7, rise: 3.4, line: 'bent', rows: 5, size: 1.3, color: roof, layer: 4, gable: boards, sag: 0.2 });
       // The big door, with a white cross on each half, and the hatch for the hay above it
       const front = width / 2 + 0.24;
-      for (const side of [-1, 1]) {
-        for (const y of [0.6, 1.8]) b.add('box', [front, y, side * 0.82], [0.14, 1.18, 1.55], '#8c3223', { layer: 0, burns: true });
-        for (const tilt of [-1, 1]) for (const up of [-1, 1]) {
-          b.add('box', [front + 0.1, 1.2 + up * 0.55, side * 0.82 + tilt * up * 0.36], [0.07, 1.25, 0.14], white, { turn: [tilt * 0.58, 0, 0], layer: 1, burns: true });
-        }
-      }
+      b.doorway([width / 2 + 0.29, 0, 0], Math.PI / 2, { wide: 3.2, high: 2.38, thick: 0.24, leaves: 2, leaf: 0.99, color: '#8c3223', cross: white, room: STORE });
       b.row([front + 0.05, 2.5, 1.7], [front + 0.05, 2.5, -1.7], { high: 0.18, deep: 0.16, color: white, layer: 2, burns: true });
       b.add('box', [front, 4.4, 0], [0.16, 1.1, 1.2], '#8c3223', { layer: 3, burns: true });
       b.add('box', [front + 0.45, 5.3, 0], [1.1, 0.18, 0.18], COLORS.beam, { layer: 4, burns: true });
@@ -175,7 +174,7 @@ export const KINDS = {
         for (let i = 0; i < width; i++) {
           const x = i + 0.5 - w;
           const isDoor = side > 0 && i === 2;
-          if (isDoor) b.add('box', [x, 0.95, d], [0.86, 1.86, 0.08], COLORS.door, { layer: 0, ...wood });
+          if (isDoor) b.doorway([x, 0, d], 0, { wide: 0.88, high: 1.86, thick: 0.1, leaf: 0.98, room: GLASSHOUSE });
           else {
             b.add('box', [x, 0.22, side * d], [0.98, 0.44, 0.2], COLORS.stone, { layer: 0 });
             b.add('box', [x, 1.15, side * d], [0.88, 1.36, 0.06], glass, { layer: 1, ...pane });
@@ -221,7 +220,11 @@ export const KINDS = {
         const z = (r - 1) * 0.98 + 0.1;
         b.add('box', [(i - 3) * 0.5, 2.42 - z * 0.27 + 0.1, z], [0.5, 0.07, 1.02], i % 2 ? '#fbf3e2' : roof, { turn: [slope, 0, 0], layer: 3, burns: true, matter: 'plain' });
       }
-      for (let i = 0; i < 7; i++) b.add('box', [(i - 3) * 0.5, 1.92, 1.6], [0.48, 0.34, 0.05], i % 2 ? '#fbf3e2' : roof, { layer: 3, burns: true, matter: 'plain' });
+      for (let i = 0; i < 7; i++) {
+        b.add('box', [(i - 3) * 0.5, 1.92, 1.6], [0.48, 0.34, 0.05], i % 2 ? '#fbf3e2' : roof,
+          { layer: 3, burns: true, matter: 'plain', lives: { part: 'cloth', n: i, hinge: [0, 2.09, 1.6], axis: [1, 0, 0], hangs: true } });
+      }
+      b.bunting([-width / 2, 2.62, -depth / 2 - 0.1], [width / 2, 2.62, -depth / 2 - 0.1], 0, { layer: 3 });
     },
   },
   stiltHouse: { // on legs in the water, with a porch in front
@@ -240,6 +243,12 @@ export const KINDS = {
       for (const x of [-2.7, -0.8, 0.8, 2.7]) b.post([x, out], floor, high, { wide: 0.12, layer: 3 });
       for (const way of [-1, 1]) b.row([way * 2.7, high, out], [way * 0.8, high, out], { size: 2, high: 0.1, deep: 0.12, color: COLORS.beam, layer: 3, burns: true });
       b.row([-2.7, high, out], [-2.7, high, depth / 2], { size: 2, high: 0.1, deep: 0.12, color: COLORS.beam, layer: 3, burns: true });
+      // There is no ground for a garden: flowers stand on the porch, and something hangs over the rail to dry.
+      b.flowerBox([1.95, floor + 0.19, out - 0.3], 0, { wide: 0.9, layer: 3, hangs: false });
+      [[-2.25, 0.55, b.style.curtain], [-1.5, 0.42, '#fbf6ea']].forEach(([x, wide, color], n) => {
+        b.add('box', [x, high - 0.24, out + 0.09], [wide, 0.56, 0.025], color, { layer: 3, burns: true, dry: true, matter: 'plain',
+          lives: { part: 'cloth', n, hinge: [x, high + 0.04, out + 0.09], axis: [1, 0, 0], hangs: true, isWashing: true } });
+      });
     },
   },
   smokehouse: { // narrow and high; fish is smoked in it
@@ -256,7 +265,8 @@ export const KINDS = {
     build(b, { roof, width, depth, logs = COLORS.logs, rise = 2.5, porch = false }) {
       const ends = Math.round((width + 0.7) / 1.2) - 1;
       const wall = 6 * 0.423 + 0.2;
-      b.logWalls({ width, depth, rows: 6, color: logs, doors: [{ side: 0, at: Math.floor(ends / 2) }],
+      b.eaves({ width, depth, y: porch ? 2.05 : 2.5, out: porch ? 1.72 : 0.5, layer: porch ? 2 : 5 });
+      b.logWalls({ width, depth, rows: 6, color: logs, shutters: roof, doors: [{ side: 0, at: Math.floor(ends / 2) }],
         windows: [{ side: 0, at: ends - 1 }, { side: 2, at: 1 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
       b.roof({ width, depth, from: wall, rise, rows: 4, over: 0.7, end: 0.6, color: roof, layer: 6, gable: logs, thick: 0.28, sag: 0.16, size: 1.15 });
       b.chimney([-width / 2 + 1.2, -0.8], wall + 0.5, wall + rise + 0.6, { layer: 7, wide: 0.75 });
@@ -323,12 +333,15 @@ export const KINDS = {
         b.ring(radius, 0.47 + r * 0.94, 14 - Math.floor(r / 2), {
           high: 0.94, layer: r, begin: (r % 2) / 2, color: r < 2 ? COLORS.stone : COLORS.plaster,
           at: (angle, i) => {
-            if (r < 2 && i === 0) return { color: COLORS.door, burns: true, matter: 'wood' };
             if ((r === 3 || r === 5) && i % 4 === (r === 3 ? 0 : 2)) return { color: COLORS.window, isWindow: true };
             return {};
           },
         });
       }
+      b.doorway([0, 0, 2.86], 0, { wide: 1.05, thick: 0.3, room: STORE });
+      for (const way of [-1, 1]) b.add('box', [way * 0.62, 0.92, 2.86], [0.2, 1.84, 0.36], COLORS.beam, { layer: 0, burns: true });
+      b.add('box', [0, 1.93, 2.86], [1.5, 0.18, 0.42], COLORS.beam, { layer: 1, burns: true });
+      b.lantern([1.05, 2.4, 2.5], 0, 2);
       b.ring(2.05, 7.6, 12, { high: 0.22, deep: 0.7, color: COLORS.beam, layer: rows, burns: true });
       [12, 10, 8, 5, 3].forEach((count, r) => {
         b.ring(1.95 - r * 0.42, 8 + r * 0.55, count, { high: 0.6, deep: 0.75, color: roof, layer: rows + 1 + r, burns: true, matter: 'tiles' });
@@ -358,6 +371,7 @@ export const KINDS = {
       b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.1, shutters,
         doors: [{ side: 0, at: Math.floor(last / 2) }],
         windows: [{ side: 0, at: 0 }, { side: 0, at: last }, { side: 2, at: 1 }, { side: 2, at: last - 1 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.eaves({ width, depth, y: 2.5, layer: 2 });
       b.roof({ width, depth, from: 2.7, rise, color: roof, layer: 4, gable: stone, gableBurns: false, sag: 0.05, thick: 0.18, over: 0.45, end: 0.35, size: 0.95 });
       b.chimney([-width / 2 + 1, 0.7], 3.6, 3.3 + rise, { layer: 6, wide: 0.75, color: stone });
     },
@@ -366,7 +380,7 @@ export const KINDS = {
     width: 7, depth: 4.4, door: [3.5, 0], reach: 7, height: 11.4,
     build(b, { roof, width, depth, stone = COLORS.stone }) {
       const glass = ['#7fc4e8', '#e88fa8', '#f0c35a'];
-      b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.16, doors: [{ side: 1, at: 1 }] });
+      b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.16, hasLantern: true, doors: [{ side: 1, at: 1, room: CHAPEL }] });
       for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
         const x = (i - 1) * 2 + 0.3;
         b.add('box', [x, 1.65, side * (depth / 2 + 0.24)], [0.62, 1.3, 0.1], glass[i], { layer: 1, isWindow: true });
@@ -414,12 +428,19 @@ export const KINDS = {
         });
       }
       b.add('box', [0, 0.85 * 3 - 0.12, 2.4], [1.7, 0.34, 0.75], COLORS.stone, { layer: 2 });
+      // Ivy climbs the side that still stands
+      for (const turn of [0.5, 2.6]) {
+        const from = side + Math.PI + turn;
+        const at = (along, up, out) => [Math.sin(from + along / 2.6) * (2.72 + out), up, Math.cos(from + along / 2.6) * (2.72 + out)];
+        b.vine(at, { high: Math.min(4.6, tall * 0.55), count: 14, greens: IVY });
+      }
       if (!flag) return;
       // An old flag still hangs from the highest side
       const [x, z] = [-Math.sin(side) * 2.3, -Math.cos(side) * 2.3];
       const top = Math.floor(heightAt(side + Math.PI)) * 0.85;
       b.post([x, z], top, top + 3, { shape: 'log', wide: 0.14, layer: Math.floor(tall), size: 1 });
-      for (let i = 0; i < 3; i++) b.add('box', [x + 0.38 + i * 0.52, top + 2.5 - i * 0.1, z], [0.52, 0.9 - i * 0.22, 0.05], flag, { layer: Math.floor(tall) + 2, burns: true, matter: 'plain' });
+      for (let i = 0; i < 3; i++) b.add('box', [x + 0.38 + i * 0.52, top + 2.5 - i * 0.1, z], [0.52, 0.9 - i * 0.22, 0.05], flag,
+        { layer: Math.floor(tall) + 2, burns: true, matter: 'plain', lives: { part: 'flag', n: i, hinge: [x, top, z], axis: [0, 1, 0], hangs: true } });
     },
   },
   gate: { // two square towers, and an arch between them
@@ -442,6 +463,8 @@ export const KINDS = {
       b.add('box', [0, 3.78, 0], [1.2, 0.62, 1.55], COLORS.stone, { layer: 4 });
       b.row([-1.6, 4.45, 0], [1.6, 4.45, 0], { size: 1.05, high: 0.75, deep: 1.4, color: COLORS.stone, layer: 5 });
       b.row([-1.6, 5.1, 0], [0.6, 5.1, 0], { size: 1.05, high: 0.55, deep: 1.2, color: COLORS.moss, layer: 6 });
+      b.vine((along, up, out) => [-3.9 + along, up, 1.38 + out], { high: 5, count: 14, greens: IVY });
+      b.vine((along, up, out) => [3.9 - along, up, 1.38 + out], { high: 3.6, wide: 1.6, greens: IVY });
       // What is left of the iron and wood in it
       for (const x of [-1.05, -0.35, 0.35]) b.post([x, 0], 2.1 + Math.abs(x) * 0.3, 3.5, { wide: 0.12, color: '#4a4f57', layer: 5, burns: false });
       for (const x of [-1.05, 0.35]) b.post([x + (x > 0 ? 1.05 : 0), 0.95], 0, 2.4, { wide: 0.26, layer: 0 });
@@ -460,6 +483,7 @@ export const KINDS = {
         b.add('box', [x, 0.15, z], [0.9, 0.3, 0.9], COLORS.stone, { layer: 0 });
         b.post([x, z], 0.3, high, { shape: 'log', wide: 0.62, color: COLORS.stone, layer: 0, burns: false });
       }
+      b.vine((along, up, out) => [-w + along, up, d + 0.36 + out], { high: 3.6, wide: 2.6, count: 14, greens: IVY });
       // A long table, and beams of the roof on the floor
       b.row([-3.6, 0.72, 0], [0.6, 0.72, 0], { size: 1.05, high: 0.12, deep: 0.95, color: COLORS.boards, layer: 1, burns: true });
       for (const x of [-3.3, -1.5, 0.3]) b.add('box', [x, 0.33, 0], [0.16, 0.66, 0.8], COLORS.beam, { layer: 0, burns: true });

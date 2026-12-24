@@ -18,8 +18,10 @@ import { createLilies, createLiliesView } from './lilies.js';
 import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
-import { forestSites } from './forest.js';
+import { forestSites, plantedTree } from './forest.js';
 import { createForestView } from './forest-view.js';
+import { gardenSites, orchardTrees } from './house-gardens.js';
+import { createHouseLife } from './house-life.js';
 import { updateMotion } from './motion.js';
 import { createSleepers } from './sleepers.js';
 import { villageSites } from './villages.js';
@@ -66,13 +68,15 @@ export function createWorld(scene, look) {
   let regrowFruit = () => {};
   let onMown = () => {};
   const fieldFire = createFieldFire(plants.meadow);
-  const plantSites = forestSites();
-  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites()];
+  const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
+  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites()];
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
   const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
   const movingSites = buildingSites.filter((site) => site.motion);
+  let forgetAsleep = () => {};
+  const houseLife = createHouseLife(buildingSites, structures, { look, wake: (site) => sleepers.wake({ site }), onWake: (house) => forgetAsleep(house) });
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
   const crops = createCrops(scene, plants.plantUniforms, wind.storm);
@@ -100,6 +104,8 @@ export function createWorld(scene, look) {
     pieceMaterials,
     groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
+    houseLife,
+    set onHouseWakes(listener) { forgetAsleep = listener; },
     set onRegrow(listener) { regrowFruit = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
@@ -149,6 +155,7 @@ export function createWorld(scene, look) {
       wind.time.value += dt;
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
+      houseLife.update(dt, playerPosition, wind.storm.value);
       plants.meadow.settle(dt, look.snow);
       plants.meadow.grow(dt);
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);

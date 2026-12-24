@@ -26,7 +26,7 @@ const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
 // matter (what it is made of, see surface.js), isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js),
-// waves (metres from the pole of its flag), isChimneyTop (see chimney-smoke.js)
+// waves (metres from the pole of its flag), isChimneyTop (see chimney-smoke.js), lives (a door, a shutter, a vine ..., see house-life.js)
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -36,13 +36,14 @@ export function createPiece(options) {
   };
   return {
     matter: typeof options.matter === 'number' ? options.matter : matterNumber(options.matter ?? 'plain', home.position),
-    shape: options.isWindow ? 'pane' : options.shape,
+    shape: options.isWindow && options.shape !== 'room' ? 'pane' : options.shape,
     isWindow: options.isWindow ?? false,
     layer: options.layer ?? 0,
     burns: options.burns ?? false,
     leaf: options.leaf ?? false,
     dry: options.dry ?? false,
     moves: options.moves ?? false,
+    lives: options.lives ?? null,
     waves: options.waves ?? 0,
     isChimneyTop: options.isChimneyTop ?? false,
     burnTime: options.burnTime ?? (options.dry ? 1.6 : BURN_TIME),
@@ -95,6 +96,7 @@ export function join(pieces, { direction = null, velocity = null }) {
 export function collapse(structure, push = new THREE.Vector3()) {
   const layers = [];
   for (const piece of structure.pieces) (layers[piece.layer] ??= []).push(piece);
+  const holds = (piece) => !piece.lives?.hangs; // a curtain or a vine carries nothing
 
   let falling = false;
   for (const layer of layers) {
@@ -105,7 +107,7 @@ export function collapse(structure, push = new THREE.Vector3()) {
         const velocity = push.clone().add(new THREE.Vector3(random(1.5), 0, random(1.5)));
         loosen(p, velocity, Math.random() * 0.25);
       }
-    } else if (solid.length / layer.length < COLLAPSE_BELOW) {
+    } else if (solid.filter(holds).length / layer.filter(holds).length < COLLAPSE_BELOW) {
       falling = true;
     }
   }
@@ -203,20 +205,23 @@ export function findBroken(structures, eyes, point) {
   return best;
 }
 
+// One piece flies back to its place.
+export function sendHome(piece) {
+  piece.from = {
+    position: piece.position.clone(),
+    rotation: piece.rotation.clone(),
+    scale: piece.scale.clone(),
+    color: piece.color.clone(),
+  };
+  piece.state = 'returning';
+  piece.isBursting = false;
+  piece.progress = -piece.layer * 0.12; // bottom layers go first
+  piece.burning = 0;
+  piece.charred = false;
+}
+
 export function rebuild(structure) {
-  for (const piece of structure.pieces) {
-    piece.from = {
-      position: piece.position.clone(),
-      rotation: piece.rotation.clone(),
-      scale: piece.scale.clone(),
-      color: piece.color.clone(),
-    };
-    piece.state = 'returning';
-    piece.isBursting = false;
-    piece.progress = -piece.layer * 0.12; // bottom layers go first
-    piece.burning = 0;
-    piece.charred = false;
-  }
+  structure.pieces.forEach(sendHome);
 }
 
 function updateReturning(piece, dt) {

@@ -1,4 +1,5 @@
 // Draws the buildings and things of the villages that sleep: each is one shape, made of the same pieces that it wakes up with.
+// Doors, shutters and everything else that lives is drawn apart, see house-life.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { motionOf } from './motion.js';
@@ -40,7 +41,7 @@ export function createVillageView(scene, sites, materials) {
   const buildings = sites.map((site) => {
     const { pieces, center } = site.create();
     const place = new THREE.Matrix4().makeTranslation(center);
-    const parts = Object.values(Object.groupBy(pieces, (p) => `${materialOf(p.shape)} ${p.moves}`));
+    const parts = Object.values(Object.groupBy(pieces.filter((p) => !p.lives), (p) => `${materialOf(p.shape)} ${p.moves}`));
     const meshes = parts.map((list) => {
       const name = materialOf(list[0].shape);
       const mesh = new THREE.InstancedMesh(joinPieces(list, center), materials[name], 1);

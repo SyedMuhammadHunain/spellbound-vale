@@ -74,6 +74,7 @@ function forget(structure) {
   pieceRenderer.forget(structure);
 }
 world.onSleep = forget;
+world.onHouseWakes = pieceRenderer.forget;
 const fruit = createFruit(world.plantSites, world.structures, { forget });
 const vegetables = createVegetables(world.crops.patches, world.structures, {
   forget,
@@ -342,6 +343,7 @@ function onBlast(point, radius, force) {
   butterflies.frighten(point, radius);
   wells.hit(point, radius);
   townLife.hit(point, radius);
+  world.houseLife.hit(point, radius);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   world.lilies.blow(point, radius);
@@ -520,7 +522,7 @@ renderer.setAnimationLoop(() => {
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   vegetables.update(dt, world.wind.storm);
-  pieceRenderer.draw(world.structures, world.wind);
+  pieceRenderer.draw([...world.structures, ...world.houseLife.asleep], world.wind);
   world.draw(camera);
   leavesView.draw();
   updateParrots(dt);

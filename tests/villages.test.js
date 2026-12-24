@@ -41,7 +41,7 @@ test('a building sleeps until she comes near, and sleeps again behind her', () =
 test('every building wakes up and heals exactly as it was drawn', () => {
   for (const site of sites) {
     const [drawn, woken] = [site.create(), site.create()];
-    assert.ok(drawn.pieces.length >= (site.isBuilding ? 40 : 1) && drawn.pieces.length <= 270, `${site.kind}: ${drawn.pieces.length} pieces`);
+    assert.ok(drawn.pieces.length >= (site.isBuilding ? 40 : 1) && drawn.pieces.length <= 330, `${site.kind}: ${drawn.pieces.length} pieces`);
     explode([woken], woken.center.clone().add(new THREE.Vector3(1, 1, 1)), 5, 10, false);
     rebuild(woken);
     for (let t = 0; t < 6; t += 0.05) updateStructures([woken], 0.05);

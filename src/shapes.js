@@ -196,6 +196,10 @@ solids.tile = cube(0.5).map(({ corners }) => ({ corners: corners.map((c) => (c.z
 const plain = {
   box: () => new THREE.BoxGeometry(1, 1, 1),
   pane: () => new THREE.BoxGeometry(1, 1, 1), // a window
+  room: () => { // what is seen behind an open door, painted in foliage.js
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    return geometry.setAttribute('deep', new THREE.BufferAttribute(new Float32Array(24).fill(1), 1));
+  },
   log: (isWhole) => new THREE.CylinderGeometry(LOG_TAPER / 2, 0.5, 1, 8, 1, isWhole),
   trunk: (isWhole) => new THREE.CylinderGeometry(TRUNK_TAPER / 2, 0.5, 1, 8, 1, isWhole), // its parts fit on each other
   leaves: leavesGeometry,
@@ -206,7 +210,7 @@ const plain = {
 };
 
 // Which material of foliage.js a shape needs
-export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane' }[shape] ?? 'solid');
+export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane', room: 'pane' }[shape] ?? 'solid');
 
 // White; a piece brings its own colour.
 function withColor(geometry) {
