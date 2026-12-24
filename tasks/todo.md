@@ -1,42 +1,42 @@
-# Kaam: Pani aur khet (V2, hissa 14)
+# Kaam: V3, hisse 18 se 20
 
-Source spec: `SPEC-water-fields.md`.
+Tafseel: [plan.md](plan.md)
 
-**Tarteeb:** lehrein → nehr aur pul → pani ke jawab → khet → farm aur kunwein → aakhri checks. Do bare khatre (lehrein jo physics aur tasveer mein aik hon, aur hazaron paudhon ki raftaar) apne apne phase mein sab se pehle.
+## Phase 0: Bunyad (main khud)
+- [x] **1. Sheher aur zinda ghar jorna.**
+- [x] **2. Toofan aur naye jadoo jorna.**
+- [x] **3. Raftaar.**
 
-## Phase 1: Lehrein aur nehr
-- [x] **1. Asli lehrein.** Aik hi formula se pani ki oonchai, physics aur tasveer dono ke liye; jheel ke beech mein oonchi, kinare par choti; hawa aur barish mein 25 cm tak; talab sirf halka hilte hain. Check: kashti aur lakri usi lehr par jo nazar aati hai; raftaar purani ke saath naapi. Files: `waves.js` (nayi), `ground.js`, `water.js`, `physics.js`, tests. Pehle: koi nahi
-- [x] **2. Nehr behti hai.** Taqreeban 170 m, jheel se jheel tak, do chote qadam; raaste ke darakht aur pathar hatein. Check: sirf neeche jati hai, kisi gaon ko nahi chhooti, seb shuru se aakhir tak behta hai. Files: `river.js`, `river-view.js`, `ground.js`, `land.js`, tests. Pehle: 1
-- [x] **3. Pathar ke kinare aur do pul.** Kai wale kinare, do jagah seerhiyan, sarkande; pathar ka mehrab wala pul aur lakri ka pul. Check: wo upar se chalti aur neeche se guzarti hai; pul kat-te, jalte (lakri) aur theek hote hain. Files: `canal.js` (nayi), `building-parts.js`, `buildings.js`, `sleepers.js`, tests. Pehle: 2
+- [ ] **Checkpoint A:** aap naya sheher, ghar, toofan aur jadoo khelen. Agents ka kaam is ke liye nahi rukega.
 
-- [x] **Checkpoint A:** din, raat, barish aur barf ki tasveerein; pul par raftaar. Kaam nahi rukega.
+## Phase 1A: Zinda aasman (agent 1)
+- [ ] **4. Taare aur kehkashan.**
+- [ ] **5. Rani ka khaka.**
+- [ ] **6. Tootte taare aur meteors.**
+- [ ] **7. Indradhanush aur rangeen roshniyan.**
+- [ ] **8. Subah, din, dhund, toofan.**
+- [ ] **9. Jugnu, lantern, chamakte phool.**
 
-## Phase 2: Pani jawab deta hai
-- [x] **4. Bahao aur rang.** Bahao larki ko 0.7 m/s tak dhakele, gir jaye to le jaye; saaf darjon mein rang, aasman ki roshni, kinare par safed lakeer aur geeli ret. Check: wo hamesha bahao ke khilaf chal sake. Files: `player.js`, `physics.js`, `water.js`, `river-view.js`, tests. Pehle: 2
-- [x] **5. Us ke peeche lehr.** Chalne par V lehr aur chheente, neeche urne par phuwar ki lakeer. Files: `waves.js`, `water.js`, `main.js`, tests. Pehle: 1
-- [x] **6. Jadoo aur pani.** Dhamake ki gol lehr jo cheezein uthaye aur kamzor ho; hawa se phuwar, bijli ki shaakhein, slash ki lakeer. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `waves.js`, `spells.js`, `effects.js`, tests. Pehle: 5
-- [x] **7. Pani ke upar.** Kamal ke phool jo raat ko band hon aur us se hatein, do kashtiyan, pattay jo konon mein jama hon. Files: `lilies.js` (nayi), `falling-leaves.js`, `canal.js`, tests. Pehle: 3, 5
+## Phase 1B: Jadoo ki kitaab (agent 2)
+- [ ] **10. English aur settings.**
+- [ ] **11. Kitaab.**
+- [ ] **12. 9 naye icons aur khel ki screen.**
 
-- [x] **Checkpoint B:** har jadoo pani par, dono view, raftaar. Kaam nahi rukega.
+## Phase 1C: Cute jadoogarni aur models (agent 3)
+- [ ] **13. Models ki talash.**
+- [ ] **14. Wand.**
+- [ ] **15. Tasveerein game ke andar.**
+- [ ] **16. Nayi jadoogarni.**
+- [ ] **17. Reactions.**
 
-## Phase 3: Khet
-- [x] **8. Crops Pack.** Pehle license (CC0) aur size (13.4 MB) dobara dekhna, phir project se bahar download; andar ki list, game ki roshni mein tasveer, kaam ke paudhe halke kar ke aik file mein; jo na mile wo code se. Check: 1 MB tak izafa, license file. Files: `crops.bin` (nayi), `LICENSE.txt`, `index.html`, tests. Pehle: koi nahi
-- [x] **9. 10 se 12 khet.** Seedhi qataarein, kam se kam 10 qisam, do teen umrein; hawa ki lehr, larki ke guzarne par jhukna; paas poore, door sada. Check: pani, raaste ya deewar mein koi paudha nahi; khet ke beech 45+ FPS. Files: `fields.js`, `crops.js` (nayi), `land.js`, `meadow.js`, tests. Pehle: 2, 8
-- [x] **10. Katna, jalna, ugna.** Slash saaf qataar kaate; sookhi gandum aur makai jale, hari sirf kali ho; aag raaste, pani aur barish par ruke; heal se chote se bare. Check: heal ke baad har paudha wapas. Files: `crops.js`, `fields.js`, `spells.js`, tests. Pehle: 9
-- [x] **11. Urti sabziyan.** Hawa aur dhamake se nikalti, lurhakti, phat-ti aur nehr mein behti hain; ginti ki hadd. Files: `vegetables.js` (nayi), `physics.js`, `spells.js`, tests. Pehle: 10
-- [x] **12. Kheton ki zindagi.** Kachay raaste, baarein, phal ke darakht, do scarecrow, titliyan, tote; barish mein naliyon mein pani, barf mein safed qataarein. Files: `fields.js`, `things.js`, `butterflies.js` (nayi), `parrots.js`, tests. Pehle: 9
+## Phase 2: Jorna (main khud)
+- [ ] **18. Chuna hua Rani model khake mein.**
+- [ ] **19. Sab aik saath.**
 
-- [x] **Checkpoint C:** jalta khet aur paanch dhamake, 35+ FPS. Kaam nahi rukega.
-
-## Phase 4: Farm aur aakhir
-- [x] **13. Farm aur teen kunwein.** Farm ghar, barn, shed, lakri aur sheeshe ka greenhouse, sabzi ki tokriyan, raasta; do nayi qisam ke kunwein, paas jane par balti bhar kar aaye, dhamake par pani uchhle. Check: sab tootta aur theek hota hai. Files: `villages.js`, `buildings.js`, `things.js`, `paths.js`, tests. Pehle: 9
-- [x] **14. Raftaar aur docs.** 1080p, camera ke saath, dono view: pul, khet, jheel, bagh aur jungle 45+; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
-
-- [ ] **Checkpoint D:** aap khelen: pani zinda aur khoobsurat hai? Khet bare lagte hain? Pul par khare ho kar hawa ka jadoo kaisa lagta hai?
-
-Har kaam mein: pehle test, phir code, saare 596 purane tests aur build, tasveer, alag commit. Push nahi.
+- [ ] **Checkpoint B:** aap khelen: har mausam par rukne ka dil karta hai? Rani door se darati hai? Kitaab asli lagti hai? Jadoogarni bohat cute hai?
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
+- [ ] **Checkpoint D:** aap khelen: pani zinda aur khoobsurat hai? Khet bare lagte hain? Pul par khare ho kar hawa ka jadoo kaisa lagta hai?
 - [ ] **Sheher aur zinda ghar:** aap khelen: sheher dilkash hai? Ghar aise lagte hain jaise koi rehta ho?
 - [ ] **Toofan aur dhund:** aap khelen (`G`): toofan mazedar hai? Dhund khoobsurat hai?
 - [ ] **Naye jadoo:** aap khelen (`7`, `8`, `9`): mazedar aur anime jaise hain?
