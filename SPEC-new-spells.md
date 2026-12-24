@@ -1,6 +1,6 @@
 # Spec Delta: New Spells
 
-Status: approved
+Status: built; the signs with a real webcam and the owner's own look are open
 
 Module 17 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Adds three spells to the six of
 [SPEC.md](SPEC.md). Written before modules 11 to 14 were built; read again on 2026-12-24
@@ -235,7 +235,7 @@ finger up) and `Thumb_Down`. Tried with this very model:
 - **Old tests that must be adapted,** because they count six spells: the count of looks in
   `tip-glow.test.js` (6 to 9), and the last spell of the wheel in `gestures.test.js`. All others
   must pass unchanged.
-- **In a real browser:** the pictures listed in [PLAN-spells.md](PLAN-spells.md).
+- **In a real browser:** pictures of each spell in several places, times and weathers.
 - **Speed:** each new spell against the storm spell in the same place, by turns, at 1080p with
   the camera.
 - **By the owner:** the two new signs in front of the real webcam.

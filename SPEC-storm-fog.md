@@ -155,7 +155,7 @@ the sky never turns white; at night both are weaker. Spell and storm share the p
   close, and are never more than 6; mist only after rain; a sleeping and a waking tree lean the same.
 - **Old tests that must be adapted,** because they count key presses or weathers: about 6 in
   `day.test.js`. They will press until the weather they mean is there, and keep all their numbers.
-- **Pictures:** the list in [PLAN-storm.md](PLAN-storm.md).
+- **Pictures:** all 20 mixes of time and weather in several places.
 - **Speed:** this copy and port 5173 by turns, at 1080p with the camera.
 
 ## Success Criteria

@@ -37,6 +37,10 @@ Source spec: `SPEC-water-fields.md`.
 Har kaam mein: pehle test, phir code, saare 596 purane tests aur build, tasveer, alag commit. Push nahi.
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
+- [ ] **Sheher aur zinda ghar:** aap khelen: sheher dilkash hai? Ghar aise lagte hain jaise koi rehta ho?
+- [ ] **Toofan aur dhund:** aap khelen (`G`): toofan mazedar hai? Dhund khoobsurat hai?
+- [ ] **Naye jadoo:** aap khelen (`7`, `8`, `9`): mazedar aur anime jaise hain?
+- [ ] **Naye ishare webcam se:** baraf aur black hole, dono 10 dafa, kam se kam 8 pehchane jayen.
 - [ ] **Zinda larki:** aap khelen: kapre theek hain? Chari aur slash asli webcam se aaram se chalte hain? Larki zinda lagti hai?
 - [ ] **Pahar aur abshar:** aap khelen: kya pahar zinda lagte hain? Abshar khoobsurat hai? Choti tak chalna mazedar hai?
 - [ ] **Zinda qudrat:** aap khelen: kya dunya zinda lagti hai? Tote khoobsurat hain? Barf aur barish ki raftaar theek hai?

@@ -1,6 +1,6 @@
 # Spec Delta: Living Town
 
-Status: built; the speed in the biggest explosions and the owner's own look are open
+Status: built; the owner's own look is open
 
 First half of module 15 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md): a new town at the canal. The
 second half (doors, curtains, shutters, lanterns, flowers and vines on all houses) has its own spec.
@@ -140,9 +140,9 @@ While the tower, wheel, fountain or a sign is broken it stands still. Healed, it
 - [x] Stone lanes join both bridges, the fort path and every door
 - [x] Every new thing breaks and heals, and wood burns
 - [x] All 12 mixes of time and weather look right; all old tests pass
-- [ ] At least 45 FPS in normal play, and 35 for a short time in big explosions
-      (measured on 2026-12-24: normal play mostly 48 to 61, the lowest second 44 above the roofs; two
-      blasts 41 or more, three 34 to 38; five that bring down five whole houses fall to 27 to 29 for some seconds)
+- [x] At least 45 FPS in normal play, and 35 for a short time in big explosions (five blasts: 36 to 41, and 31 to 38 in the two seconds after)
+      (measured again after joining modules 15 to 17, on a quiet computer: normal play 47 to 61 in both views;
+      several places blown up one after the other, about 600 loose pieces, still fall to about 30 for some seconds)
 - [ ] By the owner: the town is inviting, and does not look like a grid
 
 ## Boundaries

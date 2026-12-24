@@ -11,7 +11,11 @@ Status: approved. The details are in their own files: the land in
 [SPEC-villages.md](SPEC-villages.md), day, night and weather in
 [SPEC-day-weather.md](SPEC-day-weather.md), and mountains, river, waterfalls and
 stones in [SPEC-mountains.md](SPEC-mountains.md), moving water, the canal, fields and
-wells in [SPEC-water-fields.md](SPEC-water-fields.md). Her wand, clothes, paces and small
+wells in [SPEC-water-fields.md](SPEC-water-fields.md), the town in
+[SPEC-living-town.md](SPEC-living-town.md), what lives in houses in
+[SPEC-living-houses.md](SPEC-living-houses.md), storm and fog in
+[SPEC-storm-fog.md](SPEC-storm-fog.md), and ice, black hole and purple ball in
+[SPEC-new-spells.md](SPEC-new-spells.md). Her wand, clothes, paces and small
 movements are in [SPEC-living-girl.md](SPEC-living-girl.md).
 
 ## Objective
@@ -78,11 +82,21 @@ track, water or rain stops the fire. Wind and blasts pull vegetables out, which 
 burst. Healing lets all of it grow again. Between the fields stand a farmstead with a glass house, two
 scarecrows, fences and fruit trees. Three wells let the bucket down and draw water when she comes near.
 
+On the west bank of the canal stands a town of 16 buildings of 12 kinds round a market with a fountain. Its
+clock tower shows the time of the game, a water wheel turns at the mill, the smith's fire burns, and signs swing.
+A blast makes the bell swing and the hands spin. All houses, old and new, live: doors open when she comes near,
+shutters close and lanterns burn at night, curtains, washing and flags move in the wind, vines climb the walls,
+and many houses have a small garden. A storm or a blast tears washing off; the next morning it hangs there again.
+
 A whole day takes 12 minutes: morning, day, evening, and a night with a moon and
-shining windows. It is clear, rains or snows, in any mix with the time. Rain makes
+shining windows. It is clear, rains, storms, snows or is foggy, in any mix with the time. Rain makes
 the land wet and puts fire out sooner; snow turns the upper sides of everything
 white, and fire melts it. The land follows slowly and in patches: wet in 90 s, white in
 2.5 minutes. Both change by themselves or by key.
+
+About every second rain grows into a storm: dark clouds, slanting rain, gusts, high waves, and lightning of its
+own, which splits trees but never strikes near her or a building. It flashes at most as often as is safe for the
+eyes. Fog lies in low places and drifts over the lakes. Magic lights it up; blasts and quick flight tear holes in it.
 
 ### Spells
 
@@ -94,6 +108,9 @@ white, and fire melts it. The land follows slowly and in patches: wet in 90 s, w
 | Pointing up | Storm | Tornado that pulls in loose pieces and trees | `4` |
 | Thumbs up | Heal | Rebuilds the nearest broken building, or grows a tree | `5` |
 | Pinch, pull a line, let go | Slash | The world turns purple, a golden circle opens, and after 0.6 s everything on the line is cut | `6` |
+| Thumb, index and little finger up | Ice (Baraf) | Freezes everything within 5 m for 25 s; the next hit lets it burst | `7` |
+| Thumb down | Black hole | For 5 s it pulls in everything within 15 m, which is gone | `8` |
+| Chosen with `9`, then open palm | Purple ball (Jamni gola) | Grows for 1 s, then flies 90 m through everything | `9` |
 
 A gesture must be held briefly (about 0.2 s) before it casts, and each spell has
 a short cooldown. Opening the hand to throw must not also cast a fireball.
@@ -102,7 +119,7 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 
 `WASD` for an easy run (6 m/s), `Shift` for a run (11 m/s, after 1.5 seconds 14), `C` for
 a slow walk (1.6 m/s) and back, mouse to look and aim, hand to cast. Keys `1` to
-`6` select a spell; left click or `Space` casts it, so the game works without a
+`9` select a spell; left click or `Space` casts it, so the game works without a
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
 `V` switches between first and third person at any time. `T` goes on to the next
 time of day, `G` to the next weather.
@@ -118,7 +135,7 @@ All spells work from the air. A strong blast in third person knocks her down.
 In third person the mouse turns the camera round her while she stands or hovers,
 so her face can be seen. When she moves or casts she turns to where it looks.
 
-She holds a wand. The first five spells start at its tip; for the slash it dissolves
+She holds a wand. The spells start at its tip; for the slash it dissolves
 into sparks and comes back afterwards. She is never quite still: she looks round, holds
 her hat in a storm, rubs her arms in snow, and follows a bird with her eyes.
 
@@ -190,6 +207,12 @@ src/rocks.js      → reads the stones of the pack, in pieces that fit together
 src/day.js        → time and weather as plain numbers and colours, for everything else
 src/sky.js        → sky, sun, moon, stars, painted clouds, haze
 src/weather.js    → falling rain and snow
+src/storm.js      → rules of the storm: its wind, its flashes
+src/storm-strikes.js → where its lightning strikes, and what it does there
+src/gusts.js      → its wind rolls what lies loose
+src/fog.js        → rules of the fog and of the holes in it
+src/fog-shader.js → draws the fog
+src/fog-veils.js  → thin veils over the lakes
 src/paint.js      → the two-tone anime light; wet and snowy things
 src/foliage.js    → materials of leaves and branches
 src/shapes.js     → the shapes that pieces are made of
@@ -209,6 +232,12 @@ src/villages.js   → where the villages are and what stands in them
 src/buildings.js  → towers, houses and all other kinds of buildings
 src/building-parts.js → what they are made of: walls, beams, roofs, legs, chimneys
 src/things.js     → wells, fences, hay, carts, boats, jetties, lanterns
+src/town.js       → where everything in the town stands, and its lanes
+src/town-buildings.js → the houses of the town
+src/town-things.js → fountain, water wheel, stalls and signs
+src/clock.js      → what moves in the town: clock, bell, wheel, fire, fountain, signs
+src/house-life.js → doors, shutters, lanterns, curtains and washing of all houses
+src/house-gardens.js → the small gardens and their fruit trees
 src/village-view.js → draws the sleeping villages
 src/motion.js     → boats rock, the sails of the windmill turn, buckets go down and up
 src/chimney-smoke.js → smoke from the chimneys
@@ -230,6 +259,9 @@ src/hand.js       → webcam → current gesture; never holds up the picture
 src/hand-worker.js → MediaPipe on its own thread; may not send anything out
 src/gestures.js   → pure logic: hold time, cooldown, gesture → spell
 src/spells.js     → the spells and their effects
+src/ice.js        → ice: what freezes, its spikes and crystals
+src/black-hole.js → the black hole: what it pulls in, how it looks
+src/purple-ball.js → the purple ball and its flight
 src/slash.js      → the pinch, the drawn line, the moment before the cut, the cut
 src/glow.js       → draws the picture with a glow and the purple world, lighter on slow computers
 src/debris.js     → breaking, burning, rebuilding, drawing the pieces
@@ -264,7 +296,7 @@ function updateReturning(piece, dt) {
 
 - **Unit (`npm test`):** gesture hold and cooldown, gesture → spell mapping,
   falling pieces, break and rebuild.
-- **Browser check:** load the game, cast all six spells by key, confirm no
+- **Browser check:** load the game, cast all nine spells by key, confirm no
   console errors, and take screenshots.
 - **By hand, by the owner:** real webcam gestures. These cannot be verified
   automatically, because they need a real hand in front of the camera.
@@ -281,7 +313,7 @@ function updateReturning(piece, dt) {
 ## Success Criteria
 
 - [ ] Camera on → fireball → collapsing tower is possible within 30 seconds
-- [ ] All six spells work by gesture and by key
+- [ ] All nine spells work by gesture and by key
 - [ ] The on-screen hand follows the real hand's position and turn; for the slash also its fingers
 - [ ] A fireball breaks a tower into at least 30 separately moving pieces
 - [ ] Broken buildings stay broken; Heal rebuilds them
