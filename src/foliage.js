@@ -126,9 +126,11 @@ function createPane(windows) {
     shader.vertexShader = `${ROOM_VERTEX}\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>\n${ROOM_PLACE}`);
     shader.fragmentShader = `uniform float windows;\n${ROOM_PAINT}\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
       if (isRoom > 0.5) {
+        // Broken or burnt, it is a dark board.
+        float isLit = smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));
         vec3 room = paintRoom(vColor.rgb) * vColor.rgb;
-        diffuseColor.rgb = room * 0.25;
-        totalEmissiveRadiance += room * mix(0.55, 0.9, windows) * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));
+        diffuseColor.rgb = mix(vec3(0.11, 0.075, 0.05), room * 0.25, isLit);
+        totalEmissiveRadiance += room * mix(0.55, 0.9, windows) * isLit;
       } else {
       float clear = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));
       vec3 glass = vColor.rgb / clear; // coloured glass colours its light
