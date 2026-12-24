@@ -2,6 +2,7 @@
 // break, burn and go back home. physics.js moves what is broken.
 import * as THREE from 'three';
 import { drawnScale, matterNumber } from './surface.js';
+import { creatureShapes } from './creature-forms.js';
 import { createShapeGeometry, materialOf as materialFor } from './shapes.js';
 import { LEAN, WIND_WAY } from './storm.js';
 
@@ -25,6 +26,7 @@ const CRACK_REACH = 14; // metres
 const CRACK_TIME = 0.45; // at most
 
 const FIRST_LIMIT = 256; // pieces of one shape
+const FEW = 16; // of a creature; they move all the time, and a short list is sent faster
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 // How far a blast throws each material
@@ -357,6 +359,7 @@ export function createPieceRenderer(scene, materials) {
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
   const size = new THREE.Vector3();
+  const shown = new THREE.Color();
   const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function createMesh(geometry, material, limit) {
@@ -383,11 +386,12 @@ export function createPieceRenderer(scene, materials) {
 
   // A place in the list for one more piece. A full list is replaced by one twice as long.
   function takePlace(shape) {
-    const entry = drawn[shape] ??= { mesh: createMesh(createShapeGeometry(shape), materials[materialFor(shape)], FIRST_LIMIT), free: [] };
+    const entry = drawn[shape] ??= { mesh: createMesh(createShapeGeometry(shape), materials[materialFor(shape)], creatureShapes[shape] ? FEW : FIRST_LIMIT), free: [] };
     if (entry.free.length > 0) return entry.free.pop();
     const { mesh } = entry;
     if (mesh.count === mesh.instanceMatrix.count) {
       const bigger = createMesh(mesh.geometry, mesh.material, mesh.count * 2);
+      bigger.instanceMatrix.needsUpdate = bigger.instanceColor.needsUpdate = true;
       bigger.instanceMatrix.array.set(mesh.instanceMatrix.array);
       bigger.instanceColor.array.set(mesh.instanceColor.array);
       bigger.count = mesh.count;
@@ -414,10 +418,14 @@ export function createPieceRenderer(scene, materials) {
           }
           place.copy(piece.position).addScaledVector(swayOf(piece, structure, time, storm), 1 - piece.frost); // ice stands still
           matrix.compose(place, piece.rotation, drawnScale(piece.scale, piece.leaf, size));
+          mesh.visible = true;
           mesh.setMatrixAt(piece.index, matrix);
-          mesh.setColorAt(piece.index, piece.color);
           mesh.instanceMatrix.needsUpdate = true;
-          mesh.instanceColor.needsUpdate = true;
+          mesh.getColorAt(piece.index, shown);
+          if (isNew || Math.abs(shown.r - piece.color.r) + Math.abs(shown.g - piece.color.g) + Math.abs(shown.b - piece.color.b) > 1e-4) { // most only move
+            mesh.setColorAt(piece.index, piece.color);
+            mesh.instanceColor.needsUpdate = true;
+          }
           piece.changed = false;
         }
       }
@@ -431,6 +439,7 @@ export function createPieceRenderer(scene, materials) {
         mesh.setMatrixAt(piece.index, nowhere);
         mesh.instanceMatrix.needsUpdate = true;
         free.push(piece.index);
+        mesh.visible = free.length < mesh.count; // an empty list costs a call for each shadow, too
         piece.index = undefined;
         piece.changed = true;
       }
