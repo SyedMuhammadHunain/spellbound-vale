@@ -163,7 +163,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
         asked = piece.limb;
         if (asked === holed && /^(arm|leg)/.test(asked)) return false;
         const limb = pieces.filter((p) => p.limb === piece.limb);
-        return limb.filter((p) => p.state === 'solid').length <= limb.length * 0.65;
+        return limb.filter((p) => p.state === 'solid').length <= limb.length * 0.75;
       },
       get isHeldWhole() { return creature.state === 'lifted'; },
       carry(center) {

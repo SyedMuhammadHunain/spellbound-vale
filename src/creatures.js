@@ -56,7 +56,7 @@ export const ANSWERS = {
     slash: { does: 'an arm or a leg is cut off', life: 30, stuns: 0.4, breaks: 3 },
     ice: { does: 'one limb is frozen, and the next hit breaks it', life: 6, freezes: 2.5, breaks: 0 },
     hole: { does: 'too heavy to be moved, so it goes stone by stone', life: 22, each: true, drags: 0, breaks: 4 },
-    ball: { does: 'a round hole in it', life: 110, stuns: 1.2, breaks: 6 },
+    ball: { does: 'a round hole in it', life: 100, stuns: 1.2, breaks: 2 },
   },
 };
 
