@@ -249,11 +249,156 @@ export const TOWN_KINDS = {
       b.chimney([1.5, -1], 6.9, 9.3, { layer: 10 });
     },
   },
-  pottery: { width: 5.6, depth: 4.4, reach: 5.4, height: 6, build: plain },
-  candleShop: { width: 5.2, depth: 4.4, reach: 5, height: 6.4, build: plain },
-  marketHall: { width: 7.8, depth: 5.2, reach: 6.4, height: 9.6, build: plain },
-  bakery: { width: 6.2, depth: 4.8, reach: 6.4, height: 8, build: plain },
-  smithy: { width: 6.2, depth: 5, reach: 5.8, height: 6.6, build: plain },
+  pottery: { // low, under a wide bent roof; pots stand on shelves beside the door
+    width: 5.8, depth: 4.4, reach: 5.4, height: 6.4,
+    build(b, { roof, width, depth }) {
+      const clay = ['#c8663c', '#b9562f', '#d98a55', '#8f9fa8'];
+      const plaster = '#f3dcc0';
+      b.walls({ width, depth, rows: 3, size: 1.2, color: plaster, burns: true, matter: 'plaster', shutters: '#4f7a8f',
+        doors: [{ side: 0, at: 2 }], windows: [{ side: 0, at: 0 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.timber({ width, depth, rows: 3, every: 3 });
+      b.roof({ width, depth, from: FLOOR, rise: 3, line: 'bent', rows: 5, size: 1.3, color: roof, layer: 4, gable: plaster, over: 0.6, sag: 0.15 });
+      b.chimney([-1.7, -0.9], 4.4, 6.1, { layer: 8, wide: 0.8, color: ['#c27a55', '#b56d4a', '#cf8c66'] });
+      const [x, z] = [1.95, depth / 2 + 0.5];
+      for (const y of [0.45, 1.05]) {
+        b.add('box', [x, y, z], [1.7, 0.08, 0.5], COLORS.boards, { layer: 1, burns: true });
+        for (let i = 0; i < 4; i++) b.add('log', [x - 0.62 + i * 0.42, y + 0.22, z], [0.3 + b.random() * 0.08, 0.36, 0.3], clay, { turn: [i % 2 ? Math.PI : 0, 0, 0], layer: 2 });
+      }
+      for (const way of [-1, 1]) b.add('box', [x + way * 0.85, 0.6, z], [0.1, 1.2, 0.5], COLORS.beam, { layer: 0, burns: true });
+      for (const [px, wide] of [[-2.3, 0.75], [-1.55, 0.5]]) b.add('log', [px, wide * 0.55, z], [wide, wide * 1.1, wide], clay, { turn: [Math.PI, 0, 0], layer: 0 });
+    },
+  },
+  candleShop: { // small, with a very steep roof, a round window and an awning
+    width: 5, depth: 4.4, reach: 4.8, height: 7.4,
+    build(b, { roof, width, depth }) {
+      const plaster = '#efe0ee';
+      b.walls({ width, depth, rows: 3, size: 1.25, color: plaster, burns: true, matter: 'plaster', frame: '#8a5bc4',
+        doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 0 }, { side: 0, at: 3 }, { side: 0, at: 2 }, { side: 2, at: 1 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.roof({ width, depth, from: FLOOR, rise: 4, rows: 5, size: 1.25, color: roof, layer: 4, gable: plaster, over: 0.4, end: 0.45, sag: 0.05 });
+      dormer(b, 0, 4.1, 1.35, roof, 5);
+      awning(b, { x: 0.95, z: depth / 2 + 0.2, y: 2.3, wide: 2.6, deep: 1, color: '#8a5bc4', layer: 3 });
+      b.add('box', [1.2, 0.8, depth / 2 + 0.55], [2, 0.1, 0.5], COLORS.boards, { layer: 1, burns: true });
+      for (const x of [0.35, 2.05]) b.add('box', [x, 0.38, depth / 2 + 0.55], [0.12, 0.76, 0.4], COLORS.beam, { layer: 0, burns: true });
+      for (let i = 0; i < 5; i++) {
+        const high = 0.22 + (i % 3) * 0.1;
+        b.add('log', [0.45 + i * 0.37, 0.85 + high / 2, depth / 2 + 0.55], [0.13, high, 0.13], ['#fff6e0', '#f2b8c6', '#b9d8ee'], { layer: 2, burns: true, matter: 'plain' });
+        b.add('box', [0.45 + i * 0.37, 0.9 + high, depth / 2 + 0.55], [0.05, 0.09, 0.05], '#ffc04a', { layer: 2, isWindow: true });
+      }
+    },
+  },
+  marketHall: { // she can walk through below; above is a hall of timber
+    width: 7.8, depth: 5.2, reach: 6.4, height: 11.6,
+    build(b, { roof, width, depth }) {
+      const [w, d] = [width / 2 - 0.4, depth / 2 - 0.4];
+      const places = [[-w, d], [-w / 3, d], [w / 3, d], [w, d], [-w, -d], [-w / 3, -d], [w / 3, -d], [w, -d]];
+      for (const [x, z] of places) {
+        b.add('box', [x, 0.16, z], [0.86, 0.32, 0.86], COLORS.frame, { layer: 0 });
+        b.post([x, z], 0.32, 2.5, { wide: 0.58, color: COLORS.stone, layer: 0, size: 1.1, burns: false });
+        b.add('box', [x, 2.62, z], [0.84, 0.24, 0.84], COLORS.frame, { layer: 2 });
+      }
+      for (const way of [-1, 1]) {
+        for (const x of [-w * 2 / 3, 0, w * 2 / 3]) for (const side of [-1, 1]) { // the arches
+          b.add('box', [x + side * 0.62, 2.74, way * d], [0.72, 0.34, 0.46], COLORS.frame, { turn: [0, 0, -side * 0.5], layer: 2 });
+        }
+        b.row([-w - 0.3, 3.08, way * d], [w + 0.3, 3.08, way * d], { size: 1.3, high: 0.34, deep: 0.6, color: COLORS.stone, layer: 3 });
+        b.row([way * w, 3.08, d - 0.3], [way * w, 3.08, 0.3 - d], { size: 1.3, high: 0.34, deep: 0.6, color: COLORS.stone, layer: 3 });
+      }
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) b.add('box', [(i - 2.5) * 1.3, 3.33, (j - 1) * 1.72], [1.29, 0.16, 1.71], COLORS.boards, { layer: 4, burns: true });
+      const up = 3.42;
+      b.walls({ width, depth, from: up, rows: 2, size: 1.3, color: CREAM, burns: true, matter: 'plaster', layer: 5, windowRow: 0, shutters: roof,
+        windows: [...[0, 2, 3, 5].flatMap((at) => [{ side: 0, at }, { side: 2, at }]), { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.timber({ width, depth, from: up, rows: 2, layer: 5, every: 2.6 });
+      b.roof({ width, depth, from: up + 1.8, rise: 2.8, rows: 4, size: 1.35, color: roof, layer: 8, gable: CREAM, sag: 0.05, over: 0.55 });
+      // A small open tower on the ridge, with a flag
+      for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) b.add('box', [x, 8.6, z], [0.16, 1.3, 0.16], COLORS.frame, { layer: 11 });
+      for (const way of [-1, 1]) for (const [turn, x, z] of [[[0, 0, -way * 0.75], way * 0.36, 0]]) b.add('box', [x, 9.55, z], [1, 0.14, 1.4], roof, { turn, layer: 12, burns: true, matter: 'tiles' });
+      b.add('log', [0, 10.3, 0], [0.1, 1.4, 0.1], COLORS.beam, { layer: 13, burns: true });
+      for (let i = 0; i < 3; i++) b.add('box', [0.27 + i * 0.4, 10.7 - i * 0.04, 0], [0.4, 0.5 - i * 0.12, 0.04], '#f0b429', { layer: 13, burns: true, matter: 'plain', waves: 0.3 + i * 0.4 });
+    },
+  },
+  bakery: { // a round oven leans at its side, with the biggest chimney of the town
+    width: 6, depth: 4.8, reach: 6.4, height: 9.4, smokes: true,
+    build(b, { roof, width, depth }) {
+      const plaster = '#f8e3b6';
+      const brick = ['#c27a55', '#b56d4a', '#cf8c66', '#a9623f'];
+      b.walls({ width, depth, rows: 3, size: 1.2, color: plaster, burns: true, matter: 'plaster', shutters: '#c9553f',
+        doors: [{ side: 0, at: 3 }], windows: [{ side: 0, at: 0 }, { side: 0, at: 1 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 1, at: 2 }] });
+      b.timber({ width, depth, rows: 3, every: 3 });
+      b.roof({ width, depth, from: FLOOR, rise: 3.4, rows: 5, size: 1.3, color: roof, layer: 4, gable: plaster, over: 0.6 });
+      dormer(b, 0.9, 3.95, 1.6, roof, 5);
+      // The oven
+      const x = -width / 2 - 1;
+      for (const [r, [radius, high]] of [[1.45, 0.7], [1.35, 0.7], [0.95, 0.5]].entries()) {
+        const y = [0.35, 1.05, 1.62][r];
+        for (let i = 0; i < 8; i++) {
+          const angle = ((i + (r % 2) / 2) / 8) * Math.PI * 2;
+          if (Math.sin(angle) * radius > 1.05) continue; // in the wall
+          const isMouth = r === 1 && i === 0;
+          b.add('box', [x + Math.sin(angle) * radius, y, Math.cos(angle) * radius], [((2 * Math.PI * radius) / 8) * 1.04, high, 0.5], isMouth ? '#ff8a3a' : brick, { turn: [0, angle, 0], layer: r, matter: 'stone', isWindow: isMouth });
+        }
+      }
+      b.add('log', [x, 1.95, 0], [1.7, 0.4, 1.7], brick, { layer: 3, matter: 'rock' });
+      for (let i = 0; i < 8; i++) b.add('box', [x, 2.45 + i * 0.8, -0.35], [1.25 - i * 0.05, 0.795, 1.25 - i * 0.05], brick, { layer: 3 + i, matter: 'stone' });
+      b.add('box', [x, 8.86, -0.35], [1.25, 0.22, 1.25], COLORS.frame, { layer: 11, isChimneyTop: true });
+      // Bread and cake under an awning
+      awning(b, { x: -1.7, z: depth / 2 + 0.2, y: 2.35, wide: 2.8, deep: 1.15, color: '#d8433b', layer: 3 });
+      b.row([-3, 0.85, depth / 2 + 0.65], [-0.4, 0.85, depth / 2 + 0.65], { size: 1.3, high: 0.1, deep: 0.7, color: COLORS.boards, layer: 1, burns: true });
+      for (const at of [-2.85, -1.7, -0.55]) b.add('box', [at, 0.4, depth / 2 + 0.65], [0.12, 0.8, 0.6], COLORS.beam, { layer: 0, burns: true });
+      for (let i = 0; i < 6; i++) b.add('log', [-2.7 + i * 0.4, 1, depth / 2 + 0.65 + (i % 2) * 0.12], [0.26, 0.42, 0.2], ['#d99a4e', '#c98438', '#e6b26a'], { turn: [Math.PI / 2, 0, 0.3 * (i % 3)], layer: 2, burns: true, matter: 'plain' });
+    },
+  },
+  smithy: { // open to the front; hearth: the middle of its fire, see clock.js
+    width: 6.4, depth: 5, reach: 5.8, height: 7.6, smokes: true, motion: 'glowing', axes: {}, hearth: [-1.5, 1.3, -1.1],
+    build(b, { roof, width, depth, hearth: [hx, hy, hz] }) {
+      const [w, d] = [width / 2, depth / 2];
+      for (let r = 0; r < 3; r++) {
+        const own = { size: 1.25, high: 0.89, deep: 0.46, color: COLORS.stone, layer: r };
+        const y = (r + 0.5) * 0.9;
+        b.row([w, y, -d], [-w, y, -d], own);
+        b.row([-w, y, -d + 0.24], [-w, y, d - 1.2], own);
+        b.row([w, y, d - 2.4], [w, y, -d + 0.24], own);
+      }
+      for (const x of [-w + 0.1, 0.4, w - 0.1]) b.post([x, d - 0.1], 0, 2.6, { wide: 0.32, size: 1.3 });
+      b.row([-w, 2.72, d - 0.1], [w, 2.72, d - 0.1], { size: 1.6, high: 0.3, deep: 0.36, color: COLORS.beam, layer: 3, burns: true });
+      b.roof({ width, depth, from: 2.85, rise: 2.4, rows: 4, size: 1.3, color: roof, layer: 4, gable: COLORS.boards, over: 0.6, end: 0.4 });
+      // The forge, with its hood and chimney
+      for (const x of [-0.6, 0.6]) b.add('box', [hx + x, 0.45, hz], [1.19, 0.9, 1.3], COLORS.stone, { layer: 0 });
+      for (const [x, z] of [[-0.35, 0.1], [0.3, 0.2], [0, -0.25]]) b.add('box', [hx + x, 0.98, hz + z], [0.55, 0.2, 0.5], '#ff7a24', { turn: [0, x * 2, 0], layer: 1, isWindow: true });
+      for (const x of [-0.85, 0.85]) b.add('box', [hx + x, 1.25, hz - 0.2], [0.3, 0.7, 0.9], COLORS.stone, { layer: 1 });
+      b.add('box', [hx, 2.05, hz - 0.15], [2, 0.9, 1.1], ['#7d7a78', '#716e6c'], { layer: 2, matter: 'stone' });
+      b.chimney([hx, hz - 0.2], 2.5, 6.9, { layer: 3, wide: 0.95 });
+      // Anvil, water and tools
+      b.add('log', [0.9, 0.28, 0.2], [0.62, 0.56, 0.62], COLORS.logs, { layer: 0, burns: true });
+      b.add('box', [0.9, 0.64, 0.2], [0.3, 0.18, 0.26], IRON, { layer: 1 });
+      b.add('box', [0.9, 0.8, 0.2], [0.85, 0.16, 0.32], IRON, { layer: 1 });
+      b.add('box', [0.75, 0.93, 0.22], [0.34, 0.1, 0.12], '#8a8f98', { turn: [0, 0.5, 0], layer: 2 });
+      b.add('log', [2.3, 0.4, -1.4], [0.8, 0.8, 0.8], COLORS.boards, { layer: 0, burns: true });
+      b.add('log', [2.3, 0.78, -1.4], [0.66, 0.06, 0.66], '#3f8fb8', { layer: 0, matter: 'plain' });
+      b.add('box', [0.9, 1.9, -d + 0.32], [2.2, 0.1, 0.1], COLORS.beam, { layer: 1, burns: true });
+      for (let i = 0; i < 5; i++) {
+        b.add('box', [0.1 + i * 0.4, 1.55, -d + 0.34], [0.07, 0.66, 0.05], IRON, { layer: 1 });
+        b.add('box', [0.1 + i * 0.4, 1.24, -d + 0.36], [0.2 + (i % 2) * 0.1, 0.13, 0.08], '#8a8f98', { layer: 1 });
+      }
+    },
+  },
   mill: { width: 5.4, depth: 4.6, reach: 5.2, height: 9, build: plain },
-  weaver: { width: 6, depth: 4.6, reach: 5.6, height: 7, build: plain },
+  weaver: { // of dark boards, with coloured cloth on a frame beside the door
+    width: 6, depth: 4.6, reach: 6, height: 7.6,
+    build(b, { roof, width, depth }) {
+      const boards = ['#8f6a4c', '#866244', '#9a7455'];
+      b.walls({ width, depth, rows: 2, size: 1.2, color: COLORS.stone, thick: 0.46, frame: COLORS.frame,
+        doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 3 }, { side: 2, at: 2 }, { side: 1, at: 1 }] });
+      b.walls({ width, depth, from: 1.8, rows: 2, size: 1.2, color: boards, burns: true, layer: 2, windowRow: 1, shutters: '#e0a63a',
+        windows: [{ side: 0, at: 1 }, { side: 0, at: 3 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 1, at: 2 }, { side: 3, at: 1 }] });
+      b.timber({ width, depth, from: 1.8, rows: 2, layer: 2, every: 3 });
+      b.roof({ width, depth, from: 3.6, rise: 3, line: 'bent', rows: 5, size: 1.3, color: roof, layer: 5, gable: boards, over: 0.65, sag: 0.18 });
+      b.chimney([1.9, -0.9], 5.2, 7.2, { layer: 9 });
+      const z = depth / 2 + 1.5;
+      for (const x of [0.3, 2.9]) b.post([x, z], 0, 2.1, { wide: 0.13, size: 1.05 });
+      b.add('box', [1.6, 2.05, z], [2.9, 0.1, 0.1], COLORS.beam, { layer: 1, burns: true });
+      ['#d8433b', '#f0b429', '#3f8f9f', '#8a5bc4'].forEach((color, i) => {
+        for (const up of [0, 1]) b.add('box', [0.68 + i * 0.62, 1.62 - up * 0.76, z], [0.54, 0.78, 0.04], color, { layer: 1, burns: true, matter: 'plain', waves: 0.25 + up * 0.35 });
+      });
+    },
+  },
 };

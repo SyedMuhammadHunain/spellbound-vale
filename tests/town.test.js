@@ -7,11 +7,11 @@ import { forestSites } from '../src/forest.js';
 import { groundHeight, riverAt, waterAt } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { pathAt, pathDistance, PATHS } from '../src/paths.js';
+import { createPhysics } from '../src/physics.js';
 import { LANES, MARKET, ROAD, TOWN, townSites } from '../src/town.js';
 
 const sites = townSites();
 const buildings = sites.filter((s) => s.isBuilding);
-const done = buildings.filter((s) => s.build.name !== 'plain'); // the others are still simple blocks
 const paving = sites.filter((s) => s.kind === 'paving');
 const inWater = (s) => s.isOnWater;
 
@@ -110,7 +110,7 @@ test('the same town on every start', () => {
 });
 
 test('no house has a piece outside of its reach, above its height, or hanging in the air', () => {
-  for (const site of done) {
+  for (const site of buildings) {
     const { pieces } = site.create();
     assert.ok(pieces.length > 90 && pieces.length <= 380, `${site.kind}: ${pieces.length} pieces`);
     const balls = pieces.map((p) => ({ p, size: p.scale.length() / 2 }));
@@ -124,7 +124,7 @@ test('no house has a piece outside of its reach, above its height, or hanging in
 });
 
 test('each house breaks and heals to what it was, and its wood burns but not its stone', () => {
-  for (const site of done) {
+  for (const site of buildings.filter((s) => s.kind !== 'mill')) {
     const structure = site.create();
     explode([structure], structure.center.clone().add(new THREE.Vector3(1, 1.5, 1)), 5, 8, false);
     assert.ok(isDamaged(structure), site.kind);
@@ -142,4 +142,16 @@ test('at least three shapes of houses have two floors', () => {
     return s.kind !== 'clockTower' && Math.min(...windows) < 2 && Math.max(...windows) > 3.1;
   }).map((s) => s.kind));
   for (const kind of ['inn', 'cornerHouse', 'gableHouse', 'jettyHouse']) assert.ok(two.has(kind), kind);
+});
+
+test('she can walk into the smithy and right through the market hall', () => {
+  for (const [kind, from, to] of [['smithy', [1.6, 5], [1.6, -0.6]], ['marketHall', [0, 5], [0, -5]]]) {
+    const site = buildings.find((s) => s.kind === kind);
+    const physics = createPhysics([site.create()]);
+    const [[x0, z0], [x1, z1]] = [placeOn(site, ...from), placeOn(site, ...to)];
+    const walker = physics.addWalker(new THREE.Vector3(x0, groundHeight(x0, z0) + 0.05, z0));
+    const far = Math.hypot(x1 - x0, z1 - z0);
+    for (let t = 0; t < far / 3 + 0.3; t += 1 / 60) { physics.update(1 / 60); walker.move(((x1 - x0) / far) / 20, ((z1 - z0) / far) / 20, 1 / 60); }
+    assert.ok(Math.hypot(walker.feet.x - x0, walker.feet.z - z0) > far - 0.4, `${kind}: she came only ${Math.hypot(walker.feet.x - x0, walker.feet.z - z0)} m far`);
+  }
 });
