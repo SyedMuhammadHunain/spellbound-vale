@@ -17,6 +17,8 @@ const ROLLS_AT = 0.85; // how high its middle is over the ground, compared with 
 const PURPLE = 0.8; // how purple the world gets; the ball itself must stay bright
 const PURPLE_IN = 0.4; // seconds
 const PURPLE_OUT = 0.6;
+const MELTS = 0.5; // seconds: until then a blue and a red light circle, and melt into the ball
+const TWINS = { apart: 0.62, size: 0.17 }; // metres
 const TRACK_WIDE = 0.8; // compared with its radius
 const TOLD_EVERY = 7; // metres: birds, spikes of ice and lilies feel it
 const SPLASH_EVERY = 2;
@@ -46,6 +48,21 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
     hand.fingertip.getWorldPosition(tip);
     position.copy(tip).addScaledVector(forward, AHEAD).add(forward.copy(ASIDE).applyQuaternion(camera.quaternion));
     position.y = Math.max(position.y, groundHeight(position.x, position.z) + SMALL);
+  }
+
+  // The two lights before the wand. They circle faster and faster until they are one.
+  function circle(dt) {
+    const { age, position } = ball;
+    const apart = TWINS.apart * (1 - (age / MELTS) ** 3);
+    for (const back of [0, 0.5]) {
+      const angle = 1 + (age - back * dt) ** 2 * 55;
+      ['blueLight', 'redLight'].forEach((kind, i) => {
+        const turned = angle + i * Math.PI;
+        tip.set(Math.cos(turned) * apart, Math.sin(turned) * apart, Math.sin(turned + 0.8) * apart * 0.5).applyQuaternion(camera.quaternion).add(position);
+        effects.twin(kind, tip, TWINS.size * smoothstep(age, 0, 0.15));
+      });
+    }
+    if (age + dt >= MELTS) effects.melted(position);
   }
 
   function letGo() {
@@ -152,11 +169,13 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
         if (ball.isGrowing) {
           ball.radius = SMALL * smoothstep(ball.age, 0, GROWS_FOR) ** 0.7;
           hold(ball.position);
-          effects.ballGrows(ball.position, ball.radius, dt);
+          if (ball.age < MELTS) circle(dt);
+          else effects.ballGrows(ball.position, ball.radius, dt);
           if (ball.age >= GROWS_FOR) letGo();
         } else fly(dt);
       }
-      effects.showBall(ball, purple);
+      const melted = ball?.isGrowing ? smoothstep(ball.age, MELTS * 0.8, MELTS * 1.15) : 1;
+      effects.showBall(ball && { position: ball.position, radius: ball.radius * melted }, purple);
     },
   };
 }

@@ -21,6 +21,12 @@ const SHAPES = {
   leaf: `
     float side = place.x + (noise(vec2(seed, place.y)) - 0.5) * 0.12;
     return abs(side) > 0.62 * pow(1.0 - place.y * place.y, 0.8) ? -1.0 : abs(side) < 0.06 ? 0.1 : side > 0.0 ? 1.0 : 0.3;`,
+  // Five round petals about a small middle
+  flower: `
+    float angle = atan(place.y, place.x) + seed + drawn * 0.02;
+    float away = length(place);
+    float edge = 0.62 + 0.36 * abs(cos(angle * 2.5));
+    return away > edge ? -1.0 : away < 0.24 ? 1.0 : abs(sin(angle * 2.5)) > 0.97 || away < 0.34 ? 0.1 : 0.3;`,
   // A round, uneven lump
   lump: `
     float angle = atan(place.y, place.x);
@@ -96,6 +102,17 @@ export const KINDS = {
   pull: { shape: 'tongue', colors: ['#ffe2c4', '#ff6a5a', '#7a1420'], glow: 1.15, limit: 160, long: 9, along: 1, grows: [0.6, 1], tears: 0.8 },
   darkPull: { shape: 'tongue', colors: ['#080206', '#1a060e', '#8a1c2a'], limit: 120, long: 9, along: 1, grows: [0.6, 1], tears: 0.8 },
   holeRing: { shape: 'ring', colors: ['#ffe2c4', '#ff6a5a'], glow: 1.6, limit: 8, grows: [0.1, 1], tears: 0.5 },
+  // For the scenes of the spells, see scene-view.js
+  gather: { shape: 'tongue', colors: ['#fff3b0', '#ffb03a', '#e04a10'], glow: 2, limit: 80, long: 10, along: 1, grows: [1, 0.4], tears: 0.9 },
+  pebble: { shape: 'lump', isLit: true, colors: ['#b9b3c9', '#8a83a0'], limit: 80, slows: 1.6, grows: [0.8, 1], tears: 0.8 },
+  gust: { shape: 'tongue', colors: ['#f2fffb', '#a9e8dc', '#5fb3a8'], glow: 1.3, limit: 160, long: 13, along: 1, grows: [0.5, 1], tears: 0.6 },
+  blossom: { shape: 'flower', colors: ['#ffd84a', '#ffe3ee', '#ff8fb8'], glow: 1.3, limit: 60, slows: 0.8, drifts: true, grows: [0.2, 1], tears: 0.75 },
+  thread: { shape: 'tongue', colors: ['#fbffe0', '#a6ff7a', '#2fc75a'], glow: 1.8, limit: 120, long: 12, along: 1, grows: [0.7, 1], tears: 0.7 },
+  burst: { shape: 'star', colors: ['#fff0b8', '#ff8a2b'], glow: 1.9, limit: 8, grows: [0.7, 1], tears: 0.5 },
+  wall: { shape: 'tongue', colors: FIRE, glow: 1.6, limit: 160, long: 2.6, foot: 1, near: 0.8, grows: [0.5, 1], tears: 0.5 },
+  eclipse: { shape: 'star', colors: ['#ffe9c9', '#ff7a3a'], glow: 1.8, limit: 8, grows: [0.4, 1], tears: 0.6 },
+  blueLight: { shape: 'lump', colors: ['#f0fbff', '#4aa8ff'], glow: 2, limit: 80, grows: [1, 0.3], tears: 0.7 },
+  redLight: { shape: 'lump', colors: ['#fff0f0', '#ff4a5e'], glow: 2, limit: 80, grows: [1, 0.3], tears: 0.7 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
 

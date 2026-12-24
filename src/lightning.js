@@ -142,8 +142,12 @@ export function createLightning(scene) {
   }
 
   return {
-    // Draws a bolt that jumps to 2 or 3 shapes. look: see shapeBolt.
-    strike(from, to, look) {
+    // Draws a bolt that jumps to 2 or 3 shapes. look: see shapeBolt; with holds it keeps one shape for so many seconds.
+    strike(from, to, look = {}) {
+      if (look.holds) {
+        for (const piece of shapeBolt(from, to, look).pieces) write(piece, clock.value + piece.at * look.holds * 0.6, clock.value + look.holds, 0);
+        return;
+      }
       const shapes = Math.random() < 0.5 ? 2 : 3;
       for (let shape = 0; shape < shapes; shape++) {
         const begin = clock.value + (shape * SHAPES_TIME) / shapes;

@@ -25,7 +25,7 @@ const REST = {
 // cast: from the moment she casts. hit: from the moment it arrives, for those that fly.
 export const SCENES = {
   fireball: {
-    dark: '#120202', light: '#d8641c', wait: 0.12,
+    dark: '#0e0101', light: '#c8470f', wait: 0.12,
     cast: {
       world: [[0, 1], [0.05, 0.3], [0.12, 0.3], [0.2, 1]],
       amount: [[0, 0], [0.09, 0.9], [0.2, 0.86], [0.55, 0.45], [0.95, 0]],
@@ -60,7 +60,7 @@ export const SCENES = {
     },
   },
   storm: {
-    dark: '#010d0d', light: '#4f8f86',
+    dark: '#000c10', light: '#26787a',
     cast: {
       world: [[0, 1], [0.08, 0.7], [0.4, 0.75], [0.6, 1]],
       amount: [[0, 0], [0.12, 0.9], [0.5, 0.85], [0.85, 0]],
@@ -128,6 +128,9 @@ const SHORT = {
 };
 const OWN_FULL = [[0, 0], [0.12, 1], [0.42, 1], [0.8, 0]]; // the colour of slash and ball at a last blow
 
+// The clouds of a full lightning hang so high above the place that they are still in her view.
+export const cloudHeight = (eyes, at) => Math.max(13, Math.hypot(at.x - eyes.x, at.z - eyes.z) * 0.5);
+
 const smooth = (t) => t * t * (3 - 2 * t);
 function along(line, age) {
   const next = line.findIndex(([time]) => time > age);
@@ -143,7 +146,8 @@ export function sceneAt(lines, age) {
 }
 
 // mayFlash() is asked before a colour comes, see effects.js. isOnWay(): something she has cast still flies.
-// draw(spell, part, isFull, { from, at }) is called for each scene; from: the tip of her wand, at: where the spell goes.
+// draw(spell, part, isFull, { from, at, pieces }) is called for each scene; from: the tip of her wand,
+// at: where the spell goes, pieces: of what is healed.
 export function createScenes({ mayFlash = () => true, isOnWay = () => false, draw = () => {} } = {}) {
   const lastCast = {}; // when each spell was cast
   let clock = 0;
@@ -181,13 +185,14 @@ export function createScenes({ mayFlash = () => true, isOnWay = () => false, dra
     isCalm: false,
 
     // Returns how many seconds the spell itself has to wait.
-    cast(spell, { from, at }) {
+    cast(spell, places) {
+      const { from, at } = places;
       const scene = SCENES[spell];
       isFull[spell] = !(clock - lastCast[spell] < RESTS);
       lastCast[spell] = clock;
       if (isFull[spell]) begin(spell, scene.cast, scene.hit ? from : at);
       else if (!scene.hit && !scene.isOwn) begin(spell, SHORT, at);
-      draw(spell, 'cast', isFull[spell], { from, at });
+      draw(spell, 'cast', isFull[spell], places);
       return isFull[spell] ? scene.wait ?? 0 : 0;
     },
 

@@ -8,6 +8,7 @@ import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild
 import { createCutPlane, createSlashMoment, crossesWater, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
+import { cloudHeight } from './scenes.js';
 import { addRound } from './waves.js';
 import { createBlackHole } from './black-hole.js';
 import { createIce } from './ice.js';
@@ -25,6 +26,7 @@ const STORM_TIME = 7;
 const STORM_RADIUS = 13;
 const BIG_FIRE = 12; // burning pieces
 const MAX_TREES = 28; // that heal can grow
+const GROWS_FOR = 0.7; // seconds until the whirl of a storm stands
 const SMALL_STONE = 2; // metres; bigger ones are not lifted whole
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -34,14 +36,18 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // onMagic(point, radius) is called where a new spell works without one: birds are afraid of it.
 // onBallFlies() is called when the purple ball leaves the wand.
 // onPull(point, reach, dt) is called for every picture while a black hole is open.
+// scenes: see scenes.js; without them every spell just comes.
+const NO_SCENES = { cast: () => 0, hit() {} };
 // Strokes that jump off the fingertip
+const GREAT_BOLT = { thick: 2.6, branches: 13 };
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {} }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, scenes = NO_SCENES }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
   let held = null;
+  let waiting = []; // { left, spell, begin }: spells whose scene has begun
   const moment = createSlashMoment();
   const direction = new THREE.Vector3();
   const step = new THREE.Vector3();
@@ -93,7 +99,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     if (kind === 'fire') effects.light(point, '#ff7a1f', 130, 4); // lightning brings its own
   }
 
-  const ice = createIce({ world, effects, onMagic, meets: (point) => pieceNear(point, 0.4, (p) => p.state !== 'held' && p.scale.x > 0.01) !== null });
+  const ice = createIce({ world, effects, onMagic, onHit: (point) => scenes.hit('ice', point), meets: (point) => pieceNear(point, 0.4, (p) => p.state !== 'held' && p.scale.x > 0.01) !== null });
 
   const purpleBall = createPurpleBall({
     camera, aimStart, hand, world, effects, onFly: onBallFlies,
@@ -105,7 +111,30 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   const blackHole = createBlackHole({ camera, world, effects, fliers: [fireballs, ice.splinters], onMagic, onPull });
 
+  const tipOfWand = () => hand.fingertip.getWorldPosition(new THREE.Vector3());
+
+  function after(spell, wait, begin) {
+    if (wait > 0) waiting.push({ spell, left: wait, wait, begin });
+    else begin();
+  }
+  function updateWaiting(dt) {
+    if (waiting.length === 0) return;
+    const ready = [];
+    for (const one of waiting) {
+      one.left -= dt;
+      if (one.left <= 1e-6) ready.push(one);
+      else if (one.spell === 'fireball') effects.smallSun(tipOfWand(), 1 - one.left / one.wait);
+    }
+    waiting = waiting.filter((one) => !ready.includes(one));
+    for (const { begin } of ready) begin();
+  }
+
   function castFireball() {
+    const tip = tipOfWand();
+    after('fireball', scenes.cast('fireball', { from: tip, at: tip }), throwFireball);
+  }
+
+  function throwFireball() {
     const target = aim().point;
     const position = hand.fingertip.getWorldPosition(new THREE.Vector3());
     const velocity = target.sub(position).normalize().multiplyScalar(FIREBALL_SPEED);
@@ -145,10 +174,20 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     }).filter(isSame);
   }
 
+  // Where the spell goes when its scene is over. Aimed at the moment it was cast.
   function castLightning() {
     const { point } = aim();
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
-    effects.lightning(sky, point, thingsNear(point), placesOnWater(point));
+    const wait = scenes.cast('lightning', { from: tipOfWand(), at: point });
+    if (wait > 0) {
+      sky.set(point.x, point.y + cloudHeight(camera.position, point), point.z);
+      effects.leader(sky, point, wait);
+    }
+    after('lightning', wait, () => strike(sky, point, wait > 0 ? GREAT_BOLT : {}));
+  }
+
+  function strike(sky, point, look) {
+    effects.lightning(sky, point, thingsNear(point), placesOnWater(point), undefined, look);
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
     const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !waterAt(point.x, point.z);
     if (isGround) for (const place of effects.mark(point)) if (!ice.isFrozenAt(place)) world.burnPlants(place, 0.6);
@@ -168,6 +207,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       if (!isWhole) putOut(p);
     }
     if (!isWhole) collapse(structure);
+    scenes.cast('telekinesis', { from: camera.position, at: center.clone() });
   }
 
   function release(isThrown) {
@@ -183,6 +223,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const { point } = aim();
     camera.getWorldDirection(direction).setY(0).normalize();
     storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME, untilWave: 0 };
+    scenes.cast('storm', { from: tipOfWand(), at: point.clone() });
   }
 
   function castHeal() {
@@ -203,6 +244,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     }
     effects.heal(point, 2.5);
     effects.light(point, '#7dff9a', 250);
+    scenes.cast('heal', { from: tipOfWand(), at: broken?.center.clone() ?? point, pieces: broken?.pieces });
   }
 
   function growTree(point) {
@@ -230,6 +272,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
         const hitGround = position.y < groundHeight(position.x, position.z) + 0.2 || isUnderwater(position.x, position.y, position.z) || fallingWaterAt(position);
         if (hitPiece || hitGround) {
           blast(position.clone(), FIREBALL_RADIUS, 11, 'fire');
+          scenes.hit('fireball', position.clone());
           isDone = true;
         }
       }
@@ -273,7 +316,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     world.setStorm(position, Math.min(1, storm.life));
     sleepers.wakeNear(position, 4.5);
 
-    effects.whirl(position, time, dt);
+    effects.whirl(position, time, dt, Math.min(1, 0.15 + (STORM_TIME - storm.life) / GROWS_FOR));
 
     for (const structure of structures) {
       let ripped = false;
@@ -331,15 +374,27 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     telekinesis: castTelekinesis,
     storm: castStorm,
     heal: castHeal,
-    ice: () => ice.cast(hand.fingertip.getWorldPosition(new THREE.Vector3()), aim().point),
-    hole: () => blackHole.cast(aim()),
-    ball: purpleBall.cast,
+    ice() {
+      const [from, at] = [tipOfWand(), aim().point];
+      ice.cast(from, at);
+      scenes.cast('ice', { from, at });
+    },
+    hole() {
+      if (blackHole.hole) return;
+      blackHole.cast(aim());
+      scenes.cast('hole', { from: tipOfWand(), at: blackHole.hole.position.clone() });
+    },
+    ball() {
+      if (purpleBall.ball) return;
+      purpleBall.cast();
+      scenes.cast('ball', { from: tipOfWand(), at: purpleBall.ball.position.clone() });
+    },
   };
 
   return {
     cast(spell) {
       // They all leave the tip of the wand.
-      const tip = hand.fingertip.getWorldPosition(new THREE.Vector3());
+      const tip = tipOfWand();
       if (SPARKS[spell]) effects.sparks(tip, SPARKS[spell]);
       else if (spell !== 'fireball') effects.burst(tip, SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);
       casts[spell]();
@@ -350,20 +405,24 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     // How purple the world is, for the slash or the ball
     get purple() { return Math.max(moment.purple, purpleBall.purple); },
     get isGrowing() { return purpleBall.isGrowing; },
+    // Something she has cast still flies, so the time of the world must not slow down, see scenes.js.
+    get isOnWay() { return fireballs.length > 0 || ice.splinters.length > 0; },
     get ball() { return purpleBall.ball; },
     get hole() { return blackHole.hole; },
     letGo: purpleBall.letGo, // the ball flies off at once
     // A piece of ice bursts, see updateStructures in debris.js.
     shatter: (piece) => effects.shatter(piece.position, piece.radius),
 
-    update(dt, time) {
+    // dt: real seconds. world and magic: seconds of the world and of drawn magic, which a scene can slow down
+    update(dt, time, { world: worldDt = dt, magic = dt } = {}) {
       moment.update(dt);
+      updateWaiting(dt);
       updateFireballs(dt);
       ice.update(dt);
       purpleBall.update(dt);
       updateHeld(dt, time);
-      updateStorm(dt, time);
-      blackHole.update(dt);
+      updateStorm(worldDt, time);
+      blackHole.update(magic);
       let nearest = null; // of the big fires
       for (const structure of structures) {
         let burning = 0;
@@ -371,10 +430,10 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
         for (const piece of structure.pieces) {
           if (!(piece.burning > 0)) continue;
           if (Math.random() * ++burning < 1) one = piece;
-          if (Math.random() < dt * 3) effects.flame(piece.position, piece.radius);
+          if (Math.random() < worldDt * 3) effects.flame(piece.position, piece.radius);
         }
-        if (burning >= BIG_FIRE && Math.random() < dt * Math.min(24, burning * 0.3)) effects.blaze(one.position, burning);
-        if (burning > 0 && Math.random() < dt * 5) world.meltSnow(one.position, 2.5);
+        if (burning >= BIG_FIRE && Math.random() < worldDt * Math.min(24, burning * 0.3)) effects.blaze(one.position, burning);
+        if (burning > 0 && Math.random() < worldDt * 5) world.meltSnow(one.position, 2.5);
         if (burning < BIG_FIRE) continue;
         const far = structure.center.distanceTo(camera.position);
         if (!(far >= nearest?.far)) nearest = { structure, burning, far };
