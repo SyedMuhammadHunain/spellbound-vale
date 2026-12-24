@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
+import { createFallingStars } from './falling-stars.js';
 import { createFarShape } from './far-shape.js';
 import { SKY_COLORS } from './sky-colors.js';
+import { createSkyEvents } from './sky-events.js';
 import { createBand, createStars } from './stars.js';
 
 const HAZE = 0.00135;
@@ -184,13 +186,19 @@ export function createSky(scene, look) {
   sky.traverse((part) => { part.frustumCulled = part.isMesh && part.parent === clouds; });
   scene.add(sky);
   const farShape = createFarShape(scene, look, uniforms);
+  const events = createSkyEvents();
+  const falling = createFallingStars(sky);
+  const ahead = new THREE.Vector3(0, 0, -1); // where she looks
 
   return {
     farShape,
-    update(dt, { x, z }) {
+    events,
+    update(dt, { x, z }, clock) {
       updateFog(dt, look);
       stars.update(dt, look);
       farShape.update(dt);
+      events.update(dt, look, Math.atan2(-ahead.x, -ahead.z), clock);
+      falling.update(events, dt);
       clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
@@ -208,6 +216,7 @@ export function createSky(scene, look) {
     draw(camera) {
       sky.position.copy(camera.position);
       farShape.draw(camera);
+      camera.getWorldDirection(ahead);
     },
   };
 }
