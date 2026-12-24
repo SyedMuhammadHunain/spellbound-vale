@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createBody, createOrnaments, join, shardGeometry } from './far-body.js';
 import { chance, noise, smooth } from './noise.js';
 import { SKY_COLORS } from './sky-colors.js';
+import { WONDERS } from './sky-wonders.js';
 
 const AZIMUTH = -0.87; // radians to the left of -z; behind the highest peaks, seen from the garden and the town
 export const PLACE = { way: new THREE.Vector3(Math.sin(AZIMUTH), 0, -Math.cos(AZIMUTH)), far: 1600 }; // metres
@@ -82,6 +83,7 @@ const VERTEX = `
 
 const PAINT = `
   ${SKY_COLORS}
+  ${WONDERS}
   uniform vec3 shine; // the light of sun or moon
   uniform vec3 toLight;
   uniform float seen;
@@ -140,7 +142,7 @@ const FIGURE = {
   fragmentShader: `${PAINT}
     void main() {
       vec3 to = normalize(way);
-      vec3 sky = skyAt(to);
+      vec3 sky = withWonders(to, skyAt(to));
       vec3 color = painted(to, sky, normalize(side));
       float left = seen * firm * smoothstep(0.02, 0.25, to.y);
       float whole = 1.0;
@@ -181,7 +183,7 @@ const VEIL = {
       float shown = coverAt(place.xy, billow) * smoothstep(0.78, 0.5, abs(place.x)) * smoothstep(-0.12, 0.1, place.y) * smoothstep(0.62, 0.5, place.y) * smoothstep(0.0, 0.3, seen);
       if (shown < 0.01) discard;
       vec3 to = normalize(way);
-      vec3 sky = skyAt(to);
+      vec3 sky = withWonders(to, skyAt(to));
       // Three clean tones, brighter towards the light
       vec2 lean = normalize(vec2(dot(toLight, vec3(${Math.cos(AZIMUTH).toFixed(3)}, 0.0, ${Math.sin(AZIMUTH).toFixed(3)})), toLight.y + 0.35)) * vec2(0.035, 0.022);
       float other;

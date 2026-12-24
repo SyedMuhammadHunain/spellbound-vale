@@ -112,7 +112,7 @@ function createDome(look, band, wonders) {
     vertexShader: `
       varying vec3 way;
       void main() {
-        way = position;
+        way = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition; // also right when she flies high
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `

@@ -7,7 +7,8 @@ import { lightDirection } from './day.js';
 export const RAINBOW = { first: 0.73, second: 0.92, wide: 0.05 }; // radians from its middle; wide: half
 const f = (number) => number.toFixed(3);
 
-const HEAD = `
+// Needs SKY_COLORS before it. The figure behind the mountains melts into this sky too, see far-shape.js.
+export const WONDERS = `
   uniform vec4 rainbow; // where its middle is, and how bright
   uniform float lights;
   uniform vec4 ripple; // which way, how old, how strong
@@ -73,8 +74,8 @@ const HEAD = `
       vec3 right = normalize(cross(sun, vec3(0.0, 1.0, 0.0)));
       vec2 at = vec2(dot(to, right), dot(to, cross(right, sun)));
       float far = length(at);
-      float turn = atan(at.y, at.x) + 3.14159;
-      float wide = hills(vec2(turn * 3.2, 1.0 + time * 0.012)) * 0.6 + hills(vec2(turn * 7.3, 5.0 - time * 0.017)) * 0.4;
+      vec2 turn = at / max(far, 0.001); // no angle, which would have a seam
+      float wide = hills(turn * 3.2 + vec2(4.0, 9.0 + time * 0.012)) * 0.6 + hills(turn * 7.3 + vec2(20.0 - time * 0.017, 12.0)) * 0.4;
       color += vec3(1.0, 0.74, 0.44) * rays * 0.42 * smoothstep(0.4, 0.72, wide) * smoothstep(0.03, 0.16, far) * smoothstep(1.15, 0.2, far) * step(0.0, dot(to, sun));
     }
     if (halo > 0.0) {
@@ -110,7 +111,7 @@ export function createWonders() {
   const uniforms = { rainbow: vector(), lights: { value: 0 }, ripple: vector(), tear: vector(), through: { value: new THREE.Color() }, rays: { value: 0 }, halo: { value: 0 }, behind: vector(), behindAt: { value: lightDirection } };
   return {
     uniforms,
-    head: HEAD,
+    head: WONDERS,
     update(dt, { rainbow, rainbowAt, lights, ripple, tear, own }, look) {
       uniforms.rainbow.value.set(rainbowAt.x, rainbowAt.y, rainbowAt.z, rainbow);
       uniforms.lights.value = lights;

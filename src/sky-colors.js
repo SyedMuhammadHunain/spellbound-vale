@@ -38,8 +38,10 @@ export const SKY_COLORS = `
       if (flash.w > 0.0) color += vec3(0.34, 0.4, 0.52) * flash.w * (0.35 + 0.65 * blanketAt(to)) * smoothstep(0.55, 1.0, dot(to, flash.xyz));
     }
     if (burns.w > 0.0) { // long strokes of cloud that are lit from below
-      float side = dot(to, normalize(vec3(sun.x, 0.0, sun.z)));
-      float torn = hills(vec2(atan(to.x, to.z) * 5.0 + time * 0.01, up * 26.0)) * 0.6 + hills(vec2(atan(to.x, to.z) * 13.0, up * 60.0 + 7.0)) * 0.4;
+      vec2 flatSun = normalize(sun.xz);
+      float side = dot(to.xz, flatSun);
+      float around = atan(dot(to.xz, vec2(-flatSun.y, flatSun.x)), side); // from the sun, so that the seam lies behind, where no stroke is
+      float torn = hills(vec2(around * 5.0 + time * 0.01, up * 26.0)) * 0.6 + hills(vec2(around * 13.0, up * 60.0 + 7.0)) * 0.4;
       float strip = smoothstep(0.02, 0.05, up) * smoothstep(0.42, 0.1, up) * smoothstep(-0.2, 0.75, side);
       color = mix(color, burns.rgb * mix(0.85, 1.25, smoothstep(0.62, 0.66, torn)), burns.w * strip * smoothstep(0.47, 0.52, torn - 0.35 * up) * 0.75);
       color = mix(color, burns.rgb * 1.1, burns.w * cover * 0.7 * smoothstep(0.17, 0.0, up) * smoothstep(0.1, 0.95, side)); // under a cover of clouds only a glowing gap is left

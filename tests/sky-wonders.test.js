@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { beautiesOf, createSkyEvents } from '../src/sky-events.js';
-import { createWonders, RAINBOW } from '../src/sky-wonders.js';
+import { createWonders, RAINBOW, WONDERS } from '../src/sky-wonders.js';
+import { createFarShape } from '../src/far-shape.js';
 import { PEAKS } from '../src/mountains.js';
 
 const look = { windows: 0, stars: 0, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, sun: new THREE.Vector3(-0.35, 0.55, -0.75), light: new THREE.Color('#fff1d0'), power: 2.4 };
@@ -48,4 +49,13 @@ test('rays come in the morning, a ring around the sun in fog by day', () => {
   assert.ok(beautiesOf(40, look).rays > 0.9 && beautiesOf(255, look).rays === 0 && beautiesOf(600, look).rays === 0);
   const fog = { ...look, fog: 0.7, cover: 0.2 };
   assert.ok(beautiesOf(255, fog).halo > 0.9 && beautiesOf(600, fog).halo === 0 && beautiesOf(255, look).halo === 0);
+});
+
+test('the figure melts into the same sky as the dome paints, with all that shines in it', () => {
+  const scene = new THREE.Scene();
+  const colors = Object.fromEntries(['sun', 'low', 'middle', 'high', 'glow', 'cloud'].map((name) => [name, { value: new THREE.Color() }]));
+  const { veil } = createFarShape(scene, look, { ...colors, ...createWonders().uniforms, time: { value: 0 }, flash: { value: new THREE.Vector4() } });
+  const { fragmentShader, uniforms } = veil.material;
+  assert.ok(fragmentShader.includes(WONDERS) && fragmentShader.includes('withWonders(to, skyAt(to))'));
+  assert.ok(uniforms.tear && uniforms.behind);
 });
