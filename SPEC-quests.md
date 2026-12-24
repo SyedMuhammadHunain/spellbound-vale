@@ -1,6 +1,6 @@
 # Spec Delta: Quests
 
-Status: approved
+Status: built; the owner's own look is open
 
 Module 23 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). People who talk and give quests, goals on the screen,
 secrets, and saved progress. Uses the book of [SPEC-spell-book.md](SPEC-spell-book.md).
@@ -69,7 +69,7 @@ Villages and town have houses, light and smoke, but no people. There are no goal
 - [x] After a reload the story goes on where it was; a broken save starts a new one
 - [x] People are never hurt, never stand in walls or water
 - [x] All ten secrets can be reached, and none is needed for the story
-- [ ] At least 45 FPS at 1080p in the town with people; at most 4 MB more to load
+- [x] At least 45 FPS at 1080p in the town with people; at most 4 MB more to load
 - [ ] By the owner: the villages feel alive, and one wants to know what comes next
 
 ## Boundaries

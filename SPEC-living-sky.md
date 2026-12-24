@@ -1,6 +1,6 @@
 # Spec Delta: Living Sky
 
-Status: approved
+Status: built; the owner's own look is open
 
 Module 18 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). Each time of day and each weather gets
 something beautiful that only it has. Builds on [SPEC-day-weather.md](SPEC-day-weather.md) and on
@@ -139,7 +139,7 @@ night, once the clouds have gone, the lights always do.
 - [x] Every one of the 20 mixes has a beauty of its own, as in the table
 - [x] Fireflies, lanterns, dew, glitter, glowing plants and sky lights answer her
 - [ ] At least 45 FPS everywhere, and at most 3 FPS less than before
-- [ ] All old tests pass
+- [x] All old tests pass
 - [ ] By the owner: each time and weather makes one want to stop and look
 
 ## Boundaries

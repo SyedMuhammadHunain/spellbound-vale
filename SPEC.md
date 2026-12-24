@@ -42,8 +42,8 @@ ahead breaks into pieces.
 5. The world is built in code. The girl's body, hair and steps, and the pictures
    of leaves, flowers and fern, come from free CC0 packs. The parrots are by
    vinish.dev and 16 stones by ElijahCobden (both CC BY 4.0), most plants of the fields
-   from the Crops Pack by Quaternius (CC0); the start page names
-   the makers.
+   from the Crops Pack by Quaternius (CC0), and the clothes of the people from his packs too. `public/models/LICENSE.txt`
+   names the makers; the screen does not.
 
 ### World
 
@@ -55,7 +55,7 @@ a lake, log cabins in the forest, a hill with a windmill and a chapel, and the
 ruins of a fort. Everything can be cut or broken, and wood burns. What breaks stays broken until it is healed or the
 page is reloaded. In third person a blast close by, also her own, or a big fast
 stone throws her over; she gets up within about 3 s. In first person it only
-shakes the view. She has no health.
+shakes the view. She has life only in a fight, see below.
 
 The land is alive and answers her. Fruit hangs in the trees, falls when its tree is
 hit, rolls, floats, and grows again. Leaves fall, lie and whirl up when she runs.
@@ -98,7 +98,27 @@ About every second rain grows into a storm: dark clouds, slanting rain, gusts, h
 own, which splits trees but never strikes near her or a building. It flashes at most as often as is safe for the
 eyes. Fog lies in low places and drifts over the lakes. Magic lights it up; blasts and quick flight tear holes in it.
 
+The sky has four kinds of stars and a band of them, shooting stars, meteors, rainbows, and lights over
+the snow. Each time of day and weather has a beauty of its own: dew, fireflies, paper lanterns, rays,
+shadows of clouds. Behind the mountains stands someone huge, blurred, with her face always in the clouds;
+nobody can reach her ([SPEC-living-sky.md](SPEC-living-sky.md), [SPEC-demon-rani.md](SPEC-demon-rani.md)).
+
+### People, quests and fights
+
+Twenty people live in the town and the villages. They work, go home at night and in rain, look at magic and hide
+from danger; nothing hurts them. With `E` she talks to them. Five quests lead from a lost hat to the edge
+of the great forest; a golden light shows the way. Ten lost pages of her book are hidden in the
+world. What is done is kept on this computer only ([SPEC-quests.md](SPEC-quests.md)).
+
+In the north-east stands an old ring of stones. `E` at its middle stone wakes thorn wolves, lantern ghosts
+and moss giants, in five rounds. Each attack is announced, `Q` leaps out of the way, and every spell works on
+each of them in its own way. With no life left she falls and stands up again within 3 s; nothing is lost
+([SPEC-combat.md](SPEC-combat.md)).
+
 ### Spells
+
+Each spell has a scene of its own, in which the world holds its breath, and she has a pose for it; when it is
+cast again within 10 s the scene is short ([SPEC-power-scenes.md](SPEC-power-scenes.md)).
 
 | Gesture | Spell | Effect | Key |
 |---|---|---|---|
@@ -122,7 +142,10 @@ a slow walk (1.6 m/s) and back, mouse to look and aim, hand to cast. Keys `1` to
 `9` select a spell; left click or `Space` casts it, so the game works without a
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
 `V` switches between first and third person at any time. `T` goes on to the next
-time of day, `G` to the next weather.
+time of day, `G` to the next weather. `E` talks or touches, `Q` leaps, `Esc` opens her book.
+
+Her book of magic is the menu: play, quests, spells, controls and settings
+([SPEC-spell-book.md](SPEC-spell-book.md)).
 
 Round icons at the top left show the spells, one line at the bottom says how to
 cast the chosen one, by hand or by mouse. The webcam picture is never shown; a
@@ -135,7 +158,8 @@ All spells work from the air. A strong blast in third person knocks her down.
 In third person the mouse turns the camera round her while she stands or hovers,
 so her face can be seen. When she moves or casts she turns to where it looks.
 
-She holds a wand. The spells start at its tip; for the slash it dissolves
+She is a small, grown-up, very cute witch who answers to all that happens: nine reactions, eight looks
+([SPEC-little-witch.md](SPEC-little-witch.md)). She holds a wand. The spells start at its tip; for the slash it dissolves
 into sparks and comes back afterwards. She is never quite still: she looks round, holds
 her hat in a storm, rubs her arms in snow, and follows a bird with her eyes.
 
@@ -272,6 +296,75 @@ src/lightning.js  → bolts with branches, and the marks they leave on the groun
 src/menu.js       → round spell icons at the top left, and the name of the chosen one
 src/icons.js      → the pictures of the spells, the hand sign, the slash in three steps
 src/hint.js       → which line stands at the bottom of the screen
+src/book-art.js   → the drawings in the book
+src/book-pages.js → what stands on the pages of the book
+src/book.css      → her old book
+src/book.js       → her old book
+src/casts.js      → the pose of her body for each spell
+src/cloud-shadows.js→ the shadows of clouds that run over hills and fields by day
+src/combat.js     → a fight in the old ring
+src/creature-forms.js→ the shapes that the creatures of the old ring are made of
+src/creature-shapes.js→ the bodies of the creatures
+src/creatures.js  → what the creatures of the old ring want and do
+src/dizzy-stars.js→ little stars that go round her hat after a fall, until she stands again
+src/falling-stars.js→ draws shooting stars and meteors, with their tails and the sparks that fall off them
+src/far-body.js   → the shape of the one behind the mountains, in a light form made in code
+src/far-shape.js  → the one who stands behind the mountains, huge and blurred
+src/fight.css     → what a fight shows: her life, and from where something is about to strike
+src/fight.js      → the rules of a fight
+src/fireflies.js  → fireflies around her on dry nights
+src/foes.js       → brings the wishes of the creatures (creatures.js) and their bodies (creature-shapes.js) together, and lets spells reach them
+src/girl-acts.js  → how her body shows a reaction
+src/girl-extras.js→ small pictures that rise beside her head with a reaction
+src/girl-face.js  → makes the face of the model round and soft, and paints her eyes and cheeks
+src/girl-hair.js  → her hair around the face
+src/girl-things.js→ small things she wears
+src/guide-light.js→ a soft golden light in the distance, over the place where the story goes on
+src/ice-cave.js   → a small cave of ice in the far north, open to the lake
+src/life-bar.js   → her life
+src/living-sky.js → what the sky sends down to her
+src/near-miss.js  → finds out when something heavy just misses her
+src/pause.js      → the book and the mouse
+src/people-crowd.js→ draws the people around her
+src/people-faces.js→ the painted faces of the people, in the manner of anime
+src/people-lives.js→ who lives where, and what they do all day
+src/people-looks.js→ how each of the people looks
+src/people-shapes.js→ what the people wear and carry, and their heads and hair
+src/people-view.js→ draws the people
+src/people-ways.js→ where people can walk
+src/people.js     → the people
+src/proportions.js→ how she is built
+src/quest-game.js → puts the story together for the game
+src/quest-pages.js→ the page of the quests in her book
+src/quest-places.js→ places of the story that belong to other parts of the world
+src/quest-things-view.js→ draws the things of the quests
+src/quest-things.js→ the things of the quests
+src/quests.js     → the quests
+src/reactions.js  → her answers to the world
+src/ring-place.js → where the old ring of stones stands, and what has grown there since nobody comes any more
+src/save.js       → the story so far
+src/scene-view.js → what is drawn only for the scene of a spell, see scenes.js
+src/scenes.js     → the short scene of every spell
+src/secret-art.js → the drawings that the ten secrets leave in her book
+src/secrets-view.js→ draws the lost pages
+src/secrets.js    → ten lost pages of her book, hidden in the world
+src/settings.js   → what the player has chosen
+src/sky-colors.js → the sky without stars and moon, in any direction
+src/sky-events.js → what happens in the sky, and which beauty each time and weather has
+src/sky-lanterns.js→ paper lanterns that rise from the villages in the evening and drift away with the wind
+src/sky-wonders.js→ the rare and beautiful things in the sky, drawn in the shader of its dome
+src/slam-ring.js  → the wave that runs outwards when a giant hits the ground
+src/sparkles.js   → small lights that flash up on the ground near her
+src/stars.js      → the stars of the night
+src/stone-ring.js → the old ring of stones in the wild, where the creatures sleep
+src/story-view.js → the words of the story on the screen
+src/story.css     → what people say, on a parchment, and the one line that tells what to do
+src/story.js      → every word of the story
+src/style.css     → how the screen looks
+src/sun-rays.js   → broad, soft rays of the morning sun that fall around her, between the trees most of all
+src/swing.js      → lets things that hang on her swing
+src/talk.js       → talking with E
+src/words.js      → every word on the screen, in one place
 public/           → MediaPipe model and WASM files; the girl, the parrots, the stones and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
 ```
@@ -323,8 +416,7 @@ function updateReturning(piece, dt) {
 
 ## Out of Scope (Deferred)
 
-- People and their fear or respect: the owner asked to leave them out for now
-- Monsters and combat, including the shield spell: same reason
-- AI-driven story: comes after people exist
+- A shield spell; a story made by AI
+- The great forest, bosses and dragons: next, see [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md)
 - Maps of real places: a separate game idea
-- Two-handed spells, sound, mobile, multiplayer, saved progress
+- Two-handed spells, sound, mobile, multiplayer

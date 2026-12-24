@@ -1,6 +1,6 @@
 # Spec Delta: Little Witch
 
-Status: approved
+Status: built; the owner's own look is open
 
 Module 20 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). The player's character becomes a small,
 very cute witch who reacts to everything, with a real magic wand. Builds on

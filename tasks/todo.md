@@ -31,7 +31,7 @@ Tafseel: [plan.md](plan.md)
 
 ## Phase 2: Jorna (main khud)
 - [ ] **18. Chuna hua Rani model khake mein.**
-- [ ] **19. Sab aik saath.**
+- [x] **19. Sab aik saath.**
 
 - [ ] **Checkpoint B:** aap khelen: har mausam par rukne ka dil karta hai? Rani door se darati hai? Kitaab asli lagti hai? Jadoogarni bohat cute hai?
 

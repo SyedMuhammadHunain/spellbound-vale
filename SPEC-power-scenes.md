@@ -1,6 +1,6 @@
 # Spec Delta: Power Scenes
 
-Status: approved
+Status: built; the owner's own look is open
 
 Module 21 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). Every power gets a short scene as strong as the
 one of Slash (`6`). Built after [SPEC-little-witch.md](SPEC-little-witch.md) is joined.

@@ -1,6 +1,6 @@
 # Spec Delta: Combat
 
-Status: approved
+Status: built; the owner's own look is open
 
 Module 22 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). A life bar, hits and dodging, creatures that fight,
 falling and trying again. The base for every boss. Built after [SPEC-little-witch.md](SPEC-little-witch.md).

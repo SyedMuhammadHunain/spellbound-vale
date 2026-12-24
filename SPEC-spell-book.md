@@ -1,6 +1,6 @@
 # Spec Delta: Spell Book
 
-Status: approved
+Status: built; the owner's own look is open
 
 Module 19 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). All menus become her old book of magic,
 the icons are painted anew, there are settings, and every word on the screen is English. Builds on
