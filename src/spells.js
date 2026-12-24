@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, isUnderwater, waterAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
-import { createCutPlane, createSlashMoment, cut, CUT_AT, findTarget } from './slash.js';
+import { createCutPlane, createSlashMoment, crossesWater, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
+import { addRound } from './waves.js';
 
 const AIM_RANGE = 80;
 const FIREBALL_SPEED = 38;
@@ -72,6 +73,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       // nothing burns there, see waterfall.js
     } else if (isWater) {
       world.addRings(point, 8);
+      if (pond) addRound(point, kind === 'fire' ? 0.5 : 0.35);
     } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
       world.burnPlants(point, kind === 'fire' ? radius * 0.7 : 1.2); // lightning burns along its mark, see below
     }
@@ -159,7 +161,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castStorm() {
     const { point } = aim();
     camera.getWorldDirection(direction).setY(0).normalize();
-    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME };
+    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME, untilWave: 0 };
   }
 
   function castHeal() {
@@ -237,7 +239,13 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     storm.life -= dt;
     const { position } = storm;
     position.addScaledVector(storm.velocity, dt);
-    position.y = groundHeight(position.x, position.z);
+    const water = waterAt(position.x, position.z);
+    position.y = water ? waterHeight(water) : groundHeight(position.x, position.z);
+    if (water && (storm.untilWave -= dt) <= 0) {
+      storm.untilWave = 0.7;
+      addRound(position, 0.2);
+    }
+    if (water) effects.waterspout(position, dt);
     world.setStorm(position, Math.min(1, storm.life));
     sleepers.wakeNear(position, 4.5);
 
@@ -283,6 +291,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function cutNow(eyes, from, to, nearest) {
     world.cutPlants(createCutPlane(eyes, from, to, nearest));
+    for (const point of crossesWater(eyes, from, to, nearest)) effects.waterCut(point);
     const touched = cut(structures, eyes, from, to, nearest);
     for (const piece of touched) {
       effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);

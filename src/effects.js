@@ -236,6 +236,24 @@ export function createEffects(scene, storm, daylight) {
       }
     },
 
+    // A whirlwind draws water up in a turning column.
+    waterspout(point, dt) {
+      for (let i = 0; i < dt * 130; i++) {
+        const angle = Math.random() * 6.28;
+        const [x, z] = [Math.cos(angle), Math.sin(angle)];
+        const out = between([0.4, 1.9]);
+        velocity.set(-z * 5 - x * 1.5, between([6, 14]), x * 5 - z * 1.5);
+        strokes.add('drop', place.set(x * out, 0, z * out).add(point), velocity, between([0.14, 0.32]), between([0.7, 1.3]));
+      }
+    },
+
+    // One place of the line where a slash has opened the water. It closes again at once.
+    waterCut(point) {
+      place.copy(point).add(velocity.set(random(0.12), 0, random(0.12)));
+      strokes.add('crown', place, STILL, 0.1 + 0.45 * Math.random() ** 2, between([0.3, 0.6]), Math.random() * 0.06);
+      for (let i = 0; i < 3; i++) strokes.add('drop', place, velocity.set(random(1.4), between([1.5, 6.5]), random(1.4)), between([0.05, 0.13]), between([0.5, 0.9]));
+    },
+
     // kind is fire or lightning
     explosion(point, kind, isInWater = false) {
       const isFire = kind === 'fire';

@@ -7,7 +7,7 @@ import { courses, groundHeight, PONDS, VILLAGES, waterHeight } from '../src/grou
 import { motionOf, updateMotion } from '../src/motion.js';
 import { createPhysics } from '../src/physics.js';
 import { villageSites } from '../src/villages.js';
-import { createWake, SWELL, updateWaves, waveHeight, waves } from '../src/waves.js';
+import { addRound, createWake, roundHeight, SWELL, updateWaves, waveHeight, waves } from '../src/waves.js';
 
 const STEP = 1 / 60;
 const lake = PONDS[4];
@@ -179,4 +179,46 @@ test('her wake turns with her softly and has no steps', () => {
     before.copy(waves.wake.value);
   }
   assert.ok(waves.wake.value.w > 0.6 && Math.abs(waves.wake.value.z) < 0.1);
+});
+
+test('a blast makes one round wave that runs outward, gets weaker and ends', () => {
+  settle({});
+  const from = { x: lake.x, z: lake.z };
+  const highestAt = (far) => {
+    let [most, when] = [0, 0];
+    addRound(from, 0.5);
+    for (let t = 0; t < 8; t += STEP) {
+      updateWaves(STEP, 5);
+      const up = roundHeight(lake.x + far, lake.z);
+      if (up > most) [most, when] = [up, t];
+    }
+    assert.equal(roundHeight(lake.x + far, lake.z), 0, 'it is over');
+    return { most, when };
+  };
+  const [near, further, far] = [4, 9, 16].map(highestAt);
+  assert.ok(near.most > 0.15 && near.most > further.most * 1.2 && further.most > far.most * 1.2, `${near.most}, ${further.most}, ${far.most}`);
+  assert.ok(near.when < further.when && further.when < far.when);
+});
+
+test('the round wave lifts what floats, in the lake only, and dies at the shore', () => {
+  settle({});
+  waves.time.value = 5;
+  const places = [[lake.x + 4, lake.z], [lake.x + lake.r * 1.02, lake.z]];
+  const calm = places.map(([x, z]) => waveHeight(lake, x, z));
+  addRound({ x: lake.x, z: lake.z }, 0.5);
+  addRound({ x: lake.x + lake.r * 1.02 - 4, z: lake.z }, 0.5);
+  let [lifted, atShore] = [0, 0];
+  for (let t = 0; t < 8; t += STEP) {
+    updateWaves(STEP, 5);
+    lifted = Math.max(lifted, waveHeight(lake, ...places[0]) - calm[0]);
+    atShore = Math.max(atShore, waveHeight(lake, ...places[1]) - calm[1]);
+  }
+  assert.ok(lifted > 0.15 && atShore < 0.05, `${lifted} and ${atShore}`);
+});
+
+test('many blasts at once stay few waves', () => {
+  for (let i = 0; i < 40; i++) addRound({ x: lake.x + i, z: lake.z }, 0.5);
+  assert.ok(waves.rounds.value.length <= 6);
+  for (let t = 0; t < 8; t += STEP) updateWaves(STEP, 5);
+  assert.ok(waves.rounds.value.every((round) => round.w === 0));
 });

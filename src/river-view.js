@@ -84,7 +84,7 @@ export function createRiverView(scene, groundUniforms, glint) {
         float wildFoam = smoothstep(0.86 - 0.55 * wild, 0.93 - 0.55 * wild, streaks + 0.12 * wild);
         foam = max(foam, wildFoam * smoothstep(0.02, 0.2, wild));
         foam = max(foam, 0.8 * smoothstep(0.8, 0.85, streaks)); // single flakes of foam that drift by
-        foam = max(foam, wakeAt(spot.xz) * flow.w);
+        foam = max(foam, max(wakeAt(spot.xz), smoothstep(0.03, 0.07, roundsAt(spot.xz).y + 0.03 * (streaks - 0.5))) * flow.w);
         diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.9);
         diffuseColor.a = max(mix(0.5, 0.9, smoothstep(0.0, 0.8, deep)), max(foam * 0.92, flatness)) * flow.w * mix(smoothstep(1.0, 0.5, flow.z), 1.0, flow.w);`,
       emissivemap_fragment: `

@@ -1,6 +1,7 @@
 // The slash: cutting things along a line drawn across the view.
 import * as THREE from 'three';
 import { collapse, join, loosen } from './debris.js';
+import { groundHeight, waterAt, waterHeight } from './ground.js';
 
 const PINCH_GAP = 0.35; // between thumb and index tips, compared with the palm
 const PINCH_GAP_PULLING = 0.55; // more forgiving once the pull has begun
@@ -15,6 +16,7 @@ const FULL_SWEEP = 1.1; // radians to each side
 const SMALLEST_CIRCLE = 2.2;
 const CIRCLE_SIZE = 1.65; // compared with the building
 const CUT_RANGE = 60;
+const WATER_POINTS = 52;
 const PUSH = 1.6; // how fast the cut part moves in the direction of the pull
 const THROUGH = 0.35; // a building falls when the line cuts this much of the wall
 const DOWNHILL = 3; // extra speed when the cut is slanted
@@ -136,6 +138,28 @@ export function createCutPlane(eyes, from, to, nearest = 0) {
       return offset.addScaledVector(normal, -height).normalize().dot(middle) > reach;
     },
   };
+}
+
+// Where the line meets water: points along it, from one end to the other
+export function crossesWater(eyes, from, to, nearest) {
+  const points = [];
+  const way = new THREE.Vector3();
+  const a = from.clone().sub(eyes).normalize();
+  const b = to.clone().sub(eyes).normalize();
+  for (let i = 0; i <= WATER_POINTS; i++) {
+    way.copy(a).lerp(b, i / WATER_POINTS).normalize();
+    if (way.y > -0.01) continue;
+    for (let far = nearest + 0.5; far < CUT_RANGE + nearest; far += 0.5) {
+      const [x, y, z] = [eyes.x + way.x * far, eyes.y + way.y * far, eyes.z + way.z * far];
+      const water = waterAt(x, z);
+      if (water && y < waterHeight(water)) {
+        points.push(new THREE.Vector3(x, waterHeight(water), z));
+        break;
+      }
+      if (y < groundHeight(x, z)) break;
+    }
+  }
+  return points;
 }
 
 // Something wider than it is high cannot tip over. A house is, a tower or a tree is not.

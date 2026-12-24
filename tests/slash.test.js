@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { circleAround, createSlasher, createSlashMoment, createSweep, createCutPlane, cut, isPinching, toScreen } from '../src/slash.js';
+import { circleAround, createSlasher, createSlashMoment, createSweep, createCutPlane, crossesWater, cut, isPinching, toScreen } from '../src/slash.js';
 import { createTower, createHouse } from '../src/buildings.js';
 import { createTree } from '../src/trees.js';
 import { explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
-import { groundHeight, HOUSES, TOWERS, TREES } from '../src/ground.js';
+import { groundHeight, HOUSES, PONDS, TOWERS, TREES, waterAt, waterHeight } from '../src/ground.js';
 
 const eyes = new THREE.Vector3(0, groundHeight(0, 8) + 1.75, 8);
 const redTower = () => createTower(TOWERS[0].x, TOWERS[0].z, '#d1493f');
@@ -404,3 +404,16 @@ for (const [name, left, right, create, narrow, wide] of [
     assert.ok(Math.abs(side.dot(to.clone().sub(from).normalize())) > 0.98, 'has the tilt of the line');
   });
 }
+
+test('a line drawn over a lake opens the water along it; over land or the sky it does not', () => {
+  const lake = PONDS[4];
+  const from = new THREE.Vector3(lake.x, waterHeight(lake) + 3, lake.z);
+  const line = (y, x = 0) => [from.clone().add({ x: x - 4, y, z: -10 }), from.clone().add({ x: x + 4, y, z: -10 })];
+  const points = crossesWater(from, ...line(-3), 0);
+  assert.ok(points.length > 20);
+  for (const { x, y, z } of points) assert.ok(waterAt(x, z) && Math.abs(y - waterHeight(waterAt(x, z))) < 1e-6);
+  assert.ok(points.at(-1).x - points[0].x > 7, 'from one end to the other');
+  assert.equal(crossesWater(from, ...line(2), 0).length, 0);
+  const onLand = new THREE.Vector3(30, groundHeight(30, 60) + 1.75, 60);
+  assert.equal(crossesWater(onLand, onLand.clone().add({ x: -3, y: -3, z: -5 }), onLand.clone().add({ x: 3, y: -3, z: -5 }), 0).length, 0);
+});

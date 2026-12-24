@@ -21,6 +21,7 @@ const PEAK = 0.3; // crests are sharper than the hollows between them
 // How it is now. The shaders share these.
 export const waves = {
   time: { value: 0 }, height: { value: HIGHEST * CALM },
+  rounds: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, // round waves: from where, how old, how strong
   wake: { value: new THREE.Vector4() }, // where she is, and the way she goes; as long as it is strong, up to 1
   wakeWide: { value: 0 }, // how far its arms go apart for every metre behind her
 };
@@ -31,7 +32,31 @@ export function updateWaves(dt, time, { rain = 0, snow = 0 } = {}) {
   const gusts = 1 + 0.25 * Math.sin(time * 0.11) + 0.15 * Math.sin(time * 0.31);
   const wanted = HIGHEST * Math.min(1, CALM * gusts + 0.8 * rain + 0.15 * snow);
   waves.height.value += (wanted - waves.height.value) * (1 - Math.exp(-dt * BUILD_UP));
+  for (const round of waves.rounds.value) if (round.w > 0 && (round.z += dt) > ROUND_TIME) round.w = 0;
 }
+
+// One round wave that runs outward from here. strength: metres that it is high at first. The oldest one makes room.
+const ROUND_TIME = 5; // seconds
+const ROUND_SPEED = 4.5; // metres per second
+const ROUND_WIDE = 1.5; // metres from its crest to its end
+export function addRound({ x, z }, strength) {
+  const oldest = waves.rounds.value.reduce((best, round) => (best.w > 0 && (round.w === 0 || round.z > best.z) ? round : best));
+  oldest.set(x, z, 0, strength);
+}
+
+// How high the round waves are here
+export function roundHeight(x, z) {
+  let height = 0;
+  for (const { x: fromX, y: fromZ, z: age, w: strength } of waves.rounds.value) {
+    if (strength === 0) continue;
+    const front = 1 + ROUND_SPEED * age;
+    const off = (Math.hypot(x - fromX, z - fromZ) - front) / ROUND_WIDE;
+    if (Math.abs(off) > 2) continue;
+    height += strength * Math.exp(-0.45 * age) * smooth((ROUND_TIME - age) * 2) / (1 + 0.1 * front) * Math.cos(off * 2.2) * Math.exp(-off * off * 1.5);
+  }
+  return height;
+}
+export const roundShare = (pond, x, z) => smooth(shoreDistance(pond, x, z) / 3); // they die at the shore
 
 // How much of the waves reaches this place: nothing at the shore, everything in the middle. The river only flows.
 export function swellShare(pond, x, z) {
@@ -45,6 +70,7 @@ const lap = (pond) => (pond.isRiver ? 0 : Math.sin(waves.time.value * 1.3 + pond
 export function waveHeight(pond, x, z) {
   const reach = swellShare(pond, x, z) * waves.height.value;
   let height = waterHeight(pond) + lap(pond);
+  if (!pond.isRiver) height += roundHeight(x, z) * roundShare(pond, x, z);
   if (reach === 0) return height;
   for (const swell of SWELLS) {
     const up = Math.sin(x * swell.x + z * swell.z - waves.time.value * swell.speed);
@@ -109,6 +135,23 @@ export function createWake() {
 
 // How the water answers, for shaders: the white lines of her wake, from 0 to 1.
 export const ANSWERS = `
+  uniform vec4 rounds[6];
+  // The round waves here: slope x, height, slope z
+  vec3 roundsAt(vec2 place) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 6; i++) {
+      if (rounds[i].w == 0.0) continue;
+      vec2 from = place - rounds[i].xy;
+      float far = length(from);
+      float front = 1.0 + ${f(ROUND_SPEED)} * rounds[i].z;
+      float off = (far - front) / ${f(ROUND_WIDE)};
+      if (abs(off) > 2.0) continue;
+      float high = rounds[i].w * exp(-0.45 * rounds[i].z) * smoothstep(0.0, 1.0, (${f(ROUND_TIME)} - rounds[i].z) * 2.0) / (1.0 + 0.1 * front) * exp(-off * off * 1.5);
+      float steep = -high * (2.2 * sin(off * 2.2) + 3.0 * off * cos(off * 2.2)) / ${f(ROUND_WIDE)};
+      sum += vec3(from.x / (far + 0.01) * steep, high * cos(off * 2.2), from.y / (far + 0.01) * steep);
+    }
+    return sum;
+  }
   uniform vec4 wake;
   uniform float wakeWide;
   float wakeAt(vec2 place) {
@@ -129,4 +172,4 @@ export const ANSWERS = `
     float furrow = smoothstep(0.2, 0.12, wakeWide) * smoothstep(0.24, 0.14, aside + torn) * smoothstep(0.0, 0.25, sin(behind * 2.3 + waveTime * 12.0) + torn * 4.0);
     return min(1.0, lines * holes + furrow) * smoothstep(0.0, 0.35, power) * smoothstep(far, far * 0.35, behind);
   }`;
-export const answerUniforms = { waveTime: waves.time, wake: waves.wake, wakeWide: waves.wakeWide };
+export const answerUniforms = { waveTime: waves.time, rounds: waves.rounds, wake: waves.wake, wakeWide: waves.wakeWide };
