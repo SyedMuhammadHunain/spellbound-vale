@@ -40,9 +40,19 @@ const HANGS = {
   tilting: ({ draw = 0 }) => [Math.cos(TILT - DIPS * draw) - Math.cos(TILT), Math.sin(TILT - DIPS * draw) - Math.sin(TILT)].map((v) => v * ARM),
 };
 
+// Some things have several parts that turn, each about an own line: { at, axis }, seen from the front of the site.
+// Their angles come from clock.js.
+function turnAbout(site, { at, axis }, angle) {
+  facing.setFromAxisAngle(UP, site.turn);
+  middle.set(...at).applyQuaternion(facing).add(site);
+  spin.setFromAxisAngle(back.set(...axis).applyQuaternion(facing), angle);
+  return matrix.makeRotationFromQuaternion(spin).setPosition(middle.clone().sub(middle.clone().applyQuaternion(spin)));
+}
+
 // How the moving pieces are away from home now. They turn around site.hub, which looks to the front.
 // part: what a piece says in moves. Of wells also: 'hangs' on the rope, 'fills' the bucket, 'glints' on the water
 export function motionOf(site, part = true) {
+  if (site.axes) return turnAbout(site, site.axes[part], site.angles?.[part] ?? 0);
   if (part === 'glints') {
     middle.copy(site);
     spin.setFromAxisAngle(UP, site.clock * 0.35);

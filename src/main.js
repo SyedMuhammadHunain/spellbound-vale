@@ -31,6 +31,7 @@ import { handSign, slashSteps } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
+import { createTownLife } from './clock.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
@@ -105,6 +106,7 @@ const wells = createWells(world.buildingSites, {
   onDrop: (point) => effects.splash(point, 1),
   onShoot: (point) => effects.fountain(point),
 });
+const townLife = createTownLife(world.buildingSites);
 const butterflyView = createButterflyView(scene, butterflies);
 let parrotView = null;
 let parrotClips = null;
@@ -327,6 +329,7 @@ function onBlast(point, radius, force) {
   vegetables.blow(point, radius, force);
   butterflies.frighten(point, radius);
   wells.hit(point, radius);
+  townLife.hit(point, radius);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   world.lilies.blow(point, radius);
@@ -500,6 +503,7 @@ renderer.setAnimationLoop(() => {
   sprayWake(dt);
   sparkWand();
   wells.update(dt, player.feet);
+  townLife.update(dt, { clock: day.clock, feet: player.feet, storm: world.wind.storm });
   world.burnFields(dt, effects);
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
