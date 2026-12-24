@@ -10,6 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const STRENGTH = 0.4;
 const RADIUS = 0.5;
+const IN_FOG = { stronger: 0.9, from: 0.5 }; // at night in thick fog windows and lanterns glow too, which are not so bright
 const GLOWS_ABOVE = 1.4;
 const WATCH_TIME = 2; // seconds
 const SLOW = 1 / 35; // seconds per picture
@@ -71,6 +72,11 @@ export function createPicture(renderer, scene, camera) {
 
   return {
     get sharpness() { return sharpness; },
+    // share: how much fog there is in the dark, from 0 to 1
+    set fog(share) {
+      bloom.strength = STRENGTH * (1 + IN_FOG.stronger * share);
+      bloom.threshold = GLOWS_ABOVE + (IN_FOG.from - GLOWS_ABOVE) * share;
+    },
     // purple goes from 0 to 1. At night the purple world is lifted, or nothing could be told apart.
     draw(dt, purple, night = 0) {
       tint.enabled = purple > 0; // costs nothing the rest of the time

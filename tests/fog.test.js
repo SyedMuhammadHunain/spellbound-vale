@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createDay } from '../src/day.js';
-import { hiddenAt } from '../src/fog.js';
-import { fogNumbers, updateFog } from '../src/fog-shader.js';
+import { createFogHoles, hiddenAt } from '../src/fog.js';
+import { answerInFog, fogNumbers, updateFog } from '../src/fog-shader.js';
 import { createFogVeils } from '../src/fog-veils.js';
 import { waterAt } from '../src/ground.js';
 
@@ -108,4 +108,62 @@ test('at most 8 veils drift over the lakes, only in fog', () => {
   camera.position.copy(veils.list[0].position);
   veils.draw(camera);
   assert.ok(!veils.list[0].visible, 'she never looks through one close to her eyes');
+});
+
+const calm = { storm: { x: 0, y: 0, z: 0, w: 0 }, feet: new THREE.Vector3(500, 0, 500), velocity: new THREE.Vector3(), fog: 1 };
+
+test('a blast opens a hole of 12 m that closes in 6 seconds', () => {
+  const holes = createFogHoles();
+  holes.open({ x: 3, y: -1, z: 4 }, 6);
+  holes.update(0.4, calm);
+  const [hole] = holes.list;
+  assert.deepEqual([hole.x, hole.z, hole.radius], [3, 4, 6]);
+  assert.ok(hole.strength > 0.95);
+  let before = hole.strength;
+  for (let t = 0.4; t < 6.1; t += 0.05) {
+    holes.update(0.05, calm);
+    assert.ok(hole.strength <= before + 1e-9 && before - hole.strength < 0.05);
+    before = hole.strength;
+  }
+  assert.equal(holes.list.length, 0);
+});
+
+test('never more than 6 holes, the oldest makes room; none high above the fog', () => {
+  const holes = createFogHoles();
+  for (let i = 0; i < 20; i++) { holes.open({ x: i, y: 0, z: 0 }, 6); holes.update(0.1, calm); }
+  assert.ok(holes.list.length <= 6 && holes.list.some(({ x }) => x === 19));
+  const others = createFogHoles();
+  others.open({ x: 0, y: 40, z: 0 }, 6);
+  assert.equal(others.list.length, 0);
+});
+
+test('the storm spell keeps one hole open as long as it lasts, and fast flight leaves a lane', () => {
+  const holes = createFogHoles();
+  const storm = { x: 10, y: 20, z: 0, w: 1 };
+  for (let t = 0; t < 7; t += 0.05) { storm.x += 0.1; holes.update(0.05, { ...calm, storm }); }
+  assert.equal(holes.list.length, 1);
+  assert.ok(Math.abs(holes.list[0].x - storm.x) < 0.01 && holes.list[0].z === 20 && holes.list[0].strength > 0.95);
+  for (let t = 0; t < 7; t += 0.05) holes.update(0.05, calm);
+  assert.equal(holes.list.length, 0, 'it closes afterwards');
+
+  const feet = new THREE.Vector3(0, 1, 0);
+  const fly = (speed) => { for (let t = 0; t < 1.5; t += 0.05) { feet.x += speed * 0.05; holes.update(0.05, { ...calm, feet, velocity: new THREE.Vector3(speed, 0, 0) }); } };
+  fly(6);
+  assert.equal(holes.list.length, 0, 'not when she runs');
+  fly(30);
+  assert.ok(holes.list.length >= 3 && holes.list.length <= 6, `${holes.list.length}`);
+});
+
+test('holes and the light of magic go to the shader, and nothing is reckoned without them', () => {
+  const holes = createFogHoles();
+  const lamp = { position: new THREE.Vector3(1, 2, 3), color: new THREE.Color(1, 0.5, 0), intensity: 130 };
+  holes.open({ x: 3, y: 0, z: 4 }, 6);
+  holes.update(0.4, calm);
+  answerInFog(holes.list, lamp);
+  assert.deepEqual([...fogNumbers.slice(8, 11)], [1, 2, 3]);
+  assert.ok(fogNumbers[11] > 0.8 && fogNumbers[11] <= 1);
+  assert.equal(fogNumbers[15], 1, 'one hole');
+  assert.deepEqual([...fogNumbers.slice(16, 19)], [3, 4, 6]);
+  answerInFog([], { ...lamp, intensity: 0 });
+  assert.deepEqual([fogNumbers[11], fogNumbers[15]], [0, 0]);
 });

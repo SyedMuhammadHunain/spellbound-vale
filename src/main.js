@@ -14,6 +14,8 @@ import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
 import { createFallingLeaves, createLeavesView, createPetals } from './falling-leaves.js';
+import { createFogHoles } from './fog.js';
+import { answerInFog } from './fog-shader.js';
 import { createFruit, createFruitView } from './fruit.js';
 import { animate, createParrotView, readParrots } from './parrot-view.js';
 import { COUNT, createParrots } from './parrots.js';
@@ -329,6 +331,7 @@ function splashInFall(dt) {
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
 function onBlast(point, radius, force) {
   strikes.touched(point, radius);
+  fogHoles.open(point);
   fruit.shake(point, radius);
   vegetables.blow(point, radius, force);
   butterflies.frighten(point, radius);
@@ -346,10 +349,12 @@ function onBlast(point, radius, force) {
 }
 
 // The lightning of a storm. It does not call onBlast, so it never pushes her.
+const fogHoles = createFogHoles();
 const thunder = createThunder();
 const findStrike = createStrikePlaces(world.plantSites.filter((site) => !looks[site.look].isStone), world.buildingSites);
 const strikes = createStrikes(world, effects, {
   onStrike(point, radius) {
+    fogHoles.open(point);
     fruit.shake(point, radius);
     world.lilies.blow(point, radius);
     parrots.frighten(point, player.feet);
@@ -550,10 +555,13 @@ renderer.setAnimationLoop(() => {
   fruitView.draw(camera.position, world.wind);
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
+  fogHoles.update(dt, { storm: world.wind.storm, feet: player.feet, velocity: player.velocity });
+  answerInFog(fogHoles.list, effects.lamp);
+  picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.moment.purple, day.look.stars);
 });
 
 if (import.meta.env.DEV) {
-  window.game = { strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

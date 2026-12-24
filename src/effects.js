@@ -102,6 +102,7 @@ export function createEffects(scene, storm, daylight) {
   const effects = {
     strokes,
     glow,
+    lamp: flash, // the one light that all magic shares
     petals: { add: (...petal) => strokes.add('petal', ...petal) }, // see falling-leaves.js
     chimney: { add: (...puff) => strokes.add('chimney', ...puff) }, // see chimney-smoke.js
 
