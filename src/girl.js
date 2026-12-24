@@ -739,7 +739,7 @@ export function createGirl({ scene: root, animations }) {
       const isUp = !isInAir && !fall;
       const isNear = sees && friend.copy(sees).sub(feet).setY(sees.y - feet.y - HIPS * 2).length() < FRIEND;
       // In a storm, in the air and in deep water her hands have other work.
-      reactions.update(dt, { ...around, isStill, isBusy: isBusy || !isUp || storm > 0.12 || around.depth > 0.35, friend: isNear ? friend : null, isHolding, isDown: Boolean(fall?.body) });
+      reactions.update(dt, { ...around, isStill, isBusy: isBusy || !isUp || storm > 0.12 || around.depth > 0.35, friend: isNear ? friend : null, isHolding, isDown: Boolean(fall) });
       moves.update(dt, { ...around, sees: Boolean(sees), storm, isStill, isBusy: isBusy || reactions.now.act !== null, isUp, isPosing: reactions.now.act in CASTS });
       const { squint, smile } = moves.pose;
       face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile, look: around.look ?? reactions.now.look });

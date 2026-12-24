@@ -74,6 +74,7 @@ const VERTEX = `
     vec4 here = position.y < 0.5 ? a : b;
     // Far away it stays thick enough to be seen
     float width = max((position.y < 0.5 ? from.w : to.w) * max(0.2, -here.z * 0.006), -here.z * 0.0022) * share;
+    width = min(width, 0.012 * here.z * here.z); // one that passes close by her eyes does not blind her
     vec3 way = normalize(b.xyz - a.xyz);
     vec3 side = normalize(cross(way, here.xyz) + 1e-5);
     here.xyz += side * position.x * width + way * (position.y - 0.5) * width; // a little longer, to close the corners

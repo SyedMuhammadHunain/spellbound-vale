@@ -216,3 +216,29 @@ test('nothing turns her eyes away while she casts: no bird, and not her own blas
   live(0.5, { around: bird });
   assert.ok(Math.abs(girl.moves.pose.gaze) < 0.05 && girl.moves.pose.squint < 0.05 && girl.moves.pose.startle < 0.05);
 });
+
+test('her poses go over softly into a hit, a leap, a dance and a fall, and back', () => {
+  const leap = { velocity: [9, -9] };
+  for (const spell of ['fireball', 'storm', 'ball']) for (const what of ['stagger', 'leap', 'dance', 'fall']) {
+    const { live, cast, girl, at } = setup();
+    let before = null;
+    let longest = 0;
+    const each = () => {
+      const now = ['hand_l', 'Head', 'spine_03'].map((name) => at(name).sub(girl.root.position));
+      if (before) now.forEach((place, k) => { longest = Math.max(longest, place.distanceTo(before[k])); });
+      before = now;
+    };
+    cast(spell);
+    live(0.35, { each });
+    if (what === 'stagger' || what === 'dance') girl.reactions.react(what);
+    if (what === 'leap') live(0.35, { each, ...leap });
+    else if (what === 'fall') {
+      live(0.3, { each, fall: { body: null, rise: 1 } });
+      assert.equal(girl.reactions.now.name, null, 'she has no pose when she falls');
+    } else live(0.4, { each });
+    if (what === 'stagger') assert.equal(girl.reactions.now.name, 'stagger');
+    cast(spell);
+    live(1.8, { each });
+    assert.ok(longest < 0.16, `${spell}, ${what}: ${longest}`);
+  }
+});

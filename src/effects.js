@@ -11,6 +11,8 @@ import { circleAround, createSweep } from './slash.js';
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 const between = ([least, most]) => least + Math.random() * (most - least);
 const FLASHES = 3; // of lightning, at most, in one second
+const CLOSE = 14; // metres: a blast nearer than this dazzles her,
+const DAZZLE_PACE = 2.2; // and this is how quickly it is over
 const STILL = new THREE.Vector3();
 
 function createParticles(scene, count) {
@@ -31,7 +33,7 @@ function createParticles(scene, count) {
       void main() {
         vTint = tint;
         vec4 view = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = size * screen / max(-view.z, 0.1);
+        gl_PointSize = min(size / max(-view.z, 0.1), 0.05) * screen; // one that flies past her eyes stays small
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `
@@ -81,7 +83,11 @@ function createParticles(scene, count) {
   };
 }
 
-export function createEffects(scene, storm, daylight) {
+// The lamp must not turn the land right before her eyes white. far: metres from her eyes to the lamp
+export const softLamp = (power, far) => Math.min(power, 6 + 4 * far);
+
+// eyes: where the camera is
+export function createEffects(scene, storm, daylight, eyes = null) {
   const strokes = createStrokes(scene, storm, daylight);
   const glow = createParticles(scene, 2500);
   const flash = new THREE.PointLight('#ffffff', 0, 45, 1.4);
@@ -92,6 +98,7 @@ export function createEffects(scene, storm, daylight) {
   const ball = createBallView(scene);
   const hole = createHoleView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
+  let glare = 0;
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
   const place = new THREE.Vector3();
@@ -124,6 +131,10 @@ export function createEffects(scene, storm, daylight) {
       for (const color of colors) this.burst(point, color, Math.round(5 + size * 14), 3 + size * 4, 0.12 + size * 0.3, 0.7, 11);
       this.puff(point, 1, 0.1, 0.25 + size * 0.5);
     },
+
+    // How much bright magic there is before her eyes now, from 0 to 1. The more, the less each of it glows, see glow.js.
+    get glare() { return glare; },
+    dazzle(point) { if (eyes) glare = Math.min(1, glare + 0.7 * Math.max(0, 1 - point.distanceTo(eyes) / CLOSE)); },
 
     haze: 1, // how much smoke and dust there is, from 0 to 1; less in a fight
 
@@ -177,6 +188,10 @@ export function createEffects(scene, storm, daylight) {
       flash.position.y += height;
       flash.color.set(color);
       flash.intensity = power;
+      if (!eyes) return;
+      const far = flash.position.distanceTo(eyes);
+      flash.position.y += 2.5 * Math.max(0, 1 - far / CLOSE); // higher, so that there is no white pool below it
+      flash.intensity = softLamp(power, far);
     },
 
     // The light of a big fire. The lamp is hers when nothing else flashes. Call it for every picture.
@@ -383,6 +398,7 @@ export function createEffects(scene, storm, daylight) {
     // kind is fire or lightning
     explosion(point, kind, isInWater = false) {
       const isFire = kind === 'fire';
+      effects.dazzle(point);
       if (isInWater) {
         effects.splash(point, 10);
         effects.puff(point, 12, 1.5, 1.6, 'chimney');
@@ -446,6 +462,7 @@ export function createEffects(scene, storm, daylight) {
       strokes.update(dt);
       glow.update(dt);
       flash.intensity *= Math.exp(-dt * 7);
+      glare *= Math.exp(-dt * DAZZLE_PACE);
       // It swells and sinks slowly, so that it never flickers
       fire.power = flash.intensity > fire.power + 5 ? 0 : fire.power + (fire.wanted - fire.power) * Math.min(1, dt * 3);
       fire.wanted = 0;

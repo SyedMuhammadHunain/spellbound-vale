@@ -76,7 +76,7 @@ const picture = createPicture(renderer, scene, camera);
 const day = createDay();
 const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
-const effects = createEffects(scene, world.wind.storm, day.look.cloud);
+const effects = createEffects(scene, world.wind.storm, day.look.cloud, camera.position);
 const livingSky = createLivingSky(scene, world, effects, day.look);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const petals = createPetals(world.plantSites, effects.petals);
@@ -803,6 +803,7 @@ renderer.setAnimationLoop(() => {
   answerInFog(fogHoles.list, effects.lamp);
   picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
+  picture.glare = effects.glare;
   picture.draw(isPlaying ? dt : 0, spells.purple, day.look.stars, scenes.look, scenes.magic);
   if (++drawn === 3) book.unfold(); // the first pictures take long
 });

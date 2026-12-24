@@ -41,6 +41,7 @@ export function createReactions() {
   let clock = 0;
   let age = 0;
   let stoodFor = 0;
+  let next = null; // what waits until the pose of a spell is over: { name, to }
 
   const isSpell = () => now.name in CASTS;
   const mayCome = (name) => clock - (begun[name] ?? -Infinity) >= (REACTIONS[name].again ?? AGAIN);
@@ -63,15 +64,21 @@ export function createReactions() {
 
     // Something happened: 'blast', 'chosen' and so on. to: where, if that matters
     react(name, to = null) {
-      if (isWeaker(name) && mayCome(name)) begin(name, to);
+      if (!mayCome(name)) return;
+      if (isWeaker(name)) begin(name, to);
+      else if (isSpell() && !(next && ALL[next.name].rank > ALL[name].rank)) next = { name, to };
     },
 
     // She casts: this always comes, also the same spell again.
-    cast(spell) { begin(spell, null); },
+    cast(spell) {
+      next = null;
+      begin(spell, null);
+    },
 
     // For every key and every spell. Call it before react, if the key is also the cause.
     stop() {
       if (!isSpell()) end();
+      next = null;
       stoodFor = 0;
     },
 
@@ -86,6 +93,11 @@ export function createReactions() {
 
       if (isSpell() && isHolding) age = Math.min(age, HELD * ALL[now.name].time);
       if (now.name && (age >= ALL[now.name].time || (isSpell() && isDown))) end();
+      if (next && !isSpell()) {
+        const { name, to } = next;
+        next = null;
+        if (isWeaker(name) && !isDown) begin(name, to);
+      }
       if (!isFree && ALL[now.name]?.when) end();
       if (isFree && !now.name && stoodFor > QUIET) {
         const name = BY_THEMSELVES.find((one) => mayCome(one) && REACTIONS[one].when(state, stoodFor));

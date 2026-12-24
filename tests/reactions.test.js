@@ -182,3 +182,20 @@ test('a spell shows its pose at once, whatever she does, until it is over or she
     assert.equal(reactions.now.name, null);
   }
 });
+
+test('what happens during the pose of a spell comes after it: her dance when the last blow has won, or wow after her blast', () => {
+  const { reactions, live, seen } = setup();
+  live(1);
+  reactions.cast('fireball');
+  live(0.3);
+  reactions.react('dance');
+  reactions.react('refused'); // weaker, so it does not take the place of the dance
+  assert.equal(live(0.1).name, 'fireball');
+  assert.equal(live(CASTS.fireball.time).name, 'dance');
+  assert.deepEqual(seen.map(({ name }) => name), ['fireball', 'dance']);
+  reactions.cast('ice');
+  reactions.react('blast');
+  reactions.stop(); // a key: she goes on
+  live(CASTS.ice.time + 0.1);
+  assert.equal(reactions.now.name, null);
+});
