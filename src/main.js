@@ -352,6 +352,7 @@ function splashInFall(dt) {
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
 function onBlast(point, radius, force) {
   strikes.touched(point, radius);
+  livingSky.hit(point, radius);
   fogHoles.open(point);
   fruit.shake(point, radius);
   vegetables.blow(point, radius, force);
@@ -405,6 +406,7 @@ function strike() {
 // The new spells do not push. Birds and butterflies fly up, and lilies rock.
 function onMagic(point, radius) {
   strikes.touched(point, radius);
+  livingSky.hit(point, radius);
   fogHoles.open(point);
   butterflies.frighten(point, radius);
   world.lilies.blow(point, radius * 0.4);

@@ -5,7 +5,7 @@ import { beautiesOf, createSkyEvents } from '../src/sky-events.js';
 import { createWonders, RAINBOW } from '../src/sky-wonders.js';
 import { PEAKS } from '../src/mountains.js';
 
-const look = { stars: 0, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, sun: new THREE.Vector3(-0.35, 0.55, -0.75), light: new THREE.Color('#fff1d0'), power: 2.4 };
+const look = { windows: 0, stars: 0, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, sun: new THREE.Vector3(-0.35, 0.55, -0.75), light: new THREE.Color('#fff1d0'), power: 2.4 };
 
 test('the rainbow rises above the mountains and is seen without looking up; the second one lies around it', () => {
   const events = createSkyEvents();

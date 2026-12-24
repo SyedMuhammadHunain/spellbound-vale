@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
+import { updateCloudShadows } from './cloud-shadows.js';
 import { createFallingStars } from './falling-stars.js';
 import { createFarShape } from './far-shape.js';
 import { SKY_COLORS } from './sky-colors.js';
@@ -207,6 +208,7 @@ export function createSky(scene, look) {
       events.update(dt, look, Math.atan2(-ahead.x, -ahead.z), clock);
       falling.update(events, dt);
       wonders.update(dt, events, look);
+      updateCloudShadows(dt, events.own);
       const { ember, rose } = events.own;
       const share = Math.max(ember, rose);
       burning.copy(EMBER).lerp(ROSE, share > 0 ? rose / (ember + rose) : 0);

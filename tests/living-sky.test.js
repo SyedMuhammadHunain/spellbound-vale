@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { groundHeight, WALK_RADIUS } from '../src/ground.js';
 import { createLivingSky } from '../src/living-sky.js';
 
-const LOOK = { stars: 1, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, wind: 0, wet: 0 };
+const LOOK = { light: new THREE.Color(), stars: 1, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, wind: 0, wet: 0 };
 function setUp(events = {}, look = {}) {
   const strokes = [];
   const effects = {

@@ -64,7 +64,7 @@ const HEAD = `
       float far = length(at);
       float turn = atan(at.y, at.x) + 3.14159;
       float wide = hills(vec2(turn * 3.2, 1.0 + time * 0.012)) * 0.6 + hills(vec2(turn * 7.3, 5.0 - time * 0.017)) * 0.4;
-      color += vec3(1.0, 0.74, 0.44) * rays * 0.42 * smoothstep(0.47, 0.66, wide) * smoothstep(0.03, 0.16, far) * smoothstep(1.15, 0.2, far) * step(0.0, dot(to, sun));
+      color += vec3(1.0, 0.74, 0.44) * rays * 0.42 * smoothstep(0.4, 0.72, wide) * smoothstep(0.03, 0.16, far) * smoothstep(1.15, 0.2, far) * step(0.0, dot(to, sun));
     }
     if (halo > 0.0) {
       float far = acos(clamp(dot(to, sun), -1.0, 1.0));
@@ -84,10 +84,12 @@ const HEAD = `
       float down = -at.y;
       float aside = (at.x + down * 0.32 - 0.02) / (0.085 + down * 0.17);
       float beam = smoothstep(1.0, 0.62, abs(aside)) * smoothstep(0.02, 0.1, down) * smoothstep(-0.02, 0.06, to.y) * step(0.0, dot(to, tear.xyz));
-      color += through * 0.24 * beam * (0.75 + 0.25 * smoothstep(0.4, 0.6, hills(vec2(aside * 3.0, 3.0)))) * tear.w;
+      color += through * 0.34 * beam * (0.75 + 0.25 * smoothstep(0.4, 0.6, hills(vec2(aside * 3.0, 3.0)))) * tear.w;
     }
     return color;
   }`;
+
+const [DAY, EVENING, NIGHT] = [new THREE.Color(1.2, 1.06, 0.78), new THREE.Color(1.3, 0.62, 0.32), new THREE.Color(0.72, 0.95, 1.4)]; // what shines through the clouds
 
 export function createWonders() {
   const vector = () => ({ value: new THREE.Vector4(0, 0, 1, 0) });
@@ -100,7 +102,7 @@ export function createWonders() {
       uniforms.lights.value = lights;
       uniforms.ripple.value.set(Math.atan2(ripple.x, -ripple.z), ripple.age, ripple.power, 0);
       uniforms.tear.value.set(tear.x, tear.y, tear.z, tear.power);
-      uniforms.through.value.copy(look.light).multiplyScalar(Math.min(1.15, 0.35 + look.power * 0.75));
+      uniforms.through.value.copy(DAY).lerp(EVENING, own.ember).lerp(NIGHT, look.windows * (1 - own.ember)).multiplyScalar(0.55 + 0.45 * (1 - look.windows) + 0.2 * own.ember);
       uniforms.rays.value = own.rays;
       uniforms.halo.value = own.halo * 0.9;
     },
