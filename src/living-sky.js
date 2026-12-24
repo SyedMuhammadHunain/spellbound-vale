@@ -1,8 +1,11 @@
-// What the sky sends down to her: rays, dew and glitter, the light of meteors, and the clouds at the edge of the world.
+// What the sky sends down to her: rays, dew and glitter, fireflies and lanterns, the light of meteors, and the clouds at the edge of the world.
 import * as THREE from 'three';
+import { createFireflies, createFireflyView } from './fireflies.js';
 import { groundHeight, WALK_RADIUS, waterAt } from './ground.js';
 import { grassAt } from './meadow.js';
 import { smooth } from './noise.js';
+import { plantGlow } from './plants.js';
+import { createLanternView, createSkyLanterns } from './sky-lanterns.js';
 import { createSparkles } from './sparkles.js';
 import { createSunRays } from './sun-rays.js';
 
@@ -20,6 +23,8 @@ export function createLivingSky(scene, world, effects, look) {
   const random = (size) => (Math.random() - 0.5) * 2 * size;
   const rays = createSunRays(scene, world.groundUniforms);
   const sparkles = createSparkles(scene, world.groundUniforms);
+  const [fireflies, lanterns] = [createFireflies(), createSkyLanterns()];
+  const [fireflyView, lanternView] = [createFireflyView(scene, fireflies), createLanternView(scene, lanterns)];
   let untilStep = 0;
 
   // Dew sprays from the grass where she walks, and glitter flies up from the snow.
@@ -63,16 +68,24 @@ export function createLivingSky(scene, world, effects, look) {
   }
 
   return {
-    events,
+    events, fireflies, lanterns,
     answer: (yaw) => events.answer({ x: -Math.sin(yaw), z: -Math.cos(yaw) }), // she casts a spell this way
     // Magic burst at a place.
     hit(point, radius) {
+      fireflies.frighten(point, radius);
+      lanterns.push(point, radius);
       if (look.white > 0.5 && point.y - groundHeight(point.x, point.z) < 4) throwGlitter(point, 24 + radius * 4, 5);
     },
     // feet, eyes and velocity: hers
     update(dt, { feet, eyes = feet, velocity }) {
       rays.update(dt, eyes, look, events.own);
       sparkles.update(dt, eyes, look, events.own);
+      plantGlow.value = events.own.glow * (1 - 0.7 * look.white);
+      const { storm } = world.wind;
+      fireflies.update(dt, { feet, share: events.own.fireflies, storm });
+      lanterns.update(dt, { feet, share: events.own.lanterns, storm });
+      fireflyView.draw();
+      lanternView.draw(dt, eyes);
       if (dt === 0) return;
       sprayAtFeet(dt, feet, velocity);
       lightLand(feet);
