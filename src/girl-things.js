@@ -65,6 +65,7 @@ export function createBag(swing) {
   const star = painted(starGeometry(0.016, 0.006).translate(0, -0.045, 0.047), GOLD);
   const bag = new THREE.Mesh(mergeGeometries([pouch, flap, star].map((part) => loosen(part, (x, y) => Math.min(1, -y / 0.1 + 0.1) * 0.8))), swing.show(createPaint({ vertexColors: true })));
   bag.name = 'bag';
+  bag.scale.setScalar(1.2);
   return bag;
 }
 

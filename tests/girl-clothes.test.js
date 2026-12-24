@@ -262,3 +262,18 @@ test('rain makes her clothes dark and heavy, snow makes them white, both slowly;
   after(100, {});
   assert.ok(swing() > heavy, 'a dry cape flies higher');
 });
+
+test('her little bag hangs outside on her skirt, where it can be seen', () => {
+  const { girl, feet, live, cornersOf } = setup();
+  live(1);
+  let bag;
+  girl.root.traverse((part) => { if (part.name === 'bag') bag = part; });
+  const middle = new THREE.Box3().setFromObject(bag).getCenter(new THREE.Vector3()).sub(feet);
+  const way = Math.atan2(middle.x, middle.z);
+  const skirt = cornersOf('robe').map((corner) => corner.sub(feet)).filter(({ x, y, z }) => Math.abs(y - middle.y) < 0.05 && Math.cos(Math.atan2(x, z) - way) > 0.97);
+  assert.ok(skirt.length > 0);
+  const { array } = bag.geometry.attributes.position;
+  const outside = Math.max(...Array.from({ length: array.length / 3 }, (_, i) => bag.localToWorld(new THREE.Vector3().fromArray(array, i * 3)).sub(feet)).map(({ x, z }) => Math.hypot(x, z)));
+  const cloth = Math.max(...skirt.map(({ x, z }) => Math.hypot(x, z)));
+  assert.ok(outside > cloth + 0.03, `${outside} m, the skirt ${cloth} m`);
+});

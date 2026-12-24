@@ -637,7 +637,7 @@ function addFixedParts(bones, swings) {
   attach('spine_03', new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.014, 20).rotateX(1.1), gold), 0, 1.485, 0.142);
   attach('spine_03', new THREE.Mesh(new THREE.OctahedronGeometry(0.02).scale(1, 1.2, 0.8), createPaint({ color: '#c04bd8', emissive: '#7a2a9a' })), 0, 1.485, 0.152);
   attach('pelvis', createBow(swings.hips), 0, 1.08, -0.175);
-  attach('pelvis', createBag(swings.hips), 0.165, 1.03, -0.185);
+  attach('pelvis', createBag(swings.hips), 0.25, 1.005, -0.265);
   for (const side of [-1, 1]) attach('Head', createEarring(), side * 0.112, 1.61, -0.055);
   for (const side of ['l', 'r']) {
     for (let i = 0; i < 4; i++) {
