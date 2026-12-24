@@ -4,7 +4,7 @@
 // cloths of one house apart. hangs: the wall holds it. It carries nothing itself, and falls when its wall goes.
 // Asleep and awake houses ask the same function where a part is, so nothing jumps when a house wakes up.
 import * as THREE from 'three';
-import { loosen, sendHome } from './debris.js';
+import { ignite, loosen, sendHome } from './debris.js';
 import { chance } from './noise.js';
 
 const NEAR_DOOR = 3; // metres
@@ -23,6 +23,9 @@ const TORN = 1.7; // times the radius of a blast; so far it tears washing off it
 const TEARS_FROM = 1; // this much wind, as in a heavy storm or her wind spell
 const FLIES_FOR = 2.4; // seconds that the wind carries a piece of washing
 const HANGS_AGAIN = 0.1; // when the sun is so high in the morning, washing hangs on its line again
+const FIRE_LOOKS = 0.5; // seconds; so often fire tries to jump between a house and its garden
+const [FIRE_JUMPS, JUMPS_IN_RAIN] = [0.6, 0.05]; // how often it does then
+const FIRE_REACH = 2.4; // metres
 const FALLS = new THREE.Vector3(0, -0.5, 0);
 
 const WITH_BODY = ['room', 'still']; // the others stop nobody, so she cannot get stuck in an open door
@@ -108,6 +111,9 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
   }
   for (const site of sites) if (site.isBuilding || site.isGarden) addHome(site.create(), site);
   for (const structure of always) addHome(structure, null);
+  // Each garden with its house
+  const pairs = homes.filter(({ site }) => site?.isGarden).map((garden) => [garden, homes.find(({ site, center }) => !site?.isGarden && center.x === garden.site.home.x && center.z === garden.site.home.z)]).filter(([, house]) => house);
+  let untilJump = FIRE_LOOKS;
 
   function moveDoors({ doors }, dt, feet) {
     for (const door of doors) {
@@ -177,6 +183,18 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
     }
   }
 
+  function jumpFire(from, to) {
+    const burning = from.structure?.pieces.filter((piece) => piece.burning > 0) ?? [];
+    if (burning.length === 0 || Math.random() > lerp(FIRE_JUMPS, JUMPS_IN_RAIN, look.rain)) return;
+    const { position } = burning[Math.floor(Math.random() * burning.length)];
+    if (!to.structure) {
+      if (to.asleep.pieces.some((piece) => piece.position.distanceTo(position) < FIRE_REACH)) wake(to.site);
+      return; // it catches fire the next time
+    }
+    const near = to.structure.pieces.filter((piece) => piece.burns && !piece.charred && !(piece.burning > 0) && piece.position.distanceTo(position) < FIRE_REACH);
+    if (near.length > 0) ignite(near[Math.floor(Math.random() * near.length)]);
+  }
+
   // Tears washing off its line. What hangs on one peg goes together. away: where it is blown to, for each piece
   function tear({ structure }, away) {
     const speeds = new Map();
@@ -221,6 +239,14 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
     update(dt, feet, storm = NO_STORM) {
       time += dt;
       fly(dt);
+      untilJump -= dt;
+      if (untilJump <= 0) {
+        untilJump = FIRE_LOOKS;
+        for (const [garden, house] of pairs) {
+          jumpFire(garden, house);
+          jumpFire(house, garden);
+        }
+      }
       const isMorning = sunBefore < HANGS_AGAIN && look.sun.y >= HANGS_AGAIN;
       sunBefore = look.sun.y;
       for (const home of homes) {
