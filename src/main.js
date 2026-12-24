@@ -130,7 +130,7 @@ const stormPlace = new THREE.Vector3();
 // Where spells start: her wand, or the one on the screen
 const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
-const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast });
+const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -339,6 +339,14 @@ function onBlast(point, radius, force) {
   if (push.length() > 0) pushPlayer(push);
 }
 
+// The new spells do not push. Birds and butterflies fly up, and lilies rock.
+function onMagic(point, radius) {
+  butterflies.frighten(point, radius);
+  world.lilies.blow(point, radius * 0.4);
+  world.pressed.wave(point, radius * 0.6);
+  parrots.frighten(point, player.feet);
+}
+
 // What is around her that she answers to, see girl-moves.js. A new look for birds twice a second.
 const SEES_BIRD = 13; // metres
 const around = { rain: 0, snow: 0, depth: 0, isBehindFall: false, sees: null };
@@ -488,7 +496,7 @@ renderer.setAnimationLoop(() => {
   updateView(dt, now);
   if (isPlaying) updateSlash(seen, button, now, dt);
   spells.update(dt, now);
-  updateStructures(world.structures, dt, day.look.rain);
+  updateStructures(world.structures, dt, day.look.rain, spells.shatter);
   physics.update(dt);
   if (isPlaying) day.update(dt);
   world.update(dt, player.feet, player.velocity);

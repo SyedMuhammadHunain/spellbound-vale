@@ -22,7 +22,7 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
     a hit; gone pieces have no body and are never lifted, burnt or loosened; heal brings back
     each; a frozen thing does not fall asleep; an old broken tower behaves as before.
   - Files: `debris.js`, `physics.js`, `fruit.js` (fruit in a frozen tree hangs still), tests. First: nothing.
-- [ ] **3. Baraf.** Splinter, frost, spikes and crystals, white plants, crack, bursting, thaw.
+- [x] **3. Baraf.** Splinter, frost, spikes and crystals, white plants, crack, bursting, thaw.
   - Check: tower frozen and burst by fireball, lightning, slash and a thrown stone; fire goes out;
     6 places at most; frozen wheat does not burn; water only splashes; sails stop and go on
     without a jump.

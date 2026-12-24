@@ -1,6 +1,7 @@
 // Fireballs, explosions, flames, sparks and flashes. Strokes are drawn in strokes.js, bolts in lightning.js.
 import * as THREE from 'three';
 import { groundHeight } from './ground.js';
+import { createIceView } from './ice.js';
 import { createLightning, createMarks } from './lightning.js';
 import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
@@ -85,6 +86,7 @@ export function createEffects(scene, storm, daylight) {
   scene.add(flash);
   const lightning = createLightning(scene);
   const marks = createMarks(scene);
+  const ice = createIceView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
@@ -195,6 +197,34 @@ export function createEffects(scene, storm, daylight) {
         end() { for (const part of parts) part.end(); },
       };
     },
+
+    // A splinter of ice, with small ones behind it. Used like fireball().
+    icicle(from, speed) {
+      const parts = [strokes.add('icicle', from, speed, 0.2, 9), strokes.add('icicle', from, speed, 0.11, 9)];
+      return {
+        fly(position) {
+          place.copy(position).add(velocity.set(random(0.2), random(0.2), random(0.2)));
+          strokes.add('shard', place, velocity.copy(speed).multiplyScalar(0.05), between([0.03, 0.07]), between([0.2, 0.45]));
+        },
+        end() { for (const part of parts) part.end(); },
+      };
+    },
+
+    // Where ice has hit
+    frost(point, radius) {
+      strokes.add('iceStar', point, STILL, 1.7, 0.18);
+      strokes.add('iceRing', point, STILL, radius * 1.15, 0.45);
+      throwOut('shard', point, 26, { spread: 0.6, speed: [4, 12], size: [0.06, 0.16], life: [0.35, 0.8], up: 0.6 });
+      effects.light(point, '#8fe4ff', 28, 2);
+    },
+
+    // A frozen piece bursts. size: how big it was
+    shatter(point, size) {
+      const count = Math.random() < 0.5 ? 1 : 2;
+      throwOut('shard', point, count, { spread: size * 0.5, speed: [2, 7], size: [0.07 + size * 0.1, 0.14 + size * 0.28], life: [0.6, 1.2], up: 0.5 });
+      if (Math.random() < 0.06) strokes.add('iceStar', point, STILL, 0.9, 0.16);
+    },
+    showIce: ice.draw,
 
     // Strokes that run round something that is held in the air
     grip(center, radius, dt) {
@@ -318,6 +348,7 @@ export function createEffects(scene, storm, daylight) {
       if (fire.power > flash.intensity) effects.light(fire.place, '#ff8a3a', fire.power, 2.5);
       lightning.update(dt);
       marks.update(dt);
+      ice.update();
       flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);
     },
   };

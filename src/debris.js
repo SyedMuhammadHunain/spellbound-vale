@@ -292,7 +292,7 @@ function updateIce(piece, dt) {
     piece.frost = frost;
     // Light and dark stay, so that windows and beams can still be told apart.
     const light = piece.thawed.r * 0.3 + piece.thawed.g * 0.55 + piece.thawed.b * 0.15;
-    piece.color.copy(ICE).multiplyScalar(0.62 + 0.75 * Math.min(light, 0.6)).lerpColors(piece.thawed, tone.copy(piece.color), frost);
+    piece.color.copy(ICE).multiplyScalar(piece.isWindow ? 0.45 : 1.05 + 0.9 * Math.min(light, 0.6)).lerpColors(piece.thawed, tone.copy(piece.color), frost);
     piece.changed = true;
   }
   return false;

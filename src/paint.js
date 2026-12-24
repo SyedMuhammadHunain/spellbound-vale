@@ -32,6 +32,8 @@ export const weather = {
   dice: { value: dice },
   snowMap: { value: null },
   wet: { value: 0 }, pools: { value: 0 }, white: { value: 0 }, sheen: { value: new THREE.Color() },
+  icy: { value: 0 }, // 1 while plants are frozen somewhere, see ice.js
+  frost: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, // x, z, radius, how frozen
 };
 
 const WEATHER_HEAD = `
@@ -81,11 +83,25 @@ const SNOW = `
 // Here and there a tuft of grass still looks out of the snow.
 const TUFTS = '1.1 * smoothstep(0.62, 0.78, weatherNoise(spotAt.xz * 0.75 + 3.0))';
 
+// Magic ice on land and plants
+const ICE_HEAD = `
+  uniform float icy;
+  uniform vec4 frost[6];`;
+const ICE = `
+    if (icy > 0.0) {
+      vec3 iceAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
+      float jagged = (weatherNoise(iceAt.xz * 2.3) - 0.5) * 1.8;
+      float ice = 0.0;
+      for (int i = 0; i < 6; i++) ice = max(ice, frost[i].w * (1.0 - smoothstep(frost[i].z - 0.35, frost[i].z, length(iceAt.xz - frost[i].xy) + jagged)));
+      float light = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.83, 0.96) * (0.72 + 0.7 * min(light, 0.6)), ice * 0.92);
+    }`;
+
 // Lets the shader of a painted material get wet and white. Not used for her, her hand and her broom.
 export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) {
   const isLand = hasPuddles || isGrass;
   Object.assign(shader.uniforms, weather);
-  shader.fragmentShader = `${WEATHER_HEAD}\n${shader.fragmentShader}`.replace('#include <lights_toon_fragment>', `
+  shader.fragmentShader = `${WEATHER_HEAD}${isLand ? ICE_HEAD : ''}\n${shader.fragmentShader}`.replace('#include <lights_toon_fragment>', `
     if (wet + pools + white > 0.0) {
       vec3 spotAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
       float upward = (vec4(normal, 0.0) * viewMatrix).y;
@@ -97,7 +113,7 @@ export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) 
         ${isLand ? 'float crowns = texture2D(heightMap, onMap(spotAt.xz)).g;' : ''}
         ${SNOW.replace('SHARE', isLand ? LATE : 'white')}
       }
-    }
+    }${isLand ? ICE : ''}
     #include <lights_toon_fragment>`);
 }
 

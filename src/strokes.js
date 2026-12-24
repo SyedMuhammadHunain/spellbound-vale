@@ -45,6 +45,11 @@ const SHAPES = {
     float angle = atan(place.y, place.x);
     float thick = 0.01 + 0.06 * noise(vec2(cos(angle), sin(angle)) * 2.5 + seed) * (1.0 - age);
     return (thick - abs(length(place) - 0.88)) * 9.0;`,
+  // A splinter of ice with a light and a dark side
+  splinter: `
+    float wide = 0.8 * (place.y > 0.35 ? (1.0 - place.y) / 0.65 : (place.y + 1.0) / 1.35);
+    float ridge = place.x + 0.12 * sin(seed);
+    return abs(place.x) > wide ? -1.0 : abs(ridge) < 0.13 * wide ? 1.0 : ridge < 0.0 ? 0.3 : 0.1;`,
 };
 const shapeNames = Object.keys(SHAPES);
 
@@ -81,6 +86,10 @@ export const KINDS = {
   leaf: { shape: 'leaf', colors: ['#c9ffb0', '#4fdc6a', '#2f9e4c'], glow: 1.25, limit: 300, long: 1.9, along: 1, slows: 0.7, drifts: true, grows: [0.5, 1], tears: 0.7 },
   petal: { shape: 'leaf', isLit: true, colors: ['#ffd9e6', '#ffb3cf', '#f590b8'], limit: 40, long: 1.3, drifts: true, grows: [1, 1], tears: 0.92 },
   bloom: { shape: 'ring', colors: ['#f2ffe6', '#7dff9a'], glow: 1.5, limit: 8, grows: [0.15, 1], tears: 0.5 },
+  shard: { shape: 'splinter', colors: ['#ffffff', '#a8f0ff', '#3fa3d6'], glow: 1.35, limit: 300, long: 2, along: 1, slows: 0.6, falls: 11, grows: [1, 0.7], tears: 0.75 },
+  icicle: { shape: 'splinter', colors: ['#ffffff', '#a8f0ff', '#4fb4de'], glow: 1.7, limit: 8, long: 6, along: 1 },
+  iceRing: { shape: 'ring', colors: ['#ffffff', '#a8f0ff'], glow: 1.5, limit: 16, grows: [0.15, 1], tears: 0.6 },
+  iceStar: { shape: 'star', colors: ['#ffffff', '#8fe4ff'], glow: 1.5, limit: 16, grows: [0.5, 1], tears: 0.6 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
 

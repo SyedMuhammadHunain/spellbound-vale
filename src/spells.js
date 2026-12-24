@@ -8,6 +8,7 @@ import { createCutPlane, createSlashMoment, crossesWater, cut, CUT_AT, findTarge
 import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
 import { addRound } from './waves.js';
+import { createIce } from './ice.js';
 
 const AIM_RANGE = 80;
 const FIREBALL_SPEED = 38;
@@ -27,10 +28,11 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
+// onMagic(point, radius) is called where a new spell works without one: birds are afraid of it.
 // Strokes that jump off the fingertip
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {} }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {} }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
@@ -75,15 +77,18 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     } else if (isWater) {
       world.addRings(point, 8);
       if (pond) addRound(point, kind === 'fire' ? 0.5 : 0.35);
-    } else if (point.y < groundHeight(point.x, point.z) + 2.5) {
+    } else if (point.y < groundHeight(point.x, point.z) + 2.5 && !ice.isFrozenAt(point)) {
       world.burnPlants(point, kind === 'fire' ? radius * 0.7 : 1.2); // lightning burns along its mark, see below
     }
     sleepers.wakeNear(point, radius);
     explode(structures, point, radius, force, true);
+    ice.hit(point, radius);
     onBlast(point, radius, force);
     effects.explosion(point, kind, Boolean(isWater));
     if (kind === 'fire') effects.light(point, '#ff7a1f', 130, 4); // lightning brings its own
   }
+
+  const ice = createIce({ world, effects, onMagic, meets: (point) => pieceNear(point, 0.4, (p) => p.state !== 'held' && p.scale.x > 0.01) !== null });
 
   function castFireball() {
     const target = aim().point;
@@ -131,7 +136,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     effects.lightning(sky, point, thingsNear(point), placesOnWater(point));
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
     const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !waterAt(point.x, point.z);
-    if (isGround) for (const place of effects.mark(point)) world.burnPlants(place, 0.6);
+    if (isGround) for (const place of effects.mark(point)) if (!ice.isFrozenAt(place)) world.burnPlants(place, 0.6);
   }
 
   function castTelekinesis() {
@@ -168,6 +173,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castHeal() {
     const { point, structure } = aim();
     world.regrowPlants(point, 9);
+    ice.heal(point, 9);
     effects.healMarks(point, 9);
     const broken = structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
@@ -294,6 +300,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     world.cutPlants(createCutPlane(eyes, from, to, nearest));
     for (const point of crossesWater(eyes, from, to, nearest)) effects.waterCut(point);
     const touched = cut(structures, eyes, from, to, nearest);
+    ice.cut(touched);
     for (const piece of touched) {
       effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);
       if (Math.random() < 0.3) effects.puff(piece.position, 1, 0.5, 1.2);
@@ -307,7 +314,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     telekinesis: castTelekinesis,
     storm: castStorm,
     heal: castHeal,
-    ice() {},
+    ice: () => ice.cast(hand.fingertip.getWorldPosition(new THREE.Vector3()), aim().point),
     hole() {},
     ball() {},
   };
@@ -323,10 +330,13 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     release,
     slash,
     moment,
+    // A piece of ice bursts, see updateStructures in debris.js.
+    shatter: (piece) => effects.shatter(piece.position, piece.radius),
 
     update(dt, time) {
       moment.update(dt);
       updateFireballs(dt);
+      ice.update(dt);
       updateHeld(dt, time);
       updateStorm(dt, time);
       let nearest = null; // of the big fires

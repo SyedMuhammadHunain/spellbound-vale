@@ -122,6 +122,7 @@ export function createWorld(scene, look) {
     },
     meltSnow: plants.meadow.melt,
     pressed: plants.pressed,
+    meadow: plants.meadow, // for spells
     bushAt: plants.bushAt,
 
     addRings: water.addRings,
