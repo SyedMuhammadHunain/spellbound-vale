@@ -5,6 +5,7 @@ import { addMovements, addSmile, createFace } from './face.js';
 import { paintFace } from './girl-face.js';
 import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP as HOLD } from './wand.js';
+import { CASTS } from './casts.js';
 import { createActs } from './girl-acts.js';
 import { createExtras } from './girl-extras.js';
 import { createMoves } from './girl-moves.js';
@@ -556,7 +557,7 @@ export function createGirl({ scene: root, animations }) {
   const reactions = createReactions();
   const acts = createActs({ bone, root, moveHand, turnInWorld, bend, onBone, placeOf });
   const extras = createExtras();
-  const [headAt, palmAt, toRight, friend] = Array.from({ length: 4 }, () => new THREE.Vector3());
+  const [headAt, palmAt, toRight, friend, blown] = Array.from({ length: 5 }, () => new THREE.Vector3());
 
   // How a hand is turned: along the middle finger, and across the knuckles
   function setBasis(basis, along, across) {
@@ -673,6 +674,7 @@ export function createGirl({ scene: root, animations }) {
     if (!hand.isBare) target.add(WAND_ASIDE);
     target.multiplyScalar(ARMS);
     target.applyQuaternion(view);
+    target.add(b.set(-acts.wandShift.x, acts.wandShift.y, -acts.wandShift.z).applyAxisAngle(UP, yaw));
     pole.copy(ELBOW_SIDE).applyAxisAngle(UP, yaw);
     const { joints } = hand;
     if (!hand.isBare) view.multiply(WAND_UP);
@@ -726,8 +728,9 @@ export function createGirl({ scene: root, animations }) {
     // fall: null while she is up, else { body, rise }, see player.js
     // around: { rain, snow, depth: of the water, isBehindFall, sees: a place she looks at, or null,
     //   star, rainbow: which way they are, or null, look: a look of her face from outside }
+    // isHolding: a thing hangs at her wand, or the ball grows
     // eyes: where the camera is. feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
-    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false, around = {}, eyes = null }) {
+    update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false, isHolding = false, around = {}, eyes = null }) {
       const isInAir = mode !== 'walk' && !fall;
       const { sees = null } = around;
       const storm = stormAt(feet, wind);
@@ -736,8 +739,8 @@ export function createGirl({ scene: root, animations }) {
       const isUp = !isInAir && !fall;
       const isNear = sees && friend.copy(sees).sub(feet).setY(sees.y - feet.y - HIPS * 2).length() < FRIEND;
       // In a storm, in the air and in deep water her hands have other work.
-      reactions.update(dt, { ...around, isStill, isBusy: isBusy || !isUp || storm > 0.12 || around.depth > 0.35, friend: isNear ? friend : null });
-      moves.update(dt, { ...around, sees: Boolean(sees), storm, isStill, isBusy: isBusy || reactions.now.act !== null, isUp });
+      reactions.update(dt, { ...around, isStill, isBusy: isBusy || !isUp || storm > 0.12 || around.depth > 0.35, friend: isNear ? friend : null, isHolding, isDown: Boolean(fall) });
+      moves.update(dt, { ...around, sees: Boolean(sees), storm, isStill, isBusy: isBusy || reactions.now.act !== null, isUp, isPosing: reactions.now.act in CASTS });
       const { squint, smile } = moves.pose;
       face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile, look: around.look ?? reactions.now.look });
       if (wasInAir && !isInAir && !fall) moves.land(1);
@@ -768,7 +771,7 @@ export function createGirl({ scene: root, animations }) {
       root.updateMatrixWorld(true);
       wand.share = hand.wandShare ?? 1;
       holdWand(dt, hand.isBare, Boolean(fall?.body));
-      clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)));
+      clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)), blown.set(0, 0.8, -0.8).multiplyScalar(acts.blow).applyQuaternion(root.quaternion));
       wand.setColor(hand.magic?.color ?? '#ffffff');
       wand.wake(dt, hand.magic);
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);

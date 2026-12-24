@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createEffects } from '../src/effects.js';
+import { createEffects, softLamp } from '../src/effects.js';
 import { KINDS } from '../src/strokes.js';
 
 globalThis.innerHeight = 720;
@@ -141,4 +141,24 @@ test('a big fire lights what is round it at night, steadily, and hardly by day',
   assert.ok(lamp.position.distanceTo(here) < 5);
   for (let i = 0; i < 120; i++) effects.update(1 / 60);
   assert.ok(lamp.intensity < 1, 'the fire is out');
+});
+
+test('close to her eyes the lamp of a spell is soft, and far away as bright as ever', () => {
+  assert.equal(softLamp(130, 40), 130);
+  assert.ok(softLamp(130, 6) < 45);
+  const effects = createEffects(new THREE.Scene(), undefined, undefined, new THREE.Vector3(0, 5, 0));
+  effects.light(new THREE.Vector3(5, 1, 0), '#7cc8ff', 130, 5);
+  assert.ok(effects.lamp.intensity < 45);
+});
+
+test('several blasts close by dazzle her more than one, never without end, and it is soon over', () => {
+  const effects = createEffects(new THREE.Scene(), undefined, undefined, new THREE.Vector3(0, 5, 0));
+  effects.explosion(new THREE.Vector3(40, 5, 0), 'fire');
+  assert.equal(effects.glare, 0, 'a far one does not');
+  effects.explosion(new THREE.Vector3(5, 5, 0), 'fire');
+  const one = effects.glare;
+  effects.explosion(new THREE.Vector3(5, 5, 0), 'lightning');
+  assert.ok(one > 0.3 && effects.glare > one && effects.glare <= 1);
+  for (let i = 0; i < 180; i++) effects.update(1 / 60);
+  assert.ok(effects.glare < 0.01);
 });

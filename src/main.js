@@ -76,7 +76,7 @@ const picture = createPicture(renderer, scene, camera);
 const day = createDay();
 const world = createWorld(scene, day.look);
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
-const effects = createEffects(scene, world.wind.storm, day.look.cloud);
+const effects = createEffects(scene, world.wind.storm, day.look.cloud, camera.position);
 const livingSky = createLivingSky(scene, world, effects, day.look);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const petals = createPetals(world.plantSites, effects.petals);
@@ -197,6 +197,7 @@ const caster = createCaster({
   cast(spell) {
     girl?.reactions.stop();
     lastCast = pause.now();
+    girl?.reactions.cast(spell);
     player.hand.castMotion(spell);
     if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
     people.wonder(magicHand.fingertip.position);
@@ -224,6 +225,7 @@ const slasher = createSlasher((from, to) => {
     return;
   }
   lastCast = now;
+  girl?.reactions.cast('slash');
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
   livingSky.answer(player.yaw);
@@ -641,7 +643,7 @@ function updateView(dt, now) {
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
-      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, isHolding: caster.isHolding || spells.isGrowing, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
     }
     girl.wand.object.visible = isVisible && player.hand.wandShare > 0;
   }
@@ -801,6 +803,7 @@ renderer.setAnimationLoop(() => {
   answerInFog(fogHoles.list, effects.lamp);
   picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
+  picture.glare = effects.glare;
   picture.draw(isPlaying ? dt : 0, spells.purple, day.look.stars, scenes.look, scenes.magic);
   if (++drawn === 3) book.unfold(); // the first pictures take long
 });

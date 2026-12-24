@@ -13,6 +13,7 @@ const RADIUS = 0.5;
 const IN_FOG = { stronger: 0.9, from: 0.5 }; // at night in thick fog windows and lanterns glow too, which are not so bright
 const FLOODS = 1.5; // how strongly the glow is held back in dark fog, or a big lit wall would turn the whole picture white
 const GLOWS_ABOVE = 1.4;
+const DAZZLES = 3; // how strongly the glow is held back when much of it is close by
 const WATCH_TIME = 2; // seconds
 const SLOW = 1 / 35; // seconds per picture
 
@@ -214,6 +215,7 @@ export function createPicture(renderer, scene, camera) {
     shadow.map = null; // made anew with the next picture
   }
 
+  let inFog = 0;
   let isFirst = true;
   const seenAt = new THREE.Vector3();
 
@@ -233,8 +235,10 @@ export function createPicture(renderer, scene, camera) {
     set fog(share) {
       bloom.strength = STRENGTH * (1 + IN_FOG.stronger * share);
       bloom.threshold = GLOWS_ABOVE + (IN_FOG.from - GLOWS_ABOVE) * share;
-      limit.value = FLOODS * share;
+      inFog = FLOODS * share;
     },
+    // How much bright magic is right before her eyes, from 0 to 1: the more, the less each of it glows.
+    set glare(share) { limit.value = Math.max(inFog, DAZZLES * share); },
     // purple goes from 0 to 1. At night the coloured world is lifted, or nothing could be told apart.
     // look: of the scene of a spell, see scenes.js. magic: how fast drawn magic goes
     draw(dt, purple, night = 0, look = NO_LOOK, magic = 1) {

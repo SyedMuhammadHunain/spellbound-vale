@@ -8,12 +8,28 @@ const ROUND = 72; // corners of a sign
 const RINGS = 10;
 const LIFT = 0.12; // metres above the land
 const NEAR_FLAME = 5; // metres from the eyes
+const STEEP = 0.6; // metres a sign falls at most for each metre outwards
 const SIGNS = 2; // at once
 const THREADS = 60; // of light, at most, when something is healed
 
 const STILL = new THREE.Vector3();
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 const between = (least, most) => least + Math.random() * (most - least);
+
+// Over an edge or a hole a sign hangs like cloth, instead of falling down it in points. It never goes below the land.
+// heights: ring after ring, each with the same corners and its first one again at the end. step: metres between rings
+export function soften(heights, corners, step) {
+  for (let n = corners; n < heights.length; n++) heights[n] = Math.max(heights[n], heights[n - corners] - step * STEEP);
+  const round = corners - 1;
+  for (let ring = corners; ring < heights.length; ring += corners) {
+    for (let sweep = 0; sweep < 2; sweep++) {
+      const now = heights.slice(ring, ring + round);
+      for (let i = 0; i < round; i++) heights[ring + i] = Math.max(now[i], (now[(i + 1) % round] + now[(i + round - 1) % round]) / 2);
+    }
+    heights[ring + round] = heights[ring];
+  }
+  return heights;
+}
 
 const NOISE = `
   float dice(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
@@ -126,6 +142,7 @@ function createSign(scene) {
     const a = ring * (ROUND + 1) + i;
     index.push(a, a + 1, a + ROUND + 1, a + 1, a + ROUND + 2, a + ROUND + 1);
   }
+  const heights = new Float32Array(places.length / 3);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(places, 3));
   geometry.setAttribute('spot', new THREE.BufferAttribute(spots, 2));
@@ -180,8 +197,11 @@ function createSign(scene) {
       eachCorner((n, sx, sz) => {
         const [px, pz] = [x + sx * size, z + sz * size];
         const water = waterAt(px, pz);
-        places.set([px, Math.max(groundHeight(px, pz), water ? waterHeight(water) : -Infinity) + LIFT + (1 + sx * ax + sz * az) * size * tilt, pz], n * 3);
+        places.set([px, 0, pz], n * 3);
+        heights[n] = Math.max(groundHeight(px, pz), water ? waterHeight(water) : -Infinity) + LIFT;
       });
+      soften(heights, ROUND + 1, size / RINGS);
+      eachCorner((n, sx, sz) => { places[n * 3 + 1] = heights[n] + (1 + sx * ax + sz * az) * size * tilt; });
       geometry.attributes.position.needsUpdate = true;
       uniforms.look.value = LOOK_NAMES.indexOf(name);
       uniforms.age.value = uniforms.clock.value = 0;

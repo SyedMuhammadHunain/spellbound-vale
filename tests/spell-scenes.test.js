@@ -6,7 +6,7 @@ import { createTree } from '../src/trees.js';
 import { groundHeight, TOWERS } from '../src/ground.js';
 import { createView } from '../src/view.js';
 import { createEffects } from '../src/effects.js';
-import { createSceneView } from '../src/scene-view.js';
+import { createSceneView, soften } from '../src/scene-view.js';
 import { createScenes, MOST_LATE } from '../src/scenes.js';
 import { magicWorld } from './magic-world.js';
 
@@ -143,4 +143,20 @@ test('the picture comes a little nearer in a scene, and the view goes back exact
   assert.ok(least < 69 && least > 64);
   assert.ok(Math.abs(camera.fov - 70) < 0.05);
   assert.deepEqual([camera.rotation.x, camera.rotation.y], [0.2, 1]);
+});
+
+test('over a cliff a sign hangs softly instead of falling down in points, and never goes into the land', () => {
+  const corners = 9;
+  // Rings of 8 corners, 1 m apart: flat, and a cliff of 20 m behind two of the corners; a rock on another side
+  const land = Array.from({ length: 6 * corners }, (_, n) => {
+    const [ring, i] = [Math.floor(n / corners), (n % corners) % 8];
+    return ring > 2 && (i === 2 || i === 3) ? -20 : ring === 4 && i === 6 ? 3 : 0;
+  });
+  const soft = soften([...land], corners, 1);
+  soft.forEach((height, n) => {
+    assert.ok(height >= land[n] - 1e-9);
+    if (n >= corners) assert.ok(height > soft[n - corners] - 0.61, `corner ${n}`);
+    if (n % corners === 8) assert.equal(height, soft[n - 8], 'it is closed all round');
+  });
+  assert.deepEqual(soften(Array(27).fill(4), corners, 1), Array(27).fill(4), 'flat land stays flat');
 });

@@ -1,6 +1,7 @@
 // Her answers to the world: which one comes when, and what ends it. Pure rules, no graphics.
 // girl.js shows them: look is one of the looks in face.js, act is what her hands and feet do.
 import * as THREE from 'three';
+import { CASTS, HELD } from './casts.js';
 
 export const AGAIN = 20; // seconds until the same one may come again, or longer
 const BORED = 25; // seconds of standing until she yawns
@@ -27,6 +28,10 @@ export const REACTIONS = {
   rain: { rank: 1, again: 60, time: 2.4, steps: [[0, 'puzzled', 'pull']], when: ({ rain = 0 }) => rain > 0.15 },
   tired: { rank: 0, again: 40, time: 6, steps: [[0, 'yawn', 'yawn'], [0.4, 'tired', 'sway'], [0.72, 'glad', 'greet']], when: (_, stoodFor) => stoodFor > BORED },
 };
+// The pose of a spell belongs to what the player does: it comes at once, stays while she walks, and no key ends it.
+const SPELL_RANK = 5;
+const SPELL_EASE = 0.12;
+const ALL = { ...REACTIONS, ...Object.fromEntries(Object.entries(CASTS).map(([name, { time }]) => [name, { rank: SPELL_RANK, time, steps: [[0, 'brave', name]] }])) };
 const BY_THEMSELVES = Object.keys(REACTIONS).filter((name) => REACTIONS[name].when);
 
 export function createReactions() {
@@ -36,9 +41,11 @@ export function createReactions() {
   let clock = 0;
   let age = 0;
   let stoodFor = 0;
+  let next = null; // what waits until the pose of a spell is over: { name, to }
 
+  const isSpell = () => now.name in CASTS;
   const mayCome = (name) => clock - (begun[name] ?? -Infinity) >= (REACTIONS[name].again ?? AGAIN);
-  const isWeaker = (name) => !now.name || REACTIONS[now.name].rank < REACTIONS[name].rank;
+  const isWeaker = (name) => !now.name || ALL[now.name].rank < ALL[name].rank;
 
   function end() {
     Object.assign(now, { name: null, look: 'calm', act: null, share: 0, along: 0, to: null });
@@ -57,39 +64,56 @@ export function createReactions() {
 
     // Something happened: 'blast', 'chosen' and so on. to: where, if that matters
     react(name, to = null) {
-      if (isWeaker(name) && mayCome(name)) begin(name, to);
+      if (!mayCome(name)) return;
+      if (isWeaker(name)) begin(name, to);
+      else if (isSpell() && !(next && ALL[next.name].rank > ALL[name].rank)) next = { name, to };
+    },
+
+    // She casts: this always comes, also the same spell again.
+    cast(spell) {
+      next = null;
+      begin(spell, null);
     },
 
     // For every key and every spell. Call it before react, if the key is also the cause.
     stop() {
-      end();
+      if (!isSpell()) end();
+      next = null;
       stoodFor = 0;
     },
 
-    // state: { isStill, isBusy: her hand works, rain, snow, star, rainbow, friend: where they are, or null }
+    // state: { isStill, isBusy: her hand works, rain, snow, star, rainbow, friend: where they are, or null,
+    // isHolding: a thing hangs at her wand, or the ball grows; isDown: she has fallen }
     update(dt, state = {}) {
-      const { isStill = true, isBusy = false } = state;
+      const { isStill = true, isBusy = false, isHolding = false, isDown = false } = state;
       const isFree = isStill && !isBusy;
       clock += dt;
       age += dt;
       stoodFor = isFree ? stoodFor + dt : 0;
 
-      if (now.name && age >= REACTIONS[now.name].time) end();
-      if (!isFree && REACTIONS[now.name]?.when) end();
+      if (isSpell() && isHolding) age = Math.min(age, HELD * ALL[now.name].time);
+      if (now.name && (age >= ALL[now.name].time || (isSpell() && isDown))) end();
+      if (next && !isSpell()) {
+        const { name, to } = next;
+        next = null;
+        if (isWeaker(name) && !isDown) begin(name, to);
+      }
+      if (!isFree && ALL[now.name]?.when) end();
       if (isFree && !now.name && stoodFor > QUIET) {
         const name = BY_THEMSELVES.find((one) => mayCome(one) && REACTIONS[one].when(state, stoodFor));
         if (name) begin(name, null);
       }
       if (!now.name) return now;
 
-      const { time, steps, when } = REACTIONS[now.name];
+      const { time, steps, when } = ALL[now.name];
       const place = when?.(state, stoodFor);
       if (typeof place === 'object' && place) now.to = place;
       now.along = age / time;
       const [, look, act] = steps.findLast(([from]) => from <= now.along);
       now.look = look;
-      now.act = isFree ? act : null; // while she walks or casts, only her face answers
-      now.share = now.act ? smoothstep(age, 0, EASE) * (1 - smoothstep(age, time - EASE, time)) : 0;
+      now.act = isFree || isSpell() ? act : null; // while she walks or casts, only her face answers
+      const ease = isSpell() ? SPELL_EASE : EASE;
+      now.share = now.act ? smoothstep(age, 0, ease) * (1 - smoothstep(age, time - EASE, time)) : 0;
       return now;
     },
   };

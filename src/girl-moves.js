@@ -53,8 +53,8 @@ export function createMoves() {
     land(hard = 1) { landFor = LAND_TIME * clamp(hard, 0, 1); },
 
     // now: { isStill, isBusy: her hand works, isUp: on her feet on the ground, storm, rain, snow, depth: of the
-    // water, isBehindFall, sees: something to look at is near }
-    update(dt, { isStill = true, isBusy = false, isUp = true, storm = 0, rain = 0, snow = 0, depth = 0, isBehindFall = false, sees = false }) {
+    // water, isBehindFall, sees: something to look at is near, isPosing: she casts, and nothing turns her eyes away }
+    update(dt, { isStill = true, isBusy = false, isUp = true, storm = 0, rain = 0, snow = 0, depth = 0, isBehindFall = false, sees = false, isPosing = false }) {
       clock += dt;
       const isIdle = isStill && !isBusy && isUp && storm < STORM[0];
       if (!isIdle) {
@@ -74,6 +74,7 @@ export function createMoves() {
           age = 0;
         }
       }
+      if (isPosing) startleFor = 0;
       const isRaining = rain > 0.15;
       if (isRaining && !wasRaining) skyFor = SKY_TIME;
       wasRaining = isRaining;
@@ -105,7 +106,7 @@ export function createMoves() {
           wanted.up += 0.45;
           wanted.smile = 1;
         }
-        if (sees && blown === 0 && !playing) Object.assign(wanted, { gaze: 1, smile: 1 });
+        if (sees && !isPosing && blown === 0 && !playing) Object.assign(wanted, { gaze: 1, smile: 1 });
       }
       if (startleFor > 0) {
         const share = bell(1 - startleFor / STARTLE_TIME);

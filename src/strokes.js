@@ -65,6 +65,7 @@ const shapeNames = Object.keys(SHAPES);
 // foot: 1 begins at its place instead of lying around it.
 // drifts: goes with the wind. leans: the tip bends with the wind and the storm.
 // isLit: it has no light of its own, so it is dim and blue at night.
+// blinds: so bright that close to her eyes it stays small and softer, or a fight would be one white picture.
 // near: drawn this much closer to the eyes, so that what burns does not hide its flames.
 const WATER = ['#ffffff', '#c4ecff', '#5fb4ee'];
 const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
@@ -74,11 +75,11 @@ export const KINDS = {
   dust: { shape: 'puff', isLit: true, colors: ['#d8cdb8', '#b3a690'], limit: 300, slows: 1.5, drifts: true, grows: [0.4, 1.1], tears: 0.25 },
   chimney: { shape: 'puff', isLit: true, colors: ['#ffffff', '#dfe3ea'], limit: 400, grows: [0.4, 1.3], tears: 0.3 },
   storm: { shape: 'puff', isLit: true, colors: ['#aeb8c4', '#7d8796'], limit: 400, grows: [0.5, 1.1], tears: 0.45 },
-  fire: { shape: 'lump', colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
-  ray: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 200, long: 5, along: 1, slows: 2, falls: 9, grows: [1, 0.5], tears: 0.7 },
-  boltRay: { shape: 'tongue', colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
-  flame: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 700, long: 1.9, foot: 1, leans: 0.5, near: 0.6, grows: [0.7, 1], tears: 0.45 },
-  blaze: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 80, long: 2.4, foot: 1, leans: 0.8, near: 1, grows: [0.6, 1], tears: 0.5 },
+  fire: { shape: 'lump', blinds: true, colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
+  ray: { shape: 'tongue', blinds: true, colors: FIRE, glow: 1.9, limit: 200, long: 5, along: 1, slows: 2, falls: 9, grows: [1, 0.5], tears: 0.7 },
+  boltRay: { shape: 'tongue', blinds: true, colors: ['#ffffff', '#a8dcff', '#4a8dff'], glow: 2.2, limit: 200, long: 6, along: 1, slows: 3, falls: 5, grows: [1, 0.5], tears: 0.7 },
+  flame: { shape: 'tongue', blinds: true, colors: FIRE, glow: 1.5, limit: 700, long: 1.9, foot: 1, leans: 0.5, near: 0.6, grows: [0.7, 1], tears: 0.45 },
+  blaze: { shape: 'tongue', blinds: true, colors: FIRE, glow: 1.5, limit: 80, long: 2.4, foot: 1, leans: 0.8, near: 1, grows: [0.6, 1], tears: 0.5 },
   crown: { shape: 'tongue', isLit: true, colors: WATER, glow: 1.2, limit: 120, long: 2.6, foot: 1, grows: [0.3, 1], tears: 0.45 },
   drop: { shape: 'tongue', isLit: true, colors: WATER, glow: 1.2, limit: 500, long: 2.4, along: 1, falls: 14, grows: [1, 0.6], tears: 0.75 },
   ember: { shape: 'lump', colors: ['#fff3b0', '#ff9d2b'], glow: 2, limit: 200, drifts: true, slows: 0.8, grows: [1, 0.4], tears: 0.8 },
@@ -86,8 +87,8 @@ export const KINDS = {
   comet: { shape: 'tongue', colors: FIRE, glow: 1.9, limit: 48, long: 2.2, along: -1, foot: 1 },
   trail: { shape: 'tongue', colors: FIRE, glow: 1.5, limit: 200, long: 2.2, along: 1, grows: [1, 0.35], tears: 0.35 },
   boltRing: { shape: 'ring', colors: ['#ffffff', '#8fc4ff'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
-  boltStar: { shape: 'star', colors: ['#ffffff', '#8fc4ff'], glow: 1.8, limit: 16, grows: [0.6, 1], tears: 0.7 },
-  star: { shape: 'star', colors: ['#ffffff', '#ffe9a8'], glow: 2.4, limit: 16, grows: [0.6, 1], tears: 0.7 },
+  boltStar: { shape: 'star', blinds: true, colors: ['#ffffff', '#8fc4ff'], glow: 1.8, limit: 16, grows: [0.6, 1], tears: 0.7 },
+  star: { shape: 'star', blinds: true, colors: ['#ffffff', '#ffe9a8'], glow: 2.4, limit: 16, grows: [0.6, 1], tears: 0.7 },
   grip: { shape: 'tongue', colors: ['#fbf0ff', '#c77dff', '#7a2ff0'], glow: 1.8, limit: 120, long: 7, along: 1, grows: [0.5, 1], tears: 0.45 },
   leaf: { shape: 'leaf', colors: ['#c9ffb0', '#4fdc6a', '#2f9e4c'], glow: 1.25, limit: 300, long: 1.9, along: 1, slows: 0.7, drifts: true, grows: [0.5, 1], tears: 0.7 },
   petal: { shape: 'leaf', isLit: true, colors: ['#ffd9e6', '#ffb3cf', '#f590b8'], limit: 40, long: 1.3, drifts: true, grows: [1, 1], tears: 0.92 },
@@ -95,7 +96,7 @@ export const KINDS = {
   shard: { shape: 'splinter', colors: ['#ffffff', '#a8f0ff', '#3fa3d6'], glow: 1.35, limit: 300, long: 2, along: 1, slows: 0.6, falls: 11, grows: [1, 0.7], tears: 0.75 },
   icicle: { shape: 'splinter', colors: ['#ffffff', '#a8f0ff', '#4fb4de'], glow: 1.7, limit: 8, long: 6, along: 1 },
   iceRing: { shape: 'ring', colors: ['#ffffff', '#a8f0ff'], glow: 1.5, limit: 16, grows: [0.15, 1], tears: 0.6 },
-  iceStar: { shape: 'star', colors: ['#ffffff', '#8fe4ff'], glow: 1.5, limit: 16, grows: [0.5, 1], tears: 0.6 },
+  iceStar: { shape: 'star', blinds: true, colors: ['#ffffff', '#8fe4ff'], glow: 1.5, limit: 16, grows: [0.5, 1], tears: 0.6 },
   violet: { shape: 'tongue', colors: ['#ffe6ff', '#e04bff', '#7a12c9'], glow: 1.7, limit: 200, long: 5, along: 1, slows: 1.5, grows: [1, 0.5], tears: 0.6 },
   darkBolt: { shape: 'tongue', colors: ['#12021f', '#2a0650', '#a63cf0'], limit: 60, long: 8, along: 1, grows: [0.7, 1], tears: 0.5 },
   violetRing: { shape: 'ring', colors: ['#ffe6ff', '#e04bff'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
@@ -108,8 +109,8 @@ export const KINDS = {
   gust: { shape: 'tongue', colors: ['#f2fffb', '#a9e8dc', '#5fb3a8'], glow: 1.3, limit: 160, long: 13, along: 1, grows: [0.5, 1], tears: 0.6 },
   blossom: { shape: 'flower', colors: ['#ffd84a', '#ffe3ee', '#ff8fb8'], glow: 1.3, limit: 60, slows: 0.8, drifts: true, grows: [0.2, 1], tears: 0.75 },
   thread: { shape: 'tongue', colors: ['#fbffe0', '#a6ff7a', '#2fc75a'], glow: 1.8, limit: 120, long: 12, along: 1, grows: [0.7, 1], tears: 0.7 },
-  burst: { shape: 'star', colors: ['#fff0b8', '#ff8a2b'], glow: 1.9, limit: 8, grows: [0.7, 1], tears: 0.5 },
-  wall: { shape: 'tongue', colors: ['#ffb347', '#ee5f16', '#8f1c06'], glow: 1.3, limit: 160, long: 2.6, foot: 1, near: 0.8, grows: [0.5, 1], tears: 0.5 },
+  burst: { shape: 'star', blinds: true, colors: ['#fff0b8', '#ff8a2b'], glow: 1.9, limit: 8, grows: [0.7, 1], tears: 0.5 },
+  wall: { shape: 'tongue', blinds: true, colors: ['#ffb347', '#ee5f16', '#8f1c06'], glow: 1.3, limit: 160, long: 2.6, foot: 1, near: 0.8, grows: [0.5, 1], tears: 0.5 },
   beam: { shape: 'tongue', colors: ['#d8ffb0', '#7cf06a', '#2fae55'], glow: 1.35, limit: 60, long: 26, along: 1, slows: 1, grows: [0.6, 1], tears: 0.6 },
   eclipse: { shape: 'star', colors: ['#ffe9c9', '#ff7a3a'], glow: 1.8, limit: 8, grows: [0.4, 1], tears: 0.6 },
   blueLight: { shape: 'lump', colors: ['#f0fbff', '#4aa8ff'], glow: 2, limit: 200, grows: [1, 0.3], tears: 0.7 },
@@ -130,6 +131,8 @@ function createDots() {
 
 const VERTEX = `
   const float MOST = 0.32; // of the distance to the eyes
+  const float MOST_BLINDING = 0.09; // the same for what blinds, right before her eyes
+  uniform float blinds;
   attribute vec3 from;
   attribute vec3 velocity;
   attribute vec4 timing; // birth, life, size, seed
@@ -151,6 +154,7 @@ const VERTEX = `
   varying float age;
   varying float seed;
   varying float drawn;
+  varying float bright;
   void main() {
     float time = clock - timing.x;
     age = time / timing.y;
@@ -167,7 +171,9 @@ const VERTEX = `
     far = -seen.z;
     seen.xyz *= 1.0 - min(near / max(-seen.z, 0.1), 0.4);
     float size = timing.z * mix(grows.x, grows.y, 1.0 - pow(1.0 - age, 3.0));
-    size = min(size, -seen.z * MOST); // never fills the picture
+    float away = max(smoothstep(3.0, 16.0, -seen.z), 1.0 - blinds);
+    size = min(size, -seen.z * mix(MOST_BLINDING, MOST, away));
+    bright = mix(0.75, 1.0, away); // never fills the picture
     toSun = normalize((viewMatrix * vec4(sun, 0.0)).xy + vec2(0.0, 0.4));
     vec2 up = vec2(0.0, 1.0);
     float length_ = stretch;
@@ -201,6 +207,7 @@ const FRAGMENT = `
   varying float age;
   varying float seed;
   varying float drawn;
+  varying float bright;
   uniform sampler2D dots;
   float dice(vec2 at) { return texture2D(dots, (floor(at) + 0.5) / 64.0).r; }
   // Soft hills between the random dots; the graphics card mixes the four nearest
@@ -216,12 +223,12 @@ const FRAGMENT = `
     float gone = (age - tears) / (1.0 - tears);
     if (inside < 0.0 || noise(place * 3.0 + seed * 3.0) < gone) discard;
     vec3 color = inside > 0.5 ? colors[0] : inside > 0.22 ? colors[1] : colors[2];
-    gl_FragColor = vec4(color * daylight, 1.0);
+    gl_FragColor = vec4(color * daylight * bright, 1.0);
     #include <colorspace_fragment>
   }`;
 
 function createKind(scene, kind, order, shared) {
-  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5, isLit = false } = kind;
+  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5, isLit = false, blinds = false } = kind;
   const { clock, daylight } = shared;
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -245,7 +252,7 @@ function createKind(scene, kind, order, shared) {
       ...shared, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
       drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: lightDirection },
-      leans: { value: leans }, near: { value: near }, daylight: isLit ? daylight : { value: WHITE },
+      leans: { value: leans }, near: { value: near }, blinds: { value: blinds ? 1 : 0 }, daylight: isLit ? daylight : { value: WHITE },
     },
   });
   const mesh = new THREE.Mesh(geometry, material);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AGAIN, REACTIONS, createReactions } from '../src/reactions.js';
+import { CASTS } from '../src/casts.js';
 import { LOOKS, MORE_LOOKS } from '../src/face.js';
 
 const STEP = 1 / 60;
@@ -159,4 +160,42 @@ test('the share comes and goes softly', () => {
     last = share;
   }
   assert.ok(last < 0.1);
+});
+
+test('a spell shows its pose at once, whatever she does, until it is over or she falls', () => {
+  for (const spell of Object.keys(CASTS)) {
+    const { reactions, live } = setup();
+    live(1);
+    reactions.react('thrown');
+    reactions.cast(spell);
+    assert.equal(live(0.2, { isStill: false, isBusy: true }).act, spell);
+    reactions.stop(); // a key that is no spell
+    reactions.react('blast'); // her own blast does not take the pose away
+    assert.equal(live(STEP, { isStill: false, isBusy: true }).act, spell);
+    reactions.react('stagger');
+    assert.equal(live(STEP).name, 'stagger', 'a hit does');
+    reactions.cast(spell);
+    assert.equal(live(STEP, { isDown: true }).name, null);
+    reactions.cast(spell);
+    reactions.cast(spell); // it may come again at once
+    live(CASTS[spell].time + 0.1);
+    assert.equal(reactions.now.name, null);
+  }
+});
+
+test('what happens during the pose of a spell comes after it: her dance when the last blow has won, or wow after her blast', () => {
+  const { reactions, live, seen } = setup();
+  live(1);
+  reactions.cast('fireball');
+  live(0.3);
+  reactions.react('dance');
+  reactions.react('refused'); // weaker, so it does not take the place of the dance
+  assert.equal(live(0.1).name, 'fireball');
+  assert.equal(live(CASTS.fireball.time).name, 'dance');
+  assert.deepEqual(seen.map(({ name }) => name), ['fireball', 'dance']);
+  reactions.cast('ice');
+  reactions.react('blast');
+  reactions.stop(); // a key: she goes on
+  live(CASTS.ice.time + 0.1);
+  assert.equal(reactions.now.name, null);
 });
