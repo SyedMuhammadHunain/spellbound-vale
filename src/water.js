@@ -5,7 +5,7 @@ import { pondRadius, PONDS, waterAt, waterHeight } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
 import { createRiverView, STEPS } from './river-view.js';
-import { lapOf, SWELL, swellShare, swellUniforms, updateWaves } from './waves.js';
+import { ANSWERS, answerUniforms, lapOf, SWELL, swellShare, swellUniforms, updateWaves } from './waves.js';
 
 const RING_COUNT = 12;
 const RING_TIME = 2.2;
@@ -36,7 +36,7 @@ function waterGeometry(pond) {
 // Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
 // glints of the sun. groundUniforms tell how deep it is.
 function createWaterMaterial(groundUniforms, glint, path, rain) {
-  return extend(createPaint({ transparent: true }), { ...groundUniforms, ...swellUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain }, {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, ...swellUniforms, ...answerUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain }, {
     weather: 'water',
     vertexHead: `attribute float swell; varying float swellHere; varying vec3 spot; ${SWELL}`,
     replaceInVertex: {
@@ -51,6 +51,7 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
       varying vec3 spot;
       varying float swellHere;
       ${SWELL}
+      ${ANSWERS}
       uniform vec3 sun;
       uniform vec3 glint;
       uniform float path;
@@ -104,7 +105,7 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
         water += vec3(0.12, 0.2, 0.18) * net * (1.0 - 0.6 * smoothstep(0.4, 1.6, deep));
         if (rain > 0.0 && away < 50.0) water += vec3(0.35, 0.42, 0.45) * (dropsAt(spot.xz * 1.4) + dropsAt(spot.xz * 2.3 + 7.3)) * smoothstep(50.0, 20.0, away);
         float lap = 0.1 + 0.05 * sin(time * 1.1 + spot.x * 0.35 + spot.z * 0.27);
-        float foam = max(1.0 - smoothstep(lap, lap + 0.05, deep), comb * 0.75);
+        float foam = max(1.0 - smoothstep(lap, lap + 0.05, deep), max(comb * 0.75, wakeAt(spot.xz)));
         diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.85);
         diffuseColor.a = max(mix(0.62, 0.93, smoothstep(0.0, 1.3, deep)), max(foam * 0.8, flatness));`,
       emissivemap_fragment: `

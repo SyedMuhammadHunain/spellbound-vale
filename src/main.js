@@ -27,6 +27,7 @@ import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createHint, SKY_NAMES } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
+import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
 
@@ -389,6 +390,25 @@ function kickDust(dt) {
   else effects.puff(heel, 1, 0.25, 0.55);
 }
 
+// The water opens behind her when she wades or flies low.
+const wake = createWake();
+const SPRAY_EVERY = { wade: 0.12, flight: 0.035 }; // seconds
+const spraySpeed = new THREE.Vector3();
+let untilSpray = 0;
+let spraySide = 1;
+function sprayWake(dt) {
+  const { feet, velocity } = player;
+  wake.update(dt, feet, player.isUp ? velocity : spraySpeed.set(0, 0, 0));
+  if ((untilSpray -= dt) > 0 || !wake.kind || wake.power < 0.3) return;
+  untilSpray = SPRAY_EVERY[wake.kind];
+  const isFlight = wake.kind === 'flight';
+  const speed = Math.hypot(velocity.x, velocity.z);
+  const out = (isFlight ? 3 : 1.1) * Math.sqrt(wake.power) * (spraySide = -spraySide);
+  spraySpeed.set((-velocity.z / speed) * out, (isFlight ? 6.5 : 2.4) * Math.sqrt(wake.power), (velocity.x / speed) * out).addScaledVector(velocity, isFlight ? 0.12 : 0.4);
+  heel.set(feet.x, waveHeight(waterAt(feet.x, feet.z), feet.x, feet.z) + 0.05, feet.z);
+  effects.spray(heel, spraySpeed, isFlight ? 9 : 3, isFlight ? 0.17 : 0.07);
+}
+
 // Bushes lose leaves when she runs through them.
 const BRUSH_EVERY = 0.12; // seconds
 let untilBrush = 0;
@@ -437,6 +457,7 @@ renderer.setAnimationLoop(() => {
   petals.update(dt, player.feet);
   brushBushes(dt);
   kickDust(dt);
+  sprayWake(dt);
   sparkWand();
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());

@@ -1,5 +1,6 @@
 // The waves on lakes and ponds. Physics and picture ask the same formula, so things float on the waves that are seen.
-import { PONDS, shoreDistance, smooth, waterHeight } from './ground.js';
+import * as THREE from 'three';
+import { PONDS, shoreDistance, smooth, waterAt, waterHeight } from './ground.js';
 
 // Swells that run over each other. long: metres from crest to crest, angle: where they go, share: how high they are.
 const SWELLS = [
@@ -18,7 +19,11 @@ const LAP = 0.03; // all of a lake goes up and down by this at its shore
 const PEAK = 0.3; // crests are sharper than the hollows between them
 
 // How it is now. The shaders share these.
-export const waves = { time: { value: 0 }, height: { value: HIGHEST * CALM } };
+export const waves = {
+  time: { value: 0 }, height: { value: HIGHEST * CALM },
+  wake: { value: new THREE.Vector4() }, // where she is, and the way she goes; as long as it is strong, up to 1
+  wakeWide: { value: 0 }, // how far its arms go apart for every metre behind her
+};
 
 // rain and snow: how much of it falls, from 0 to 1
 export function updateWaves(dt, time, { rain = 0, snow = 0 } = {}) {
@@ -75,3 +80,53 @@ export const WET_SHORE = `
   }`;
 export const swellUniforms = { waveTime: waves.time, waveSize: waves.height };
 export const lapOf = lap;
+
+// What she leaves behind on the water: a V of waves when she wades, a narrow furrow when she flies low.
+const WAKES = { wade: { wide: 0.34, full: 5 }, flight: { wide: 0.13, full: 14 } }; // full: metres per second for the strongest
+const FLIES_LOW = 3; // metres
+export function createWake() {
+  const { value: wake } = waves.wake;
+  const wish = new THREE.Vector2();
+  const way = new THREE.Vector2();
+  return {
+    kind: null, // wade, flight or null
+    power: 0,
+    update(dt, feet, velocity) {
+      const water = waterAt(feet.x, feet.z);
+      const over = water ? feet.y - waveHeight(water, feet.x, feet.z) : Infinity;
+      const speed = Math.hypot(velocity.x, velocity.z);
+      this.kind = speed < 0.6 || over > FLIES_LOW ? null : over < -0.1 ? 'wade' : over > 0.1 ? 'flight' : this.kind;
+      wish.set(velocity.x, velocity.z);
+      const { wide, full } = WAKES[this.kind ?? 'wade'];
+      wish.setLength(this.kind ? Math.min(1, speed / full) * (this.kind === 'flight' ? 1 - over / FLIES_LOW : 1) : 0);
+      way.set(wake.z, wake.w).lerp(wish, 1 - Math.exp(-dt * 4));
+      if (this.kind) waves.wakeWide.value += (wide - waves.wakeWide.value) * (1 - Math.exp(-dt * 6));
+      this.power = way.length();
+      wake.set(water ? feet.x : wake.x, water ? feet.z : wake.y, way.x, way.y);
+    },
+  };
+}
+
+// How the water answers, for shaders: the white lines of her wake, from 0 to 1.
+export const ANSWERS = `
+  uniform vec4 wake;
+  uniform float wakeWide;
+  float wakeAt(vec2 place) {
+    float power = length(wake.zw);
+    if (power < 0.03) return 0.0;
+    vec2 ahead = wake.zw / power;
+    vec2 from = place - wake.xy;
+    float behind = -dot(from, ahead);
+    float far = 3.0 + 9.0 * power;
+    if (behind < -0.5 || behind > far) return 0.0;
+    float aside = abs(dot(from, vec2(-ahead.y, ahead.x)));
+    float torn = 0.09 * sin(behind * 2.7 - waveTime * 5.0) + 0.05 * sin(aside * 9.0 + behind * 5.0);
+    float thin = 0.13 - 0.07 * behind / far; // the lines get thinner and break up
+    float holes = smoothstep(-0.9, -0.5, sin(behind * 4.3 - waveTime * 3.0 + aside * 2.0) + 0.6 * sin(behind * 1.9 + aside * 7.0) - 1.1 * behind / far);
+    float arm = aside - 0.3 - max(behind, 0.0) * wakeWide + torn;
+    float inner = arm + 0.45 + 0.06 * behind;
+    float lines = smoothstep(thin, thin * 0.6, abs(arm)) + 0.5 * smoothstep(thin * 0.7, thin * 0.4, abs(inner)) * smoothstep(0.9, 1.6, behind) * step(0.0, aside - 0.1);
+    float furrow = smoothstep(0.2, 0.12, wakeWide) * smoothstep(0.24, 0.14, aside + torn) * smoothstep(0.0, 0.25, sin(behind * 2.3 + waveTime * 12.0) + torn * 4.0);
+    return min(1.0, lines * holes + furrow) * smoothstep(0.0, 0.35, power) * smoothstep(far, far * 0.35, behind);
+  }`;
+export const answerUniforms = { waveTime: waves.time, wake: waves.wake, wakeWide: waves.wakeWide };

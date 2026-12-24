@@ -228,6 +228,14 @@ export function createEffects(scene, storm, daylight) {
       }
     },
 
+    // Drops that are thrown to one side, from her knees or from the furrow below her
+    spray(point, speed, count, size = 0.05) {
+      for (let i = 0; i < count; i++) {
+        velocity.copy(speed).multiplyScalar(between([0.5, 1.2]));
+        strokes.add('drop', place.copy(point).add(velocity.clone().multiplyScalar(0.03)), velocity, size * between([0.7, 1.5]), between([0.4, 0.8]));
+      }
+    },
+
     // kind is fire or lightning
     explosion(point, kind, isInWater = false) {
       const isFire = kind === 'fire';

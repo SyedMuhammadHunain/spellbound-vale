@@ -4,6 +4,7 @@ import { lightDirection } from './day.js';
 import { courses, pondAt, PONDS, shoreDistance, smooth } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
+import { ANSWERS, answerUniforms } from './waves.js';
 
 const ACROSS = 6; // parts of the ribbon from bank to bank
 const MOUTH = 8; // metres before a lake where the canal begins to rise or sink to it
@@ -53,7 +54,7 @@ export const STEPS = `
   }`;
 
 export function createRiverView(scene, groundUniforms, glint) {
-  const material = extend(createPaint({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint } }, {
+  const material = extend(createPaint({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { ...groundUniforms, ...answerUniforms, sun: { value: lightDirection }, glint: { value: glint } }, {
     weather: 'water',
     vertexHead: 'attribute vec4 stream; attribute float white; varying vec4 flow; varying float wild; varying vec3 spot;',
     replaceInVertex: { begin_vertex: 'vec3 transformed = position; flow = stream; wild = white; spot = position;' },
@@ -64,7 +65,9 @@ export function createRiverView(scene, groundUniforms, glint) {
       varying float wild;
       varying vec3 spot;
       ${BUMPS}
-      ${STEPS}`,
+      ${STEPS}
+      uniform float waveTime;
+      ${ANSWERS}`,
     replaceInFragment: {
       color_fragment: `
         float gone = flow.y - time;
@@ -81,6 +84,7 @@ export function createRiverView(scene, groundUniforms, glint) {
         float wildFoam = smoothstep(0.86 - 0.55 * wild, 0.93 - 0.55 * wild, streaks + 0.12 * wild);
         foam = max(foam, wildFoam * smoothstep(0.02, 0.2, wild));
         foam = max(foam, 0.8 * smoothstep(0.8, 0.85, streaks)); // single flakes of foam that drift by
+        foam = max(foam, wakeAt(spot.xz) * flow.w);
         diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.9);
         diffuseColor.a = max(mix(0.5, 0.9, smoothstep(0.0, 0.8, deep)), max(foam * 0.92, flatness)) * flow.w * mix(smoothstep(1.0, 0.5, flow.z), 1.0, flow.w);`,
       emissivemap_fragment: `

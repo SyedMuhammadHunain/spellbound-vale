@@ -7,7 +7,7 @@ import { courses, groundHeight, PONDS, VILLAGES, waterHeight } from '../src/grou
 import { motionOf, updateMotion } from '../src/motion.js';
 import { createPhysics } from '../src/physics.js';
 import { villageSites } from '../src/villages.js';
-import { SWELL, updateWaves, waveHeight, waves } from '../src/waves.js';
+import { createWake, SWELL, updateWaves, waveHeight, waves } from '../src/waves.js';
 
 const STEP = 1 / 60;
 const lake = PONDS[4];
@@ -148,4 +148,35 @@ test('nothing rests while it still bobs or dives, and what rests keeps to its wa
     }
     assert.ok(!(most - least > 0.15) && !(Math.abs(least) > 0.2), `at rest it lies ${least} to ${most} m over the wave`);
   }
+});
+
+const flat = (x, z) => new THREE.Vector3(x, waterHeight(lake), z);
+test('a V of waves follows her when she wades, and a narrow furrow when she flies low', () => {
+  const wake = createWake();
+  const go = (y, speed, seconds = 1.5) => { for (let t = 0; t < seconds; t += STEP) wake.update(STEP, flat(lake.x, lake.z).setY(waterHeight(lake) + y), new THREE.Vector3(speed, 0, 0)); };
+  const power = () => Math.hypot(waves.wake.value.z, waves.wake.value.w);
+  go(-1, 5);
+  assert.ok(power() > 0.6 && waves.wake.value.z > 0.6 && wake.kind === 'wade');
+  const wide = waves.wakeWide.value;
+  go(-1, 0, 3);
+  assert.ok(power() < 0.05, 'it goes when she stands');
+  go(1.2, 20);
+  assert.ok(power() > 0.5 && wake.kind === 'flight' && waves.wakeWide.value < wide * 0.7);
+  go(8, 20, 3);
+  assert.ok(power() < 0.05 && wake.kind === null, 'too high');
+  for (let t = 0; t < 1; t += STEP) wake.update(STEP, new THREE.Vector3(30, groundHeight(30, 30), 30), new THREE.Vector3(6, 0, 0));
+  assert.ok(power() < 0.05 && wake.kind === null, 'on land');
+});
+
+test('her wake turns with her softly and has no steps', () => {
+  const wake = createWake();
+  const feet = flat(lake.x, lake.z).setY(waterHeight(lake) - 1);
+  const before = waves.wake.value.clone();
+  for (let t = 0; t < 4; t += STEP) {
+    wake.update(STEP, feet, new THREE.Vector3(t < 2 ? 6 : 0, 0, t < 2 ? 0 : 6));
+    const { z, w } = waves.wake.value;
+    assert.ok(Math.hypot(z - before.z, w - before.w) < 0.15, `at ${t}: ${z}, ${w} after ${before.z}, ${before.w}`);
+    before.copy(waves.wake.value);
+  }
+  assert.ok(waves.wake.value.w > 0.6 && Math.abs(waves.wake.value.z) < 0.1);
 });
