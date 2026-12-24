@@ -18,6 +18,11 @@ const BURST_SPEED = 6;
 const STILL = new THREE.Vector3();
 const CHARCOAL = new THREE.Color('#1d1a19');
 const DARK_GLASS = new THREE.Color('#151b26');
+const ICE = new THREE.Color('#8fdcf5');
+const FREEZES_IN = 0.5; // seconds, and it thaws as fast
+const CRACK_SPEED = 16; // metres per second, through the ice of one thing
+const CRACK_REACH = 14; // metres
+const CRACK_TIME = 0.45; // at most
 
 const FIRST_LIMIT = 256; // pieces of one shape
 
@@ -56,12 +61,16 @@ export function createPiece(options) {
     radius: Math.min(home.scale.x, home.scale.y, home.scale.z) / 2,
     velocity: new THREE.Vector3(),
     spin: new THREE.Vector3(),
-    state: 'solid', // solid, joined, loose, resting, held, returning
+    state: 'solid', // solid, joined, loose, resting, held, returning, swallowed (see black-hole.js), gone
     part: null, // see join()
     delay: 0,
     burning: 0,
     isBursting: false, // a bunch of leaves that falls apart
     charred: false,
+    frozen: 0, // seconds left
+    frost: 0, // how blue it is, from 0 to 1
+    thawed: null, // its colour without the ice
+    crackIn: null, // seconds until it bursts
     changed: true,
     body: null, // belongs to physics.js
   };
@@ -69,14 +78,14 @@ export function createPiece(options) {
 
 // A window that leaves its wall, or has burnt, shines no more.
 export function putOut(piece) {
-  if (piece.isWindow) piece.color.copy(DARK_GLASS);
+  if (piece.isWindow) (piece.thawed ?? piece.color).copy(DARK_GLASS);
 }
 
 export function loosen(piece, velocity, delay = 0) {
-  if (piece.isFixed) return;
+  if (piece.isFixed || isGone(piece)) return;
   putOut(piece);
   piece.state = 'loose';
-  piece.isBursting = piece.leaf && Math.random() < BURSTS; // a full crown would be too much for the physics
+  piece.isBursting = piece.leaf && !piece.frozen && Math.random() < BURSTS; // a full crown would be too much for the physics
   piece.velocity.copy(velocity);
   piece.spin.set(random(6), random(6), random(6));
   piece.delay = delay;
@@ -85,7 +94,7 @@ export function loosen(piece, velocity, delay = 0) {
 // These pieces move as one body from now on, until something hits it hard.
 // It either leans over in a direction, or flies off with a velocity.
 export function join(pieces, { direction = null, velocity = null }) {
-  const part = { pieces: pieces.filter((piece) => !piece.isFixed), direction, velocity: new THREE.Vector3().copy(velocity ?? { x: 0, y: 0, z: 0 }) };
+  const part = { pieces: pieces.filter((piece) => !piece.isFixed && !isGone(piece)), direction, velocity: new THREE.Vector3().copy(velocity ?? { x: 0, y: 0, z: 0 }) };
   for (const piece of part.pieces) {
     piece.state = 'joined';
     putOut(piece);
@@ -129,10 +138,14 @@ export function explode(structures, point, radius, force, fire) {
   for (const structure of structures) {
     let hit = false;
     for (const piece of structure.pieces) {
-      if (piece.state === 'held') continue;
+      if (piece.state === 'held' || isGone(piece)) continue;
       const distance = piece.position.distanceTo(point);
       if (distance > radius) continue;
       hit = true;
+      if (piece.frozen > 0) {
+        crack(structure, point);
+        continue;
+      }
       const strength = 1 - distance / radius;
       away.copy(piece.position).sub(point).normalize().multiplyScalar(force * (0.35 + strength));
       away.y += force * 0.35 * Math.random();
@@ -148,7 +161,8 @@ export function explode(structures, point, radius, force, fire) {
 }
 
 export function ignite(piece) {
-  if (piece.charred || piece.burning > 0 || piece.isFixed) return;
+  if (piece.charred || piece.burning > 0 || piece.isFixed || piece.frozen > 0 || isGone(piece)) return;
+  if (piece.thawed) melt(piece);
   if (piece.burns) piece.burning = piece.burnTime * (0.7 + Math.random() * 0.6);
   else {
     piece.color.lerp(CHARCOAL, 0.55); // stone only gets sooty
@@ -189,7 +203,7 @@ function updateFire(piece, structure, dt, rain) {
 
 // Fallen fruit does not go back to its tree; new fruit grows there, see fruit.js.
 export const isDamaged = (structure) => structure.kind !== 'fruit' &&
-  structure.pieces.some((p) => (p.state !== 'solid' && p.state !== 'returning') || p.charred || p.burning > 0);
+  structure.pieces.some((p) => (p.state !== 'solid' && p.state !== 'returning') || p.charred || p.burning > 0 || p.thawed);
 
 // The broken building closest to the line from the player's eyes to the aimed point.
 export function findBroken(structures, eyes, point) {
@@ -219,6 +233,7 @@ export function sendHome(piece) {
   piece.progress = -piece.layer * 0.12; // bottom layers go first
   piece.burning = 0;
   piece.charred = false;
+  Object.assign(piece, { frozen: 0, frost: 0, thawed: null, crackIn: null });
 }
 
 export function rebuild(structure) {
@@ -237,10 +252,69 @@ function updateReturning(piece, dt) {
   piece.changed = true;
 }
 
-// rain: how strong it is, from 0 to 1
-export function updateStructures(structures, dt, rain = 0) {
+// Swallowed or gone: magic has taken it away until it is healed.
+export const isGone = ({ state }) => state === 'gone' || state === 'swallowed';
+
+// Ice holds a piece for some seconds: it cannot burn, and breaks at the next hit.
+export function freeze(piece, seconds) {
+  if (piece.isFixed || isGone(piece) || piece.state === 'returning') return;
+  piece.burning = 0;
+  piece.isBursting = false;
+  piece.thawed ??= piece.color.clone();
+  piece.frozen = seconds;
+}
+
+function melt(piece) {
+  piece.color.copy(piece.thawed);
+  Object.assign(piece, { frozen: 0, frost: 0, thawed: null, changed: true });
+}
+
+// A crack runs from a point through all the ice of this thing.
+export function crack(structure, point) {
+  for (const piece of structure.pieces) {
+    if (!(piece.frozen > 0)) continue;
+    const distance = piece.position.distanceTo(point);
+    if (distance < CRACK_REACH) piece.crackIn ??= Math.min(CRACK_TIME, distance / CRACK_SPEED);
+  }
+}
+
+// Takes a piece away. Healing brings it back like one that has burnt.
+export function vanish(piece) {
+  if (piece.isFixed) return;
+  if (piece.thawed) melt(piece);
+  putOut(piece);
+  Object.assign(piece, { state: 'gone', burning: 0, crackIn: null, isBursting: false, delay: 0, changed: true });
+  piece.velocity.set(0, 0, 0);
+  piece.scale.setScalar(0.001);
+}
+
+// Returns whether it has just burst.
+function updateIce(piece, dt) {
+  if (piece.crackIn !== null && (piece.crackIn -= dt) <= 0) return true;
+  piece.frozen = Math.max(0, piece.frozen - dt);
+  const frost = THREE.MathUtils.clamp(piece.frost + (piece.frozen > 0 ? dt : -dt) / FREEZES_IN, 0, 1);
+  if (frost === 0 && piece.frozen === 0) melt(piece);
+  else if (frost !== piece.frost) {
+    piece.frost = frost;
+    // Light and dark stay, so that windows and beams can still be told apart.
+    const light = piece.thawed.r * 0.3 + piece.thawed.g * 0.55 + piece.thawed.b * 0.15;
+    piece.color.copy(ICE).multiplyScalar(piece.isWindow ? 0.45 : 1.05 + 0.9 * Math.min(light, 0.6)).lerpColors(piece.thawed, tone.copy(piece.color), frost);
+    piece.changed = true;
+  }
+  return false;
+}
+const tone = new THREE.Color();
+
+// rain: how strong it is, from 0 to 1. onShatter(piece, structure) is called for each piece of ice that bursts, before it is gone.
+export function updateStructures(structures, dt, rain = 0, onShatter = () => {}) {
   for (const structure of structures) {
+    let isShattered = false;
     for (const piece of structure.pieces) {
+      if (piece.thawed && updateIce(piece, dt)) {
+        onShatter(piece, structure);
+        vanish(piece);
+        isShattered = true;
+      }
       if (piece.state === 'returning') updateReturning(piece, dt);
       if (piece.burning > 0) updateFire(piece, structure, dt, rain);
       if (piece.isBursting && piece.state !== 'held' && piece.scale.x > 0.001) {
@@ -249,6 +323,7 @@ export function updateStructures(structures, dt, rain = 0) {
         piece.changed = true;
       }
     }
+    if (isShattered) collapse(structure);
   }
 }
 
@@ -336,7 +411,7 @@ export function createPieceRenderer(scene, materials) {
             matter.array[piece.index] = piece.matter;
             matter.needsUpdate = true;
           }
-          place.copy(piece.position).add(swayOf(piece, structure, time, storm));
+          place.copy(piece.position).addScaledVector(swayOf(piece, structure, time, storm), 1 - piece.frost); // ice stands still
           matrix.compose(place, piece.rotation, drawnScale(piece.scale, piece.leaf, size));
           mesh.setMatrixAt(piece.index, matrix);
           mesh.setColorAt(piece.index, piece.color);

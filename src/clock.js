@@ -32,24 +32,31 @@ export function createSwing({ pace, calm, most }) {
 }
 
 const isBroken = (site) => site.isAwake && isDamaged(site.structure);
+// Whole, but held by ice, see ice.js
+const isIcy = (site) => site.isAwake && site.structure.pieces.some((p) => p.thawed) && site.structure.pieces.every((p) => p.state === 'solid' && !p.charred && !(p.burning > 0));
 
 function createTower(site) {
   const bell = createSwing({ pace: 2.6, calm: 0.45, most: 0.95 });
   let ahead = 0; // hours that the hands are away from the time
   let age = FINDS;
+  let shown = 12;
   const wrong = () => ahead * (1 - smooth(age / FINDS));
   let side = 1;
   site.angles = {};
 
   return {
     update(dt, { hour }) {
+      if (isIcy(site)) { // after the thaw its hands find the time again
+        [ahead, age] = [shown - hour, 0];
+        return;
+      }
       if (isBroken(site)) { // healed, its hands start at 12
         [ahead, age] = [-(hour % 12), 0];
         bell.stop();
       }
       age = Math.min(FINDS, age + dt);
       bell.update(dt);
-      const shown = hour + wrong();
+      shown = hour + wrong();
       for (let face = 0; face < 4; face++) {
         site.angles[`hour${face}`] = -(shown / 12) * ROUND;
         site.angles[`minute${face}`] = -(shown % 1) * ROUND;
@@ -88,6 +95,10 @@ function createWheel(site, { onSpray }) {
   return {
     get pace() { return pace; },
     update(dt, { feet, storm }) {
+      if (isIcy(site)) {
+        [extra, pace] = [0, 0];
+        return;
+      }
       if (isBroken(site)) {
         [angle, extra, pace, site.angles.wheel] = [0, 0, 0, 0]; // healed, it begins slowly
         return;
@@ -161,6 +172,7 @@ function createSign(site) {
   return {
     update(dt, { storm }) {
       time += dt;
+      if (isIcy(site)) return;
       if (isBroken(site)) swing.stop();
       const near = stormAt(site, storm);
       swing.update(dt, 0.35 * Math.sin(time * 1.9) + 0.25 * Math.sin(time * 3.1) + near * (7 + 9 * Math.sin(time * 5)));

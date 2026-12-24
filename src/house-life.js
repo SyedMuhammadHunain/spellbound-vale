@@ -65,7 +65,7 @@ export function pose(piece, state) {
     piece.changed ||= piece.lamp !== state.lamp;
     piece.lamp = state.lamp;
   }
-  const angle = (TURNS[lives.part]?.(state, lives) ?? 0) * (piece.settled ?? 1);
+  const angle = lerp(piece.stoodAt ?? 0, TURNS[lives.part]?.(state, lives) ?? 0, piece.settled ?? 1); // stoodAt: how far it was turned in the ice
   if (angle === piece.angle) return;
   piece.angle = angle;
   spin.setFromAxisAngle(lives.axis, angle);
@@ -169,13 +169,18 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
     for (const piece of structure.pieces) {
       if (!piece.lives) continue;
       if (piece.state !== 'solid') {
-        piece.settled = 0;
+        piece.settled = piece.stoodAt = 0;
         piece.angle = piece.lamp = undefined;
         continue;
       }
       const holder = home.holders.get(piece);
       if (holder && holder.state !== 'solid' && holder.state !== 'returning') {
         loosen(piece, FALLS);
+        continue;
+      }
+      if (piece.thawed) { // ice holds it
+        piece.stoodAt = piece.angle ?? 0;
+        piece.settled = 0;
         continue;
       }
       if (piece.settled < 1) piece.settled = Math.min(1, piece.settled + dt / SETTLES);
@@ -199,7 +204,7 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
   function tear({ structure }, away) {
     const speeds = new Map();
     for (const piece of structure.pieces) {
-      if (!piece.lives?.isWashing || piece.state !== 'solid') continue;
+      if (!piece.lives?.isWashing || piece.state !== 'solid' || piece.thawed) continue;
       const { n } = piece.lives;
       if (!speeds.has(n)) speeds.set(n, away(piece)?.clone() ?? null);
       if (!speeds.get(n)) continue;

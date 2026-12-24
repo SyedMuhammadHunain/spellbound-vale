@@ -185,6 +185,13 @@ export function createMeadow(onChange = () => {}) {
     snowAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 2] / 255,
     isBurnt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 1] < 128,
 
+    // Frozen plants break off where a blast (point, radius) meets the ice (middle, reach). fieldTo: what is left in fields
+    breakOff(point, radius, middle, reach, fieldTo) {
+      const isIcy = within(middle, reach);
+      const isNear = within(point, radius);
+      change(point, radius, (x, z) => isIcy(x, z) && isNear(x, z), (n, x, z) => lower(n, cropAt(x, z) ? fieldTo : CUT_TO));
+    },
+
     // A plant of a field has lost its vegetable. Nobody sees it here, but healing lets it grow again.
     hurt(x, z) {
       change({ x, z }, 0, () => true, (n) => lower(n, 0.98));
@@ -199,6 +206,14 @@ export function createMeadow(onChange = () => {}) {
         scars[n + 1] = 0;
       });
       melt(point, radius * 1.3 + 0.5);
+    },
+    // Nothing is left but black ground, also of dry plants. No fire starts.
+    erase(point, radius) {
+      change(point, radius, within(point, radius), (n, x, z) => {
+        lower(n, cropAt(x, z) ? MOWN_TO * 0.5 : BURNT_TO * 0.6);
+        scars[n + 1] = 0;
+      });
+      melt(point, radius);
     },
     regrow(point, radius) {
       let isHurt = false;

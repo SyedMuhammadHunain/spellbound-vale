@@ -85,6 +85,8 @@ export function createPicture(renderer, scene, camera) {
     composer.setPixelRatio(sharpness);
   });
 
+  let isFirst = true;
+
   return {
     get sharpness() { return sharpness; },
     // share: how much fog there is in the dark, from 0 to 1
@@ -95,7 +97,8 @@ export function createPicture(renderer, scene, camera) {
     },
     // purple goes from 0 to 1. At night the purple world is lifted, or nothing could be told apart.
     draw(dt, purple, night = 0) {
-      tint.enabled = purple > 0; // costs nothing the rest of the time
+      tint.enabled = purple > 0 || isFirst; // costs nothing the rest of the time. The first picture prepares it.
+      isFirst = false;
       tint.uniforms.amount.value = purple;
       tint.uniforms.lift.value = 1 + 2 * night;
       watchSpeed(dt);

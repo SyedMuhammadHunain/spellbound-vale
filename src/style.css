@@ -5,6 +5,7 @@ body { margin: 0; overflow: hidden; background: #8fd3f5; color: #fff; font: 16px
 
 #edges { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, transparent 45%, #000c 100%); }
 #edges.charging { opacity: 1; }
+#edges.hole { opacity: .9; transition-duration: .6s; }
 
 #crosshair { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; pointer-events: none; }
 

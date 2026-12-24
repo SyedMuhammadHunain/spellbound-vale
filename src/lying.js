@@ -1,4 +1,5 @@
 // What fell from trees and plants and lies on the ground: a limited number, for a limited time.
+import { isGone } from './debris.js';
 import { flowAt } from './ground.js';
 
 const LIES_FOR = 60; // seconds
@@ -18,8 +19,9 @@ export function createLying(structures, most, forget) {
   // It lies for a while, then shrinks away. What burns or is held does not grow older, nor what floats down the river.
   function age(structure, dt) {
     const [piece] = structure.pieces;
-    if (piece.charred) remove(structure);
-    if (piece.charred || piece.burning > 0 || piece.state === 'held' || flowAt(piece.position.x, piece.position.z)) return;
+    const isOver = piece.charred || isGone(piece);
+    if (isOver) remove(structure);
+    if (isOver || piece.burning > 0 || piece.state === 'held' || flowAt(piece.position.x, piece.position.z)) return;
     structure.age += dt;
     if (structure.age > LIES_FOR) {
       piece.scale.copy(piece.home.scale).multiplyScalar(Math.max(0.02, 1 - (structure.age - LIES_FOR) / SHRINKS_FOR));

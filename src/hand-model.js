@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { createSkin, handTurn, makePose, placeBones } from './hand-skin.js';
 import { createTipGlow } from './tip-glow.js';
-import { createWand, GRIP, GRIP_TURN, MOVE_TIME, MOVES } from './wand.js';
+import { createWand, GRIP, GRIP_TURN, LONGER, MOVE_TIME, MOVES } from './wand.js';
 import { SPELLS } from './gestures.js';
 import { ROBE_COLOR } from './girl-clothes.js';
 
@@ -116,6 +116,7 @@ export function createHand(camera) {
   let isPinching = false;
   let casting = null; // how the wand moves with the spell, see wand.js
   let castAge = 0;
+  let castTime = MOVE_TIME;
   const base = REST_WRIST.clone(); // where the wrist is, without the move of a spell
   const shift = new THREE.Vector3();
   const sway = new THREE.Euler();
@@ -142,7 +143,8 @@ export function createHand(camera) {
     // spell is what was cast; 'release' opens the hand again after holding something
     castMotion(spell) {
       kick = 1;
-      raisedFor = RAISED_TIME;
+      castTime = LONGER[spell] ?? MOVE_TIME;
+      raisedFor = Math.max(RAISED_TIME, castTime + 0.1);
       isHolding = spell === 'telekinesis';
       move = POSES[spell] ?? POSES.fireball;
       casting = MOVES[spell] ?? null;
@@ -182,10 +184,10 @@ export function createHand(camera) {
       }
       held.slerp(wanted, follow);
       castAge += dt;
-      if (castAge > MOVE_TIME || isBare) casting = null;
+      if (castAge > castTime || isBare) casting = null;
       shift.set(0, 0, 0);
       sway.set(0, 0, 0);
-      casting?.(castAge / MOVE_TIME, shift, sway);
+      casting?.(castAge / castTime, shift, sway);
       group.position.copy(base).add(shift);
       wanted.setFromEuler(sway).multiply(held).multiply(GRIP_TURN);
 

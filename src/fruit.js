@@ -139,10 +139,11 @@ export function createFruitView(scene, material, { trees }) {
       for (const { site, fruits } of trees) {
         if (Math.hypot(site.x - eyes.x, site.z - eyes.z) > SEEN) continue;
         asTree.center = site;
-        for (const { hangs, grown, position, scale, color } of fruits) {
+        for (const { hangs, grown, position, scale, color, holder } of fruits) {
           if (!hangs) continue;
           asPiece.position = position;
-          place.copy(position).add(swayOf(asPiece, asTree, time, storm));
+          const frost = (site.isAwake && site.structure.pieces[holder].frost) || 0; // it hangs still in the ice
+          place.copy(position).addScaledVector(swayOf(asPiece, asTree, time, storm), 1 - frost);
           mesh.setMatrixAt(mesh.count, matrix.compose(place, still, size.copy(scale).multiplyScalar(grown)));
           mesh.setColorAt(mesh.count++, color);
         }
