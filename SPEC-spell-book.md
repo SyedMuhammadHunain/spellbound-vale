@@ -96,12 +96,12 @@ They work at once and are remembered on this computer. A button sets all back.
 
 ## Success Criteria
 
-- [ ] The book opens at the start and with `Esc`, its pages turn, and the world stands still
-- [ ] All signs on the screen are in one style with it
-- [ ] Nine new icons, each known at a glance, and the chosen one is alive
-- [ ] All settings work at once and are remembered
-- [ ] All words are English, and no maker is named on the screen
-- [ ] Not slower than before while playing
+- [x] The book opens at the start and with `Esc`, its pages turn, and the world stands still
+- [x] All signs on the screen are in one style with it
+- [x] Nine new icons, each known at a glance, and the chosen one is alive
+- [x] All settings work at once and are remembered
+- [x] All words are English, and no maker is named on the screen
+- [x] Not slower than before while playing
 - [ ] By the owner: it looks like a real fantasy game, not like a web page
 
 ## Boundaries
@@ -122,3 +122,12 @@ As in SPEC.md, and:
 1. The world stops while the book is open.
 2. `Esc` is the key, because the browser frees the mouse with it anyway.
 3. Files for developers stay in simple English, as they are.
+4. No free pack was used: leather, parchment, gold and all drawings are made in code (`src/art/`, `src/book-art.js`).
+5. `V` changes the view only for now. The view chosen in the book is the one that is remembered.
+6. When the browser takes the mouse away, for example because another window is opened, the book opens too, as with `Esc`.
+7. What she holds with telekinesis drops when the book opens. Everything else goes on where it stood. A hand
+   sign counts again 0.35 s after the book has closed.
+8. The camera never starts by itself when the page is loaded. If it was used the last time, `Enter` chooses it.
+9. If the computer itself asks for less movement, that setting is on until the player chooses.
+10. Low graphics have no glow around magic. The automatic lowering of sharpness works on every level.
+11. A new view that is chosen in the book is seen when it closes.

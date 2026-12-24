@@ -82,6 +82,6 @@ test('while the purple ball grows, the line says to aim', () => {
   const hint = createHint();
   const now = { selected: 'ball', isHolding: false, isDrawing: false, isMouseFree: false, hasCamera: false, seesHand: false };
   assert.equal(hint.at({ ...now, now: 0 }), SPELLS.ball.hints.keys);
-  assert.match(hint.at({ ...now, now: 9, isGrowing: true }), /Nishana/);
+  assert.match(hint.at({ ...now, now: 9, isGrowing: true }), /Aim/);
   assert.equal(hint.at({ ...now, now: 10 }), '');
 });

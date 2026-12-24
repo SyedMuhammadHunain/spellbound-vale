@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 576" width="1008" height="1152" preserveAspectRatio="none">
+  <!-- A right page of old parchment; the spine is at its left side. -->
+  <defs>
+    <linearGradient id="spine" x1="0" x2="1"><stop offset="0" stop-color="#3a1f0c" stop-opacity=".75"/><stop offset=".035" stop-color="#5a3414" stop-opacity=".42"/><stop offset=".11" stop-color="#7a4d20" stop-opacity=".16"/><stop offset=".22" stop-color="#fff3d0" stop-opacity=".2"/><stop offset=".5" stop-color="#fff3d0" stop-opacity="0"/><stop offset="1" stop-color="#7a4d20" stop-opacity=".1"/></linearGradient>
+    <radialGradient id="base" cx=".5" cy=".46" r=".78"><stop offset="0" stop-color="#f8ebc8"/><stop offset=".6" stop-color="#f1deb0"/><stop offset=".85" stop-color="#dfc083"/><stop offset="1" stop-color="#bd9150"/></radialGradient>
+    <filter id="worn" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="13" xChannelSelector="R" yChannelSelector="G" result="page"/>
+      <!-- brown along the edge -->
+      <feGaussianBlur in="page" stdDeviation="7" result="soft"/>
+      <feComposite in="page" in2="soft" operator="out" result="rim"/>
+      <feColorMatrix in="rim" values="0 0 0 0 .4  0 0 0 0 .2  0 0 0 0 .06  0 0 0 1.5 0" result="brown"/>
+      <feMerge><feMergeNode in="page"/><feMergeNode in="brown"/></feMerge>
+    </filter>
+    <filter id="stains" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".009 .012" numOctaves="4" seed="4"/>
+      <feColorMatrix values="0 0 0 0 .55  0 0 0 0 .32  0 0 0 0 .1  1.9 0 0 0 -.93"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".055 .075" numOctaves="5" seed="8" result="n"/>
+      <feDiffuseLighting in="n" surfaceScale="1.5" diffuseConstant="1.15" lighting-color="#fff6e0"><feDistantLight azimuth="230" elevation="58"/></feDiffuseLighting>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+  </defs>
+  <g filter="url(#worn)">
+    <path fill="url(#base)" d="M-20 7 502 5 499 571-20 569z"/>
+  </g>
+  <path filter="url(#stains)" opacity=".5" d="M0 10h492v554H0z"/>
+  <path filter="url(#grain)" style="mix-blend-mode:multiply" opacity=".55" d="M0 11h491v553H0z"/>
+  <path fill="url(#spine)" d="M0 8h492v559H0z"/>
+</svg>

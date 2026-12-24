@@ -1,24 +1,17 @@
 // Decides when a spell is cast. No graphics here, so it is easy to test.
+import { SPELL_WORDS } from './words.js';
 
+const spell = (id, look) => ({ ...look, name: SPELL_WORDS[id].name, hints: SPELL_WORDS[id].hints });
 export const SPELLS = {
-  fireball: { key: '1', name: 'Fireball', color: '#ff8a2b', cooldown: 0.8,
-    hints: { camera: 'Khuli hatheli dikhao', keys: 'Click ya Space' } },
-  lightning: { key: '2', name: 'Bijli', color: '#59b8ff', cooldown: 1.2,
-    hints: { camera: 'Victory ka ishara karo', keys: 'Click ya Space' } },
-  telekinesis: { key: '3', name: 'Uthao, phenko', color: '#b86bff', cooldown: 0.5,
-    hints: { camera: 'Mutthi band karo, phir kholo', keys: 'Dabaye rakho, phir chhoro' } },
-  storm: { key: '4', name: 'Toofan', color: '#dfe7ee', cooldown: 8,
-    hints: { camera: 'Ek ungli upar karo', keys: 'Click ya Space' } },
-  heal: { key: '5', name: 'Jorna, ugana', color: '#5fe37a', cooldown: 2.5,
-    hints: { camera: 'Angootha upar karo', keys: 'Click ya Space' } },
-  slash: { key: '6', name: 'Slash', color: '#ffd24a', cooldown: 1.5,
-    hints: { camera: 'Chutki banao, kheencho, phir chhoro', keys: 'Dabao, kheencho, phir chhoro' } },
-  ice: { key: '7', name: 'Baraf', color: '#a8f0ff', cooldown: 1.5,
-    hints: { camera: 'Angootha, pehli aur chhoti ungli kholo', keys: 'Click ya Space' } },
-  hole: { key: '8', name: 'Black hole', color: '#ff6a5a', cooldown: 10,
-    hints: { camera: 'Angootha neeche karo', keys: 'Click ya Space' } },
-  ball: { key: '9', name: 'Jamni gola', color: '#e04bff', cooldown: 10,
-    hints: { camera: 'Khuli hatheli dikhao', keys: 'Click ya Space' } },
+  fireball: spell('fireball', { key: '1', color: '#ff8a2b', cooldown: 0.8 }),
+  lightning: spell('lightning', { key: '2', color: '#59b8ff', cooldown: 1.2 }),
+  telekinesis: spell('telekinesis', { key: '3', color: '#b86bff', cooldown: 0.5 }),
+  storm: spell('storm', { key: '4', color: '#dfe7ee', cooldown: 8 }),
+  heal: spell('heal', { key: '5', color: '#5fe37a', cooldown: 2.5 }),
+  slash: spell('slash', { key: '6', color: '#ffd24a', cooldown: 1.5 }),
+  ice: spell('ice', { key: '7', color: '#a8f0ff', cooldown: 1.5 }),
+  hole: spell('hole', { key: '8', color: '#ff6a5a', cooldown: 10 }),
+  ball: spell('ball', { key: '9', color: '#e04bff', cooldown: 10 }),
 };
 
 const SHORTCUTS = {

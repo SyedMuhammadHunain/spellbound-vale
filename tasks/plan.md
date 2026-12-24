@@ -20,13 +20,13 @@ Source specs: `SPEC-living-sky.md`, `SPEC-spell-book.md`, `SPEC-little-witch.md`
 - [ ] **9. Jugnu, lantern, chamakte phool.** Larki ko jawab dein. Files: `fireflies.js`, `sky-lanterns.js` (nayi). Check: 20 mix, koi do aik jaise nahi. Pehle: 8
 
 ## Phase 1B: Jadoo ki kitaab (agent 2)
-- [ ] **10. English aur settings.** Saare lafz `words.js` mein, `settings.js` yaad rakhe; screen se models ke naam hatein, `LICENSE.txt` poori rahe. Check: koi Roman Urdu lafz na bache. Pehle: 3
-- [ ] **11. Kitaab.** Khulna, panne palatna, 4 panne, `Esc`, ruki hui dunya. Check: sirf keyboard se bhi poori chale. Files: `book.js` (nayi), `main.js`, `index.html`. Pehle: 10
-- [ ] **12. 9 naye icons aur khel ki screen.** Parchment aur sunehra andaz, chuna hua zinda. Check: barf, din aur raat par saaf. Files: `icons.js`, `menu.js`, `style.css`. Pehle: 10
+- [x] **10. English aur settings.** Saare lafz `words.js` mein, `settings.js` yaad rakhe; screen se models ke naam hatein, `LICENSE.txt` poori rahe. Check: koi Roman Urdu lafz na bache. Pehle: 3
+- [x] **11. Kitaab.** Khulna, panne palatna, 4 panne, `Esc`, ruki hui dunya. Check: sirf keyboard se bhi poori chale. Files: `book.js` (nayi), `main.js`, `index.html`. Pehle: 10
+- [x] **12. 9 naye icons aur khel ki screen.** Parchment aur sunehra andaz, chuna hua zinda. Check: barf, din aur raat par saaf. Files: `icons.js`, `menu.js`, `style.css`. Pehle: 10
 
 ## Phase 1C: Cute jadoogarni aur models (agent 3)
-- [ ] **13. Models ki talash.** Jadoogarni aur Demon Rani, aur kitaab ke packs; naam, source, license, size. **Yahan aap ki download wali "hn" chahiye.** Kisi ka intezar nahi, Phase 0 ke saath shuru.
-- [ ] **14. Wand.** Bal khati lakri, sunehri bail, rang badalta crystal, dono view. Files: `wand.js`. Pehle: 3
+- [x] **13. Models ki talash.** Jadoogarni aur Demon Rani, aur kitaab ke packs; naam, source, license, size. **Yahan aap ki download wali "hn" chahiye.** Kisi ka intezar nahi, Phase 0 ke saath shuru.
+- [x] **14. Wand.** Bal khati lakri, sunehri bail, rang badalta crystal, dono view. Files: `wand.js`. Pehle: 3
 - [ ] **15. Tasveerein game ke andar.** Jadoogarni ke 2–3 (abhi wali nayi shakal mein bhi) aur Rani ke 2–3. **Yahan aap chunenge.** Pehle: 13
 - [ ] **16. Nayi jadoogarni.** Jism, kapre, topi, jhaaru, haath, aankhon ki oonchai. Check: kuch aar paar na nikle; raftaar aur jadoo wahi. Files: `girl.js`, `girl-clothes.js`, `girl-moves.js`. Pehle: 15
 - [ ] **17. Reactions.** 8 taasurat aur 9 reactions; koi bhi key foran roke. Files: `reactions.js` (nayi), `face.js`. Pehle: 16

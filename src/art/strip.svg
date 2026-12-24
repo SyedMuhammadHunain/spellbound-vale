@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 48" width="1200" height="144">
+  <!-- A strip of parchment. The ends are used as they are, the middle is made as long as the words. -->
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeecb"/><stop offset=".55" stop-color="#f0dcab"/><stop offset="1" stop-color="#cda563"/></linearGradient>
+    <filter id="worn" x="-3%" y="-15%" width="106%" height="130%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="4" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="stains" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".02 .05" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .28  0 0 0 0 .08  1.9 0 0 0 -.85"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  </defs>
+  <g filter="url(#worn)"><path fill="#1a0d08" opacity=".45" d="M9 9 24 7H378l15 2-9 16 9 17-15 2H24L9 42l9-17z"/><path fill="url(#base)" stroke="#3b2312" stroke-width="2.4" stroke-linejoin="round" d="M7 6 22 4H378l15 2-9 17 9 17-15 2H22L7 40l9-17z"/><path fill="none" stroke="#a3322a" stroke-width="1.2" d="M28 9H372M28 37H372"/></g>
+  <path filter="url(#stains)" opacity=".45" d="M24 6H376V40H24z"/>
+</svg>
