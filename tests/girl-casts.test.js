@@ -206,3 +206,13 @@ test('her cape flies with her spells, most of all with the storm, and her robe s
   }
   for (const spell of spells) assert.ok(rise[spell] > 0.015 && rise[spell] <= rise.storm, `${spell}: ${rise[spell]}, storm ${rise.storm}`);
 });
+
+test('nothing turns her eyes away while she casts: no bird, and not her own blast', () => {
+  const { girl, live, cast } = setup();
+  cast('lightning');
+  const bird = { sees: new THREE.Vector3(3, 8, 1) };
+  live(0.2, { around: bird });
+  girl.moves.startle(1);
+  live(0.5, { around: bird });
+  assert.ok(Math.abs(girl.moves.pose.gaze) < 0.05 && girl.moves.pose.squint < 0.05 && girl.moves.pose.startle < 0.05);
+});

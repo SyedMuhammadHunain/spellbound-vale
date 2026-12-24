@@ -5,6 +5,7 @@ import { addMovements, addSmile, createFace } from './face.js';
 import { paintFace } from './girl-face.js';
 import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP as HOLD } from './wand.js';
+import { CASTS } from './casts.js';
 import { createActs } from './girl-acts.js';
 import { createExtras } from './girl-extras.js';
 import { createMoves } from './girl-moves.js';
@@ -738,7 +739,7 @@ export function createGirl({ scene: root, animations }) {
       const isNear = sees && friend.copy(sees).sub(feet).setY(sees.y - feet.y - HIPS * 2).length() < FRIEND;
       // In a storm, in the air and in deep water her hands have other work.
       reactions.update(dt, { ...around, isStill, isBusy: isBusy || !isUp || storm > 0.12 || around.depth > 0.35, friend: isNear ? friend : null, isHolding, isDown: Boolean(fall?.body) });
-      moves.update(dt, { ...around, sees: Boolean(sees), storm, isStill, isBusy: isBusy || reactions.now.act !== null, isUp });
+      moves.update(dt, { ...around, sees: Boolean(sees), storm, isStill, isBusy: isBusy || reactions.now.act !== null, isUp, isPosing: reactions.now.act in CASTS });
       const { squint, smile } = moves.pose;
       face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile, look: around.look ?? reactions.now.look });
       if (wasInAir && !isInAir && !fall) moves.land(1);
@@ -769,7 +770,7 @@ export function createGirl({ scene: root, animations }) {
       root.updateMatrixWorld(true);
       wand.share = hand.wandShare ?? 1;
       holdWand(dt, hand.isBare, Boolean(fall?.body));
-      clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)), blown.set(0, 0.8, -0.6).multiplyScalar(acts.blow).applyQuaternion(root.quaternion));
+      clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)), blown.set(0, 0.8, -0.8).multiplyScalar(acts.blow).applyQuaternion(root.quaternion));
       wand.setColor(hand.magic?.color ?? '#ffffff');
       wand.wake(dt, hand.magic);
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
