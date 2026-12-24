@@ -1,6 +1,6 @@
 # Plan: Town
 
-Source spec: `SPEC-living-town.md`. Status: proposed.
+Source spec: `SPEC-living-town.md`. Status: approved.
 
 **Order:** land and places first, because everything stands on them. Then the riskiest building, the
 clock tower. Then the other houses, the things between them, the answers, and speed at the end.

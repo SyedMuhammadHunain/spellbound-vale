@@ -1,7 +1,7 @@
 // The land as the physics engine feels it. Only what is needed stands there: around
 // the player and under everything that moves. Squares nobody needs are taken away.
 import RAPIER from '@dimforge/rapier3d-compat';
-import { groundHeight, HOUSES, LAND_CELL, TOWERS, VILLAGES } from './ground.js';
+import { groundHeight, HOUSES, LAND_CELL, riverAt, TOWERS, TOWN_GROUND, VILLAGES } from './ground.js';
 
 const CELLS = 5; // each square is this many land cells wide
 const SQUARE = CELLS * LAND_CELL;
@@ -11,6 +11,8 @@ const UNNEEDED = 4; // seconds until a square is taken away
 
 const buildings = [...TOWERS, ...HOUSES];
 const villages = Object.values(VILLAGES);
+// In the town, but not at the edge of the canal: there she climbs out more easily on joined land.
+const isInTown = (x, z) => TOWN_GROUND.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 2) && !(riverAt(x, z)?.off < riverAt(x, z)?.half + 5);
 
 // The land is made of thick three-sided blocks, because on a thin sheet big piles
 // never stop trembling. Around buildings each block stands alone, which is calmest.
@@ -33,7 +35,8 @@ export function createLandBlocks(add, remove) {
         return [x, y, z, x, y - DEPTH, z];
       }));
       const isNearBuilding = buildings.some((s) => Math.hypot(s.x - points[0], s.z - points[2]) < PILE_REACH)
-        || villages.some((v) => Math.hypot(v.x - points[0], v.z - points[2]) < v.r + PILE_REACH / 2);
+        || villages.some((v) => Math.hypot(v.x - points[0], v.z - points[2]) < v.r + PILE_REACH / 2)
+        || isInTown(points[0], points[2]);
       if (isNearBuilding) colliders.push(add(RAPIER.ColliderDesc.convexHull(points)));
       else joined.push(new RAPIER.ConvexPolyhedron(points, null));
     }

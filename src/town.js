@@ -1,0 +1,126 @@
+// The new town on the west bank of the canal: what stands where, and how its lanes run. Only data, but for the paving.
+import * as THREE from 'three';
+import { chance, groundHeight, waterAt } from './ground.js';
+import { siteOf } from './villages.js';
+
+export const TOWN = { x: 160, z: -26, r: 48 }; // all of it lies in this circle
+export const LANE_HALF = 1.2; // metres from the middle of a lane to its edge
+export const MARKET = { x: 162, z: -41.5, r: 7.6 };
+const ROAD_HALF = 1.6;
+
+// The old path to the fort is the main street. It keeps its course; here it only gets stones.
+export const ROAD = [[138.21, -15.29], [142.08, -16.37], [145.98, -17.37], [149.88, -18.30], [153.80, -19.19], [157.73, -20.05], [161.66, -20.89], [165.59, -21.74], [169.51, -22.60], [173.43, -23.49], [177.33, -24.43], [181.23, -25.43], [185.10, -26.50]];
+
+const curve = (places) => new THREE.CatmullRomCurve3(places.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+const bend = (...places) => curve(places).getSpacedPoints(Math.ceil(curve(places).getLength() / 2)).map(({ x, z }) => [x, z]);
+export const LANES = {
+  upper: bend([163.6, -21.2], [164.6, -15.5], [163, -9], [158.5, -4.2], [152.5, -3], [149.2, -2.2]),
+  gables: bend([163, -8.6], [168.5, -8.2], [173.5, -8.3], [177.4, -8.4]),
+  toGables: bend([173.8, -8.2], [174.7, -6.4]),
+  candles: bend([160.5, -5.6], [163.2, -1.5], [163.6, 2.2]),
+  orchard: bend([163.2, -2], [168.6, -1], [172, 4.5], [171.5, 11], [165, 15]),
+  potter: bend([155, -3.4], [154.2, 0], [153.6, 2.6]),
+  toClock: bend([161.5, -6.5], [158.6, -8]),
+  toCorner: bend([148.6, -18.1], [148.4, -13.9]),
+  toInn: bend([171.6, -23.1], [171.6, -17.6]),
+  market: bend([156.2, -19.8], [155.4, -25.5], [156.2, -31], [158.4, -36.5]),
+  smithy: bend([169.8, -22.6], [170, -28], [169, -34], [166.5, -38]),
+  toHall: bend([163, -37], [162.8, -35.6]),
+  toSmith: bend([169.2, -34.5], [171.6, -36.4]),
+  toCornerHouse: bend([167.5, -42.6], [170, -43.4]),
+  baker: bend([157, -38.5], [154.6, -37.8], [153, -36.6]),
+  west: bend([156, -43], [152, -44.4], [149.8, -44.2]),
+  canal: bend([159.5, -46.5], [157.4, -51], [157.6, -57], [154.8, -62.2], [148.2, -65.8], [142.6, -70.5]),
+  toMill: bend([157.5, -51.6], [160.6, -52.4]),
+  toGable: bend([157.3, -51.6], [153, -50.6], [150.6, -50.6]),
+  toWeaver: bend([157.5, -56], [153.6, -57]),
+};
+
+const RED = '#c9553f';
+const OCHRE = '#d59a3f';
+const SEA = '#4f8f8a';
+const SLATE = '#5d6f8f';
+// The front of a building looks to +z before it is turned.
+const PLACES = [
+  // The upper town, north of the main street
+  { kind: 'clockTower', x: 158, z: -11, turn: 0, roof: '#3f6f9f' },
+  { kind: 'inn', x: 171.6, z: -13.4, turn: Math.PI, roof: RED },
+  { kind: 'cornerHouse', x: 148.5, z: -10.4, turn: 3.3, roof: SLATE },
+  { kind: 'gableHouse', x: 174, z: -2.6, turn: 2.9, roof: SEA },
+  { kind: 'gableHouse', x: 181.7, z: -8.4, turn: -1.5, roof: OCHRE },
+  { kind: 'jettyHouse', x: 146, z: -1.6, turn: 1.5, roof: '#b5533f' },
+  { kind: 'pottery', x: 153, z: 5.6, turn: 3.05, roof: OCHRE },
+  { kind: 'candleShop', x: 163.8, z: 5.4, turn: 3.3, roof: SEA },
+  // The lower town, around the market
+  { kind: 'marketHall', x: 162.6, z: -31, turn: Math.PI, roof: RED },
+  { kind: 'bakery', x: 150.6, z: -34, turn: 2.2, roof: OCHRE },
+  { kind: 'smithy', x: 174.8, z: -34, turn: -2.1, roof: SLATE },
+  { kind: 'jettyHouse', x: 146.4, z: -44, turn: 1.45, roof: SEA },
+  { kind: 'gableHouse', x: 147.2, z: -51.4, turn: 1.3, roof: RED },
+  { kind: 'cornerHouse', x: 173, z: -43.7, turn: -1.6, roof: '#6d7f4a' },
+  { kind: 'mill', x: 164, z: -54.6, turn: -0.78, roof: '#8a5648' },
+  { kind: 'weaver', x: 150.4, z: -58, turn: 1.5, roof: SLATE },
+];
+
+// Stones of the lanes. A few are missing, and none looks like the next.
+const TILE = 9; // metres; the stones in such a square are one thing
+const STEEP = 0.15; // where the land rises more for each metre, the stones lie as steps
+function pavingSites() {
+  const stones = [];
+  const isFree = (x, z) => stones.slice(-400).every((s) => Math.hypot(s.x - x, s.z - z) > 0.72);
+  const put = (x, z, angle, wide, deep) => {
+    if (waterAt(x, z) || !isFree(x, z) || chance(Math.round(x * 9), Math.round(z * 9), 310) < 0.05) return;
+    stones.push({ x, z, angle, wide, deep });
+  };
+  const pave = (places, half) => {
+    let next = 0.5;
+    let way = 0;
+    for (let i = 1; i < places.length; i++) {
+      const [[x0, z0], [x1, z1]] = [places[i - 1], places[i]];
+      const long = Math.hypot(x1 - x0, z1 - z0);
+      const [dx, dz] = [(x1 - x0) / long, (z1 - z0) / long];
+      for (; next < way + long; next += 1.02) {
+        const along = next - way;
+        const count = half > 1.3 ? 3 : 2 + (Math.round(next) % 3 === 0 ? 1 : 0);
+        const shift = (chance(i, Math.round(next), 311) - 0.5) * 0.35;
+        for (let c = 0; c < count; c++) {
+          const wide = (half * 2) / count;
+          const off = (c + 0.5) * wide - half + shift;
+          const x = x0 + dx * along - dz * off;
+          const z = z0 + dz * along + dx * off;
+          if (places !== ROAD && Math.hypot(x - MARKET.x, z - MARKET.z) < MARKET.r + 0.4) continue;
+          put(x, z, Math.atan2(-dz, dx), 0.94, wide - 0.09);
+        }
+      }
+      way += long;
+    }
+  };
+  pave(ROAD, ROAD_HALF);
+  for (let ring = 0; ring < 6; ring++) { // round the fountain
+    const out = 2.6 + ring * 0.96;
+    const count = Math.round((out * 2 * Math.PI) / 1.15);
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + (ring % 2) / 2) / count) * Math.PI * 2;
+      put(MARKET.x + Math.sin(angle) * out, MARKET.z + Math.cos(angle) * out, angle, ((out * 2 * Math.PI) / count) * 0.93, 0.88);
+    }
+  }
+  for (const places of Object.values(LANES)) pave(places, LANE_HALF);
+  const tiles = Object.values(Object.groupBy(stones, ({ x, z }) => `${Math.floor(x / TILE)} ${Math.floor(z / TILE)}`));
+  return tiles.map((own) => {
+    const [x, z] = [(Math.floor(own[0].x / TILE) + 0.5) * TILE, (Math.floor(own[0].z / TILE) + 0.5) * TILE];
+    return { kind: 'paving', x, z, stones: own.map((s) => layDown(s, x, z)) };
+  });
+}
+
+// How a stone lies on the land, seen from the middle of its square
+function layDown({ x, z, angle, wide, deep }, mx, mz) {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const at = (dx, dz) => groundHeight(x + dx * cos + dz * sin, z - dx * sin + dz * cos);
+  const [alongX, alongZ] = [at(0.5, 0) - at(-0.5, 0), at(0, 0.5) - at(0, -0.5)];
+  const isStep = Math.hypot(alongX, alongZ) > STEEP;
+  return { x: x - mx, z: z - mz, y: at(0, 0) - groundHeight(mx, mz), wide, deep, isStep, turn: isStep ? [0, angle, 0] : [-Math.atan(alongZ), angle, Math.atan(alongX), 'YXZ'] };
+}
+
+let paving;
+// Everything of the town, as sites like those of the villages
+export const townSites = () => [...PLACES, ...(paving ??= pavingSites())].map((item, seed) => siteOf({ ...item, seed, village: 'town' }));

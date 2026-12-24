@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { COLORS, createBuilder } from './building-parts.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
+import { TOWN_KINDS } from './town-buildings.js';
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -114,6 +115,7 @@ export function createHouse(x, z, roofColor) {
 // door: where it is, if not in the middle of the front.
 // burnsDown: fire eats all of it, and it falls together.
 export const KINDS = {
+  ...TOWN_KINDS,
   farmhouse: {
     width: 7, depth: 5, reach: 5.6, height: 7,
     build(b, { roof, width, depth, plaster = COLORS.plaster, rise = 2.8 }) {

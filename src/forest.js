@@ -6,6 +6,7 @@ import { fieldSites } from './field-things.js';
 import { fieldAt } from './fields.js';
 import { pathDistance } from './paths.js';
 import { ledgeStones, oldStone, packStones, seatAt, steppingStones } from './stones.js';
+import { townSites } from './town.js';
 import { createPlant, looks } from './trees.js';
 
 const CELL = 5.2; // there is at most one tree or stone in a cell of this size
@@ -30,7 +31,7 @@ const ORCHARDS = [
     .map(([name, kinds]) => ({ ...VILLAGES[name], from: VILLAGES[name].r, to: VILLAGES[name].r + 32, share: 0.13, kinds })),
 ];
 
-const FIELD_SITES = fieldSites();
+const FIELD_SITES = [...fieldSites(), ...townSites()];
 // Single ones beside the fields: look, x, z
 export const FRUIT_TREES = [
   ['apple', 300, -33], ['orange', 204, -27], ['plum', 246, -33.5], ['apple', 279, -33.5], ['orange', 299.5, -20],

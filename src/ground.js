@@ -34,6 +34,15 @@ export const VILLAGES = {
   hill: { x: -262, z: -262, r: 25, edge: 30 },
   fort: { x: 325, z: -60, r: 25, edge: 24 },
 };
+// Level places for the new town at the canal, see town.js. y: how high; each one hides those before it.
+// The bank of the canal stays as it is.
+export const TOWN_GROUND = [
+  { x: 154, z: -2.5, r: 11.5, edge: 4, y: -1.9 }, { x: 158, z: -11, r: 3.6, edge: 3, y: -1.9 }, { x: 170, z: 0, r: 11, edge: 4, y: -1.9 }, // the upper town
+  { x: 168.8, z: -13.2, r: 4.6, edge: 2.8, y: -1.9 }, { x: 174.4, z: -13.2, r: 4.6, edge: 2.8, y: -1.9 }, { x: 180.5, z: -8, r: 4.5, edge: 3.5, y: -1.9 }, { x: 148.5, z: -10, r: 4.6, edge: 2.8, y: -1.9 },
+  { x: 146, z: -44, r: 5.6, edge: 4, y: -5.1 }, { x: 148, z: -53, r: 9, edge: 4, y: -5 }, { x: 150.5, z: -34, r: 5.4, edge: 4, y: -4.7 }, // the lower town
+  { x: 162, z: -42, r: 10, edge: 4, y: -4.1 }, { x: 162.5, z: -31.5, r: 5.5, edge: 3.5, y: -4.1 }, { x: 175, z: -35, r: 5, edge: 4, y: -4.1 }, { x: 173, z: -43.5, r: 5.4, edge: 4, y: -4 },
+];
+const townBox = TOWN_GROUND.reduce((box, { x, z, r, edge }) => [Math.min(box[0], x - r - edge), Math.min(box[1], z - r - edge), Math.max(box[2], x + r + edge), Math.max(box[3], z + r + edge)], [Infinity, Infinity, -Infinity, -Infinity]);
 const HILLS = [{ x: -260, z: -265, r: 175, height: 38 }, { x: 320, z: 235, r: 155, height: 32 }, { x: 60, z: -405, r: 105, height: 20 }];
 const REGIONS = {
   forest: [{ x: -285, z: 85, r: 130 }, { x: 235, z: -320, r: 115 }],
@@ -65,11 +74,23 @@ export function groundHeight(x, z) {
     const distance = Math.hypot(x - site.x, z - site.z);
     if (distance < site.r + site.edge) height = site.height + (height - site.height) * smooth((distance - site.r) / site.edge);
   }
+  height = levelTown(x, z, height);
   const pond = pondAt(x, z);
   if (!pond) return river.dig(x, z, height);
   height -= LAKE_DEPTH * (pond.wobble ? smooth(shoreDistance(pond, x, z) / LAKE_SHORE) : 1 - ((pond.r - shoreDistance(pond, x, z)) / pond.r) ** 2);
   const running = riverAt(x, z);
   return running?.off < running?.half ? Math.min(height, river.dig(x, z, height)) : height; // no bar where the river comes in
+}
+
+function levelTown(x, z, wild) {
+  if (x < townBox[0] || z < townBox[1] || x > townBox[2] || z > townBox[3]) return wild;
+  let height = wild;
+  for (const place of TOWN_GROUND) {
+    const distance = Math.hypot(x - place.x, z - place.z);
+    if (distance < place.r + place.edge) height = place.y + (height - place.y) * smooth((distance - place.r) / place.edge);
+  }
+  const water = riverAt(x, z);
+  return water ? wild + (height - wild) * smooth((water.off - water.half - 0.9) / 1.6) : height;
 }
 
 // How far the edge of a pond is from its middle, in a direction

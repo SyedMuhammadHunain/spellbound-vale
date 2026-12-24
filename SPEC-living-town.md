@@ -1,6 +1,6 @@
 # Spec Delta: Living Town
 
-Status: proposed
+Status: approved
 
 First half of module 15 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md): a new town at the canal. The
 second half (doors, curtains, shutters, lanterns, flowers and vines on all houses) has its own spec.
@@ -39,6 +39,8 @@ Read in the code and measured on 2026-12-24:
 - The land becomes level only where houses and the market stand, by at most 2.5 m. On the old paths
   the height changes by at most 0.15 m, at the canal bank by at most 0.05 m.
 - Canal, bridges, paths, villages, fields and boats stay where they are.
+- Agreed by the owner on 2026-12-24: inside the town the old fort path is paved with stone for about 45 m,
+  on the same course; the lower town is filled up; the hands show the true time of the game.
 
 ### 2. Sixteen buildings
 
