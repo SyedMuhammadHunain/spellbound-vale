@@ -1,5 +1,5 @@
 // What turns, swings, burns and splashes in the town: the hands and the bell of the clock tower, the water wheel,
-// and the fire of the smith.
+// the fire of the smith, the fountain, and the signs.
 // It gives each such site the angles of its parts; motion.js turns them. While something is broken, it stands still.
 import { NIGHT_FROM, DAY_LENGTH } from './day.js';
 import * as THREE from 'three';
@@ -128,11 +128,60 @@ function createForge(site, { onFlame }) {
   };
 }
 
-const LIVES = { telling: createTower, wheeling: createWheel, glowing: createForge };
+const [CALM, HIGH] = [2.6, 5.2]; // metres per second: how the fountain throws its drops
+
+function createFountain(site, { onDrop, onShoot }) {
+  let force = CALM;
+  let jet = 0; // of magic: 1 at first, then less
+  let wait = 0;
+  return {
+    get force() { return force + jet * 6; },
+    update(dt, { feet, storm }) {
+      jet = isBroken(site) ? 0 : Math.max(jet * Math.exp(-dt * 0.6), stormAt(site, storm) * 0.7);
+      const far = farFrom(site, feet);
+      force += ((far < 6.5 ? HIGH : CALM) - force) * Math.min(1, dt * 1.6);
+      wait -= dt;
+      if (wait > 0 || far > SEEN || isBroken(site)) return;
+      wait = 0.05;
+      onDrop(placeOn(site, 0, site.spout, 0), force + jet * 6);
+    },
+    hit(point, radius) {
+      const place = placeOn(site, 0, 1.5, 0);
+      if (place.distanceTo(point) > radius + 2.5) return;
+      jet = 1;
+      onShoot(place);
+    },
+  };
+}
+
+function createSign(site) {
+  const swing = createSwing({ pace: 3.4, calm: 0.7, most: 1.25 });
+  let time = site.x * 3;
+  site.angles = {};
+  return {
+    update(dt, { storm }) {
+      time += dt;
+      if (isBroken(site)) swing.stop();
+      const near = stormAt(site, storm);
+      swing.update(dt, 0.35 * Math.sin(time * 1.9) + 0.25 * Math.sin(time * 3.1) + near * (7 + 9 * Math.sin(time * 5)));
+      site.angles.board = swing.angle;
+    },
+    hit(point, radius) {
+      const place = placeOn(site, 0, 2, 0);
+      const far = place.distanceTo(point);
+      if (far > radius + 7) return;
+      const across = (place.x - point.x) * Math.sin(site.turn) + (place.z - point.z) * Math.cos(site.turn); // from which side it comes
+      swing.push((across < 0 ? 1 : -1) * 5 * (1.2 - far / (radius + 7)));
+    },
+  };
+}
+
+const LIVES = { springing: createFountain, hanging: createSign, telling: createTower, wheeling: createWheel, glowing: createForge };
 
 // onSpray(place, strength, turn): drops of the wheel. onFlame(place, size, hasSparks): the fire of the smith.
-export function createTownLife(sites, { onSpray = () => {}, onFlame = () => {} } = {}) {
-  const on = { onSpray, onFlame };
+// onDrop(place, force): of the fountain. onShoot(place): a blast has hit it.
+export function createTownLife(sites, { onSpray = () => {}, onFlame = () => {}, onDrop = () => {}, onShoot = () => {} } = {}) {
+  const on = { onSpray, onFlame, onDrop, onShoot };
   const lives = sites.filter(({ motion }) => motion in LIVES).map((site) => LIVES[site.motion](site, on));
   return {
     lives,

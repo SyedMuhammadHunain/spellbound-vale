@@ -63,6 +63,33 @@ const PLACES = [
   { kind: 'weaver', x: 150.4, z: -58, turn: 1.5, roof: SLATE },
 ];
 
+const sign = (picture, x, z, turn) => ({ kind: 'sign', picture, x, z, turn });
+const lamp = (x, z) => ({ kind: 'streetLamp', x, z });
+const wall = (x, z, turn, long) => ({ kind: 'stoneWall', x, z, turn, long });
+const THINGS = [
+  { kind: 'fountain', x: MARKET.x, z: MARKET.z },
+  { kind: 'stall', x: 167, z: -46.4, turn: -0.8, roof: '#d8433b' }, { kind: 'stall', x: 163, z: -47.6, turn: -0.15, roof: '#3f7fc4', goods: ['#f0b429', '#c86ad0', '#e2622f'] },
+  { kind: 'stall', x: 154.4, z: -48, turn: 0.75, roof: '#3f9f6a', goods: ['#d8433b', '#f3e4c2', '#8a5bc4'] },
+  { kind: 'stall', x: 169.2, z: -39.4, turn: -1.5, roof: '#e0a63a', goods: ['#7fae3a', '#e2622f', '#f0b429'] },
+  sign('mug', 167.4, -18.2, 0.35), sign('bread', 154.4, -34.8, -0.7), sign('hammer', 169, -37.4, 0.2), sign('pot', 156.8, 2.4, 0.1), sign('candle', 160.4, 1.8, 0), sign('yarn', 153.2, -59.8, 1.4),
+  lamp(161.6, -18.4), lamp(144.6, -19.6), lamp(178.6, -21.8), lamp(160.8, -8.6), lamp(149.6, -5.4), lamp(170.6, -6.4), lamp(166, 0.4),
+  lamp(156.4, -35.6), lamp(167, -36.4), lamp(155.8, -45.4), lamp(161.4, -49.6), lamp(155.4, -53.6), lamp(152.6, -61.6),
+  { kind: 'bench', x: 174.4, z: -18.4, turn: Math.PI }, { kind: 'bench', x: 162, z: -11.2, turn: 1.57 }, { kind: 'bench', x: 154.6, z: -39.8, turn: 1.2 }, { kind: 'bench', x: 168.9, z: -42.2, turn: -1.4 },
+  { kind: 'bench', x: 144.8, z: -66.4, turn: -2.4 }, { kind: 'bench', x: 159.4, z: 12.6, turn: 2.4 },
+  { kind: 'barrel', x: 176.4, z: -17.6 }, { kind: 'barrel', x: 177.1, z: -17 }, { kind: 'barrel', x: 171.6, z: -30.6 }, { kind: 'barrel', x: 157.8, z: -29.6 }, { kind: 'barrel', x: 143.4, z: -47.6 },
+  { kind: 'crate', x: 168.2, z: -30.4, turn: 0.4 }, { kind: 'crate', x: 157.6, z: -28.4, turn: 0.8 }, { kind: 'crate', x: 165, z: -49.8, turn: 0.3 }, { kind: 'crate', x: 166, z: -50.2, turn: 1 }, { kind: 'crate', x: 160.8, z: -56.2, turn: 0.6 },
+  { kind: 'basket', x: 161, z: -49, goods: ['tomato', 'aubergine'] }, { kind: 'basket', x: 156.6, z: -49.2, goods: ['carrot', 'onion'] }, { kind: 'basket', x: 169, z: -44.4, goods: ['corn'] }, { kind: 'basket', x: 160.6, z: 9.8, goods: ['lettuce', 'beet'] },
+  { kind: 'cart', x: 173.6, z: -28.4, turn: 0.5 }, { kind: 'cart', x: 159.6, z: -60, turn: 1.2, goods: ['pumpkin', 'cabbage'] },
+  { kind: 'woodPile', x: 177.6, z: -29.4, turn: 0.6 }, { kind: 'woodPile', x: 145.4, z: -36.4, turn: 2.2 },
+  wall(152.4, -23.8, 0.24, 5), wall(160.6, -25.2, 0.2, 7), wall(177, -27.4, 0.24, 6), wall(154.6, -15.6, 0.22, 5), wall(141.6, -46, 1.6, 6), wall(143, -56, 1.4, 6), wall(179.4, -31.6, 1.3, 4),
+  { kind: 'bed', x: 158.6, z: 3, turn: 0.05, goods: ['cabbage', 'carrot'] }, { kind: 'bed', x: 158.4, z: 5.4, turn: -0.04, goods: ['pumpkin'] }, { kind: 'bed', x: 158.5, z: 7.8, turn: 0.03, goods: ['lettuce', 'tomato'] }, { kind: 'bed', x: 158.3, z: 10.2, turn: 0.06, goods: ['beet', 'cabbage'] },
+  { kind: 'fence', x: 156, z: 13, turn: 0.1, long: 6.4 },
+];
+// The orchard at the northern edge: look, x, z
+export const TOWN_TREES = [
+  ['apple', 158.6, 17.6], ['plum', 163.8, 19.6], ['apple', 169.6, 18], ['orange', 175.2, 16], ['plum', 178.6, 10.6], ['apple', 179.4, 4.2], ['mango', 167, 10.8], ['orange', 151.6, 14.8], ['apple', 145.8, 10],
+];
+
 // Stones of the lanes. A few are missing, and none looks like the next.
 const TILE = 9; // metres; the stones in such a square are one thing
 const STEEP = 0.15; // where the land rises more for each metre, the stones lie as steps
@@ -118,7 +145,7 @@ function layDown({ x, z, angle, wide, deep }, mx, mz) {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const at = (dx, dz) => groundHeight(x + dx * cos + dz * sin, z - dx * sin + dz * cos);
   const [alongX, alongZ] = [at(0.5, 0) - at(-0.5, 0), at(0, 0.5) - at(0, -0.5)];
-  const isStep = Math.hypot(alongX, alongZ) > STEEP;
+  const isStep = Math.abs(alongX) > STEEP && Math.abs(alongZ) < 0.1; // where it falls to the side, they lie along it
   return { x: x - mx, z: z - mz, y: at(0, 0) - groundHeight(mx, mz), wide, deep, isStep, turn: isStep ? [0, angle, 0] : [-Math.atan(alongZ), angle, Math.atan(alongX), 'YXZ'] };
 }
 
@@ -128,7 +155,7 @@ const WHEEL = { kind: 'waterWheel', x: quick.x + quick.dz * 1.55, z: quick.z - q
 
 let paving;
 // Everything of the town, as sites like those of the villages
-export const townSites = () => [...PLACES, WHEEL, ...(paving ??= pavingSites())].map((item, seed) => {
+export const townSites = () => [...PLACES, ...THINGS, WHEEL, ...(paving ??= pavingSites())].map((item, seed) => {
   const site = siteOf({ ...item, seed, village: 'town' });
   if (site.above) site.y = waterAt(site.x, site.z).height + site.above;
   return site;

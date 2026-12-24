@@ -113,6 +113,11 @@ const townLife = createTownLife(world.buildingSites, {
     effects.flame(point, size);
     if (hasSparks) effects.sparks(point, 'ember');
   },
+  onDrop(point, force) {
+    const angle = Math.random() * 6.28;
+    effects.spray(point, thrown.set(Math.cos(angle) * force * 0.24, force, Math.sin(angle) * force * 0.24), 2, 0.06 + force * 0.006);
+  },
+  onShoot: (point) => effects.fountain(point),
 });
 const butterflyView = createButterflyView(scene, butterflies);
 let parrotView = null;

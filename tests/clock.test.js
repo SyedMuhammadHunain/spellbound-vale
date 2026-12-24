@@ -168,3 +168,34 @@ test('the forge burns until it is broken, and flares up after a blast', () => {
   play(3);
   assert.equal(flames.length, length);
 });
+
+test('the fountain rises when she comes near, and shoots up after a blast', () => {
+  const [drops, jets] = [[], []];
+  const site = siteFor('fountain');
+  Object.assign(site, { isAwake: true, structure: site.create() });
+  const life = createTownLife([site], { onDrop: (point, force) => drops.push(force), onShoot: (point) => jets.push(point) });
+  const play = (seconds, x) => { for (let t = 0; t < seconds; t += 0.05) life.update(0.05, { clock: 0, feet: { x: site.x + x, y: site.y, z: site.z }, storm: CALM }); return drops.at(-1); };
+  const calm = play(4, 30);
+  assert.ok(play(4, 3) > calm * 1.6);
+  life.hit(new THREE.Vector3(site.x + 2, site.y + 1, site.z), 3);
+  assert.equal(jets.length, 1);
+  assert.ok(play(0.3, 30) > calm * 2.5);
+  assert.ok(play(15, 30) < calm * 1.05);
+  explode([site.structure], new THREE.Vector3(site.x, site.y + 1, site.z), 2, 6, false);
+  const { length } = drops;
+  play(2, 3);
+  assert.equal(drops.length, length, 'a broken one is dry');
+});
+
+test('signs sway a little, swing hard after a blast and in the wind spell, and come to rest', () => {
+  const site = siteFor('sign');
+  const life = createTownLife([site]);
+  const most = (seconds, storm = CALM) => { let far = 0; for (let t = 0; t < seconds; t += 0.05) { life.update(0.05, { clock: 0, feet: FAR, storm }); far = Math.max(far, Math.abs(site.angles.board)); } return far; };
+  const calm = most(10);
+  assert.ok(calm > 0.02 && calm < 0.2, `${calm}`);
+  life.hit(new THREE.Vector3(site.x + Math.sin(site.turn) * 3, site.y + 2, site.z + Math.cos(site.turn) * 3), 4);
+  assert.ok(most(2) > 0.7);
+  most(12);
+  assert.ok(most(5) < 0.2);
+  assert.ok(most(4, { x: site.x + 2, y: site.z, z: 0, w: 1 }) > 0.6);
+});

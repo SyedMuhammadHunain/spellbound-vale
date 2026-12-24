@@ -8,10 +8,10 @@ import { groundHeight, riverAt, waterAt } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { pathAt, pathDistance, PATHS } from '../src/paths.js';
 import { createPhysics } from '../src/physics.js';
-import { LANES, MARKET, ROAD, TOWN, townSites } from '../src/town.js';
+import { LANES, MARKET, ROAD, TOWN, TOWN_TREES, townSites } from '../src/town.js';
 
 const sites = townSites();
-const buildings = sites.filter((s) => s.isBuilding);
+const buildings = sites.filter((s) => s.isBuilding && s.kind !== 'stall'); // a stall is one of the old kinds
 const paving = sites.filter((s) => s.kind === 'paving');
 const inWater = (s) => s.isOnWater;
 
@@ -153,5 +153,35 @@ test('she can walk into the smithy and right through the market hall', () => {
     const far = Math.hypot(x1 - x0, z1 - z0);
     for (let t = 0; t < far / 3 + 0.3; t += 1 / 60) { physics.update(1 / 60); walker.move(((x1 - x0) / far) / 20, ((z1 - z0) / far) / 20, 1 / 60); }
     assert.ok(Math.hypot(walker.feet.x - x0, walker.feet.z - z0) > far - 0.4, `${kind}: she came only ${Math.hypot(walker.feet.x - x0, walker.feet.z - z0)} m far`);
+  }
+});
+
+test('nothing stands in a house, in another thing, in water, or in the middle of a lane', () => {
+  const things = sites.filter((s) => !buildings.includes(s) && s.kind !== 'paving' && s.kind !== 'waterWheel');
+  assert.ok(things.length > 50, `${things.length}`);
+  for (const kind of ['fountain', 'stall', 'sign', 'streetLamp', 'bench', 'barrel', 'crate', 'bed', 'stoneWall']) assert.ok(sites.some((s) => s.kind === kind), kind);
+  const made = [...things].map((site) => ({ site, spots: site.create().pieces.map((p) => p.position) }));
+  for (const [i, { site, spots }] of made.entries()) {
+    const isOnMarket = Math.hypot(site.x - MARKET.x, site.z - MARKET.z) < MARKET.r + 1.5;
+    for (const p of spots) {
+      assert.ok(!waterAt(p.x, p.z), `${site.kind} in water`);
+      for (const s of buildings) assert.ok(gapTo(s, [p.x, p.z]) > 0.1, `${site.kind} at ${site.x}, ${site.z} in ${s.kind}`);
+      if (!isOnMarket && p.y - groundHeight(p.x, p.z) < 2) assert.ok(pathDistance(p.x, p.z) > 0.9, `${site.kind} at ${site.x}, ${site.z}: ${pathDistance(p.x, p.z)} m from the middle of a lane`);
+    }
+    for (const other of made.slice(i + 1)) {
+      if (other.site === site || Math.hypot(other.site.x - site.x, other.site.z - site.z) > other.site.reach + site.reach) continue;
+      assert.ok(other.spots.every((o) => spots.every((p) => o.distanceTo(p) > 0.25)), `${site.kind} and ${other.site.kind} at ${site.x}, ${site.z}`);
+    }
+  }
+  // Around the fountain stays room to walk
+  for (const { site } of made) if (site.kind !== 'fountain') assert.ok(Math.hypot(site.x - MARKET.x, site.z - MARKET.z) > 4.5, site.kind);
+});
+
+test('at the edge of the town grows an orchard of old kinds', () => {
+  assert.ok(TOWN_TREES.length >= 8 && TOWN_TREES.length <= 10);
+  const trees = forestSites();
+  for (const [look, x, z] of TOWN_TREES) {
+    assert.ok(trees.some((t) => t.look === look && t.x === x && t.z === z));
+    for (const s of buildings) assert.ok(gapTo(s, [x, z]) > 2);
   }
 });
