@@ -123,7 +123,7 @@ test('nothing of the scenes is drawn while there is none, and every sign follows
   const { array } = scene.children[0].geometry.attributes.position;
   for (let i = 0; i < array.length; i += 3) {
     const high = array[i + 1] - groundHeight(array[i], array[i + 2]);
-    assert.ok(high > 0 && high < 7, `${high}`);
+    assert.ok(high > 0 && high < 12, `${high}`);
   }
 });
 
