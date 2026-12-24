@@ -134,9 +134,10 @@ export function createEffects(scene, storm, daylight) {
     },
 
     // The turning cloud of the storm. point is its foot.
-    whirl(point, time, dt) {
+    // grown: how much of it stands already, from 0 to 1
+    whirl(point, time, dt, grown = 1) {
       for (let i = 0; i < 300 * dt; i++) {
-        const height = Math.random() * 16;
+        const height = Math.random() * 16 * grown;
         const radius = 0.7 + height * 0.3;
         const angle = Math.random() * 6.28 + time * 6;
         place.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).add(point);
@@ -186,6 +187,7 @@ export function createEffects(scene, storm, daylight) {
 
     // A white-hot ball with flames that lick backwards. Call fly() while it flies and end() when it hits.
     fireball(from, speed) {
+      const start = from.clone();
       const parts = [
         strokes.add('core', from, speed, 0.4, 9),
         strokes.add('comet', from, speed, 0.62, 9),
@@ -197,7 +199,7 @@ export function createEffects(scene, storm, daylight) {
             place.copy(position).add(velocity.set(random(0.25), random(0.25), random(0.25)));
             strokes.add('trail', place, velocity.copy(speed).multiplyScalar(-0.06), 0.2 + Math.random() * 0.2, 0.09 + Math.random() * 0.08);
           }
-          effects.light(position, '#ff8a2b', 60);
+          effects.light(position, '#ff8a2b', 60 * Math.min(1, 0.15 + position.distanceTo(start) / 8)); // soft at the wand
         },
         end() { for (const part of parts) part.end(); },
       };
@@ -397,14 +399,37 @@ export function createEffects(scene, storm, daylight) {
     healMarks: marks.heal,
 
     // A bolt from the sky, and small ones from there to things nearby.
-    // Others run over the water to places. Returns whether the land was lit up by it.
-    lightning(sky, point, things, places, power = 130) {
-      lightning.strike(sky, point);
+    // Others run over the water to places. look: see lightning.js. Returns whether the land was lit up by it.
+    lightning(sky, point, things, places, power = 130, look = {}) {
+      lightning.strike(sky, point, look);
       for (const place of places) lightning.strike(point.clone().setY(place.y), place, { thick: 0.4, branches: 3, isFlat: true });
       for (const thing of things) lightning.strike(point, thing, { thick: 0.35, branches: 2 });
       if (!effects.mayFlash()) return false;
       effects.light(point, '#7cc8ff', power, 5);
       return true;
+    },
+
+    // The thin line that finds the way for a great bolt
+    leader(sky, point, seconds) {
+      lightning.strike(sky, point, { thick: 0.1, branches: 4, holds: seconds });
+    },
+    // The light that is drawn into the tip of the wand before a fireball. share: from 0 to 1. Call it for every picture.
+    smallSun(point, share) {
+      strokes.add('core', point, STILL, 0.03 + 0.2 * share, 0.05);
+      effects.light(point, '#ff9a3a', 5 * share, 0.3);
+    },
+    // Rubble goes home on a thread of light.
+    thread(from, to) {
+      const life = between([0.35, 0.6]);
+      strokes.add('thread', from, velocity.copy(to).sub(from).divideScalar(life), between([0.04, 0.07]), life, Math.random() * 0.25);
+    },
+    // Two lights that circle and melt into the purple ball
+    twin(kind, point, size) {
+      strokes.add(kind, point, STILL, size, 0.17);
+    },
+    melted(point) {
+      strokes.add('violetRing', point, STILL, 1.5, 0.35);
+      strokes.add('violetRing', point, STILL, 0.9, 0.25);
     },
 
     // Asks before every flash of lightning, and counts it: flickering light can make people ill.
@@ -414,7 +439,8 @@ export function createEffects(scene, storm, daylight) {
       return true;
     },
 
-    update(dt) {
+    // dt can be slowed down by the scene of a spell, see scenes.js; realDt cannot.
+    update(dt, realDt = dt) {
       strokes.update(dt);
       glow.update(dt);
       flash.intensity *= Math.exp(-dt * 7);
@@ -427,7 +453,7 @@ export function createEffects(scene, storm, daylight) {
       ice.update();
       ball.update(dt);
       hole.update(dt);
-      flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);
+      flashes = flashes.map((age) => age + realDt).filter((age) => age <= 1);
     },
   };
   return effects;
