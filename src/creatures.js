@@ -7,9 +7,9 @@ export const MOST = 8; // awake at once
 // life: how much she has to take away. pace: metres per second. near: how close it likes to be. wide: its half width.
 // attack: seconds it announces, lasts and rests; waits: seconds from one to the next; life: what it takes from her
 export const KINDS = {
-  wolf: { life: 60, pace: 8, quick: 16, turn: 6, near: 7, wide: 0.8, from: 10.5, attack: { announces: 0.8, lasts: 0.55, rests: 1.1, waits: [1.2, 3], life: 18 }, limb: 14, vital: ['head', 'chest'], shatters: 999 },
-  ghost: { life: 50, pace: 3.6, quick: 5, turn: 3, near: 9, wide: 0.6, from: 16, attack: { announces: 1, lasts: 1.7, rests: 0.9, waits: [2, 4], life: 14 }, limb: 0, vital: [], shatters: 999 },
-  giant: { life: 240, pace: 2.1, quick: 4, turn: 1.3, near: 6, wide: 1.6, from: 12, attack: { announces: 1.3, lasts: 1.6, rests: 1.6, waits: [1.4, 2.6], life: 26 }, limb: 30, vital: ['chest', 'head'], shatters: 45 },
+  wolf: { life: 72, pace: 8, quick: 16, turn: 6, near: 7, wide: 0.8, from: 10.5, attack: { announces: 0.8, lasts: 0.55, rests: 1.1, waits: [1.2, 3], life: 18 }, limb: 14, vital: ['head', 'chest'], shatters: 999 },
+  ghost: { life: 66, pace: 3.6, quick: 5, turn: 3, near: 9, wide: 0.6, from: 16, attack: { announces: 1, lasts: 1.7, rests: 0.9, waits: [2, 4], life: 14 }, limb: 0, vital: [], shatters: 999 },
+  giant: { life: 300, pace: 2.1, quick: 4, turn: 1.3, near: 6, wide: 1.6, from: 12, attack: { announces: 1.3, lasts: 1.6, rests: 1.6, waits: [1.4, 2.6], life: 26 }, limb: 30, vital: ['chest', 'head'], shatters: 45 },
 };
 
 // What wakes when she lays her hand on the middle stone, one round after the other
@@ -61,6 +61,8 @@ export const ANSWERS = {
 };
 
 const WAKES = 1.5; // seconds
+const KEEPS_ITS_FEET = 2.6; // seconds after it has staggered
+const HALF_THERE = 0.35; // so much of a spell counts while it rises
 const LEAVES = 1.4;
 const GATHERS = 1.1;
 const PAUSE = 0.7; // seconds between the beginnings of two attacks
@@ -104,6 +106,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
     let hasStruck = false;
     let frost = 0;
     let far = 0; // to her
+    let steady = 0; // seconds in which it does not stagger again
 
     const creature = {
       kind,
@@ -125,6 +128,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       get isStill() { return creature.state === 'frozen'; },
       go,
       hit,
+      stagger,
       loses,
       update,
       // Telekinesis has it, and lets it go.
@@ -157,7 +161,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       const answer = ANSWERS[kind][spell];
       if (!creature.isAlive || creature.state === 'leaving') return { ...answer, breaks: 0 };
       const breaksIce = frost > 0 && !answer.freezes && !answer.calms;
-      const life = answer.life * strength + (breaksIce ? own.shatters : 0);
+      const life = answer.life * strength * (creature.state === 'waking' ? HALF_THERE : 1) + (breaksIce ? own.shatters : 0);
       if (breaksIce) frost = 0;
       const wasBusy = creature.state;
       if (answer.freezes) frost = kind === 'giant' ? BRITTLE : answer.freezes;
@@ -169,10 +173,16 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
         if (answer.freezes) go('frozen', answer.freezes);
         else if (answer.calms) go('calm', answer.calms);
         else if (answer.drags !== undefined && answer.each) { if (wasBusy !== 'swept' || lasts - creature.age < 0.2) sweep(point, answer.drags); }
-        else if (answer.stuns && strength > 0.3) go('stunned', answer.stuns);
+        else if (strength > 0.3) stagger(answer.stuns);
       }
       if (answer.each && answer.drags) from.copy(point);
       return { ...answer, breaks: answer.breaks * strength, breaksIce };
+    }
+
+    function stagger(seconds) {
+      if (!seconds || steady > 0) return;
+      steady = seconds + KEEPS_ITS_FEET;
+      go('stunned', seconds);
     }
 
     function sweep(point, drags) {
@@ -329,6 +339,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       creature.age += dt;
       creature.share = Math.min(1, creature.age / lasts);
       frost = Math.max(0, frost - dt);
+      steady -= dt;
       far = creature.at.distanceTo(her.feet);
       if (creature.burning > 0 && creature.isAlive) {
         creature.burning -= dt;
@@ -492,7 +503,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
         tell('hit', creature, { point, spell: 'thing', strength: life / 25 });
         creature.life = Math.max(0, creature.life - life);
         if (creature.life === 0) creature.go('dead', Infinity);
-        else if (['announcing', 'attacking', 'roaming', 'resting'].includes(creature.state)) creature.go('stunned', creature.kind === 'giant' ? 0.6 : 1);
+        else if (['announcing', 'attacking', 'roaming', 'resting'].includes(creature.state)) creature.stagger(creature.kind === 'giant' ? 0.6 : 1);
       };
       creatures.push(creature);
       tell('waking', creature);

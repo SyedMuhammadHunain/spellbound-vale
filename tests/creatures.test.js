@@ -188,6 +188,29 @@ test('a strong hit while it announces breaks off the attack', () => {
   }
 });
 
+test('quick spells do not hold a creature for ever: after it has staggered it keeps its feet for a while', () => {
+  for (const kind of ['wolf', 'ghost', 'giant']) {
+    const { creatures: [creature], play } = setup([kind]);
+    creature.life = 1e6;
+    play(2.5);
+    let wait = 0;
+    const seen = new Set();
+    play(16, () => {
+      if ((wait -= DT) <= 0) { creature.hit(creature.at, 'lightning', 1); wait = 0.4; }
+      seen.add(creature.state);
+    });
+    assert.ok(seen.has('stunned') && seen.has('attacking'), `${kind}: ${[...seen]}`);
+  }
+});
+
+test('while they rise out of the ground most of a spell goes by', () => {
+  const { creatures: [wolf], play } = setup(['wolf']);
+  play(0.2);
+  assert.equal(wolf.state, 'waking');
+  wolf.hit(wolf.at, 'lightning', 1);
+  assert.ok(wolf.full - wolf.life < ANSWERS.wolf.lightning.life / 2);
+});
+
 test('heal calms them: they do not attack for some seconds', () => {
   for (const kind of ['wolf', 'giant']) {
     const { creatures: [creature], play } = setup([kind]);
