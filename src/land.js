@@ -148,6 +148,7 @@ export function createLand({ heights }, material) {
     for (const geometry of geometries) geometry.boundingSphere = geometries[0].boundingSphere;
     const tile = new THREE.Mesh(geometries[0], material);
     tile.receiveShadow = true;
+    tile.renderOrder = 1; // after everything that stands on it: what they hide costs nothing
     tile.levels = geometries;
     land.add(tile);
   }
