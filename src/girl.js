@@ -277,8 +277,8 @@ export function createGirl({ scene: root, animations }) {
     }
     turn += (THREE.MathUtils.clamp(wantedTurn, -MOST_TURN, MOST_TURN) - turn) * follow;
 
-    const next = Math.max(1, GAITS.findIndex(([, natural]) => natural >= speed));
-    const i = next === 0 ? GAITS.length - 1 : next;
+    const next = GAITS.findIndex(([, natural]) => natural >= speed);
+    const i = next === -1 ? GAITS.length - 1 : Math.max(1, next); // faster than all clips she still runs
     const [low, high] = [GAITS[i - 1][1], GAITS[i][1]];
     const share = THREE.MathUtils.clamp((speed - low) / (high - low), 0, 1);
     // One moment of a clip is enough: how she bends her knees when she lands, and how she starts from a blast

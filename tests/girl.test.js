@@ -84,6 +84,18 @@ for (const [name, velocity] of [['strolling', [0, -1.6]], ['forward', [0, -6]], 
   });
 }
 
+test('in the fast run she runs, and does not stroll with very quick feet', () => {
+  const { at, live } = setup();
+  live(1, { velocity: [0, -14] });
+  let [steps, wasLeft] = [0, false];
+  live(2, { velocity: [0, -14], each() {
+    const isLeft = at('ball_l').y < at('ball_r').y;
+    if (isLeft && !wasLeft) steps++;
+    wasLeft = isLeft;
+  } });
+  assert.ok(steps / 2 < 5, `${steps / 2} double steps in a second`);
+});
+
 test('standing for long does not twist her', () => {
   const { at, live } = setup();
   live(1, { yaw: 0.5, pitch: 0.4 });
