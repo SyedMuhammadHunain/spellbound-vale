@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
+import { createBand, createStars } from './stars.js';
 
 const HAZE = 0.00135;
 const FAR = 1900; // metres to the clouds
@@ -89,12 +90,13 @@ export function paintStroke(kind, wide = WIDE, high = HIGH) {
 }
 
 // look is changed in place, so the sky always has the colours of this moment.
-function createDome(look) {
+function createDome(look, band) {
   const uniforms = Object.fromEntries(['sun', 'moon', 'low', 'middle', 'high', 'glow', 'cloud'].map((name) => [name, { value: look[name] }]));
   uniforms.stars = { value: 0 };
   uniforms.cover = { value: 0 };
   uniforms.time = { value: 0 };
   uniforms.flash = { value: new THREE.Vector4(0, 1, 0, 0) }; // where lightning lights up the clouds from inside, and how brightly
+  Object.assign(uniforms, band.uniforms);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -119,18 +121,8 @@ function createDome(look) {
       uniform float time;
       uniform vec4 flash;
       varying vec3 way;
+      ${band.head}
       float dice(vec3 at) { return fract(sin(dot(at, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      // The sky is cut into small cubes, and in a few of them is a star with four rays.
-      float starsAt(vec3 to, float cubes, float share, float size) {
-        vec3 cell = floor(to * cubes);
-        float luck = dice(cell);
-        if (luck > share) return 0.0;
-        vec3 middle = normalize(cell + 0.3 + 0.4 * vec3(dice(cell + 1.0), dice(cell + 2.0), dice(cell + 3.0)));
-        vec3 right = normalize(cross(middle, vec3(0.0, 1.0, 0.0)));
-        vec2 off = abs(vec2(dot(to - middle, right), dot(to - middle, cross(right, middle)))) * cubes / size;
-        float twinkle = 0.7 + 0.3 * sin(time * (1.0 + 2.0 * dice(cell + 4.0)) + luck * 900.0);
-        return twinkle * smoothstep(1.0, 0.35, sqrt(off.x) + sqrt(off.y));
-      }
       // A pale disc with a few round, darker places
       vec3 moonAt(vec2 at) {
         float dark = 0.0;
@@ -166,9 +158,8 @@ function createDome(look) {
           if (flash.w > 0.0) color += vec3(0.34, 0.4, 0.52) * flash.w * (0.35 + 0.65 * blanketAt(to)) * smoothstep(0.55, 1.0, dot(to, flash.xyz));
         }
         if (stars > 0.0 && to.y > 0.03) {
-          float seen = stars * smoothstep(0.03, 0.3, up);
-          color += vec3(0.85, 0.92, 1.1) * seen * (starsAt(to, 70.0, 0.05, 0.3) * 0.7 + starsAt(to, 26.0, 0.035, 0.32));
           float nearMoon = max(dot(to, moon), 0.0);
+          color += bandAt(to) * stars * smoothstep(0.03, 0.3, up) * smoothstep(0.998, 0.93, nearMoon);
           color += vec3(0.16, 0.24, 0.42) * stars * (0.4 * pow(nearMoon, 12.0) + 0.6 * pow(nearMoon, 120.0));
           vec3 right = normalize(cross(moon, vec3(0.0, 1.0, 0.0)));
           vec2 at = vec2(dot(to, right), dot(to, cross(right, moon))) / 0.075;
@@ -213,16 +204,19 @@ function createClouds() {
 
 export function createSky(scene, look) {
   scene.fog = new THREE.FogExp2(look.low, HAZE);
-  const { dome, uniforms } = createDome(look);
+  const band = createBand();
+  const { dome, uniforms } = createDome(look, band);
+  const stars = createStars(FAR * 1.05, band);
   const { clouds, materials } = createClouds();
   const sky = new THREE.Group();
-  sky.add(dome, clouds);
+  sky.add(dome, stars.points, clouds);
   sky.traverse((part) => { part.frustumCulled = part.isMesh && part.parent === clouds; });
   scene.add(sky);
 
   return {
     update(dt, { x, z }) {
       updateFog(dt, look);
+      stars.update(dt, look);
       clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
