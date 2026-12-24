@@ -1,6 +1,6 @@
 # Spec Delta: Water and Fields
 
-Status: approved
+Status: implemented
 
 Module 14 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). The river goes on as a canal to the
 northern lake; all water moves and answers; wide fields of vegetables with a farmstead and
@@ -163,18 +163,18 @@ Holds for canal, river, stream, pool, lakes and ponds:
 
 ## Success Criteria
 
-- [ ] The canal flows from lake to lake, and an apple floats all the way
-- [ ] Lakes have real waves, and boats and leaves ride on them
-- [ ] The water answers all seven things in the table
-- [ ] The stream pushes her, and she can walk against it
-- [ ] Two bridges to walk on, which break and heal
-- [ ] At least 10 fields with at least 10 kinds of plants in at least two stages of growth
-- [ ] Plants bend, are mown, burn, fly up, and grow again
-- [ ] Farmstead and three wells that answer when she comes near
-- [ ] All 12 mixes of time and weather look right; all 596 old tests pass
-- [ ] At least 45 FPS in normal play, and 35 for a short time in five explosions or with a
+- [x] The canal flows from lake to lake, and an apple floats all the way
+- [x] Lakes have real waves, and boats and leaves ride on them
+- [x] The water answers all seven things in the table
+- [x] The stream pushes her, and she can walk against it
+- [x] Two bridges to walk on, which break and heal
+- [x] At least 10 fields with at least 10 kinds of plants in at least two stages of growth
+- [x] Plants bend, are mown, burn, fly up, and grow again
+- [x] Farmstead and three wells that answer when she comes near
+- [x] All 12 mixes of time and weather look right; all 596 old tests pass
+- [x] At least 45 FPS in normal play, and 35 for a short time in five explosions or with a
       field on fire, at 1080p with the camera
-- [ ] At most 1 MB more to load
+- [x] At most 1 MB more to load
 - [ ] By the owner: the water is alive and beautiful, and the fields feel big
 
 ## Boundaries

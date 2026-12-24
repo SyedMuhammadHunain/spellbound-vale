@@ -9,7 +9,7 @@ Source spec: `SPEC-water-fields.md`.
 - [x] **2. Nehr behti hai.** Taqreeban 170 m, jheel se jheel tak, do chote qadam; raaste ke darakht aur pathar hatein. Check: sirf neeche jati hai, kisi gaon ko nahi chhooti, seb shuru se aakhir tak behta hai. Files: `river.js`, `river-view.js`, `ground.js`, `land.js`, tests. Pehle: 1
 - [x] **3. Pathar ke kinare aur do pul.** Kai wale kinare, do jagah seerhiyan, sarkande; pathar ka mehrab wala pul aur lakri ka pul. Check: wo upar se chalti aur neeche se guzarti hai; pul kat-te, jalte (lakri) aur theek hote hain. Files: `canal.js` (nayi), `building-parts.js`, `buildings.js`, `sleepers.js`, tests. Pehle: 2
 
-- [ ] **Checkpoint A:** din, raat, barish aur barf ki tasveerein; pul par raftaar. Kaam nahi rukega.
+- [x] **Checkpoint A:** din, raat, barish aur barf ki tasveerein; pul par raftaar. Kaam nahi rukega.
 
 ## Phase 2: Pani jawab deta hai
 - [x] **4. Bahao aur rang.** Bahao larki ko 0.7 m/s tak dhakele, gir jaye to le jaye; saaf darjon mein rang, aasman ki roshni, kinare par safed lakeer aur geeli ret. Check: wo hamesha bahao ke khilaf chal sake. Files: `player.js`, `physics.js`, `water.js`, `river-view.js`, tests. Pehle: 2
@@ -17,7 +17,7 @@ Source spec: `SPEC-water-fields.md`.
 - [x] **6. Jadoo aur pani.** Dhamake ki gol lehr jo cheezein uthaye aur kamzor ho; hawa se phuwar, bijli ki shaakhein, slash ki lakeer. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `waves.js`, `spells.js`, `effects.js`, tests. Pehle: 5
 - [x] **7. Pani ke upar.** Kamal ke phool jo raat ko band hon aur us se hatein, do kashtiyan, pattay jo konon mein jama hon. Files: `lilies.js` (nayi), `falling-leaves.js`, `canal.js`, tests. Pehle: 3, 5
 
-- [ ] **Checkpoint B:** har jadoo pani par, dono view, raftaar. Kaam nahi rukega.
+- [x] **Checkpoint B:** har jadoo pani par, dono view, raftaar. Kaam nahi rukega.
 
 ## Phase 3: Khet
 - [x] **8. Crops Pack.** Pehle license (CC0) aur size (13.4 MB) dobara dekhna, phir project se bahar download; andar ki list, game ki roshni mein tasveer, kaam ke paudhe halke kar ke aik file mein; jo na mile wo code se. Check: 1 MB tak izafa, license file. Files: `crops.bin` (nayi), `LICENSE.txt`, `index.html`, tests. Pehle: koi nahi
@@ -30,7 +30,7 @@ Source spec: `SPEC-water-fields.md`.
 
 ## Phase 4: Farm aur aakhir
 - [x] **13. Farm aur teen kunwein.** Farm ghar, barn, shed, lakri aur sheeshe ka greenhouse, sabzi ki tokriyan, raasta; do nayi qisam ke kunwein, paas jane par balti bhar kar aaye, dhamake par pani uchhle. Check: sab tootta aur theek hota hai. Files: `villages.js`, `buildings.js`, `things.js`, `paths.js`, tests. Pehle: 9
-- [ ] **14. Raftaar aur docs.** 1080p, camera ke saath, dono view: pul, khet, jheel, bagh aur jungle 45+; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
+- [x] **14. Raftaar aur docs.** 1080p, camera ke saath, dono view: pul, khet, jheel, bagh aur jungle 45+; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
 
 - [ ] **Checkpoint D:** aap khelen: pani zinda aur khoobsurat hai? Khet bare lagte hain? Pul par khare ho kar hawa ka jadoo kaisa lagta hai?
 

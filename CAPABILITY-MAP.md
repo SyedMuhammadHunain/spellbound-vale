@@ -1,6 +1,6 @@
 # Capability Map: Wizard Hands V2
 
-Status: modules 1 to 13 are built; 14 to 17 are proposed
+Status: modules 1 to 14 are built; 15 to 17 are proposed
 
 What the owner asked for in the interview of 2026-12-23: the game should look
 like the videos they shared, and everything in it should break, fall and move

@@ -10,7 +10,8 @@ Status: approved. The details are in their own files: the land in
 [SPEC-flight.md](SPEC-flight.md), the villages in
 [SPEC-villages.md](SPEC-villages.md), day, night and weather in
 [SPEC-day-weather.md](SPEC-day-weather.md), and mountains, river, waterfalls and
-stones in [SPEC-mountains.md](SPEC-mountains.md). Her wand, clothes, paces and small
+stones in [SPEC-mountains.md](SPEC-mountains.md), moving water, the canal, fields and
+wells in [SPEC-water-fields.md](SPEC-water-fields.md). Her wand, clothes, paces and small
 movements are in [SPEC-living-girl.md](SPEC-living-girl.md).
 
 ## Objective
@@ -36,7 +37,8 @@ ahead breaks into pieces.
 4. Telekinesis replaces shield, because V1 has nothing to be shielded from.
 5. The world is built in code. The girl's body, hair and steps, and the pictures
    of leaves, flowers and fern, come from free CC0 packs. The parrots are by
-   vinish.dev and 16 stones by ElijahCobden (both CC BY 4.0); the start page names
+   vinish.dev and 16 stones by ElijahCobden (both CC BY 4.0), most plants of the fields
+   from the Crops Pack by Quaternius (CC0); the start page names
    the makers.
 
 ### World
@@ -44,7 +46,7 @@ ahead breaks into pieces.
 An open land 1 km wide with mountains around it: meadows, dense forest, a light
 wood, a field of stones, hills and 4 lakes, with about 3,500 trees of 13 kinds
 and 2,300 stones. In the middle lies the garden with 2 towers, 2 houses and 3 ponds. Trodden
-paths lead from it to 5 small places with 28 buildings: a farm, houses on legs in
+paths lead from it to 5 small places with 28 buildings, not counting the farmstead: a farm, houses on legs in
 a lake, log cabins in the forest, a hill with a windmill and a chapel, and the
 ruins of a fort. Everything can be cut or broken, and wood burns. What breaks stays broken until it is healed or the
 page is reloaded. In third person a blast close by, also her own, or a big fast
@@ -66,6 +68,15 @@ around things and closes again, bursts under magic, puts out fire, and bends in 
 is room to stand behind it. From the pool a river runs to a lake, carries what floats, and can
 be crossed on stepping stones. A second waterfall of 98 m is seen far away between two peaks.
 Stones are great rocks, columns, slabs, round ones, pebbles and mossy ones, each in its own place.
+
+From the lake a canal with stone banks flows on for about 170 m to the northern lake, under a stone
+bridge and a wooden one, with water lilies, reeds and boats. Lakes have real waves that boats and
+wood ride on; the stream pushes her softly, and she leaves waves behind her. Blasts send rings over
+the water. East of the canal lie 12 fields with more than 10 kinds of plants in straight rows. They
+sway in the wind, bend as she walks through, are mown by a slash, and burn when they are dry, until a
+track, water or rain stops the fire. Wind and blasts pull vegetables out, which fly, roll, float and
+burst. Healing lets all of it grow again. Between the fields stand a farmstead with a glass house, two
+scarecrows, fences and fruit trees. Three wells let the bucket down and draw water when she comes near.
 
 A whole day takes 12 minutes: morning, day, evening, and a night with a moon and
 shining windows. It is clear, rains or snows, in any mix with the time. Rain makes
@@ -148,6 +159,21 @@ src/pressed-grass.js → where grass is pressed down and bushes tremble
 src/ground-shader.js → how shaders read the land; the wind
 src/water.js      → ponds, lakes and rings on the water
 src/mountains.js  → where the mountains are, the path to the top, the places of both waterfalls
+src/waves.js      → waves of the lakes, rings of blasts and her wake, the same for physics and picture
+src/canal.js      → banks, bridges, reeds and boats of the canal
+src/lilies.js     → water lilies that close at night and move away from her
+src/fields.js     → where the fields are and what grows in them
+src/crops.js      → draws the plants of the fields
+src/crop-shapes.js → their shapes, from the pack and our own
+src/crop-looks.js → their colours
+src/load-file.js  → reads a file of shapes
+src/field-fire.js → how fire runs over dry plants
+src/field-things.js → farmstead, wells, fences and scarecrows between the fields
+src/wells.js      → the bucket goes down and comes up full; water shoots out in a blast
+src/vegetables.js → vegetables that fly, roll, float and burst
+src/lying.js      → loose fruit and vegetables on the ground
+src/butterflies.js → butterflies over the flowers
+src/walls.js      → how far the nearest building is
 src/far-land.js   → draws the mountains at the edge
 src/far-forest.js → the forest on them, only to look at
 src/mountain-clouds.js → clouds and mist at the peaks
@@ -184,7 +210,7 @@ src/buildings.js  → towers, houses and all other kinds of buildings
 src/building-parts.js → what they are made of: walls, beams, roofs, legs, chimneys
 src/things.js     → wells, fences, hay, carts, boats, jetties, lanterns
 src/village-view.js → draws the sleeping villages
-src/motion.js     → boats rock, the sails of the windmill turn
+src/motion.js     → boats rock, the sails of the windmill turn, buckets go down and up
 src/chimney-smoke.js → smoke from the chimneys
 src/paths.js      → the paths to the villages and to the doors
 src/player.js     → walking, flying and looking; where she faces; lying and getting up
