@@ -1,6 +1,6 @@
 # Spec Delta: New Spells
 
-Status: proposed
+Status: approved
 
 Module 17 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Adds three spells to the six of
 [SPEC.md](SPEC.md). Written before modules 11 to 14 were built; read again on 2026-12-24
@@ -254,7 +254,8 @@ finger up) and `Thumb_Down`. Tried with this very model:
 - [ ] None is more than 3 FPS slower than the storm spell, and none goes below 35 FPS; a calm
       world is not slower and keeps its 45 FPS
 - [ ] All old tests pass, but for the two adapted ones
-- [ ] By the owner: 8 of 10 signs are recognised for each of the two new signs
+- [ ] **Open, by the owner with the real webcam:** 8 of 10 signs are recognised for each of the two
+      new signs. The ice sign could only be tried with a drawn hand
 - [ ] By the owner: the three spells are fun and look like an anime
 
 ## Boundaries
@@ -290,10 +291,10 @@ As in SPEC.md, and:
   a scene of its own
 - Two-handed spells, combined spells, sound; making old spells stronger
 
-## Open Questions
+## Decided by the owner
 
-1. Are the two new signs right: thumb, index and little finger up for ice, thumb down for the
-   black hole? Recommended: yes. Without them, all three are cast with the open palm after
-   choosing.
-2. The purple ball can break many trees in one flight, and heal brings back one thing for each
-   cast. Shall it stay so? Recommended: yes, because heal is an old spell and stays as it is.
+On 2026-12-24:
+
+1. The two new signs are right: thumb, index and little finger up for ice, thumb down for the
+   black hole. The purple ball is cast with the open palm after choosing.
+2. Heal stays as it is and brings back one thing for each cast, also after a purple ball.

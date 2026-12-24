@@ -18,9 +18,9 @@ function setup(spell = 'fireball') {
   return { glow, at, live };
 }
 
-test('each of the six spells has its own look', () => {
+test('each of the nine spells has its own look', () => {
   assert.deepEqual(Object.keys(TIP_LOOKS), Object.keys(SPELLS));
-  assert.equal(new Set(Object.values(TIP_LOOKS).map(({ shape }) => shape)).size, 6);
+  assert.equal(new Set(Object.values(TIP_LOOKS).map(({ shape }) => shape)).size, 9);
   for (const spell of Object.keys(SPELLS)) {
     const { glow, live } = setup(spell);
     let most = 0;

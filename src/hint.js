@@ -7,6 +7,7 @@ const ASK_TIME = 6;
 
 const DRAWING = { camera: 'Haath kheencho, phir ungliyan kholo', keys: 'Kheencho, phir chhoro' };
 const HOLDING = { camera: 'Haath kholo to cheez phenki jayegi', keys: 'Nishana lagao, phir chhoro' };
+const GROWING = 'Nishana lagao, gola chhootne wala hai';
 const MOUSE_FREE = 'Mouse azad hai. Khelne ke liye click karo.';
 const NO_HAND = 'Haath camera ke saamne lao';
 
@@ -27,7 +28,7 @@ export function createHint() {
     say(text, seconds) { message = { text, seconds, until: null }; },
 
     // Returns the line to show now, or ''.
-    at({ now, selected, isHolding, isDrawing, isMouseFree, hasCamera, seesHand }) {
+    at({ now, selected, isHolding, isDrawing, isGrowing = false, isMouseFree, hasCamera, seesHand }) {
       const way = hasCamera ? 'camera' : 'keys';
       if (shownFor !== selected + way) {
         shownFor = selected + way;
@@ -43,6 +44,7 @@ export function createHint() {
       }
       if (isDrawing) return DRAWING[way];
       if (isHolding) return HOLDING[way];
+      if (isGrowing) return GROWING; // the purple ball
       const spellHint = now < hintUntil ? SPELLS[selected].hints[way] : '';
       if (isMouseFree && !(spellHint && seesHand)) return MOUSE_FREE;
       if (missing > MISSING_TIME && missing < MISSING_TIME + ASK_TIME) return NO_HAND;

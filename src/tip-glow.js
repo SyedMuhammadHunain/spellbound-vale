@@ -10,10 +10,10 @@ const LIGHT = 0.046; // metres, half as wide as the soft light
 const PINCH = 2.4; // how much bigger it is in a pinch
 const MOST = 1.25; // it never gets brighter than this, so that the aim stays visible
 
-const SHAPES = { flame: 0, bolt: 1, ring: 2, wisp: 3, leaf: 4, star: 5 };
+const SHAPES = { flame: 0, bolt: 1, ring: 2, wisp: 3, leaf: 4, star: 5, flake: 6, speck: 7, orb: 8 };
 // rate: new parts in a second. size: half width in metres. rise, spread: metres per second.
 // long: how much longer than wide. grows: from birth to end. spin: radians per second.
-// around: it circles the tip this fast. shine: brighter than white glows, see glow.js.
+// around: it circles the tip this fast. sinks: it begins so many metres away and runs into the tip. shine: brighter than white glows, see glow.js.
 export const TIP_LOOKS = {
   fireball: { shape: 'flame', rate: 26, size: 0.017, life: 0.42, rise: 0.17, spread: 0.035, long: 1.9, grows: [1, 0.35], colors: ['#ffd35a', '#ff8a2b', '#ff5a1c'], shine: 1.5, drifts: 0.4 },
   lightning: { shape: 'bolt', rate: 22, size: 0.011, life: 0.11, rise: 0, spread: 0, long: 5, grows: [1, 1], colors: ['#d8f0ff', '#6cc0ff'], shine: 2, turned: true },
@@ -21,6 +21,9 @@ export const TIP_LOOKS = {
   storm: { shape: 'wisp', rate: 7, size: 0.045, life: 0.75, rise: 0.04, spread: 0, long: 0.55, grows: [0.5, 1.1], colors: ['#ffffff', '#cfe0ee'], shine: 1.1, spin: 8, drifts: 0.3, turned: true },
   heal: { shape: 'leaf', rate: 8, size: 0.0105, life: 1, rise: 0.09, spread: 0.04, long: 1.8, grows: [0.6, 1], colors: ['#8cf08a', '#4fd267', '#c6f79a'], shine: 1.15, spin: 2.5, drifts: 1, around: 3 },
   slash: { shape: 'star', rate: 17, size: 0.013, life: 0.6, rise: -0.06, spread: 0.07, long: 1, grows: [1, 0.3], colors: ['#fff3b8', '#ffd24a'], shine: 1.8, spin: 1.5, drifts: 0.5, turned: true },
+  ice: { shape: 'flake', rate: 11, size: 0.017, life: 0.95, rise: -0.05, spread: 0.05, long: 1, grows: [0.5, 1], colors: ['#ffffff', '#a8f0ff', '#7fdcf6'], shine: 1.3, spin: 0.8, drifts: 0.6, turned: true },
+  hole: { shape: 'speck', rate: 24, size: 0.0085, life: 0.7, rise: 0, spread: 0, long: 2.2, grows: [1, 0.4], colors: ['#ff6a5a', '#ffb08a', '#14060c', '#14060c'], shine: 1.6, around: 7, sinks: 0.085 },
+  ball: { shape: 'orb', rate: 7, size: 0.021, life: 0.85, rise: 0.05, spread: 0.05, long: 1, grows: [0.25, 1], colors: ['#e04bff', '#9b1fe0', '#ff8af0'], shine: 1.5, drifts: 0.3 },
 };
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -50,7 +53,15 @@ const partMaterial = () => new THREE.ShaderMaterial({
       if (vLook.x < 2.5) return 0.13 - abs(length(p) - 0.86);
       if (vLook.x < 3.5) { float angle = atan(p.y, p.x) / 6.2832 + 0.5; return 0.17 * sin(angle * 3.1416) * step(0.25, angle) - abs(length(p) - 0.8); }
       if (vLook.x < 4.5) return 0.7 * pow(max(0.0, 1.0 - p.y * p.y), 0.8) - abs(p.x);
-      return 0.12 - abs(p.x * p.y) * 3.0 - 0.1 * dot(p, p);
+      if (vLook.x < 5.5) return 0.12 - abs(p.x * p.y) * 3.0 - 0.1 * dot(p, p);
+      if (vLook.x < 6.5) { // six arms with small side arms
+        float turn = abs(mod(atan(p.y, p.x), 1.0472) - 0.5236);
+        vec2 arm = length(p) * vec2(cos(turn), sin(turn));
+        float side = abs(arm.y - abs(arm.x - 0.52) * 1.2) + step(arm.x, 0.5);
+        return max(0.1 - arm.y, 0.08 - side) - 4.0 * max(0.0, length(p) - 0.95);
+      }
+      if (vLook.x < 7.5) return 0.7 * (1.0 - p.y * p.y) - abs(p.x);
+      return min(0.9 - length(p), abs(length(p - vec2(-0.25, 0.3)) - 0.2) + 0.02); // a ball with a small ring of light
     }
     void main() {
       float depth = inside(vPlace);
@@ -115,13 +126,14 @@ export function createTipGlow(light, scale = 1) {
     item.seed = Math.random() * 6;
     item.size = what.size * (0.7 + Math.random() * 0.6) * scale;
     item.around = angle;
+    item.tilt = random(1);
     item.place.copy(at);
     item.velocity.set(random(what.spread), what.rise * (0.7 + Math.random() * 0.6), random(what.spread)).multiplyScalar(scale);
     if (what.shape === 'bolt') item.place.add(side.set(Math.sin(angle), -Math.cos(angle), 0).multiplyScalar(-item.size * 3)); // away from the tip
     item.color.set(pick(what.colors)).multiplyScalar(what.shine);
   }
 
-  function moveParts(dt, wind) {
+  function moveParts(dt, wind, at) {
     items.forEach((item, i) => {
       item.life -= dt;
       if (item.life <= 0) {
@@ -132,7 +144,12 @@ export function createTipGlow(light, scale = 1) {
       const age = 1 - item.life / item.most;
       place.addScaledVector(item.velocity, dt);
       if (what.drifts) place.addScaledVector(wind, dt * what.drifts * age);
-      if (what.around) {
+      if (what.sinks) { // in a spiral, quicker and quicker
+        item.around += what.around * (1 + 2 * age) * dt;
+        const out = what.sinks * scale * (1 - age * age);
+        place.set(Math.cos(item.around), Math.sin(item.around), item.tilt * Math.sin(item.around)).multiplyScalar(out).add(at);
+        item.angle = item.around + 0.4;
+      } else if (what.around) {
         item.around += what.around * dt;
         place.x += Math.cos(item.around) * 0.05 * scale * dt;
         place.z += Math.sin(item.around) * 0.05 * scale * dt;
@@ -192,7 +209,7 @@ export function createTipGlow(light, scale = 1) {
 
       if (left < 0.25) due += dt * what.rate * (1 + 1.5 * charge) * clamp(strength, 0.3, 1);
       for (; due >= 1; due--) add(what, at);
-      moveParts(dt, wind);
+      moveParts(dt, wind, at);
 
       const speed = dt > 0 ? last.distanceTo(at) / dt / scale : 0;
       last.copy(at);

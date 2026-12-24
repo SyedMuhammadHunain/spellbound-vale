@@ -1,4 +1,4 @@
-// The six spells.
+// The nine spells. The last three have files of their own.
 import * as THREE from 'three';
 import { fieldAt } from './fields.js';
 import { fallingWaterAt } from './falling-water.js';
@@ -307,6 +307,9 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     telekinesis: castTelekinesis,
     storm: castStorm,
     heal: castHeal,
+    ice() {},
+    hole() {},
+    ball() {},
   };
 
   return {

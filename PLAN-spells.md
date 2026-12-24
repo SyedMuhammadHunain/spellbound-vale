@@ -10,7 +10,7 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
 
 ## Slices
 
-- [ ] **1. Nine spells in hand and row.** Names, hints, cooldowns, both signs with their longer
+- [x] **1. Nine spells in hand and row.** Names, hints, cooldowns, both signs with their longer
   hold and quiet time, three icons, glows and wand moves, start page `1`–`9`. Until its slice is
   done, a new spell only lets sparks fly from the tip.
   - Check: signs cast the right spell; pinch → ice sign → palm and fist → ice sign → palm cast
@@ -75,8 +75,9 @@ Also: the first cast of each spell takes no picture longer than 35 ms.
 
 ## Risks
 
-- **The hole in a village is heavy.** Limits as in the spec. If it is still too slow: fewer pieces in
-  the air first, then a smaller reach. Below 35 FPS the owner is asked.
+- **The hole in a village is heavy.** Limits as in the spec. If it goes below 35 FPS at the farm:
+  fewer pieces torn off in each picture, or fewer things waking at once. The reach of 15 m stays.
+  If that is not enough, the owner is asked.
 - **The ice sign with a real hand** could only be tried with a drawn hand. If the webcam sees it
   badly, the open palm remains; key and palm work in any case.
 - **Shared files.** `world.js` gets one line, `main.js` a few. "Storm" changes `swayOf` in

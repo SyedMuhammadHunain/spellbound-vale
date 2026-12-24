@@ -11,7 +11,8 @@ const WOOD = '#4a2f22';
 const DARK_WOOD = '#33201a';
 const GOLD = '#e8b34a';
 export const WAND_LENGTH = BEHIND + AHEAD + 0.012;
-export const MOVE_TIME = 0.5; // seconds a spell moves the hand
+export const MOVE_TIME = 0.5; // seconds a spell moves the hand,
+export const LONGER = { ball: 1 }; // but for these
 
 // The fingers around it, as in hand-model.js
 export const GRIP = makePose([0.75, 0.85, 0.95, 1, 1]);
@@ -136,5 +137,24 @@ export const MOVES = {
     const wave = Math.sin(t * Math.PI * 2) * bell(t);
     place.set(0.17 * wave, 0.07 * bell(t), -0.06 * bell(t));
     turn.set(0, 0, -0.5 * wave);
+  },
+  // A short flick from the side
+  ice: (t, place, turn) => {
+    const back = bell(Math.min(1, t / 0.4));
+    const flick = smoothstep(t, 0.2, 0.42) * (1 - smoothstep(t, 0.5, 1));
+    place.set(0.15 * back - 0.2 * flick, 0.05 * back, -0.12 * flick);
+    turn.set(0, -0.5 * back + 0.6 * flick, 0.3 * back);
+  },
+  // Drawn back towards her, and held there
+  hole: (t, place, turn) => {
+    const pull = smoothstep(t, 0, 0.3) * (1 - smoothstep(t, 0.7, 1));
+    place.set(0.03 * pull, 0.12 * pull, 0.2 * pull);
+    turn.set(0.35 * pull, 0, -0.35 * pull);
+  },
+  // Slowly up, while the ball grows. When it flies off, a thrust follows.
+  ball: (t, place, turn) => {
+    const lift = smoothstep(t, 0, 0.7) * (1 - smoothstep(t, 0.82, 1));
+    place.set(-0.12 * lift, 0.26 * lift, 0.04 * lift);
+    turn.set(0.3 * lift, 0, 0.12 * Math.sin(t * 25) * lift * 0.3);
   },
 };

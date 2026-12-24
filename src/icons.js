@@ -77,6 +77,35 @@ const PICTURES = {
       <path fill="#fffbe6" d="M10 38C16 27 27 15 40 9 34 21 23 32 10 38z"/>
     </g>
     <path class="twinkle" fill="#fff6c8" d="m36 32 1.200 3.300 3.300 1.200-3.300 1.200L36 41l-1.200-3.300-3.300-1.200 3.300-1.200zM12 9l1 2.700 2.700 1-2.700 1L12 16.400l-1-2.700-2.700-1 2.700-1z"/>`,
+  // Sharp crystals of ice
+  ice: `${ground('ice', '#3d8fb8', '#0b2440')}
+    <defs>${shade('ice-light', [[0, '#ffffff'], [0.5, '#c9f6ff'], [1, '#74cfee']])}${shade('ice-side', [[0, '#8fe0f7'], [1, '#2f8fc4']])}</defs>
+    <g stroke="#0d3a5c" stroke-width="1.5" stroke-linejoin="round">
+      <path fill="url(#ice-side)" d="M15 40 6 24l3-8 6 5 6 17zM33 40l9-14-1-9-7 5-6 16z"/>
+      <path fill="url(#ice-light)" d="M24 43 15 32l1-17 8-11 8 11 1 17z"/>
+    </g>
+    <path fill="#4fb4de" d="m24 43 9-11-1-17-8-11 2 14z"/>
+    <path fill="#fff" d="m24 5-7 10.500-.8 13L20.500 17z"/>
+    <path fill="none" stroke="#e9fdff" stroke-width="1.500" stroke-linecap="round" d="m9 20 3 9M39 21l-3 8M12 43h24"/>
+    <path class="twinkle" fill="#fff" d="m37 6 1.200 3.300 3.300 1.200-3.300 1.200L37 15l-1.200-3.300-3.300-1.200 3.300-1.200zM8 33l.8 2.200L11 36l-2.200.8L8 39l-.8-2.200L5 36l2.200-.8z"/>`,
+  // A black ball in a glowing, tilted ring
+  hole: `${ground('hole', '#5a2338', '#12060f')}
+    <defs>${shade('hole-ring', [[0, '#fff0d0'], [0.45, '#ff9a6a'], [1, '#d8303a']])}</defs>
+    <g class="whirl" fill="none" stroke-linecap="round">
+      <path stroke="#ff8a70" stroke-width="1.700" opacity=".8" d="M7 13C11 7 18 4 26 5M41 35c-4 6-11 9-19 8"/>
+      <path stroke="#ffd0b0" stroke-width="1.300" opacity=".8" d="M12 16c3-4 7-6 12-6M36 32c-3 4-7 6-12 6"/>
+    </g>
+    <path fill="none" stroke="url(#hole-ring)" stroke-width="4" d="M10 30c-6-1-5-5 1-9 8-5 22-7 28-4 4 2 1 6-3 9"/>
+    <circle cx="24" cy="24" r="11" fill="#050208" stroke="#ff7a5c" stroke-width="1.600"/>
+    <path fill="none" stroke="#fff3dc" stroke-width="1.500" stroke-linecap="round" d="M15.500 19c1.500-3 4.500-5 8-5"/>
+    <path class="orbit" fill="none" stroke="url(#hole-ring)" stroke-width="4" stroke-linecap="round" d="M9 29c7 3 20 1 29-5"/>`,
+  // A heavy purple ball with dark lightning
+  ball: `${ground('orb', '#7a2a9c', '#1a0630')}
+    <defs>${shade('orb-ball', [[0, '#ffffff'], [0.25, '#ffb0fa'], [0.6, '#d53cf5'], [1, '#5a0fa0']], true, 'cx=".38" cy=".34" r=".7"')}</defs>
+    <path fill="none" stroke="#ff9af5" stroke-width="1.600" stroke-linecap="round" opacity=".7" d="M5 20C8 11 15 5 24 5M43 28c-3 9-10 15-19 15"/>
+    <g class="float"><circle cx="24" cy="24" r="13" fill="url(#orb-ball)" stroke="#2a0650" stroke-width="1.600"/>
+    <ellipse cx="19.500" cy="18.500" rx="3.200" ry="2.200" fill="#fff" opacity=".9" transform="rotate(-35 19.500 18.500)"/></g>
+    <path class="flicker" fill="none" stroke="#1c0436" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" d="m8 30 6-2-1 5 7-1M31 8l-1 6 5-1-2 6 6 1M28 41l1-5 5 1 1-6"/>`,
 };
 
 const svg = (inside, width = 48) => `<svg viewBox="0 0 ${width} 48" aria-hidden="true">${inside}</svg>`;
