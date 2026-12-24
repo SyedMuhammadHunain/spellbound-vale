@@ -140,6 +140,14 @@ export function createEffects(scene, storm, daylight) {
       if (Math.random() < 0.05) strokes.add('smoke', place, velocity.set(random(0.5), between([2.5, 4]), random(0.5)), between([0.5, 0.8]), between([1.6, 2.6]), 0.3);
     },
 
+    // One flame in a field. count: how many places burn
+    fieldFlame(point, tall, count) {
+      place.set(point.x + random(0.6), point.y + tall * 0.25, point.z + random(0.6));
+      strokes.add(Math.random() < 0.2 ? 'blaze' : 'flame', place, STILL, (0.32 + tall * 0.3) * between([0.8, 1.3]), between([0.4, 0.75]));
+      if (Math.random() < 0.16) strokes.add('ember', place, velocity.set(1 + random(1), between([1.5, 4]), 0.6 + random(1)), between([0.03, 0.06]), between([0.9, 1.8]));
+      if (Math.random() < Math.min(0.12, 14 / count)) strokes.add('smoke', place, velocity.set(1.2 + random(0.6), between([3, 5]), 0.7 + random(0.6)), between([0.8, 1.4]), between([1.8, 2.8]), 0.3);
+    },
+
     // A tall flame, in which those of a big fire join. count is how many pieces burn.
     blaze(point, count) {
       const size = Math.min(1.5, 0.75 + Math.sqrt(count) * 0.05) * between([0.75, 1.1]);

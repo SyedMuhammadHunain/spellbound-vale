@@ -1,7 +1,7 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
-import { besideFields } from './fields.js';
+import { besideFields, cropAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
 import { wallDistance } from './villages.js';
 
@@ -10,6 +10,8 @@ const SETTLE_EVERY = 0.5;
 export const SCAR_SIZE = LAND_SIZE; // points along each side; one for every metre
 const CUT_TO = 0.3; // what is left of the height of cut grass
 const BURNT_TO = 0.35;
+const MOWN_TO = 0.17; // plants of a field
+const GREEN_TO = 0.75; // when they are only black
 const CUT_REACH = 62; // metres from the eyes
 const CUT_WIDTH = 0.75;
 export const PICTURED = 5; // the first kinds are drawn from a picture: peach, violet, pink, red, yellow
@@ -130,7 +132,7 @@ export function reedsAt(x, z) {
 
 // Remembers for every metre how high the plants stand and whether they are burnt.
 // scars holds 4 numbers for each place: height (255 is unhurt), life (0 is burnt),
-// snow (0 where fire has melted it), and a spare one.
+// snow (0 where fire has melted it), and how far plants of a field have grown again (255 is full).
 // onChange(start, count) is called for every changed part of a row.
 export function createMeadow(onChange = () => {}) {
   const scars = new Uint8Array(SCAR_SIZE * SCAR_SIZE * 4).fill(255);
@@ -143,7 +145,7 @@ export function createMeadow(onChange = () => {}) {
       let isChanged = false;
       for (let i = left; i <= right; i++) {
         if (!isHit(i + 0.5 - LAND_SIZE / 2, j + 0.5 - LAND_SIZE / 2)) continue;
-        act((j * SCAR_SIZE + i) * 4);
+        act((j * SCAR_SIZE + i) * 4, i + 0.5 - LAND_SIZE / 2, j + 0.5 - LAND_SIZE / 2);
         isChanged = true;
       }
       if (isChanged) onChange((j * SCAR_SIZE + left) * 4, (right - left + 1) * 4);
@@ -162,18 +164,46 @@ export function createMeadow(onChange = () => {}) {
     else bare.push({ x: point.x, z: point.z, radius: radius + 1 });
   }
 
+  const GROWS_IN = 4; // seconds
+  let growing = []; // places in fields that have been healed: { x, z, radius, left }
+
   return {
     scars,
+    grownAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 3] / 255,
+    grow(dt) {
+      if (growing.length === 0) return;
+      for (const place of growing) {
+        place.left -= dt;
+        const share = place.left > 0 ? 255 * (1 - 0.95 * (place.left / GROWS_IN)) : 255;
+        change(place, place.radius, within(place, place.radius), (n) => { scars[n + 3] = Math.max(scars[n + 3], share); });
+      }
+      growing = growing.filter(({ left }) => left > 0);
+    },
+
     heightAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4] / 255,
     snowAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 2] / 255,
     isBurnt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 1] < 128,
 
-    burn(point, radius) {
-      change(point, radius, within(point, radius), (n) => { lower(n, BURNT_TO); scars[n + 1] = 0; });
+    // Dry plants of a field catch fire instead, see field-fire.js; isFire: they have burnt now. Green ones get black and stand.
+    burn(point, radius, isFire = false) {
+      change(point, radius, within(point, radius), (n, x, z) => {
+        const crop = cropAt(x, z);
+        if (crop?.isDry && !isFire) return;
+        lower(n, crop && !crop.isDry ? GREEN_TO : BURNT_TO);
+        scars[n + 1] = 0;
+      });
       melt(point, radius * 1.3 + 0.5);
     },
     regrow(point, radius) {
-      change(point, radius, within(point, radius), (n) => { scars[n] = scars[n + 1] = 255; });
+      let isHurt = false;
+      change(point, radius, within(point, radius), (n, x, z) => {
+        if (cropAt(x, z) && (scars[n] < 255 || scars[n + 1] < 255)) {
+          scars[n + 3] = 15;
+          isHurt = true;
+        }
+        scars[n] = scars[n + 1] = 255;
+      });
+      if (isHurt) growing.push({ x: point.x, z: point.z, radius, left: GROWS_IN });
     },
     melt,
     // Snow covers the bare places again. snow: how strongly it falls, from 0 to 1.
@@ -193,10 +223,20 @@ export function createMeadow(onChange = () => {}) {
         return isBare;
       });
     },
+    // Returns the plants of fields that have been mown: { x, z, kind, age, tall }
     cut(plane) {
       const place = new THREE.Vector3();
-      const isHit = (x, z) => plane.isCrossed(place.set(x, groundHeight(x, z) + 0.25, z), CUT_WIDTH);
-      change(plane.eyes, CUT_REACH, isHit, (n) => lower(n, CUT_TO));
+      const mown = [];
+      const isHit = (x, z) => {
+        const half = (cropAt(x, z)?.tall ?? 0) / 2;
+        return plane.isCrossed(place.set(x, groundHeight(x, z) + Math.max(0.25, half), z), Math.max(CUT_WIDTH, half));
+      };
+      change(plane.eyes, CUT_REACH, isHit, (n, x, z) => {
+        const crop = cropAt(x, z);
+        if (crop && scars[n] > 200) mown.push({ x, z, ...crop });
+        lower(n, crop ? MOWN_TO : CUT_TO);
+      });
+      return mown;
     },
   };
 }

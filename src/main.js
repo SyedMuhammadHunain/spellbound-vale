@@ -27,6 +27,7 @@ import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createHint, SKY_NAMES } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
+import { colorsOf } from './crops.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
@@ -410,6 +411,20 @@ function sprayWake(dt) {
   effects.spray(heel, spraySpeed, isFlight ? 9 : 3, isFlight ? 0.17 : 0.07);
 }
 
+// Stalks and leaves fly where a slash has mown a field.
+const CHAFF = 60;
+const chaffColor = new THREE.Color();
+const chaffPlace = new THREE.Vector3();
+world.onMown = (mown) => {
+  for (let i = 0; i < Math.min(CHAFF, mown.length * 2); i++) {
+    const { x, z, kind, tall, isDry } = mown[Math.floor(Math.random() * mown.length)];
+    const { leaf, ripe } = colorsOf(kind);
+    chaffPlace.set(x + Math.random() - 0.5, groundHeight(x, z) + tall * (0.3 + Math.random() * 0.6), z + Math.random() - 0.5);
+    spraySpeed.set(Math.random() * 3 - 1.5, 1.5 + Math.random() * 2.5, Math.random() * 3 - 1.5);
+    fallingLeaves.add(chaffPlace, chaffColor.set((isDry ? ripe : leaf)[1]), { velocity: spraySpeed, isNeedle: isDry });
+  }
+};
+
 // Bushes lose leaves when she runs through them.
 const BRUSH_EVERY = 0.12; // seconds
 let untilBrush = 0;
@@ -460,6 +475,7 @@ renderer.setAnimationLoop(() => {
   kickDust(dt);
   sprayWake(dt);
   sparkWand();
+  world.burnFields(dt, effects);
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   pieceRenderer.draw(world.structures, world.wind);

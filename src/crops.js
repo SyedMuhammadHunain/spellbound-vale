@@ -71,11 +71,12 @@ function createLook(kind, age, uniforms, storm) {
       begin_vertex: `
         ${SWAY}
         float isPicked = step(spot.w, 0.0); // its vegetable has been pulled out
-        float size = abs(spot.w) * scar.r;
+        float size = abs(spot.w) * mix(0.12, 1.0, scar.a);
+        float isCut = step(scar.r, 0.7); // only the stubble is left
         vec3 transformed = vec3(seat.x, floorHeight - 0.03, seat.y);
-        transformed.xz += turn * position.xz * size * mix(0.6, 1.0, scar.r) + push * bend * size * tall * mix(${sways.toFixed(2)}, 0.75, down);
-        transformed.y += position.y * size * tall * (1.0 - ${(0.18 * sways).toFixed(3)} * gust * bend) * (1.0 - 0.4 * down);
-        if (size < 0.03 || (isPicked > 0.5 && part > 0.5 && part < 2.5)) transformed = vec3(0.0, -1000.0, 0.0);
+        transformed.xz += turn * position.xz * size * mix(1.0, 0.7, isCut) + push * bend * size * tall * mix(${sways.toFixed(2)}, 0.75, down);
+        transformed.y += min(position.y, scar.r) * size * tall * (1.0 - ${(0.18 * sways).toFixed(3)} * gust * bend) * (1.0 - 0.4 * down);
+        if ((isPicked + isCut > 0.5 && part > 0.5 && part < 2.5)) transformed = vec3(0.0, -1000.0, 0.0);
         float high = position.y;
         vec3 color = ${between(isDry ? ripe : leaf, 'smoothstep(0.05, 0.95, high)')};
         if (part > 3.5) color = ${linear(BROWN)};

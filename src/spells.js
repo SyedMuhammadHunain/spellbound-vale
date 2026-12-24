@@ -1,5 +1,6 @@
 // The six spells.
 import * as THREE from 'three';
+import { fieldAt } from './fields.js';
 import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, isUnderwater, waterAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
@@ -174,7 +175,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       world.regrowPlants(broken.center, 11);
       effects.healMarks(broken.center, 11);
       for (const p of broken.pieces) if (Math.random() < 0.3) effects.leaves(p.position, 1);
-    } else {
+    } else if (!(fieldAt(point.x, point.z)?.inside > -2)) { // no trees in the fields
       growTree(point);
     }
     effects.heal(point, 2.5);

@@ -2,20 +2,20 @@
 import { chance, noise, smooth } from './noise.js';
 
 // row: metres from one row to the next, gap: from plant to plant in it. size: compared with its model. faces: all look this way.
-// ripe: how much further it has grown than others.
+// ripe: how much further it has grown than others. tall: metres, when it is ripe.
 export const CROPS = {
-  wheat: { row: 0.55, gap: 0.36, size: 1.1, ripe: 0.9 },
-  corn: { row: 1.1, gap: 0.52, size: 1.12 },
-  sunflower: { row: 1.2, gap: 0.7, size: 1, faces: Math.PI },
-  tomato: { row: 1.25, gap: 0.7, size: 0.9 },
-  aubergine: { row: 1.15, gap: 0.8, size: 1.12 },
-  pumpkin: { row: 1.85, gap: 1.2, size: 1.25 },
-  watermelon: { row: 1.85, gap: 1.2, size: 1.2 },
-  cabbage: { row: 1, gap: 0.85, size: 1 },
-  lettuce: { row: 0.9, gap: 0.68, size: 0.72 },
-  beet: { row: 0.8, gap: 0.45, size: 0.95 },
-  carrot: { row: 0.72, gap: 0.36, size: 1 },
-  onion: { row: 0.68, gap: 0.34, size: 1.2 },
+  wheat: { row: 0.55, gap: 0.36, size: 1.1, ripe: 0.9, tall: 1.05 },
+  corn: { row: 1.1, gap: 0.52, size: 1.12, tall: 2.1 },
+  sunflower: { row: 1.2, gap: 0.7, size: 1, faces: Math.PI, tall: 2.2 },
+  tomato: { row: 1.25, gap: 0.7, size: 0.9, tall: 1.5 },
+  aubergine: { row: 1.15, gap: 0.8, size: 1.12, tall: 0.95 },
+  pumpkin: { row: 1.85, gap: 1.2, size: 1.25, tall: 0.55 },
+  watermelon: { row: 1.85, gap: 1.2, size: 1.2, tall: 0.45 },
+  cabbage: { row: 1, gap: 0.85, size: 1, tall: 0.4 },
+  lettuce: { row: 0.9, gap: 0.68, size: 0.72, tall: 0.3 },
+  beet: { row: 0.8, gap: 0.45, size: 0.95, tall: 0.7 },
+  carrot: { row: 0.72, gap: 0.36, size: 1, tall: 0.6 },
+  onion: { row: 0.68, gap: 0.34, size: 1.2, tall: 0.55 },
 };
 export const AGES = 3; // 0: young, 2: ripe
 export const MARGIN = 1; // metres of bare earth around the plants
@@ -56,6 +56,19 @@ export function stripsOf({ wide, long, crops }) {
     const rows = Math.round(each / CROPS[kind].row);
     return { kind, from, to: from + each, rows, row: each / rows };
   });
+}
+
+const DRY = ['wheat', 'corn']; // when they are ripe
+const planted = new Map();
+// What grows in this metre of the fields: { kind, age, tall, isDry }, or undefined
+export function cropAt(x, z) {
+  if (planted.size === 0) {
+    for (const { kind, age, places } of FIELDS.flatMap(plantsOf)) {
+      const crop = { kind, age, tall: CROPS[kind].tall * [0.45, 0.75, 1][age], isDry: age === AGES - 1 && DRY.includes(kind) };
+      for (let i = 0; i < places.length; i += 4) planted.set(Math.floor(places[i]) * 4096 + Math.floor(places[i + 1]), crop);
+    }
+  }
+  return planted.get(Math.floor(x) * 4096 + Math.floor(z));
 }
 
 // All plants of a field, sorted by kind and age. places: x, z, angle and size of each, one after the other.

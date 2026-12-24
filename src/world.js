@@ -13,6 +13,7 @@ import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { createCrops } from './crops.js';
+import { createFieldFire } from './field-fire.js';
 import { createLilies, createLiliesView } from './lilies.js';
 import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
@@ -61,6 +62,8 @@ export function createWorld(scene, look) {
 
   let forget = () => {};
   let regrowFruit = () => {};
+  let onMown = () => {};
+  const fieldFire = createFieldFire(plants.meadow);
   const plantSites = forestSites();
   const buildingSites = [...villageSites(), ...canalSites()];
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
@@ -98,10 +101,20 @@ export function createWorld(scene, look) {
     set onRegrow(listener) { regrowFruit = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
-    burnPlants: plants.meadow.burn,
-    cutPlants: plants.meadow.cut,
+    burnPlants(point, radius) {
+      plants.meadow.burn(point, radius);
+      fieldFire.ignite(point, radius);
+    },
+    set onMown(listener) { onMown = listener; }, // gets the plants of fields that a slash has cut
+    cutPlants(plane) {
+      const mown = plants.meadow.cut(plane);
+      if (mown.length > 0) onMown(mown);
+    },
+    burnFields(dt, effects) { fieldFire.update(dt, look, effects); },
+    fieldFire,
     regrowPlants(point, reach) {
       plants.meadow.regrow(point, reach);
+      fieldFire.putOut(point, reach);
       regrowFruit(point, reach);
     },
     meltSnow: plants.meadow.melt,
@@ -133,6 +146,7 @@ export function createWorld(scene, look) {
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
       plants.meadow.settle(dt, look.snow);
+      plants.meadow.grow(dt);
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
