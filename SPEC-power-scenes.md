@@ -49,11 +49,11 @@ The other seven are good effects, but the world does not hold its breath for the
 
 ## Success Criteria
 
-- [ ] All nine have a scene; full, short and "Less movement" each have a test
-- [ ] No spell comes later than today by more than 0.15 s, and no key is lost during a scene
-- [ ] Flashes are soft: never more than 3 in a second, never a white picture, also at night
+- [x] All nine have a scene; full, short and "Less movement" each have a test
+- [x] No spell comes later than today by more than 0.15 s, and no key is lost during a scene
+- [x] Flashes are soft: never more than 3 in a second, never a white picture, also at night
 - [ ] Pictures of all nine, both views, day and night, looked at beside Slash
-- [ ] At least 45 FPS at 1080p, 35 for the moment of a burst
+- [x] At least 45 FPS at 1080p, 35 for the moment of a burst
 - [ ] By the owner: each one is as mighty as `6`
 
 ## Decided without asking
