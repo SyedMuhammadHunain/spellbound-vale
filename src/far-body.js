@@ -11,6 +11,18 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const { lerp, smoothstep } = THREE.MathUtils;
 const HEAD = { y: 0.4, wide: 0.058, high: 0.092, deep: 0.064 };
 
+// Only outer sides are drawn, so all must point away from the middle of their ring.
+function pointsInwards({ attributes: { normal } }, rings) {
+  const [facing, middle] = [V(0, 0, 0), V(0, 0, 0)];
+  let outwards = 0;
+  rings.forEach((ring, r) => {
+    middle.set(0, 0, 0);
+    for (const place of ring) middle.addScaledVector(place, 1 / ring.length);
+    ring.forEach((place, i) => { outwards += facing.fromBufferAttribute(normal, r * ring.length + i).dot(place.clone().sub(middle)); });
+  });
+  return outwards < 0;
+}
+
 // Joins rings of points to a skin. rings: lists of equally many places. loose(share) says how much it sways, from 0 to 1.
 function skin(rings, matter, { loose = () => 0, isOpen = false } = {}) {
   const sides = rings[0].length;
@@ -25,6 +37,10 @@ function skin(rings, matter, { loose = () => 0, isOpen = false } = {}) {
   const geometry = new THREE.BufferGeometry().setIndex(index);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(rings.flat().flatMap((p) => p.toArray()), 3));
   geometry.computeVertexNormals();
+  if (pointsInwards(geometry, rings)) {
+    geometry.setIndex(index.reverse());
+    geometry.computeVertexNormals();
+  }
   const shares = rings.flatMap((ring, r) => ring.map(() => r / (rings.length - 1)));
   return mark(geometry, matter, shares.map(loose));
 }

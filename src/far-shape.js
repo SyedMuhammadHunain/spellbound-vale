@@ -67,7 +67,6 @@ export const placeFor = (camera, target) => target.copy(PLACE.way).multiplyScala
 const VERTEX = `
   attribute float matter;
   attribute float loose;
-  uniform float time;
   varying vec3 way;
   varying vec3 side;
   varying vec3 place;
@@ -81,12 +80,18 @@ const VERTEX = `
     return at;
   }`;
 
+// In a clear sky the colours behind her are smooth: her corners reckon them, which costs much less.
+// Behind weather she melts into the sky as it is at each point.
+const CLEAR_SKY = `
+  uniform float seen;
+  varying vec3 clearSky;
+  const float MELTS = 0.9;`;
 const PAINT = `
   ${SKY_COLORS}
+  ${CLEAR_SKY}
   ${WONDERS}
   uniform vec3 shine; // the light of sun or moon
   uniform vec3 toLight;
-  uniform float seen;
   uniform float firm; // how clearly she stands out from the sky
   uniform float power; // of diamond and horns
   varying vec3 way;
@@ -123,7 +128,7 @@ const PAINT = `
   }`;
 
 const FIGURE = {
-  vertexShader: `${VERTEX}
+  vertexShader: `${SKY_COLORS}${CLEAR_SKY}${VERTEX}
     void main() {
       place = position;
       kind = matter;
@@ -137,16 +142,17 @@ const FIGURE = {
       vec4 world = modelMatrix * vec4(at, 1.0);
       way = world.xyz - cameraPosition;
       side = mat3(modelMatrix) * normal;
+      clearSky = seen < MELTS ? vec3(0.0) : skyAt(normalize(way));
       gl_Position = farAway(viewMatrix * world);
     }`,
   fragmentShader: `${PAINT}
     void main() {
       vec3 to = normalize(way);
-      vec3 sky = withWonders(to, skyAt(to));
+      vec3 sky = seen < MELTS ? withWonders(to, skyAt(to)) : clearSky;
       vec3 color = painted(to, sky, normalize(side));
       float left = seen * firm * smoothstep(0.02, 0.25, to.y);
       float whole = 1.0;
-      if (kind > 0.5 && kind < 1.5) whole = left *  smoothstep(1.0, 0.5, free + 0.4 * (hills(place.xy * vec2(40.0, 26.0) - vec2(time * 0.05, 0.0)) - 0.5)); // hair turns into cloud
+      if (kind > 0.5 && kind < 1.5) whole = left *  smoothstep(1.0, 0.5, free + 0.4 * (hills(place.xy * vec2(40.0, 26.0) - vec2(time * 0.05, 0.0)) - 0.5)) * smoothstep(0.0, 0.5, seen); // hair turns into cloud
       if (kind > 2.5 && kind < 3.5) left = seen;
       gl_FragColor = whole < 1.0 ? vec4(color, whole) : vec4(mix(sky, color, left), 1.0);
     }`,
@@ -154,11 +160,12 @@ const FIGURE = {
 
 // The clouds before her: always over the face, over the rest now more, now less
 const VEIL = {
-  vertexShader: `${VERTEX}
+  vertexShader: `${SKY_COLORS}${CLEAR_SKY}${VERTEX}
     void main() {
       place = position;
       vec4 world = modelMatrix * vec4(position, 1.0);
       way = world.xyz - cameraPosition;
+      clearSky = seen < MELTS ? vec3(0.0) : skyAt(normalize(way));
       gl_Position = farAway(viewMatrix * world);
     }`,
   fragmentShader: `${PAINT}
@@ -179,11 +186,13 @@ const VEIL = {
       return max(bank, smoothstep(0.0, ${MIST.soft.toFixed(3)}, ${(1 + MIST.soft).toFixed(3)} + reach - off));
     }
     void main() {
+      float shown = smoothstep(0.78, 0.5, abs(place.x)) * smoothstep(-0.12, 0.1, place.y) * smoothstep(0.62, 0.5, place.y) * smoothstep(0.0, 0.3, seen);
+      if (shown < 0.01) discard;
       float billow;
-      float shown = coverAt(place.xy, billow) * smoothstep(0.78, 0.5, abs(place.x)) * smoothstep(-0.12, 0.1, place.y) * smoothstep(0.62, 0.5, place.y) * smoothstep(0.0, 0.3, seen);
+      shown *= coverAt(place.xy, billow);
       if (shown < 0.01) discard;
       vec3 to = normalize(way);
-      vec3 sky = withWonders(to, skyAt(to));
+      vec3 sky = seen < MELTS ? withWonders(to, skyAt(to)) : clearSky;
       // Three clean tones, brighter towards the light
       vec2 lean = normalize(vec2(dot(toLight, vec3(${Math.cos(AZIMUTH).toFixed(3)}, 0.0, ${Math.sin(AZIMUTH).toFixed(3)})), toLight.y + 0.35)) * vec2(0.035, 0.022);
       float other;
@@ -211,7 +220,7 @@ const GLOW = { // a soft red light around the diamond
 };
 
 const FLOCK = { // tiny birds that circle around the towers of her shoulders
-  vertexShader: `${VERTEX}
+  vertexShader: `uniform float time;${VERTEX}
     attribute vec4 own; // angle, distance, height, pace
     uniform float beat;
     void main() {
@@ -263,7 +272,7 @@ export function createFarShape(scene, look, shared, body = createBody()) {
   const neck = 0.335; // the head turns around it
   root.rotation.y = Math.atan2(-PLACE.way.x, -PLACE.way.z);
   const material = (shaders, options) => new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...shaders, ...options });
-  const figure = material(FIGURE);
+  const figure = material(FIGURE, { side: THREE.FrontSide }); // the insides are never seen
   let order = -2.9; // between the stars and the clouds; what is nearer comes later
   const add = (parent, geometry, own = figure) => {
     const mesh = new THREE.Mesh(geometry, own);
@@ -277,7 +286,7 @@ export function createFarShape(scene, look, shared, body = createBody()) {
   add(head, ornaments.head);
   const hand = add(root, ornaments.hand);
   add(root, createFlock(), material(FLOCK));
-  const veil = add(root, new THREE.PlaneGeometry(1.6, 0.76).translate(0, 0.25, 0.06), material(VEIL));
+  const veil = add(root, new THREE.PlaneGeometry(1.6, 0.76, 24, 12).translate(0, 0.25, 0.06), material(VEIL));
   const halo = add(crown, new THREE.PlaneGeometry(0.2, 0.2), material(GLOW, { blending: THREE.AdditiveBlending }));
   const shards = Array.from({ length: SHARDS }, (_, i) => add(crown, shardGeometry(4, -0.35 + 0.5 * chance(i, 1, 421), i + 1)));
   const gem = add(crown, shardGeometry(4, 0.22, 0));

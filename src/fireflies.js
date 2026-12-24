@@ -12,6 +12,7 @@ const LOOKS_FOR = 6; // places tried in one picture
 const SPACE = 2.6; // metres that they leave free around her
 const FOLLOWS = { from: 7, pace: 0.5 }; // metres, and metres per second
 const WALL = 1; // metres that they keep from a wall
+const THINKS = 0.11; // seconds until one looks again where it can fly; between this it only glides
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 const isLiked = (x, z) => (waterAt(x, z) || grassAt(x, z) > 0.3) && wallDistance(x, z) > WALL + 2;
@@ -19,7 +20,7 @@ const isFree = (x, z) => (waterAt(x, z) || grassAt(x, z) > 0.05) && wallDistance
 
 export function createFireflies() {
   const list = Array.from({ length: MOST_FIREFLIES }, (_, i) => ({
-    position: new THREE.Vector3(), home: null, size: 0, luck: Math.random() * 100, fleeing: new THREE.Vector3(), light: 0,
+    position: new THREE.Vector3(), home: null, size: 0, luck: Math.random() * 100, fleeing: new THREE.Vector3(), light: 0, goal: new THREE.Vector3(), sinceThought: Math.random() * THINKS,
     isWanted: (i + 0.5) / MOST_FIREFLIES, // it comes when the share of the night is larger than this
   }));
   let time = 0;
@@ -35,6 +36,27 @@ export function createFireflies() {
     if (isFree(home.x + x, home.z + z)) [home.x, home.z] = [home.x + x, home.z + z];
   }
 
+  // Where it wants to be now. This asks much of the land, so only a few do it in each picture.
+  function think(one, dt, feet) {
+    const { home, fleeing, luck } = one;
+    const [dx, dz] = [home.x - feet.x, home.z - feet.z];
+    const far = Math.hypot(dx, dz) || 0.01;
+    if (far > FOLLOWS.from) move(one, (-dx / far) * FOLLOWS.pace * dt, (-dz / far) * FOLLOWS.pace * dt);
+    if (fleeing.lengthSq() > 0.01) move(one, fleeing.x * dt, fleeing.z * dt);
+    fleeing.multiplyScalar(Math.exp(-dt * 0.9));
+
+    // Slow loops around its home
+    const t = time * 0.32 + luck;
+    let x = home.x + Math.sin(t) * 1.5 + Math.sin(t * 2.3 + luck) * 0.5;
+    let z = home.z + Math.cos(t * 0.87 + luck) * 1.5 + Math.sin(t * 2.9) * 0.5;
+    const [ax, az] = [x - feet.x, z - feet.z];
+    const away = Math.hypot(ax, az) || 0.01;
+    const room = SPACE * Math.exp(-away / SPACE); // the nearer, the more it gives way
+    [x, z] = [x + (ax / away) * room, z + (az / away) * room];
+    if (!isFree(x, z)) [x, z] = [home.x, home.z];
+    one.goal.set(x, groundHeight(x, z) + 1.25 + 0.75 * Math.sin(t * 1.4 + luck * 3) + 0.25 * Math.sin(t * 3.7) + Math.min(1.2, fleeing.length() * 0.25), z);
+  }
+
   return {
     list,
 
@@ -43,37 +65,27 @@ export function createFireflies() {
       time += dt;
       let tries = LOOKS_FOR;
       for (const one of list) {
-        const { position, fleeing, luck } = one;
+        const { position, luck } = one;
         const isLost = one.home && Math.hypot(one.home.x - feet.x, one.home.z - feet.z) > FAR;
         const isOut = one.home && !isLost && share > one.isWanted;
         one.size = THREE.MathUtils.clamp(one.size + (isOut ? dt : -dt) / GROWS, 0, 1);
         if (one.size === 0) {
           one.home = null;
-          fleeing.set(0, 0, 0);
+          one.fleeing.set(0, 0, 0);
           if (share > one.isWanted && tries-- > 0) findHome(one, feet);
           continue;
         }
         const { home } = one;
-        const [dx, dz] = [home.x - feet.x, home.z - feet.z];
-        const far = Math.hypot(dx, dz) || 0.01;
-        if (far > FOLLOWS.from) move(one, (-dx / far) * FOLLOWS.pace * dt, (-dz / far) * FOLLOWS.pace * dt);
         if (storm.w > 0 && Math.hypot(home.x - storm.x, home.z - storm.y) < 9) this.frighten({ x: storm.x, y: position.y, z: storm.y }, 5);
-        if (fleeing.lengthSq() > 0.01) move(one, fleeing.x * dt, fleeing.z * dt);
-        fleeing.multiplyScalar(Math.exp(-dt * 0.9));
-
-        // Slow loops around its home
-        const t = time * 0.32 + luck;
-        let x = home.x + Math.sin(t) * 1.5 + Math.sin(t * 2.3 + luck) * 0.5;
-        let z = home.z + Math.cos(t * 0.87 + luck) * 1.5 + Math.sin(t * 2.9) * 0.5;
-        const [ax, az] = [x - feet.x, z - feet.z];
-        const away = Math.hypot(ax, az) || 0.01;
-        const room = SPACE * Math.exp(-away / SPACE); // the nearer, the more it gives way
-        [x, z] = [x + (ax / away) * room, z + (az / away) * room];
-        if (!isFree(x, z)) [x, z] = [home.x, home.z];
-        const y = groundHeight(x, z) + 1.25 + 0.75 * Math.sin(t * 1.4 + luck * 3) + 0.25 * Math.sin(t * 3.7) + Math.min(1.2, fleeing.length() * 0.25);
+        const isNew = one.light === 0;
+        one.sinceThought += dt;
+        if (isNew || one.sinceThought > THINKS) {
+          think(one, isNew ? dt : one.sinceThought, feet);
+          one.sinceThought = isNew ? Math.random() * THINKS : 0;
+        }
         // It glides to where it wants to be, so that nothing jumps.
-        if (one.light === 0) position.set(x, y, z);
-        else position.lerp({ x, y, z }, 1 - Math.exp(-dt * 5));
+        if (isNew) position.copy(one.goal);
+        else position.lerp(one.goal, 1 - Math.exp(-dt * 5));
         one.light = one.size * (0.3 + 0.7 * THREE.MathUtils.smoothstep(Math.sin(time * 0.9 + luck * 5), -0.5, 0.6)); // it glows up and fades, softly
       }
       for (const one of list) if (one.size === 0) one.light = 0;

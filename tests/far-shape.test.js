@@ -91,3 +91,24 @@ test('the figure is light: few triangles, no holes in its numbers, and the head 
   assert.ok(ends.length > 4);
   for (let i = 2; i < ends.length; i++) assert.ok(Math.abs(ends[i][1] - 2 * ends[i - 1][1] + ends[i - 2][1]) < 0.016);
 });
+
+test('all her parts are drawn from outside: horns, chains and shoulders too', () => {
+  const [body, ornaments] = [createBody(), createOrnaments()];
+  const [from, way] = [new THREE.Vector3(), new THREE.Vector3(0, 0, -1)];
+  const ray = new THREE.Raycaster();
+  for (const geometry of [body.still, body.head, ornaments.head]) {
+    // The first side that is met from the front must be an outer one, or one would look into her.
+    const both = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    let [outer, all] = [0, 0];
+    for (let x = -0.2; x <= 0.2; x += 0.013) {
+      for (let y = 0.1; y <= 0.6; y += 0.017) {
+        ray.set(from.set(x, y, 2), way);
+        const [hit] = ray.intersectObject(both);
+        if (!hit) continue;
+        all++;
+        if (hit.face.normal.z > -0.02) outer++;
+      }
+    }
+    assert.ok(all > 5 && outer / all > 0.95, `${outer} of ${all}`);
+  }
+});

@@ -27,7 +27,7 @@ test('shadows of clouds are broad and soft, cover less than half of the land, an
 
 test('every painted material knows the shadows, and they are only there by day', () => {
   for (const kind of ['toon', 'lambert', 'basic']) assert.equal(THREE.ShaderLib[kind].uniforms.shades.value, shadeNumbers, kind);
-  assert.ok(THREE.ShaderChunk.lights_fragment_end.includes('shades'));
+  assert.ok(THREE.ShaderChunk.lights_fragment_end.includes('vCloudShade'));
   updateCloudShadows(0.1, own({ shadows: 1 }));
   assert.ok(shadeNumbers[0] > 0.3 && shadeNumbers[0] < 0.75, 'the land stays bright enough');
   updateCloudShadows(0.1, own());

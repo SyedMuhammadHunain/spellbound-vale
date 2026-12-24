@@ -1,6 +1,7 @@
 // The shadows of clouds that run over hills and fields by day. As with the fog, three.js puts the same few lines
 // into every painted material, so land, trees, houses and she herself all get darker together.
 import * as THREE from 'three';
+import './fog-shader.js'; // gives the place in the world, which is needed here
 import { WIND_WAY } from './storm.js';
 
 const DARK = 0.72; // of the sunlight is lost in the middle of a shadow
@@ -20,22 +21,29 @@ export const cloudShadeAt = (x, z, time) => THREE.MathUtils.smoothstep(pattern(x
 
 const { ShaderChunk, ShaderLib } = THREE;
 for (const { uniforms } of Object.values(ShaderLib)) if (uniforms.fogColor) uniforms.shades = { value: shadeNumbers };
-ShaderChunk.fog_pars_fragment += `
+// They are so soft that it is enough to reckon them at the corners of each triangle.
+ShaderChunk.fog_pars_vertex += `
 #ifdef USE_FOG
   uniform vec4 shades[1];
+  varying float vCloudShade;
   float cloudShade(vec2 place) {
     vec2 at = (place - shades[0].yz) * ${SIZE.toFixed(4)};
     float broad = sin(at.x + 1.3 * sin(at.y * 0.8)) * sin(at.y * 1.2 + 1.1 * sin(at.x * 0.7 + 2.0));
     return smoothstep(0.2, 0.5, broad + 0.22 * sin(at.x * 3.1 + 1.7 * sin(at.y * 2.3)) * sin(at.y * 3.4 + at.x));
   }
 #endif`;
+ShaderChunk.fog_vertex += `
+#ifdef USE_FOG
+  vCloudShade = shades[0].x > 0.0 ? shades[0].x * cloudShade(vFogPlace.xz) : 0.0;
+#endif`;
+ShaderChunk.fog_pars_fragment += `
+#ifdef USE_FOG
+  varying float vCloudShade;
+#endif`;
 ShaderChunk.lights_fragment_end += `
 #ifdef USE_FOG
-  if (shades[0].x > 0.0) {
-    float shade = shades[0].x * cloudShade(vFogPlace.xz);
-    reflectedLight.directDiffuse *= 1.0 - shade;
-    reflectedLight.indirectDiffuse *= 1.0 - 0.25 * shade;
-  }
+  reflectedLight.directDiffuse *= 1.0 - vCloudShade;
+  reflectedLight.indirectDiffuse *= 1.0 - 0.25 * vCloudShade;
 #endif`;
 
 let time = 0;

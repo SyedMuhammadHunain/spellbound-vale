@@ -35,8 +35,9 @@ export const WONDERS = `
     if (over < 0.0 || abs(side) > wide) return vec3(0.0);
     float high = 0.3 + 0.1 * sin(folds * 4.7 + time * 0.07 + seed);
     float share = over / high;
-    float strands = 0.42 + 0.58 * smoothstep(0.25, 0.8, hills(vec2(folds * 27.0 + seed * 9.0, time * 0.13 + share * 0.6)));
-    float fine = 0.75 + 0.25 * hills(vec2(folds * 90.0, seed));
+    if (share > 2.2) return vec3(0.0); // nothing is left of it up here
+    float strands = 0.42 + 0.58 * smoothstep(-0.7, 0.8, sin(folds * 31.0 + 2.4 * sin(folds * 11.0 + time * 0.11 + seed) + share * 0.7) + 0.35 * sin(folds * 73.0 - time * 0.2));
+    float fine = 0.87 + 0.13 * sin(folds * 150.0 + 3.0 * sin(folds * 41.0 + seed));
     float shown = smoothstep(0.0, 0.035, over) * exp(-share * 2.3) * strands * fine * smoothstep(wide, wide * 0.45, abs(side)) * (1.0 + 0.9 * pushed);
     vec3 color = mix(vec3(0.12, 1.0, 0.5), vec3(0.08, 0.72, 0.9), smoothstep(0.12, 0.5, share));
     return mix(color, vec3(0.62, 0.22, 0.95), smoothstep(0.45, 1.2, share)) * shown;
