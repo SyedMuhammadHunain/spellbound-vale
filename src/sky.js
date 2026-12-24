@@ -2,6 +2,7 @@
 // Which colours it has at this time of the day comes from day.js.
 import * as THREE from 'three';
 import { lightDirection } from './day.js';
+import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
 
 const HAZE = 0.00135;
@@ -93,6 +94,7 @@ function createDome(look) {
   uniforms.stars = { value: 0 };
   uniforms.cover = { value: 0 };
   uniforms.time = { value: 0 };
+  uniforms.flash = { value: new THREE.Vector4(0, 1, 0, 0) }; // where lightning lights up the clouds from inside, and how brightly
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -115,6 +117,7 @@ function createDome(look) {
       uniform float cover;
       uniform vec3 cloud;
       uniform float time;
+      uniform vec4 flash;
       varying vec3 way;
       float dice(vec3 at) { return fract(sin(dot(at, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       // The sky is cut into small cubes, and in a few of them is a star with four rays.
@@ -160,6 +163,7 @@ function createDome(look) {
         color = mix(color, vec3(1.38, 1.3, 1.08), smoothstep(0.99865, 0.99885, near) * (1.0 - cover));
         if (cover > 0.0 && to.y > 0.0) {
           color = mix(color, cloud * (0.42 + 0.4 * blanketAt(to)), cover * smoothstep(0.02, 0.3, up) * 0.75);
+          if (flash.w > 0.0) color += vec3(0.34, 0.4, 0.52) * flash.w * (0.35 + 0.65 * blanketAt(to)) * smoothstep(0.55, 1.0, dot(to, flash.xyz));
         }
         if (stars > 0.0 && to.y > 0.03) {
           float seen = stars * smoothstep(0.03, 0.3, up);
@@ -218,17 +222,20 @@ export function createSky(scene, look) {
 
   return {
     update(dt, { x, z }) {
-      clouds.rotation.y += dt * DRIFT;
+      updateFog(dt, look);
+      clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
-      uniforms.time.value += dt;
+      uniforms.time.value += dt * (1 + 1.5 * look.storm); // the clouds hurry
       for (const material of materials) {
         material.color.copy(look.cloud);
-        material.opacity = 1 - 0.8 * look.cover; // they get lost in the blanket
+        material.opacity = (1 - 0.8 * look.cover) * (1 - 0.6 * look.fog); // they get lost in the blanket
       }
       scene.fog.color.copy(look.low);
       scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);
     },
+    // way: where in the clouds. power: from 0 to 1
+    flash: ({ x, y, z }, power) => uniforms.flash.value.set(x, y, z, 0).normalize().setW(power),
     // Nobody can come closer to the sky.
     draw: (camera) => sky.position.copy(camera.position),
   };

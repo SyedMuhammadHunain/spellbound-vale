@@ -83,6 +83,7 @@ test('a missing hand is asked for once, and again only after it was there', () =
 });
 
 test('every time and every weather has a name to show', () => {
-  for (const name of [...Object.keys(TIMES), 'clear', 'rain', 'snow']) assert.match(SKY_NAMES[name], /^[A-Z][a-z ]+$/);
+  for (const name of [...Object.keys(TIMES), 'clear', 'rain', 'storm', 'snow', 'fog']) assert.match(SKY_NAMES[name], /^[A-Z][a-z ]+$/);
   assert.deepEqual([SKY_NAMES.night, SKY_NAMES.snow], ['Raat', 'Barf']);
+  assert.deepEqual([SKY_NAMES.storm, SKY_NAMES.fog], ['Toofani baarish', 'Dhund']);
 });

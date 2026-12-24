@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
+import { createFogVeils } from './fog-veils.js';
 import { createFarLand } from './far-land.js';
 import { createStoneFoam } from './stone-foam.js';
 import { createFarWaterfall } from './far-waterfall.js';
@@ -30,7 +31,10 @@ import { fieldSites } from './field-things.js';
 import { canalSites } from './canal.js';
 import { townSites } from './town.js';
 
+// storm: x and z of the whirlwind; the wind of the weather, from 0 to 1; the strength of the whirlwind
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
+
+const FLASH_LIGHT = 0.25; // so much brighter the land gets in a flash; more would harm sensitive eyes
 
 // look: the colours of this moment, see day.js
 export function createWorld(scene, look) {
@@ -52,6 +56,7 @@ export function createWorld(scene, look) {
   const farLand = createFarLand();
   scene.add(land, farLand, createFarForest());
   const mountainClouds = createMountainClouds(scene, look);
+  const fogVeils = createFogVeils(scene, look);
 
   const water = createWater(scene, plants.groundUniforms, look);
   const farWaterfall = createFarWaterfall(scene, plants.groundUniforms, look);
@@ -64,6 +69,7 @@ export function createWorld(scene, look) {
     createHouse(HOUSES[1].x, HOUSES[1].z, '#8a5bc4'),
   ];
 
+  let flashPower = 0;
   let forget = () => {};
   let regrowFruit = () => {};
   let onMown = () => {};
@@ -88,10 +94,10 @@ export function createWorld(scene, look) {
     sunlight.intensity = look.power;
     skylight.color.copy(look.above);
     skylight.groundColor.copy(look.below);
-    skylight.intensity = look.ambient;
+    skylight.intensity = look.ambient * (1 + FLASH_LIGHT * flashPower);
     windows.value = look.windows;
     weather.wet.value = look.wet;
-    weather.pools.value = look.pools;
+    weather.pools.value = look.pools * (1 + 0.18 * look.flood);
     weather.white.value = look.white;
     weather.sheen.value.copy(look.low);
   }
@@ -136,14 +142,21 @@ export function createWorld(scene, look) {
     crops,
     waterfall,
 
+    // Lightning in the clouds. way: where. power: from 0 to 1, see storm.js
+    flash(way, power) {
+      flashPower = power;
+      sky.flash(way, power);
+    },
+
     setStorm(position, strength) {
-      wind.storm.value.set(position.x, position.z, 0, strength);
+      wind.storm.value.set(position.x, position.z, wind.storm.value.z, strength);
     },
 
     // Call this last, when everything knows where it is.
     draw(camera) {
       sky.draw(camera);
       mountainClouds.draw(camera);
+      fogVeils.draw(camera);
       forestView.draw(camera);
       villageView.draw(camera);
       plants.draw(camera);
@@ -152,7 +165,8 @@ export function createWorld(scene, look) {
     },
 
     update(dt, playerPosition, playerVelocity) {
-      wind.time.value += dt;
+      wind.time.value += dt * (1 + 0.5 * look.wind); // everything sways and flows quicker
+      wind.storm.value.z = look.wind;
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
       houseLife.update(dt, playerPosition, wind.storm.value);
@@ -161,6 +175,7 @@ export function createWorld(scene, look) {
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
+      fogVeils.update(dt);
       water.update(dt, wind.time.value);
       lilies.update(dt, playerPosition, wind.storm.value, look);
       farWaterfall.update();

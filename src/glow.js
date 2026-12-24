@@ -10,6 +10,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const STRENGTH = 0.4;
 const RADIUS = 0.5;
+const IN_FOG = { stronger: 0.9, from: 0.5 }; // at night in thick fog windows and lanterns glow too, which are not so bright
+const FLOODS = 1.5; // how strongly the glow is held back in dark fog, or a big lit wall would turn the whole picture white
 const GLOWS_ABOVE = 1.4;
 const WATCH_TIME = 2; // seconds
 const SLOW = 1 / 35; // seconds per picture
@@ -47,11 +49,25 @@ export function createSpeedWatch(onSlow) {
   };
 }
 
+// What is left of a glow. fog: as in the picture, from 0 to 1. The shader below does the same.
+export const softest = (glow, fog) => glow / (1 + FLOODS * fog * glow);
+
+// Returns the number that holds the glow back; 0 leaves it as it is.
+export function limitGlow(bloom) {
+  const material = bloom.compositeMaterial;
+  const limit = { value: 0 };
+  material.uniforms.limit = limit;
+  material.fragmentShader = `uniform float limit;\n${material.fragmentShader}`
+    .replace('float bloomAlpha =', 'bloom /= 1.0 + limit * max(bloom.r, max(bloom.g, bloom.b));\n float bloomAlpha =');
+  return limit;
+}
+
 export function createPicture(renderer, scene, camera) {
   const lighter = [1, 0.75, 0.6]; // sharpness to try on a slow computer
   let sharpness = Math.min(devicePixelRatio, 1.5);
   const composer = new EffectComposer(renderer);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), STRENGTH, RADIUS, GLOWS_ABOVE);
+  const limit = limitGlow(bloom);
   const setBloomSize = bloom.setSize.bind(bloom);
   bloom.setSize = (width, height) => setBloomSize(width / 2, height / 2); // soft anyway, and faster
   composer.addPass(new RenderPass(scene, camera));
@@ -71,6 +87,12 @@ export function createPicture(renderer, scene, camera) {
 
   return {
     get sharpness() { return sharpness; },
+    // share: how much fog there is in the dark, from 0 to 1
+    set fog(share) {
+      bloom.strength = STRENGTH * (1 + IN_FOG.stronger * share);
+      bloom.threshold = GLOWS_ABOVE + (IN_FOG.from - GLOWS_ABOVE) * share;
+      limit.value = FLOODS * share;
+    },
     // purple goes from 0 to 1. At night the purple world is lifted, or nothing could be told apart.
     draw(dt, purple, night = 0) {
       tint.enabled = purple > 0; // costs nothing the rest of the time

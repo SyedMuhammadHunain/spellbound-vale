@@ -102,6 +102,7 @@ export function createEffects(scene, storm, daylight) {
   const effects = {
     strokes,
     glow,
+    lamp: flash, // the one light that all magic shares
     petals: { add: (...petal) => strokes.add('petal', ...petal) }, // see falling-leaves.js
     chimney: { add: (...puff) => strokes.add('chimney', ...puff) }, // see chimney-smoke.js
 
@@ -298,14 +299,21 @@ export function createEffects(scene, storm, daylight) {
     healMarks: marks.heal,
 
     // A bolt from the sky, and small ones from there to things nearby.
-    // Others run over the water to places.
-    lightning(sky, point, things, places) {
+    // Others run over the water to places. Returns whether the land was lit up by it.
+    lightning(sky, point, things, places, power = 130) {
       lightning.strike(sky, point);
       for (const place of places) lightning.strike(point.clone().setY(place.y), place, { thick: 0.4, branches: 3, isFlat: true });
       for (const thing of things) lightning.strike(point, thing, { thick: 0.35, branches: 2 });
-      if (flashes.length >= FLASHES) return; // flickering light can make people ill
+      if (!effects.mayFlash()) return false;
+      effects.light(point, '#7cc8ff', power, 5);
+      return true;
+    },
+
+    // Asks before every flash of lightning, and counts it: flickering light can make people ill.
+    mayFlash() {
+      if (flashes.length >= FLASHES) return false;
       flashes.push(0);
-      effects.light(point, '#7cc8ff', 130, 5);
+      return true;
     },
 
     update(dt) {

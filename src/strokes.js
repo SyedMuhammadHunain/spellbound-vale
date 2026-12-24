@@ -110,7 +110,7 @@ const VERTEX = `
   uniform vec3 drift;
   uniform float leans;
   uniform float near;
-  uniform vec4 storm; // x, z, unused, strength
+  uniform vec4 storm; // x, z, wind of the weather, strength
   uniform vec3 sun;
   varying vec2 toSun;
   varying float far;
@@ -129,7 +129,7 @@ const VERTEX = `
     }
     drawn = floor(time * 12.0) + seed;
     float way = slows > 0.0 ? (1.0 - exp(-slows * time)) / slows : time;
-    vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0) + drift * time;
+    vec3 now = from + velocity * way - vec3(0.0, falls * 0.5 * time * time, 0.0) + drift * time * (1.0 + 2.5 * storm.z);
     vec4 seen = viewMatrix * vec4(now, 1.0);
     far = -seen.z;
     seen.xyz *= 1.0 - min(near / max(-seen.z, 0.1), 0.4);
@@ -151,7 +151,7 @@ const VERTEX = `
       vec2 away = now.xz - storm.xy;
       vec2 swirl = normalize(vec2(-away.y, away.x) + 0.001) * storm.w * exp(-dot(away, away) / 90.0) * 2.5;
       float high = position.y * 0.5 + 0.5;
-      corner += (mat3(viewMatrix) * vec3(0.45 + swirl.x, 0.0, 0.2 + swirl.y)).xy * leans * high * high * stretch;
+      corner += (mat3(viewMatrix) * vec3(0.45 + swirl.x + storm.z * 1.1, 0.0, 0.2 + swirl.y + storm.z * 0.6)).xy * leans * high * high * stretch;
     }
     seen.xy += corner * size;
     gl_Position = projectionMatrix * seen;

@@ -11,6 +11,7 @@ const SWELLS = [
   return { x: Math.cos(angle) * k, z: Math.sin(angle) * k, speed: Math.sqrt(9.81 * k), share }; // long ones are quicker, as on real water
 });
 const HIGHEST = 0.27; // metres, in rain and wind
+const STORMY = 0.5; // so much higher in a storm
 const CALM = 0.24; // of that, in clear air
 const POND_SHARE = 0.12; // small water only ripples
 const BUILD_UP = 0.12; // how quickly wind makes waves
@@ -26,11 +27,11 @@ export const waves = {
   wakeWide: { value: 0 }, // how far its arms go apart for every metre behind her
 };
 
-// rain and snow: how much of it falls, from 0 to 1
-export function updateWaves(dt, time, { rain = 0, snow = 0 } = {}) {
+// rain and snow: how much of it falls, and how strong the storm is, from 0 to 1
+export function updateWaves(dt, time, { rain = 0, snow = 0, storm = 0 } = {}) {
   waves.time.value = time;
   const gusts = 1 + 0.25 * Math.sin(time * 0.11) + 0.15 * Math.sin(time * 0.31);
-  const wanted = HIGHEST * Math.min(1, CALM * gusts + 0.8 * rain + 0.15 * snow);
+  const wanted = HIGHEST * Math.min(1, CALM * gusts + 0.8 * rain + 0.15 * snow) * (1 + STORMY * storm);
   waves.height.value += (wanted - waves.height.value) * (1 - Math.exp(-dt * BUILD_UP));
   for (const round of waves.rounds.value) if (round.w > 0 && (round.z += dt) > ROUND_TIME) round.w = 0;
 }

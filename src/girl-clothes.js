@@ -2,6 +2,7 @@
 // Each one is a tube of rings. The first rings sit on her body, the others hang from them in chains.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
+import { gustPower, WIND_WAY } from './storm.js';
 
 const STEP = 1 / 60;
 const MOST_STEPS = 4; // for one picture, on a slow computer
@@ -34,7 +35,7 @@ const LEATHER = '#4a2f1d';
 const { lerp, clamp } = THREE.MathUtils;
 
 // How strong the storm is at a place, from 0 to 1
-export const stormAt = ({ x, z }, { storm }) => storm.w * Math.exp(-((x - storm.x) ** 2 + (z - storm.y) ** 2) / 300);
+export const stormAt = ({ x, z }, { storm }) => Math.max(storm.w * Math.exp(-((x - storm.x) ** 2 + (z - storm.y) ** 2) / 300), 0.6 * storm.z ** 2);
 
 // Which way the air pushes at a place. wind is as world.js has it.
 export function windAt(place, { time, storm }, push) {
@@ -46,6 +47,9 @@ export function windAt(place, { time, storm }, push) {
   const pull = storm.w * STORM_WIND * Math.exp(-(distance ** 2) / 300) * (1 + 0.4 * Math.sin(time * 9));
   push.x += (-dz / distance) * pull;
   push.z += (dx / distance) * pull;
+  const blows = STORM_WIND * 0.45 * gustPower(storm.z, time);
+  push.x += WIND_WAY.x * blows;
+  push.z += WIND_WAY.z * blows;
   return push;
 }
 

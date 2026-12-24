@@ -14,6 +14,8 @@ import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
 import { createFallingLeaves, createLeavesView, createPetals } from './falling-leaves.js';
+import { createFogHoles } from './fog.js';
+import { answerInFog } from './fog-shader.js';
 import { createFruit, createFruitView } from './fruit.js';
 import { animate, createParrotView, readParrots } from './parrot-view.js';
 import { COUNT, createParrots } from './parrots.js';
@@ -26,12 +28,16 @@ import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
+import { createGusts } from './gusts.js';
 import { createHint, SKY_NAMES } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
 import { LOOKS } from './crop-looks.js';
+import { createThunder, darkness } from './storm.js';
+import { createStrikePlaces, createStrikes } from './storm-strikes.js';
 import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
+import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
@@ -102,6 +108,7 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying, vegetables.lying, vegetables.pecks);
+const gusts = createGusts([fruit.lying, vegetables.lying]);
 const butterflies = createButterflies();
 const wells = createWells(world.buildingSites, {
   onDrop: (point) => effects.splash(point, 1),
@@ -338,6 +345,8 @@ function splashInFall(dt) {
 
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
 function onBlast(point, radius, force) {
+  strikes.touched(point, radius);
+  fogHoles.open(point);
   fruit.shake(point, radius);
   vegetables.blow(point, radius, force);
   butterflies.frighten(point, radius);
@@ -354,6 +363,37 @@ function onBlast(point, radius, force) {
   if (girl && Math.hypot(x, z) < STARTLES) girl.moves.startle(Math.sin(Math.atan2(-x, -z) - player.facing));
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
+}
+
+// The lightning of a storm. It does not call onBlast, so it never pushes her.
+const fogHoles = createFogHoles();
+const thunder = createThunder();
+const findStrike = createStrikePlaces(world.plantSites.filter((site) => !looks[site.look].isStone), world.buildingSites);
+const strikes = createStrikes(world, effects, {
+  onStrike(point, radius) {
+    fogHoles.open(point);
+    fruit.shake(point, radius);
+    world.lilies.blow(point, radius);
+    parrots.frighten(point, player.feet);
+    const [x, z] = [point.x - player.feet.x, point.z - player.feet.z];
+    if (girl && Math.hypot(x, z) < SEES_BOLT) girl.moves.startle(Math.sin(Math.atan2(-x, -z) - player.facing));
+  },
+});
+const SEES_BOLT = 90; // metres; she turns her face away
+function updateThunder(dt) {
+  const night = darkness(day.look);
+  if (thunder.update(dt, { storm: day.look.storm, night }, effects.mayFlash)) strike();
+  world.flash(thunder.way, thunder.power);
+  strikes.update(dt, player.feet);
+}
+function strike() {
+  const place = findStrike(player.eyes, player.yaw);
+  if (!place) return;
+  const { x, z } = place.point;
+  const [dx, dz] = [x - player.feet.x, z - player.feet.z];
+  const far = Math.hypot(dx, dz);
+  thunder.way = { x: dx / far, y: 0.3, z: dz / far };
+  strikes.strike(place, darkness(day.look));
 }
 
 // What is around her that she answers to, see girl-moves.js. A new look for birds twice a second.
@@ -508,6 +548,7 @@ renderer.setAnimationLoop(() => {
   updateStructures(world.structures, dt, day.look.rain);
   physics.update(dt);
   if (isPlaying) day.update(dt);
+  updateThunder(isPlaying ? dt : 0);
   world.update(dt, player.feet, player.velocity);
   splashInFall(dt);
   chimneySmoke.update(dt, player.feet);
@@ -522,6 +563,7 @@ renderer.setAnimationLoop(() => {
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   vegetables.update(dt, world.wind.storm);
+  gusts.update(dt, player.feet, world.wind.storm);
   pieceRenderer.draw([...world.structures, ...world.houseLife.asleep], world.wind);
   world.draw(camera);
   leavesView.draw();
@@ -531,10 +573,13 @@ renderer.setAnimationLoop(() => {
   fruitView.draw(camera.position, world.wind);
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
+  fogHoles.update(dt, { storm: world.wind.storm, feet: player.feet, velocity: player.velocity });
+  answerInFog(fogHoles.list, effects.lamp);
+  picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.moment.purple, day.look.stars);
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

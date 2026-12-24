@@ -6,6 +6,7 @@ import { courses, groundHeight, flowAt, waterAt } from './ground.js';
 import { reedsAt } from './meadow.js';
 import { waveHeight } from './waves.js';
 import { createPaint } from './paint.js';
+import { gustPower } from './storm.js';
 import { looks } from './trees.js';
 
 const MOST = 200;
@@ -13,6 +14,9 @@ const SEEN = 34; // metres
 const CALM_EVERY = 0.4; // seconds between two leaves
 const GUST_EVERY = 13;
 const GUST_FOR = 2.5;
+const STORM_LEAVES = 22;
+const STORM_WIND = 9;
+const BLOWN_UP = 0.5; // of the lying leaves, in a second of a storm
 const GUST_LEAVES = 9; // times as many as in calm air
 const FALL = 1; // metres per second
 const WIND = new THREE.Vector3(0.5, 0, 0.2);
@@ -83,8 +87,8 @@ export function createFallingLeaves(sites) {
     add(place, colorOf(site), { isNeedle: site.look === 'pine' });
   }
 
-  function shed(dt, feet, isGust) {
-    wait -= dt * (isGust ? GUST_LEAVES : 1);
+  function shed(dt, feet, isGust, gale) {
+    wait -= dt * ((isGust ? GUST_LEAVES : 1) + STORM_LEAVES * gale);
     if (wait > 0) return;
     wait = CALM_EVERY * (0.6 + Math.random() * 0.8);
     const near = trees.filter(({ site }) => Math.hypot(site.x - feet.x, site.z - feet.z) < SEEN);
@@ -148,7 +152,7 @@ export function createFallingLeaves(sites) {
   function fly(leaf, dt, isGust, storm) {
     const { position, velocity, phase } = leaf;
     const swing = Math.sin(time * 2.6 + phase);
-    air.copy(WIND).multiplyScalar(isGust ? GUST_WIND : 1);
+    air.copy(WIND).multiplyScalar((isGust ? GUST_WIND : 1) + STORM_WIND * gustPower(storm.z, time));
     air.x += swing * 0.9 * Math.cos(phase);
     air.z += swing * 0.9 * Math.sin(phase);
     air.y = -FALL * (leaf.isNeedle ? 1.6 : 0.6 + 0.6 * Math.abs(swing));
@@ -204,11 +208,11 @@ export function createFallingLeaves(sites) {
       }
     },
 
-    // storm holds the storm's x and z, and its strength in w.
+    // storm holds the storm's x and z, and its strength in w; in z the wind of the weather.
     update(dt, feet, velocity, storm) {
       time += dt;
       const isGust = time % GUST_EVERY > GUST_EVERY - GUST_FOR;
-      shed(dt, feet, isGust);
+      shed(dt, feet, isGust, storm.z);
       trees.forEach(noticeHurt);
       const isRunning = velocity.length() > RUN_SPEED;
       for (const leaf of leaves) {
@@ -216,6 +220,7 @@ export function createFallingLeaves(sites) {
           whirlUp(leaf, ball(1.2).addScaledVector(velocity, 0.35).setY(2 + Math.random() * 2));
         }
         if (leaf.isLying && storm.w > 0 && Math.hypot(leaf.position.x - storm.x, leaf.position.z - storm.y) < STORM_REACH * 0.7) whirlUp(leaf, ball(1).setY(3));
+        if (leaf.isLying && Math.random() < BLOWN_UP * storm.z ** 2 * dt) whirlUp(leaf, ball(1).setY(2.5));
         if (leaf.isLying) lie(leaf, dt);
         else fly(leaf, dt, isGust, storm);
       }

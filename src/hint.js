@@ -13,7 +13,7 @@ const NO_HAND = 'Haath camera ke saamne lao';
 // What the line says after the keys for time and weather
 export const SKY_NAMES = {
   morning: 'Subah', day: 'Din', evening: 'Shaam', night: 'Raat',
-  clear: 'Saaf mausam', rain: 'Baarish', snow: 'Barf',
+  clear: 'Saaf mausam', rain: 'Baarish', storm: 'Toofani baarish', snow: 'Barf', fog: 'Dhund',
 };
 
 export function createHint() {
