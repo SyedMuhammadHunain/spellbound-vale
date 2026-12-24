@@ -1,6 +1,7 @@
 // Black hole: a ball without light that pulls everything near into one point, where it is gone.
 import * as THREE from 'three';
 import { collapse, loosen, vanish } from './debris.js';
+import { hitFoes } from './foes.js';
 import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { addRound } from './waves.js';
 
@@ -60,6 +61,7 @@ export function createBlackHole({ camera, world, effects, fliers, onMagic, onPul
       if (structure.center.distanceTo(position) > 45) continue;
       for (const piece of structure.pieces) {
         const { state } = piece;
+        if (structure.foe && state === 'solid') continue;
         if (piece.isFixed || state === 'held' || state === 'returning' || state === 'gone' || state === 'swallowed') continue;
         const distance = piece.position.distanceTo(position);
         if (state === 'loose') inAir += 1;
@@ -155,7 +157,10 @@ export function createBlackHole({ camera, world, effects, fliers, onMagic, onPul
       world.setStorm(position, clamp(Math.min(age / 0.8, (LASTS - age) / 0.8), 0, 1));
       sleepers.wakeNear(position, hole.reach * 0.9);
       stretch(dt, position);
-      if (age < LASTS - CLOSES_IN) pull(dt);
+      if (age < LASTS - CLOSES_IN) {
+        hitFoes(structures, position, hole.reach * 0.8, 'hole', dt);
+        pull(dt);
+      }
       swallowFliers(position);
       onPull(position, hole.reach, dt);
       if (fieldFire.count > 0) fieldFire.putOut(position, Math.min(QUENCHES, hole.reach));

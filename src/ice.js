@@ -21,6 +21,8 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 const between = (least, most) => least + Math.random() * (most - least);
 const UP = new THREE.Vector3(0, 1, 0);
 
+const hitsFoe = ({ pieces }, point) => pieces.some((p) => p.state === 'solid' && p.position.distanceTo(point) < REACH * 0.7);
+
 // meets(point) says whether something stands there.
 export function createIce({ world, effects, meets, onMagic, onHit = () => {} }) {
   const { structures, sleepers, meadow, fieldFire } = world;
@@ -75,8 +77,12 @@ export function createIce({ world, effects, meets, onMagic, onHit = () => {} }) 
     }
     sleepers.wakeNear(point, REACH);
     const pieces = new Map(); // piece → the middle of its thing
-    for (const structure of structures) {
+    for (const structure of [...structures]) {
       if (structure.center.distanceTo(point) > 45) continue;
+      if (structure.foe?.isAlive) {
+        if (hitsFoe(structure, point)) for (const piece of structure.foe.freeze(point)) pieces.set(piece, structure.center);
+        continue;
+      }
       const isWhole = structure.kind === 'tree' || structure.kind === 'stone';
       const near = structure.pieces.filter((p) => p.position.distanceTo(point) < REACH + p.radius * 0.5);
       if (near.length === 0) continue;

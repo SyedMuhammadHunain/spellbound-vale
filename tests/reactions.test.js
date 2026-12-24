@@ -80,7 +80,7 @@ test('a key or a spell ends every reaction at once', () => {
   }
 });
 
-test('the same reaction does not come again within 20 seconds, also when it was cut short', () => {
+test('the same reaction does not come again within 20 seconds, also when it was cut short; only every hit of a fight shows', () => {
   assert.ok(AGAIN >= 20);
   for (const name of Object.keys(REACTIONS)) for (const isCut of [false, true]) {
     const { reactions, live } = setup();
@@ -94,7 +94,7 @@ test('the same reaction does not come again within 20 seconds, also when it was 
       if (isCut && now && starts.length === 1) reactions.stop();
     }
     assert.ok(starts.length >= 2, `${name} comes again later`);
-    for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 20, `${name} after ${starts[i] - starts[i - 1]} s`);
+    for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= (name === 'stagger' ? 1 : 20), `${name} after ${starts[i] - starts[i - 1]} s`);
   }
 });
 

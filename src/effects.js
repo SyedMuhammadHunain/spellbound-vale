@@ -125,9 +125,11 @@ export function createEffects(scene, storm, daylight) {
       this.puff(point, 1, 0.1, 0.25 + size * 0.5);
     },
 
+    haze: 1, // how much smoke and dust there is, from 0 to 1; less in a fight
+
     // Dust
     puff(point, count, spread, size, kind = 'dust') {
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < Math.ceil(count * effects.haze); i++) {
         place.copy(point).add(velocity.set(random(spread), random(spread), random(spread)));
         strokes.add(kind, place, velocity.set(random(1.2), between([1, 3]), random(1.2)), size * between([0.4, 0.8]), between([0.9, 1.8]));
       }
@@ -392,7 +394,7 @@ export function createEffects(scene, storm, daylight) {
       strokes.add(isFire ? 'ring' : 'boltRing', point, STILL, isFire ? 6 : 4.5, 0.32);
       throwOut(isFire ? 'ray' : 'boltRay', point, isFire ? 26 : 34, { speed: [9, 22], size: [0.09, 0.2], life: [0.35, 0.8] });
       if (isFire) throwOut('fire', point, 22, { spread: 1.2, speed: [3, 13], size: [0.7, 1.5], life: [0.3, 0.55], delay: [0.03, 0.1] });
-      throwOut('smoke', point, isFire ? 22 : 10, { spread: 1.4, speed: [1.5, 5.5], size: [0.7, 1.5], life: [1.3, 2.2], up: 0.7, delay: [0.12, 0.35] });
+      throwOut('smoke', point, Math.round((isFire ? 22 : 10) * effects.haze), { spread: 1.4, speed: [1.5, 5.5], size: [0.7, 1.5], life: effects.haze < 1 ? [0.5, 0.9] : [1.3, 2.2], up: 0.7, delay: [0.12, 0.35] });
     },
 
     mark: marks.add,

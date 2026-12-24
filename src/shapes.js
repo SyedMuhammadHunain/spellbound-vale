@@ -1,6 +1,7 @@
 // The shapes that pieces are made of. Each fits into a box of one metre;
 // a piece's scale gives its real size.
 import * as THREE from 'three';
+import { creatureShapes, isGlowing } from './creature-forms.js';
 import { BROWN, LOOKS } from './crop-looks.js';
 import { cropShapes } from './crop-shapes.js';
 import { chance } from './ground.js';
@@ -203,6 +204,7 @@ const plain = {
   log: (isWhole) => new THREE.CylinderGeometry(LOG_TAPER / 2, 0.5, 1, 8, 1, isWhole),
   trunk: (isWhole) => new THREE.CylinderGeometry(TRUNK_TAPER / 2, 0.5, 1, 8, 1, isWhole), // its parts fit on each other
   leaves: leavesGeometry,
+  ...creatureShapes,
   fruit: fruitGeometry,
   ...Object.fromEntries(Object.keys(cropShapes).filter((name) => name.endsWith('-loose')).map((name) => [`crop-${name.slice(0, -6)}`, () => cropGeometry(name.slice(0, -6))])),
   fir: () => branchesGeometry(FIR_BRANCHES, 0.2, [[0.02, 0, 1], [0.3, 0.3, 0.55], [0.5, 1, 0]]),
@@ -210,7 +212,7 @@ const plain = {
 };
 
 // Which material of foliage.js a shape needs
-export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane', room: 'pane' }[shape] ?? 'solid');
+export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane', room: 'pane' }[shape] ?? (isGlowing(shape) ? 'glow' : 'solid'));
 
 // White; a piece brings its own colour.
 function withColor(geometry) {

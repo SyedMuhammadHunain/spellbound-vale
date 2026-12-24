@@ -711,6 +711,7 @@ export function createGirl({ scene: root, animations }) {
     clothes: clothes.group,
     moves, // what she does by herself, see girl-moves.js
     reactions, // and how she answers, see reactions.js
+    headAt, // where her head is now
     extras: extras.group,
     damp, // how wet and how snowy she is
     broom,

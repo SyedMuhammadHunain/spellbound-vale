@@ -91,14 +91,20 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
     const { position, radius } = ball;
     let sparks = MOST_SPARKS;
     sleepers.wakeNear(position, radius + 0.5);
-    for (const structure of structures) {
+    for (const structure of [...structures]) {
       if (structure.center.distanceTo(position) > 45) continue;
       let isHurt = false;
+      const { foe } = structure;
       for (const piece of structure.pieces) {
         if (piece.isFixed || piece.state === 'held' || piece.state === 'gone' || distanceTo(piece, position) > radius) continue;
+        if (foe?.isAlive && foe.keeps(piece)) continue;
         if (piece.frozen > 0) crack(structure, piece.position);
         if (sparks-- > 0) effects.erased(piece.position, ball.velocity);
         vanish(piece);
+        if (foe?.isAlive && !ball.touched.has(foe)) {
+          ball.touched.add(foe);
+          foe.hit(piece.position, 'ball');
+        }
         isHurt = structure.kind !== 'fruit';
       }
       if (isHurt) collapse(structure);
@@ -157,7 +163,7 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
 
     cast() {
       if (ball) return;
-      ball = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), radius: 0, age: 0, way: 0, isGrowing: true, nextErase: 0, nextTold: 0, nextSplash: 0 };
+      ball = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), radius: 0, age: 0, way: 0, isGrowing: true, nextErase: 0, nextTold: 0, nextSplash: 0, touched: new Set() };
       hold(ball.position);
     },
 

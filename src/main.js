@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createDizzyStars } from './dizzy-stars.js';
 import { createDay } from './day.js';
 import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
@@ -49,6 +50,7 @@ import { createStrikePlaces, createStrikes } from './storm-strikes.js';
 import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
+import { createCombat } from './combat.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
@@ -189,7 +191,7 @@ const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
 const sceneView = createSceneView(scene, effects, camera.position);
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
-const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn });
+const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -266,9 +268,30 @@ const menu = createMenu($('#menu'), (spell) => {
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime });
 
 const hint = createHint();
+const dizzyStars = createDizzyStars(scene);
+const combat = createCombat({
+  scene, camera, world, effects, player, forget,
+  say: (text, seconds) => hint.say(text, seconds),
+  elements: { life: $('#life'), dangers: $('#dangers'), hurt: $('#hurt') },
+  onHurt(push, isGround) {
+    view.shake(push.length());
+    if (!isGround) girl?.reactions.react('stagger');
+  },
+  onLastBlow: scenes.full,
+  onFall() {
+    const isSeen = girl && view.isBehind && !view.isInEyes;
+    player.swoon(isSeen ? physics.addLimpBody(girl.limbs(), player.velocity.clone().multiplyScalar(0.4)) : null);
+  },
+  onStand: player.standAt,
+  onGift: () => caster.gift(),
+  onWon() {
+    story.quests.happened('ring');
+    girl?.reactions.react('dance');
+  },
+});
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
-const things = [story.talk];
+const things = [story.talk, combat.stone];
 const nearThing = () => (player.isUp ? things.find((thing) => thing.isNear(player.feet)) : null);
 const useNear = () => nearThing()?.use();
 function updateHint(now, seesHand) {
@@ -317,6 +340,7 @@ addEventListener('keydown', (event) => {
   }
   if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? HINTS.slow : HINTS.normal, 3);
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
+  if (event.code === 'KeyQ' && !event.repeat) combat.leap();
   if (event.code === 'KeyT' && !event.repeat) hint.say(SKY_NAMES[day.nextTime()], 3);
   if (event.code === 'KeyG' && !event.repeat) hint.say(SKY_NAMES[day.nextWeather()], 3);
   if (event.code === 'KeyE' && !event.repeat) useNear();
@@ -594,6 +618,7 @@ function updateReactions(dt) {
   }
   if (player.isUp && !wasUp) reactions.react('thrown');
   wasUp = player.isUp;
+  if (combat.isInDanger) reactions.react('afraid');
   if (nearMiss.update(dt, world.structures, player.feet) && player.isUp) reactions.react('miss');
   const shining = shiningInSky();
   around.star = shining?.kind === 'star' ? shining.direction : null;
@@ -735,9 +760,11 @@ renderer.setAnimationLoop(() => {
   if (isPlaying) updateSlash(seen, button, now, dt);
   // Her own steps, her mouse and what she has cast go on in real time; the world can hold its breath.
   scenes.update(dt);
-  const worldDt = dt * scenes.world;
-  const magicDt = dt * scenes.magic;
+  const worldDt = dt * scenes.world * combat.fight.pace; // slower too after a leap at the last moment
+  const magicDt = dt * scenes.magic * combat.fight.pace;
   spells.update(dt, now, { world: worldDt, magic: magicDt });
+  combat.update(worldDt, dt, { hasCamera, isCalm: view.isCalm });
+  dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
   updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
   physics.update(worldDt);
   if (isPlaying) day.update(worldDt);
@@ -779,5 +806,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }
