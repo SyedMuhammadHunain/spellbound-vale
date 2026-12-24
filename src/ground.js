@@ -120,9 +120,6 @@ export function flowAt(x, z) {
 
 export const waterHeight = (pond) => pond.height;
 
-// The water goes up and down a little
-export const waveHeight = (pond, time) => waterHeight(pond) + (pond.isRiver ? 0 : Math.sin(time * 1.3 + pond.x) * 0.04);
-
 export function isUnderwater(x, y, z) {
   const pond = waterAt(x, z);
   return Boolean(pond) && y <= waterHeight(pond);

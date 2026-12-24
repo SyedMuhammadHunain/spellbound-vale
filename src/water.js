@@ -1,34 +1,56 @@
 // The surface of the ponds and lakes, and the rings on it after a splash.
 import * as THREE from 'three';
 import { lightDirection } from './day.js';
-import { pondRadius, PONDS, waterAt, waterHeight, waveHeight } from './ground.js';
+import { pondRadius, PONDS, waterAt, waterHeight } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
 import { createRiverView } from './river-view.js';
+import { lapOf, SWELL, swellShare, swellUniforms, updateWaves } from './waves.js';
 
 const RING_COUNT = 12;
 const RING_TIME = 2.2;
 
-// Up to the uneven shore, and a little further below the land
+// Rings from the middle to the uneven shore, fine enough for the waves. swell: how much of the waves is there
 function waterGeometry(pond) {
-  const shape = new THREE.Shape();
-  for (let i = 0; i <= 96; i++) {
-    const angle = (i / 96) * Math.PI * 2;
-    const radius = pondRadius(pond, angle);
-    shape.lineTo(Math.cos(angle) * radius, -Math.sin(angle) * radius);
+  const [around, rings] = pond.wobble ? [160, Math.round(pond.r)] : [64, 8];
+  const [position, normal, swell, index] = [[], [], [], []];
+  for (let r = 0; r <= rings; r++) {
+    for (let i = 0; i <= around; i++) {
+      const angle = (i / around) * Math.PI * 2;
+      const radius = pondRadius(pond, angle) * (r / rings);
+      const [x, z] = [Math.cos(angle) * radius, Math.sin(angle) * radius];
+      position.push(x, 0, z);
+      normal.push(0, 1, 0);
+      swell.push(swellShare(pond, pond.x + x, pond.z + z));
+      if (r === 0 || i === 0) continue;
+      const n = r * (around + 1) + i;
+      index.push(n, n - 1, n - around - 2, n, n - around - 2, n - around - 1);
+    }
   }
-  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+  const geometry = new THREE.BufferGeometry().setIndex(index);
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  return geometry.setAttribute('swell', new THREE.Float32BufferAttribute(swell, 1));
 }
 
 // Turquoise where it is shallow, blue where it is deep, a white line along the shore, and
 // glints of the sun. groundUniforms tell how deep it is.
 function createWaterMaterial(groundUniforms, glint, path, rain) {
-  return extend(createPaint({ transparent: true }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain }, {
+  return extend(createPaint({ transparent: true }), { ...groundUniforms, ...swellUniforms, sun: { value: lightDirection }, glint: { value: glint }, path, rain }, {
     weather: 'water',
-    vertexHead: 'varying vec3 spot;',
-    replaceInVertex: { begin_vertex: 'vec3 transformed = position; spot = (modelMatrix * vec4(position, 1.0)).xyz;' },
+    vertexHead: `attribute float swell; varying float swellHere; varying vec3 spot; ${SWELL}`,
+    replaceInVertex: {
+      begin_vertex: `
+        vec3 transformed = position;
+        spot = (modelMatrix * vec4(position, 1.0)).xyz;
+        swellHere = swell;
+        transformed.y += swell * swellAt(spot.xz).y;
+        spot.y += swell * swellAt(spot.xz).y;`,
+    },
     fragmentHead: `
       varying vec3 spot;
+      varying float swellHere;
+      ${SWELL}
       uniform vec3 sun;
       uniform vec3 glint;
       uniform float path;
@@ -66,20 +88,26 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
         float deep = max(spot.y - texture2D(heightMap, onMap(spot.xz)).r, 0.0);
         vec3 toEye = normalize(cameraPosition - spot);
         float away = length(cameraPosition - spot);
-        float flatness = pow(1.0 - max(toEye.y, 0.0), 3.0);
+        vec3 wave = swellAt(spot.xz) * swellHere;
+        vec3 crest = normalize(vec3(-wave.x, 1.0, -wave.z));
+        float flatness = pow(1.0 - clamp(dot(toEye, normalize(crest * vec3(2.0, 1.0, 2.0))), 0.0, 1.0), 3.0);
         vec3 water = mix(vec3(0.16, 0.72, 0.66), vec3(0.03, 0.38, 0.62), smoothstep(0.1, 1.5, deep));
         water = mix(water, vec3(0.36, 0.7, 0.93), flatness * 0.55);
+        float raised = wave.y / 0.2;
+        water *= 1.0 + 0.3 * smoothstep(0.1, 0.5, raised) - 0.2 * smoothstep(-0.1, -0.5, raised);
+        float torn = sin(spot.x * 5.1 + 2.0 * sin(spot.z * 2.3)) * sin(spot.z * 4.3 - 2.0 * sin(spot.x * 1.7 + time * 0.5));
+        float comb = smoothstep(0.42, 0.5, raised + 0.12 * torn) * smoothstep(0.085, 0.06, length(wave.xz) + 0.03 * torn); // thin white crests in rough water
         float near = 1.0 - smoothstep(25.0, 90.0, away);
         float net = near > 0.0 ? netAt(spot.xz * 0.55 + sin(spot.zx * 0.4 + time * 0.3) * 0.25) * near : 0.0;
         water += vec3(0.12, 0.2, 0.18) * net * (1.0 - 0.6 * smoothstep(0.4, 1.6, deep));
         if (rain > 0.0 && away < 50.0) water += vec3(0.35, 0.42, 0.45) * (dropsAt(spot.xz * 1.4) + dropsAt(spot.xz * 2.3 + 7.3)) * smoothstep(50.0, 20.0, away);
         float lap = 0.1 + 0.05 * sin(time * 1.1 + spot.x * 0.35 + spot.z * 0.27);
-        float foam = 1.0 - smoothstep(lap, lap + 0.05, deep);
+        float foam = max(1.0 - smoothstep(lap, lap + 0.05, deep), comb * 0.75);
         diffuseColor.rgb = mix(water, vec3(0.93, 1.0, 1.0), foam * 0.85);
         diffuseColor.a = max(mix(0.62, 0.93, smoothstep(0.0, 1.3, deep)), max(foam * 0.8, flatness));`,
       emissivemap_fragment: `
         vec2 ripple = vec2(sin(spot.x * 2.1 + time * 1.7) + sin(spot.z * 3.3 - time * 1.3 + spot.x), sin(spot.z * 2.6 + time * 1.5) + sin(spot.x * 2.9 + time * 1.1 - spot.z));
-        vec3 face = normalize(vec3(ripple.x * 0.07, 1.0, ripple.y * 0.07));
+        vec3 face = normalize(vec3(ripple.x * 0.07 - wave.x, 1.0, ripple.y * 0.07 - wave.z));
         float mirror = pow(max(dot(reflect(-toEye, face), sun), 0.0), 160.0);
         totalEmissiveRadiance += glint * smoothstep(0.35, 0.6, mirror);
         // Flat strokes of light towards a low sun or the moon
@@ -94,11 +122,22 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
 // Rings that spread after a splash. Only a picture; they push nothing.
 function createRings(scene, daylight) {
   const geometry = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
+  // They lie on the waves.
+  const onWaves = (material, share) => {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, swellUniforms, { share });
+      shader.vertexShader = `uniform float share; ${SWELL}\n${shader.vertexShader}`
+        .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += share * swellAt((modelMatrix * vec4(position, 1.0)).xz).y;');
+    };
+    return material;
+  };
   const rings = Array.from({ length: RING_COUNT }, () => {
-    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const share = { value: 0 };
+    const material = onWaves(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), share);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.visible = false;
     mesh.age = Infinity;
+    mesh.share = share;
     scene.add(mesh);
     return mesh;
   });
@@ -112,14 +151,16 @@ function createRings(scene, daylight) {
         ring.strength = Math.min(1, strength / 8);
       }
     },
-    update(dt, time) {
+    update(dt) {
       for (const ring of rings) {
         ring.age += dt;
         const pond = waterAt(ring.position.x, ring.position.z);
         ring.visible = Boolean(pond) && ring.age > 0 && ring.age < RING_TIME;
         if (!ring.visible) continue;
-        ring.position.y = waveHeight(pond, time) + 0.03;
-        ring.scale.setScalar(0.3 + ring.age * (1 + ring.strength));
+        ring.position.y = waterHeight(pond) + lapOf(pond) + 0.03;
+        const wide = 0.3 + ring.age * (1 + ring.strength);
+        ring.scale.set(wide, 1, wide);
+        ring.share.value = swellShare(pond, ring.position.x, ring.position.z);
         ring.material.color.set('#e8fbff').multiply(daylight);
         ring.material.opacity = 0.6 * (1 - ring.age / RING_TIME) * (0.4 + ring.strength);
       }
@@ -144,10 +185,11 @@ export function createWater(scene, groundUniforms, look) {
   return {
     addRings: rings.add,
     update(dt, time) {
+      updateWaves(dt, time, look);
       path.value = look.path;
       rain.value = look.rain;
-      surfaces.forEach((surface, i) => { surface.position.y = waveHeight(PONDS[i], time); });
-      rings.update(dt, time);
+      surfaces.forEach((surface, i) => { surface.position.y = waterHeight(PONDS[i]) + lapOf(PONDS[i]); });
+      rings.update(dt);
     },
   };
 }

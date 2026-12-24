@@ -6,7 +6,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
-import { groundHeight, flowAt, waterAt, WALK_RADIUS, waveHeight } from './ground.js';
+import { groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
+import { waveHeight } from './waves.js';
 import { createLandBlocks } from './land-blocks.js';
 import { cornersOf } from './shapes.js';
 
@@ -136,7 +137,6 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   const parts = new Set(); // made by join() in debris.js
   let unspent = 0;
   let stillTime = 0;
-  let time = 0;
 
   function removeBody(piece) {
     const { body } = piece;
@@ -179,6 +179,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     body.to = { position: position.clone(), rotation: rotation.clone() };
     body.anchor = position.clone(); // where it was when it last really moved
     body.calmFor = 0;
+    body.rides = null; // how high the wave below it was, if it floats on a lake
     moving.add(piece);
     land.need(position.x, position.z, LAND_UNDER);
     movers.set(body.rigid.handle, body);
@@ -322,7 +323,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   function float(rigid, piece, position) {
     const pond = waterAt(position.x, position.z);
     if (!pond) return 0;
-    const surface = waveHeight(pond, time);
+    const surface = waveHeight(pond, position.x, position.z);
     const size = piece.leaf ? piece.scale.y / 2 : Math.min(piece.scale.x, piece.scale.y, piece.scale.z);
     const share = THREE.MathUtils.clamp((surface - position.y) / size + 0.5, 0, 1);
     if (share > 0.3 && piece.burning > 0) piece.burning = 0.001; // water puts it out
@@ -331,6 +332,21 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       rigid.applyImpulseAtPoint({ x: 0, y: -GRAVITY * volume * share * STEP, z: 0 }, position, materialOf(piece) !== 'stone');
     }
     return share;
+  }
+
+  // Not a stone, nothing that touches the bottom, and not in the river, which takes things along
+  const floatsFreely = (piece, { x, y, z }) => (
+    materialOf(piece) !== 'stone' && !flowAt(x, z) && y - groundHeight(x, z) > Math.min(piece.radius ?? 0.5, 0.5) + 0.05);
+
+  // What rests on a lake costs the engine nothing. It is only lifted with the waves.
+  function ride(body) {
+    const { rigid, from, to } = body;
+    const { x, z } = to.position;
+    const wave = waveHeight(waterAt(x, z), x, z);
+    to.position.y += wave - body.rides;
+    body.rides = wave;
+    from.position.copy(to.position);
+    rigid.setTranslation(to.position, false);
   }
 
   // The waterfall takes everything down with it, and puts out fire.
@@ -351,7 +367,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const slow = Math.exp(-WATER_DRAG * share * STEP);
       const speed = jolt.copy(rigid.linvel());
       if (!thing.isWet && -speed.y > SPLASH_SPEED) {
-        onSplash(place.copy(position).setY(waveHeight(waterAt(position.x, position.z), time)).clone(), -speed.y);
+        onSplash(place.copy(position).setY(waveHeight(waterAt(position.x, position.z), position.x, position.z)).clone(), -speed.y);
       }
       speed.multiplyScalar(slow);
       const flow = flowAt(position.x, position.z);
@@ -522,7 +538,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         rigid.setLinvel(speed, true);
       }
       const pond = waterAt(x, z);
-      const isWet = Boolean(pond) && after.position.y < waveHeight(pond, time);
+      const isWet = Boolean(pond) && after.position.y < waveHeight(pond, x, z);
       if (pond) slowInWater(limb, after.position, isWet ? 1 : 0);
       carryDown(rigid, null, after.position);
     }
@@ -542,7 +558,6 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
   function step() {
     world.numSolverIterations = moving.size > MANY ? 2 : 4;
-    time += STEP;
     land.update(STEP);
     untilTidy -= STEP;
     if (untilTidy <= 0) tidyLand();
@@ -556,22 +571,30 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const { rigid, from, to } = body;
       from.position.copy(to.position);
       from.rotation.copy(to.rotation);
-      if (rigid.isSleeping()) continue;
+      if (rigid.isSleeping()) {
+        if (body.rides !== null) ride(body);
+        continue;
+      }
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       noticeHit(rigid, body.before, []);
-      slowInWater(body, to.position, float(rigid, piece, to.position));
+      const share = float(rigid, piece, to.position);
+      slowInWater(body, to.position, share);
+      const wave = share > 0 && share < 1 && floatsFreely(piece, to.position) ? waveHeight(waterAt(to.position.x, to.position.z), to.position.x, to.position.z) : null;
       carryDown(rigid, piece, to.position);
       body.earlier.copy(body.before);
       body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());
       to.rotation.copy(rigid.rotation());
-      if (body.anchor.distanceTo(to.position) > TREMBLE) {
+      // On a lake only what it does besides going up and down with the waves counts.
+      const away = Math.hypot(body.anchor.x - to.position.x, wave === null ? body.anchor.y - to.position.y : 0, body.anchor.z - to.position.z);
+      body.rides = wave;
+      if (away > TREMBLE) {
         body.anchor.copy(to.position);
         body.calmFor = 0;
       } else body.calmFor += STEP;
       const { x, y, z } = rigid.linvel();
-      if (body.calmFor < TREMBLE_TIME) fastest = Math.max(fastest, Math.hypot(x, y, z));
+      if (body.calmFor < TREMBLE_TIME) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
     }
     stillTime = fastest < STILL ? stillTime + STEP : 0;
     if (stillTime > 1) for (const { body } of moving) body.rigid.sleep();
@@ -596,7 +619,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     for (const piece of moving) {
       const { rigid, from, to, velocity, spin } = piece.body;
       const isAsleep = rigid.isSleeping();
-      if (isAsleep && piece.state === 'resting') continue;
+      if (isAsleep && piece.state === 'resting' && piece.body.rides === null) continue;
       piece.state = isAsleep ? 'resting' : 'loose';
       piece.position.lerpVectors(from.position, to.position, isAsleep ? 1 : share);
       piece.rotation.slerpQuaternions(from.rotation, to.rotation, isAsleep ? 1 : share);

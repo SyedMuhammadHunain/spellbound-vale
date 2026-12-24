@@ -43,7 +43,7 @@ export const BUMPS = `
   }`;
 
 export function createRiverView(scene, groundUniforms, glint) {
-  const material = extend(createPaint({ transparent: true, side: THREE.DoubleSide }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint } }, {
+  const material = extend(createPaint({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint } }, {
     weather: 'water',
     vertexHead: 'attribute vec4 stream; attribute float white; varying vec4 flow; varying float wild; varying vec3 spot;',
     replaceInVertex: { begin_vertex: 'vec3 transformed = position; flow = stream; wild = white; spot = position;' },
@@ -82,6 +82,7 @@ export function createRiverView(scene, groundUniforms, glint) {
   for (const row of courses) {
     const water = new THREE.Mesh(ribbonGeometry(row), material);
     water.receiveShadow = true;
+    water.renderOrder = 1; // on the lake it runs into
     scene.add(water);
   }
 }

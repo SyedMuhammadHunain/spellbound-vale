@@ -2,7 +2,8 @@
 // Under blossom trees petals drift down instead.
 import * as THREE from 'three';
 import { isDamaged } from './debris.js';
-import { groundHeight, flowAt, waterAt, waveHeight } from './ground.js';
+import { groundHeight, flowAt, waterAt } from './ground.js';
+import { waveHeight } from './waves.js';
 import { createPaint } from './paint.js';
 import { looks } from './trees.js';
 
@@ -108,7 +109,7 @@ export function createFallingLeaves(sites) {
       if (flow) position.addScaledVector(air.set(flow.x, 0, flow.z), dt);
       if (flow) leaf.lyingFor -= dt * 0.8; // it goes a long way
       const pond = waterAt(position.x, position.z);
-      if (pond) position.y = waveHeight(pond, time) + 0.03;
+      if (pond) position.y = waveHeight(pond, position.x, position.z) + 0.03;
       else leaf.isAfloat = false;
     }
     leaf.lyingFor += dt;
@@ -134,7 +135,7 @@ export function createFallingLeaves(sites) {
     position.addScaledVector(velocity, dt);
     leaf.turn += dt * (1 + velocity.length() * 0.6);
     const pond = waterAt(position.x, position.z);
-    const floor = pond ? waveHeight(pond, time) + 0.03 : groundHeight(position.x, position.z) + LIES_HIGH;
+    const floor = pond ? waveHeight(pond, position.x, position.z) + 0.03 : groundHeight(position.x, position.z) + LIES_HIGH;
     if (position.y > floor) return;
     position.y = floor;
     velocity.set(0, 0, 0);
