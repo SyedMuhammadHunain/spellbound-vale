@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createPieceRenderer, explode, rebuild, updateStructures } from '../src/debris.js';
+import { createHouseLife } from '../src/house-life.js';
 import { createShapeGeometry } from '../src/shapes.js';
 import { drawnScale, MATTERS } from '../src/surface.js';
 import { createPlant } from '../src/trees.js';
@@ -43,7 +44,8 @@ test('asleep and awake, the shader is told the same about every piece', () => {
   const scene = new THREE.Scene();
   createVillageView(scene, [site], materials);
   const joined = scene.children.filter((m) => m.geometry.attributes.matter);
-  const { pieces, center } = site.create();
+  const { pieces: all, center } = site.create();
+  const pieces = all.filter((p) => !p.lives);
   const awake = new THREE.Scene();
   createPieceRenderer(awake, materials).draw([{ kind: 'house', pieces, center }], { time: 0, storm: new THREE.Vector4() });
   const told = (list) => [...new Set(list.map((v) => v.toFixed(3)))].sort();
@@ -53,6 +55,9 @@ test('asleep and awake, the shader is told the same about every piece', () => {
   const sizes = joined.flatMap((m) => [...m.geometry.attributes.size.array]);
   const drawn = pieces.filter((p) => p.shape !== 'pane').flatMap((p) => drawnScale(p.scale, false, new THREE.Vector3()).toArray());
   assert.deepEqual(told(sizes), told(drawn));
+  // What lives is drawn by one renderer, asleep and awake. It only has to get the same pieces.
+  const [living] = createHouseLife([site], []).asleep;
+  assert.deepEqual(living.pieces.map((p) => [p.shape, p.matter, ...p.scale.toArray()]), all.filter((p) => p.lives).map((p) => [p.shape, p.matter, ...p.scale.toArray()]));
 });
 
 test('more pieces of one shape than there is room for keep what they are made of', () => {
@@ -91,6 +96,6 @@ test('the ends of the logs of a sleeping cabin are closed', () => {
   const scene = new THREE.Scene();
   createVillageView(scene, [site], materials);
   const drawn = scene.children.filter((m) => m.geometry.attributes.matter).reduce((sum, m) => sum + m.geometry.attributes.position.count, 0);
-  const wanted = site.create().pieces.filter((p) => p.shape !== 'pane').reduce((sum, p) => sum + createShapeGeometry(p.shape).attributes.position.count, 0);
+  const wanted = site.create().pieces.filter((p) => p.shape !== 'pane' && !p.lives).reduce((sum, p) => sum + createShapeGeometry(p.shape).attributes.position.count, 0);
   assert.equal(drawn, wanted);
 });

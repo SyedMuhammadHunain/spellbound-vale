@@ -34,16 +34,92 @@ const TURN_TO_VIEWER = `
 const [DARK, SHINING] = [0.032, 0.046];
 export const shineOf = ({ r, g, b }) => THREE.MathUtils.smoothstep(0.3 * r + 0.55 * g + 0.15 * b, DARK, SHINING);
 
+// Behind a door there is a flat block with a picture of a room. The picture is worked out from where the
+// eye looks through the doorway, so that the room looks deep. All in metres, from the middle of the threshold.
+const ROOM_VERTEX = `
+  attribute float deep;
+  varying float isRoom;
+  varying vec3 roomAt;
+  varying vec3 roomEye;
+  flat varying float roomLuck;`;
+const ROOM_PLACE = `
+  isRoom = deep;
+  if (deep > 0.5) {
+    vec3 wide = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+    vec3 eye = (inverse(modelMatrix * instanceMatrix) * vec4(cameraPosition, 1.0)).xyz;
+    roomAt = (position + vec3(0.0, 0.5, -0.5)) * wide;
+    roomEye = (eye + vec3(0.0, 0.5, -0.5)) * wide;
+    roomLuck = fract(instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.71);
+  }`;
+const ROOM_PAINT = `
+  varying float isRoom;
+  varying vec3 roomAt;
+  varying vec3 roomEye;
+  flat varying float roomLuck;
+  float boxAt(vec2 p, vec2 middle, vec2 size) { vec2 d = abs(p - middle) - size; return 1.0 - smoothstep(-0.008, 0.008, max(d.x, d.y)); }
+  vec3 paintRoom() {
+    if (roomAt.z < -0.01) return vec3(0.16, 0.1, 0.06);
+    vec3 way = roomAt - roomEye;
+    way.z = min(way.z, -0.001);
+    float side = roomLuck < 0.5 ? 1.0 : -1.0;
+    vec3 far = vec3(way.x > 0.0 ? 1.7 : -1.7, way.y > 0.0 ? 2.3 : 0.0, -2.7);
+    vec3 until = (far - roomAt) / (way + vec3(equal(way, vec3(0.0))) * 0.0001);
+    float t = min(until.x, min(until.y, until.z));
+    vec3 p = roomAt + way * t;
+    vec3 wall = mix(vec3(0.86, 0.62, 0.36), vec3(0.76, 0.6, 0.42), roomLuck);
+    vec3 wood = vec3(0.36, 0.19, 0.09);
+    vec3 color;
+    if (t == until.y) {
+      color = mix(vec3(0.5, 0.29, 0.14), vec3(0.42, 0.23, 0.11), step(0.5, fract(p.x / 0.5)));
+      if (way.y > 0.0) color = mix(vec3(0.42, 0.26, 0.14), wood, step(0.7, fract(p.z / 0.8)));
+      else {
+        float rug = length((p.xz - vec2(0.0, -1.35)) * vec2(1.0, 1.25));
+        color = mix(color, mix(vec3(0.85, 0.7, 0.45), vec3(0.62, 0.16, 0.13), step(rug, 0.72)), step(rug, 0.85));
+      }
+    } else {
+      bool isBack = t == until.z;
+      vec2 q = vec2(isBack ? p.x * side : p.z + 1.3, p.y);
+      color = mix(wall, wood * 1.25, step(q.y, 0.75));
+      color = mix(color, wood, boxAt(q, vec2(0.0, 0.77), vec2(9.0, 0.03)));
+      if (isBack) { // a hearth, and beside it a shelf with pots
+        color = mix(color, vec3(0.5, 0.45, 0.4), boxAt(q, vec2(0.55, 0.65), vec2(0.62, 0.65)));
+        color = mix(color, wood, boxAt(q, vec2(0.55, 1.33), vec2(0.72, 0.05)));
+        float fire = length((q - vec2(0.55, 0.2)) * vec2(1.0, 0.75));
+        color = mix(color, mix(vec3(1.5, 0.8, 0.2), vec3(0.75, 0.2, 0.05), smoothstep(0.05, 0.4, fire)), step(fire, 0.4) * step(0.1, q.y));
+        for (int row = 0; row < 2; row++) {
+          float high = 1.05 + 0.5 * float(row);
+          color = mix(color, wood, boxAt(q, vec2(-0.75, high), vec2(0.5, 0.025)));
+          for (int i = 0; i < 4; i++) {
+            float dice = fract(sin(float(i + row * 4) * 12.9 + roomLuck * 78.0) * 43.7);
+            vec3 pot = mix(vec3(0.75, 0.3, 0.18), vec3(0.2, 0.45, 0.5), step(0.5, dice));
+            color = mix(color, pot, boxAt(q, vec2(-1.1 + 0.24 * float(i), high + 0.08 + 0.05 * dice), vec2(0.075, 0.06 + 0.05 * dice)));
+          }
+        }
+      } else {
+        color = mix(color, wood, boxAt(q, vec2(0.0, 1.5), vec2(0.36, 0.28)));
+        color = mix(color, vec3(0.45, 0.65, 0.6), boxAt(q, vec2(0.0, 1.5), vec2(0.3, 0.22)));
+      }
+    }
+    return color * mix(1.15, 0.5, smoothstep(0.4, 3.0, distance(p, vec3(0.5 * side, 1.1, -2.0))));
+  }`;
+
 // A pane of glass that shines warmly. windows says how much, from 0 by day to 1 at night.
 function createPane(windows) {
   const material = createPaint({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.windows = windows;
     weathered(shader);
-    shader.fragmentShader = `uniform float windows;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
+    shader.vertexShader = `${ROOM_VERTEX}\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>\n${ROOM_PLACE}`);
+    shader.fragmentShader = `uniform float windows;\n${ROOM_PAINT}\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
+      if (isRoom > 0.5) {
+        vec3 room = paintRoom() * vColor.rgb;
+        diffuseColor.rgb = room * 0.25;
+        totalEmissiveRadiance += room * mix(0.55, 0.9, windows) * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));
+      } else {
       float clear = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));
       vec3 glass = vColor.rgb / clear; // coloured glass colours its light
-      totalEmissiveRadiance += mix(vec3(1.45, 0.72, 0.17), glass * 1.1, 0.3 * clear) * windows * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));`);
+      totalEmissiveRadiance += mix(vec3(1.45, 0.72, 0.17), glass * 1.1, 0.3 * clear) * windows * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));
+      }`);
   };
   material.customProgramCacheKey = () => 'pane';
   return material;

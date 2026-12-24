@@ -1,6 +1,6 @@
 # Plan: Living Houses
 
-Source spec: `SPEC-living-houses.md` (proposed). No code before the owner has said yes.
+Source spec: `SPEC-living-houses.md` (approved).
 
 **Order:** doors (the riskiest part: asleep and awake alike) → time of day → wind and blasts → green on
 the walls → gardens → the special buildings → last checks.

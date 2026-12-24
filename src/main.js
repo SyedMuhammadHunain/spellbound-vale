@@ -73,6 +73,7 @@ function forget(structure) {
   pieceRenderer.forget(structure);
 }
 world.onSleep = forget;
+world.onHouseWakes = pieceRenderer.forget;
 const fruit = createFruit(world.plantSites, world.structures, { forget });
 const vegetables = createVegetables(world.crops.patches, world.structures, {
   forget,
@@ -504,7 +505,7 @@ renderer.setAnimationLoop(() => {
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   vegetables.update(dt, world.wind.storm);
-  pieceRenderer.draw(world.structures, world.wind);
+  pieceRenderer.draw([...world.structures, ...world.houseLife.asleep], world.wind);
   world.draw(camera);
   leavesView.draw();
   updateParrots(dt);

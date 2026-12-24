@@ -1,6 +1,6 @@
 # Spec Delta: Living Houses
 
-Status: proposed
+Status: approved
 
 Second half of module 15 (living-town) of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). All houses that
 stand today come to life; the new town is built at the same time under its own spec, and its houses

@@ -1,18 +1,20 @@
 // The kinds of buildings: the towers and houses of the garden, and those of the villages.
 // All are put together from parts, see building-parts.js.
 import * as THREE from 'three';
-import { COLORS, createBuilder } from './building-parts.js';
+import { COLORS, createBuilder, settle } from './building-parts.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const UNTURNED = new THREE.Quaternion();
 
 // Puts a building of the garden together from parts
 function construct(kind, x, z, build) {
   const base = vec(x, groundHeight(x, z), z);
   const builder = createBuilder(Math.round(x * 7 + z * 13), (dx, dz) => groundHeight(x + dx, z + dz) - base.y);
   build(builder);
-  return { kind, center: base, pieces: builder.parts.map((part) => createPiece({ ...part, position: part.position.add(base) })) };
+  return { kind, center: base, pieces: builder.parts.map((part) => createPiece({ ...part, lives: settle(part.lives, UNTURNED, base), position: part.position.add(base) })) };
 }
 
 const TOWER = {
@@ -79,7 +81,7 @@ export function createHouse(x, z, roofColor) {
   const [width, depth, rise] = [7, 5, 2.5];
   return construct('house', x, z, (b) => {
     const windows = [{ side: 0, at: 1 }, { side: 0, at: 5 }, { side: 2, at: 1 }, { side: 2, at: 5 }, ...[1, 3].flatMap((side) => [{ side, at: 1 }, { side, at: 3 }])];
-    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3 }], windows });
+    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, doors: [{ side: 0, at: 3, sill: 0.2 }], windows });
     b.timber({ width, depth, rows: 3, every: 2.3 }); // its posts stand between the windows
     b.roof({ width, depth, from: 2.7, rise, color: roofColor, layer: 4, gable: COLORS.boards });
     b.chimney([2, -1], 4, 3.1 + rise, { layer: 6 });

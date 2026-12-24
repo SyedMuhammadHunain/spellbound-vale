@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { explode, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
+import { isSoft } from './house-life.js';
 import { waveHeight } from './waves.js';
 import { createLandBlocks } from './land-blocks.js';
 import { cornersOf } from './shapes.js';
@@ -113,7 +114,7 @@ function createCollider(piece, shrink) {
 
 // fixed: stands still. moving: falls and rolls. carried: goes where the game puts it.
 function wantedBody(piece) {
-  if (piece.state === 'returning' || piece.scale.x < 0.01) return 'none';
+  if (piece.state === 'returning' || piece.scale.x < 0.01 || (piece.state === 'solid' && isSoft(piece))) return 'none';
   if (piece.state === 'solid' && piece.moves) return 'carried';
   if (piece.state === 'solid' || piece.delay > 0) return 'fixed';
   if (piece.state === 'held') return 'carried';
