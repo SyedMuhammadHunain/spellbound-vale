@@ -246,7 +246,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       growTree(point);
     }
     effects.heal(point, 2.5);
-    effects.light(point, '#7dff9a', Math.min(250, 25 + 7 * point.distanceTo(camera.position)), 3.5); // close by it must not blind her
+    effects.light(point, '#7dff9a', Math.min(250, 15 + 5 * point.distanceTo(camera.position)), 3.5); // close by it must not blind her
     scenes.cast('heal', { from: tipOfWand(), at: broken?.center.clone() ?? point, pieces: broken?.pieces });
   }
 
