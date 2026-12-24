@@ -36,11 +36,35 @@ export const THINGS = {
     reach: 4.2, height: 1.2,
     build(b, { long }) {
       const posts = Math.round(long / 1.6);
-      for (let i = 0; i <= posts; i++) b.add('log', [(i / posts - 0.5) * long, 0.55, 0], [0.2, 1.15 + b.random() * 0.15, 0.2], COLORS.logs, { layer: 0, burns: true });
-      for (const y of [0.45, 0.85]) {
-        b.row([-long / 2, y, 0.1], [long / 2, y, 0.1], { size: 1.6, high: 0.13, deep: 0.07, color: COLORS.boards, layer: 1, burns: true,
+      for (let i = 0; i <= posts; i++) b.add('log', [(i / posts - 0.5) * long, 0.55 + b.groundAt((i / posts - 0.5) * long, 0), 0], [0.2, 1.15 + b.random() * 0.15, 0.2], COLORS.logs, { layer: 0, burns: true });
+      for (const y of [0.45, 0.85]) for (let i = 0; i < posts; i++) { // from post to post, as the ground goes
+        const [from, to] = [i, i + 1].map((n) => (n / posts - 0.5) * long);
+        b.row([from, y + b.groundAt(from, 0), 0.1], [to, y + b.groundAt(to, 0), 0.1], { size: 1.6, high: 0.13, deep: 0.07, color: COLORS.boards, layer: 1, burns: true,
           at: () => ({ turn: [0, 0, (b.random() - 0.5) * 0.08] }) });
       }
+    },
+  },
+  scarecrow: { // hub: its cloths swing around the shoulders
+    reach: 1.4, height: 2.9, motion: 'fluttering', hub: [0, 1.75, 0],
+    build(b, { shirt = '#b8433a', cloth = ['#e8c34e', '#4f7fae'] }) {
+      b.post([0, 0], -0.1, 2.1, { wide: 0.11, shape: 'log', color: COLORS.logs });
+      b.add('log', [0, 1.75, 0], [0.09, 2, 0.09], COLORS.logs, { turn: [0, 0, Math.PI / 2 + 0.06], layer: 2, burns: true });
+      b.add('box', [0, 1.38, 0], [0.56, 0.82, 0.3], shirt, { layer: 2, burns: true, matter: 'plain' });
+      for (const side of [-1, 1]) {
+        b.add('box', [side * 0.55, 1.74, 0], [0.58, 0.26, 0.24], shirt, { turn: [0, 0, 0.06], layer: 2, burns: true, matter: 'plain' });
+        b.add('log', [side * 0.96, 1.74, 0], [0.16, 0.24, 0.16], HAY, { turn: [0, 0, Math.PI / 2], layer: 3, burns: true, dry: true });
+        for (let i = 0; i < 3; i++) {
+          b.add('box', [side * (0.4 + i * 0.2), 1.42 - (i % 2) * 0.06, 0.02], [0.15, 0.46 + (i % 2) * 0.14, 0.03], cloth[(i + (side > 0 ? 1 : 0)) % cloth.length],
+            { layer: 3, burns: true, matter: 'plain', moves: true, waves: 0.25 });
+        }
+      }
+      b.add('log', [0, 0.94, 0], [0.5, 0.16, 0.34], HAY, { layer: 2, burns: true, dry: true });
+      b.add('log', [0, 2.22, 0], [0.42, 0.44, 0.42], ['#dcc08a'], { layer: 3, burns: true, matter: 'plain' });
+      for (const x of [-0.09, 0.09]) b.add('box', [x, 2.26, 0.2], [0.06, 0.07, 0.04], '#3a2c22', { layer: 3, burns: true, matter: 'plain' });
+      b.add('box', [0, 2.12, 0.2], [0.2, 0.03, 0.04], '#3a2c22', { layer: 3, burns: true, matter: 'plain' });
+      b.add('log', [0, 2.44, 0], [0.86, 0.06, 0.86], ['#c99a3c', '#d6a94a'], { turn: [0.08, 0, 0.1], layer: 4, burns: true, dry: true });
+      b.add('log', [0, 2.6, 0], [0.42, 0.3, 0.42], ['#c99a3c', '#d6a94a'], { turn: [0.08, 0, 0.1], layer: 4, burns: true, dry: true });
+      b.add('box', [0, 2.5, 0], [0.44, 0.08, 0.44], cloth[0], { turn: [0.08, 0, 0.1], layer: 4, burns: true, matter: 'plain' });
     },
   },
   haystack: {

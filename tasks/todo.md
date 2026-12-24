@@ -24,7 +24,7 @@ Source spec: `SPEC-water-fields.md`.
 - [x] **9. 10 se 12 khet.** Seedhi qataarein, kam se kam 10 qisam, do teen umrein; hawa ki lehr, larki ke guzarne par jhukna; paas poore, door sada. Check: pani, raaste ya deewar mein koi paudha nahi; khet ke beech 45+ FPS. Files: `fields.js`, `crops.js` (nayi), `land.js`, `meadow.js`, tests. Pehle: 2, 8
 - [x] **10. Katna, jalna, ugna.** Slash saaf qataar kaate; sookhi gandum aur makai jale, hari sirf kali ho; aag raaste, pani aur barish par ruke; heal se chote se bare. Check: heal ke baad har paudha wapas. Files: `crops.js`, `fields.js`, `spells.js`, tests. Pehle: 9
 - [x] **11. Urti sabziyan.** Hawa aur dhamake se nikalti, lurhakti, phat-ti aur nehr mein behti hain; ginti ki hadd. Files: `vegetables.js` (nayi), `physics.js`, `spells.js`, tests. Pehle: 10
-- [ ] **12. Kheton ki zindagi.** Kachay raaste, baarein, phal ke darakht, do scarecrow, titliyan, tote; barish mein naliyon mein pani, barf mein safed qataarein. Files: `fields.js`, `things.js`, `butterflies.js` (nayi), `parrots.js`, tests. Pehle: 9
+- [x] **12. Kheton ki zindagi.** Kachay raaste, baarein, phal ke darakht, do scarecrow, titliyan, tote; barish mein naliyon mein pani, barf mein safed qataarein. Files: `fields.js`, `things.js`, `butterflies.js` (nayi), `parrots.js`, tests. Pehle: 9
 
 - [ ] **Checkpoint C:** jalta khet aur paanch dhamake, 35+ FPS. Kaam nahi rukega.
 

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createTexture, extend } from './ground-shader.js';
 import { WET_SHORE } from './waves.js';
 import { SOIL } from './fields.js';
+import { TRACK } from './paths.js';
 import { MAP_SIZE } from './land.js';
 import { LAND_CELL, LAND_SIZE } from './ground.js';
 import { createMeadow, FLOWER_NAMES, PICTURED, SCAR_SIZE } from './meadow.js';
@@ -353,13 +354,16 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
     landMaterial: extend(createPaint({}), uniforms, {
       vertexHead: 'varying vec2 place; varying float up;',
       replaceInVertex: { begin_vertex: 'vec3 transformed = position; place = position.xz; up = position.y;' },
-      fragmentHead: `varying vec2 place; varying float up; ${WET_SHORE} ${SOIL}`,
+      fragmentHead: `varying vec2 place; varying float up; ${WET_SHORE} ${SOIL} ${TRACK}`,
       weather: 'puddles',
       replaceInFragment: {
         color_fragment: `
           vec4 ground = texture2D(colorMap, onMap(place));
           diffuseColor.rgb = ground.rgb * (1.0 + gustAt(place) * ground.a * 0.16);
           diffuseColor.rgb *= 1.0 - 0.3 * wetShoreAt(place, up);
+          float track = trackAt(place);
+          float trodden = 0.92 + 0.12 * sin(place.x * 6.0 + sin(place.y * 5.0) * 2.0) * sin(place.y * 5.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.25, 0.12) * trodden, track * 0.85);
           vec3 soil = soilAt(place);
           if (soil.x > 0.0) {
             float crumbs = sin(place.x * 9.0 + sin(place.y * 7.0) * 1.7) * sin(place.y * 8.0 + sin(place.x * 5.0));

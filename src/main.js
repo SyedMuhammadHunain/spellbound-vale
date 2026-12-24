@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createDay } from './day.js';
 import { createPlayer, THROW_SPEED } from './player.js';
 import { createView } from './view.js';
+import { createButterflies, createButterflyView } from './butterflies.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { fallAt } from './falling-water.js';
@@ -97,7 +98,9 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
-const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying);
+const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying, vegetables.lying, vegetables.pecks);
+const butterflies = createButterflies();
+const butterflyView = createButterflyView(scene, butterflies);
 let parrotView = null;
 let parrotClips = null;
 fetch('/models/parrots.bin').then((answer) => answer.arrayBuffer()).then((buffer) => {
@@ -317,6 +320,7 @@ const STARTLES = 16; // metres: a blast nearer than this makes her turn her face
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
   vegetables.blow(point, radius, force);
+  butterflies.frighten(point, radius);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   world.lilies.blow(point, radius);
@@ -497,6 +501,8 @@ renderer.setAnimationLoop(() => {
   world.draw(camera);
   leavesView.draw();
   updateParrots(dt);
+  butterflies.update(dt, { feet: player.feet, isDay: day.look.stars < 0.35 && day.look.rain < 0.1 && day.look.snow < 0.1, storm: world.wind.storm });
+  butterflyView.draw();
   fruitView.draw(camera.position, world.wind);
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
@@ -505,5 +511,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, day, fruit, vegetables, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

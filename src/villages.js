@@ -84,14 +84,19 @@ const PLACES = {
   ],
 };
 
+// One building or thing at x, z. item says what it is, see PLACES.
+export function siteOf(item) {
+  const isBuilding = item.kind in KINDS;
+  const site = { turn: 0, isBuilding, ...(isBuilding ? KINDS : THINGS)[item.kind], ...item, y: groundHeight(item.x, item.z) };
+  if (site.motion) site.clock = 0;
+  site.create = () => putTogether(site);
+  return site;
+}
+
 export function villageSites() {
   return Object.entries(PLACES).flatMap(([village, list]) => list.map((item, seed) => {
-    const [x, z] = [VILLAGES[village].x + item.x, VILLAGES[village].z + item.z];
-    const isBuilding = item.kind in KINDS;
-    const site = { turn: 0, isBuilding, ...(isBuilding ? KINDS : THINGS)[item.kind], ...item, village, seed, x, z, y: groundHeight(x, z) };
-    if (site.motion) site.clock = 0;
+    const site = siteOf({ ...item, village, seed, x: VILLAGES[village].x + item.x, z: VILLAGES[village].z + item.z });
     if (site.floats || site.isOnWater) site.y = waterHeight(VILLAGES[village].shore) + (site.floats ? 0 : WATER_DROP);
-    site.create = () => putTogether(site);
     return site;
   }));
 }

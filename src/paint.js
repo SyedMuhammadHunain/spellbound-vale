@@ -57,6 +57,9 @@ const WET = `
   }`;
 const PUDDLES = `
   float puddle = smoothstep(0.62, 0.66, weatherNoise(spotAt.xz * 0.45) * 0.75 + weatherNoise(spotAt.xz * 1.9) * 0.25 + 0.2 * pools - 0.2) * smoothstep(0.0, 0.3, pools) * smoothstep(0.55, 0.15, ground.a); // not where grass grows
+  // soil: earth of the fields, how high it is there. Water stands in the furrows; far away nobody can tell them apart.
+  float low = mix(smoothstep(0.36, 0.26, soil.y + 0.34 * weatherNoise(spotAt.xz * 1.1)), 0.35, smoothstep(25.0, 70.0, length(vViewPosition)));
+  puddle = mix(puddle, low * smoothstep(0.15, 0.7, pools), soil.x);
   diffuseColor.rgb *= 1.0 - 0.5 * puddle;
   totalEmissiveRadiance += sheen * puddle * (0.25 + 0.6 * flatness);`;
 
@@ -89,7 +92,7 @@ export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) 
       float flatness = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 4.0);
       ${WET}
       ${hasPuddles ? PUDDLES : ''}
-      float looksOut = ${isGrass ? TUFTS : '0.0'};
+      float looksOut = ${isGrass ? TUFTS : !hasPuddles ? '0.0' : '0.45 * soil.x * (1.0 - soil.y) * smoothstep(1.0, 0.8, white)'};
       if (white > 0.0) {
         ${isLand ? 'float crowns = texture2D(heightMap, onMap(spotAt.xz)).g;' : ''}
         ${SNOW.replace('SHARE', isLand ? LATE : 'white')}

@@ -1,4 +1,4 @@
-// What moves without being broken: boats rock on the water, sails of a windmill turn.
+// What moves without being broken: boats rock on the water, sails of a windmill turn, cloths of a scarecrow flutter.
 // Every such site has a clock. It stands still at 0 while something is broken, so a healed boat goes on from there.
 import * as THREE from 'three';
 import { isDamaged } from './debris.js';
@@ -23,6 +23,7 @@ const MOTIONS = {
     const slope = (waveHeight(pond, x + dx, z + dz) - waveHeight(pond, x - dx, z - dz)) / 2;
     return [(Math.atan(slope) * 0.8 + Math.sin(clock * 0.9) * 0.03) * share, (waveHeight(pond, x, z) - waterHeight(pond)) * share];
   },
+  fluttering: ({ clock, x }) => [0.1 * Math.sin(clock * 2.1 + x) + 0.05 * Math.sin(clock * 5.3), 0],
   turning: ({ clock }) => [clock * 0.55, 0],
 };
 

@@ -28,6 +28,8 @@ export const VEGETABLES = {
   onion: { size: 1.2, up: 0.2 },
 };
 
+const LOW = ['cabbage', 'lettuce', 'pumpkin', 'watermelon', 'onion', 'carrot'];
+
 const random = (size) => (Math.random() - 0.5) * 2 * size;
 
 // patches: see crops.js. isThere(x, z): the plants there are neither mown nor burnt nor still small.
@@ -77,8 +79,15 @@ export function createVegetables(patches, structures, { isThere = () => true, fo
     return !water || piece.position.y > waterHeight(water) + 0.6;
   }
 
+  // Where parrots peck in the fields: some places between low plants
+  const pecks = ripe.filter(({ kind }) => LOW.includes(kind)).map(({ places }) => {
+    const [x, z] = places;
+    return { center: new THREE.Vector3(x + 0.4, groundHeight(x + 0.4, z), z), pieces: [{ state: 'resting', burning: 0 }] };
+  });
+
   return {
     lying: lying.list,
+    pecks,
 
     // A blast throws up what is ripe around it, the nearest first.
     blow(point, radius, force) {

@@ -94,8 +94,8 @@ export function isSafe({ site, part }) {
   return pieces[part].state === 'solid' && !pieces.some((p) => p.burning > 0);
 }
 
-// sites: all trees and buildings. fruit: what lies on the ground, see fruit.js.
-export function createParrots(sites, fruit = []) {
+// sites: all trees and buildings. foods: lists of what lies on the ground, see lying.js.
+export function createParrots(sites, ...foods) {
   const places = sites.filter((site) => (site.look ? !looks[site.look].isStone && !NO_PERCH.includes(site.look) : site.isBuilding && !site.isOnWater));
   const flocks = FLOCKS.map(([kind, size]) => ({
     kind, isFlying: false, isNew: true, time: 0, circleFor: 0, turnsLeft: false, middle: new THREE.Vector3(), circle: new THREE.Vector3(), stayFor: 0,
@@ -276,12 +276,12 @@ export function createParrots(sites, fruit = []) {
     for (const bird of flock.birds) {
       if (!bird.isEating || bird.isFlying) continue;
       bird.eatsFor -= dt;
-      if (bird.eatsFor > 0 && fruit.includes(bird.isEating) && flat(bird.isEating.center, bird.position) < 1.5) continue;
+      if (bird.eatsFor > 0 && foods.some((list) => list.includes(bird.isEating)) && flat(bird.isEating.center, bird.position) < 1.5) continue;
       Object.assign(bird, { perch: bird.home, home: null, isEating: null, isFlying: true });
       bird.velocity.set(0, 3, 0);
     }
-    if (fruit.length === 0 || flock.isHuddled || Math.random() > dt * FRUIT_CHANCE) return;
-    const lying = fruit.filter(({ center, pieces }) => pieces[0].state === 'resting' && !(pieces[0].burning > 0) && !pondAt(center.x, center.z)
+    if (foods.every((list) => list.length === 0) || flock.isHuddled || Math.random() > dt * FRUIT_CHANCE) return;
+    const lying = foods.flat().filter(({ center, pieces }) => pieces[0].state === 'resting' && !(pieces[0].burning > 0) && !pondAt(center.x, center.z)
       && flat(center, flock.middle) < FRUIT_NEAR && flat(center, feet) > WALK_NEAR + 1 && !birds.some((bird) => bird.isEating && flat(bird.isEating.center, center) < 0.8));
     const guests = flock.birds.filter((bird) => !bird.isEating && bird.perch.site);
     for (const piece of lying.slice(0, 3)) {

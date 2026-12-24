@@ -1,7 +1,7 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
-import { besideFields, cropAt } from './fields.js';
+import { besideFields, cropAt, fieldAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
 import { wallDistance } from './villages.js';
 
@@ -56,7 +56,8 @@ export function flowersAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, r
   const kinds = FLOWERS[place];
   const kind = kinds[Math.floor(best.pick * kinds.length)];
   const lonely = kind < PICTURED ? LONELY : 0; // the others are drawn only where a patch is near
-  return { share: Math.max(lonely, smooth(best.near / 4)) * smooth(grass * 6 - 0.3), kind };
+  const beside = fieldAt(x, z) ? smooth(0.55 + noise(x / 4, z / 4, 46) * 1.4) * 0.9 : 0; // the strips between the fields are full of them
+  return { share: Math.max(lonely, beside, smooth(best.near / 4)) * smooth(grass * 6 - 0.3), kind };
 }
 
 // Tall grass with ears stands in patches of the open land, fine short grass on the hills.

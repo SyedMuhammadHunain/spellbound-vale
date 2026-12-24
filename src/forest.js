@@ -29,6 +29,12 @@ const ORCHARDS = [
     .map(([name, kinds]) => ({ ...VILLAGES[name], from: VILLAGES[name].r, to: VILLAGES[name].r + 32, share: 0.13, kinds })),
 ];
 
+// Single ones beside the fields: look, x, z
+export const FRUIT_TREES = [
+  ['apple', 300, -33], ['orange', 204, -27], ['plum', 246, -33.5], ['apple', 279, -33.5], ['orange', 299.5, -20],
+  ['plum', 301, 4], ['apple', 301.5, 19], ['mango', 246, 73], ['orange', 321.5, 57], ['plum', 295.5, 90.5],
+];
+
 // At the shore of each lake. The small ponds of the garden stay clear.
 const LAKES = PONDS.filter((pond) => pond.wobble).map((pond, i) => ({ pond, kinds: [['willow', 'palm'], ['palm'], ['willow'], ['palm', 'willow']][i] }));
 const SHORE_SHARE = 0.17;
@@ -74,6 +80,7 @@ function isClear(x, z, room) {
   if (Math.hypot(x, z) > WALK_RADIUS + 25) return false;
   if ([...TOWERS, ...HOUSES].some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 4 + room)) return false;
   if (Object.values(VILLAGES).some((v) => Math.hypot(v.x - x, v.z - z) < v.r + Math.max(0, room))) return false;
+  if (FRUIT_TREES.some(([, tx, tz]) => Math.hypot(tx - x, tz - z) < 5 + room)) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
   if (fieldAt(x, z)?.inside > -1.8 - room) return false;
@@ -128,6 +135,7 @@ export function forestSites() {
     }
   }
   sites.push(...small.filter((own) => !sites.some((s) => Math.abs(s.x - own.x) < 2 && Math.hypot(s.x - own.x, s.z - own.z) < 2)));
+  sites.push(...FRUIT_TREES.map(([look, x, z], i) => treeSite(look, x, z, i, 5000)));
   sites.push(...steppingStones(), ...ledgeStones());
   sites.push(...packStones(isClear, isOpen, sites));
   for (const site of sites) {
