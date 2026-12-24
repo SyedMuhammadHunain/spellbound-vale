@@ -58,7 +58,7 @@ Read in the code on 2026-12-24:
 From about half of the strength on:
 
 - **Distant flashes:** every 8 to 16 s a part of the clouds lights up from inside.
-- **Bolts:** every 20 to 40 s one strikes the land, 40 to 300 m away, mostly where she looks. It
+- **Bolts:** every 20 to 40 s one strikes the land, 50 to 300 m away, mostly where she looks. It
   has the look of the spell. It chooses tall trees, mountain sides and open ground.
 - **What it does:** a tree splits and burns, and the rain puts it out. The ground gets the black
   mark. On water, bright branches run over the surface. Birds nearby fly up.

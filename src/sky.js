@@ -94,6 +94,7 @@ function createDome(look) {
   uniforms.stars = { value: 0 };
   uniforms.cover = { value: 0 };
   uniforms.time = { value: 0 };
+  uniforms.flash = { value: new THREE.Vector4(0, 1, 0, 0) }; // where lightning lights up the clouds from inside, and how brightly
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -116,6 +117,7 @@ function createDome(look) {
       uniform float cover;
       uniform vec3 cloud;
       uniform float time;
+      uniform vec4 flash;
       varying vec3 way;
       float dice(vec3 at) { return fract(sin(dot(at, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       // The sky is cut into small cubes, and in a few of them is a star with four rays.
@@ -161,6 +163,7 @@ function createDome(look) {
         color = mix(color, vec3(1.38, 1.3, 1.08), smoothstep(0.99865, 0.99885, near) * (1.0 - cover));
         if (cover > 0.0 && to.y > 0.0) {
           color = mix(color, cloud * (0.42 + 0.4 * blanketAt(to)), cover * smoothstep(0.02, 0.3, up) * 0.75);
+          if (flash.w > 0.0) color += vec3(0.34, 0.4, 0.52) * flash.w * (0.35 + 0.65 * blanketAt(to)) * smoothstep(0.55, 1.0, dot(to, flash.xyz));
         }
         if (stars > 0.0 && to.y > 0.03) {
           float seen = stars * smoothstep(0.03, 0.3, up);
@@ -231,6 +234,8 @@ export function createSky(scene, look) {
       scene.fog.color.copy(look.low);
       scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);
     },
+    // way: where in the clouds. power: from 0 to 1
+    flash: ({ x, y, z }, power) => uniforms.flash.value.set(x, y, z, 0).normalize().setW(power),
     // Nobody can come closer to the sky.
     draw: (camera) => sky.position.copy(camera.position),
   };

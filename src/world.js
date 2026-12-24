@@ -31,6 +31,8 @@ import { canalSites } from './canal.js';
 // storm: x and z of the whirlwind; the wind of the weather, from 0 to 1; the strength of the whirlwind
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
+const FLASH_LIGHT = 0.25; // so much brighter the land gets in a flash; more would harm sensitive eyes
+
 // look: the colours of this moment, see day.js
 export function createWorld(scene, look) {
   const windows = { value: 0 }; // how much they shine
@@ -64,6 +66,7 @@ export function createWorld(scene, look) {
     createHouse(HOUSES[1].x, HOUSES[1].z, '#8a5bc4'),
   ];
 
+  let flashPower = 0;
   let forget = () => {};
   let regrowFruit = () => {};
   let onMown = () => {};
@@ -86,7 +89,7 @@ export function createWorld(scene, look) {
     sunlight.intensity = look.power;
     skylight.color.copy(look.above);
     skylight.groundColor.copy(look.below);
-    skylight.intensity = look.ambient;
+    skylight.intensity = look.ambient * (1 + FLASH_LIGHT * flashPower);
     windows.value = look.windows;
     weather.wet.value = look.wet;
     weather.pools.value = look.pools * (1 + 0.18 * look.flood);
@@ -131,6 +134,12 @@ export function createWorld(scene, look) {
     lilies,
     crops,
     waterfall,
+
+    // Lightning in the clouds. way: where. power: from 0 to 1, see storm.js
+    flash(way, power) {
+      flashPower = power;
+      sky.flash(way, power);
+    },
 
     setStorm(position, strength) {
       wind.storm.value.set(position.x, position.z, wind.storm.value.z, strength);
