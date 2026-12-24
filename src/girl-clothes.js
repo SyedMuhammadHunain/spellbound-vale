@@ -59,7 +59,7 @@ export function windAt(place, { time, storm }, push) {
 
 // A painted cloth. draw(u, t) gives the colour: u goes from 0 at the front to 1 at the back, the
 // same on both sides of her, and t from the first ring to the last. Seen from inside it is lighter.
-function paint(draw, { wide = 96, high = 192, inside = 0.55, insideColor = INSIDE, isTurned = false } = {}) {
+function paint(draw, { wide = 96, high = 192, inside = 0.55, insideColor = INSIDE, isTurned = false, emissive = '#000000' } = {}) {
   const pixels = new Uint8Array(wide * high * 4);
   const color = new THREE.Color();
   const known = {};
@@ -82,11 +82,13 @@ function paint(draw, { wide = 96, high = 192, inside = 0.55, insideColor = INSID
   map.generateMipmaps = true;
   map.anisotropy = 4;
   map.needsUpdate = true;
-  const cloth = createPaint({ map, side: THREE.DoubleSide });
+  const cloth = createPaint({ map, side: THREE.DoubleSide, emissive });
   cloth.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      if (${isTurned ? '' : '!'}gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${insideColor.toArray().map((c) => c.toFixed(3))}), ${inside.toFixed(2)});`);
+      if (${isTurned ? '' : '!'}gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${insideColor.toArray().map((c) => c.toFixed(3))}), ${inside.toFixed(2)});`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.35, 0.7, diffuseColor.r - diffuseColor.b) * 0.45; // gold stays gold in the shade`);
   };
   cloth.customProgramCacheKey = () => `cloth ${inside} ${insideColor.getHexString()} ${isTurned}`;
   return cloth;
@@ -286,7 +288,7 @@ const PARTS = {
     chains: 1,
     stiff: 0.022,
     isFitted: true,
-    material: () => paint(drawPlait, { inside: 0 }),
+    material: () => paint(drawPlait, { inside: 0, emissive: '#4a2410' }),
     avoid: [['upperarm_l', 'upperarm_r', 0.17], ['spine_01', 'spine_03', 0.21]],
     shape: plaitShape,
   },
@@ -635,7 +637,7 @@ function addFixedParts(bones, swings) {
   attach('spine_03', new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.014, 20).rotateX(1.1), gold), 0, 1.485, 0.142);
   attach('spine_03', new THREE.Mesh(new THREE.OctahedronGeometry(0.02).scale(1, 1.2, 0.8), createPaint({ color: '#c04bd8', emissive: '#7a2a9a' })), 0, 1.485, 0.152);
   attach('pelvis', createBow(swings.hips), 0, 1.08, -0.175);
-  attach('pelvis', createBag(swings.hips), 0.2, 1.045, -0.1);
+  attach('pelvis', createBag(swings.hips), 0.165, 1.03, -0.185);
   for (const side of [-1, 1]) attach('Head', createEarring(), side * 0.112, 1.61, -0.055);
   for (const side of ['l', 'r']) {
     for (let i = 0; i < 4; i++) {

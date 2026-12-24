@@ -46,7 +46,7 @@ const GATHERED = [0.1, 0.72]; // how far her robe closes around her legs: hoveri
 const SEAT = 0.11; // the broom is this far below her hips
 const GRIP = 0.46; // where her left hand holds it, in front of her
 const SIT_BEND = 0.32; // how far she bends over it, and more when fast
-const FACE_GLOW = 0.22; // her face is never quite dark
+const FACE_GLOW = 0.22; // her face, neck and hands are never quite dark
 const CHIN_UP = 0.2; // the clips let her head hang a little
 const HEAD_MOST = 1.2; // how far she lifts her head to look ahead
 
@@ -114,7 +114,7 @@ function prepare(root) {
     part.castShadow = part.name !== 'lines'; // brows and lashes
     const isFace = part.name === 'face' || part.name === 'lines';
     part.receiveShadow = !isFace; // the hat would keep her eyes in the dark
-    if (isFace) part.material.setValues({ emissive: '#ffffff', emissiveMap: map, emissiveIntensity: FACE_GLOW });
+    if (isFace || part.name === 'skin') part.material.setValues({ emissive: '#ffffff', emissiveMap: map, emissiveIntensity: FACE_GLOW });
     part.frustumCulled = false;
   });
 }
