@@ -39,7 +39,8 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // scenes: see scenes.js; without them every spell just comes.
 const NO_SCENES = { cast: () => 0, hit() {} };
 // Strokes that jump off the fingertip
-const GREAT_BOLT = { thick: 2.6, branches: 13 };
+const GREAT_BOLT = { thick: [1, 2.6], thicker: 1 / 11, branches: 13 }; // thicker: for every metre from her
+const GREAT_LIGHT = 60; // softer than the usual one, because the land is dark
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
 export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, scenes = NO_SCENES }) {
@@ -183,11 +184,13 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       sky.set(point.x, point.y + cloudHeight(camera.position, point), point.z);
       effects.leader(sky, point, wait);
     }
-    after('lightning', wait, () => strike(sky, point, wait > 0 ? GREAT_BOLT : {}));
+    after('lightning', wait, () => strike(sky, point, wait > 0));
   }
 
-  function strike(sky, point, look) {
-    effects.lightning(sky, point, thingsNear(point), placesOnWater(point), undefined, look);
+  function strike(sky, point, isGreat) {
+    const { thick, thicker, branches } = GREAT_BOLT;
+    const look = { thick: THREE.MathUtils.clamp(point.distanceTo(camera.position) * thicker, ...thick), branches };
+    effects.lightning(sky, point, thingsNear(point), placesOnWater(point), ...(isGreat ? [GREAT_LIGHT, look] : []));
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
     const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !waterAt(point.x, point.z);
     if (isGround) for (const place of effects.mark(point)) if (!ice.isFrozenAt(place)) world.burnPlants(place, 0.6);
@@ -243,7 +246,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       growTree(point);
     }
     effects.heal(point, 2.5);
-    effects.light(point, '#7dff9a', 250);
+    effects.light(point, '#7dff9a', Math.min(250, 25 + 7 * point.distanceTo(camera.position)), 3.5); // close by it must not blind her
     scenes.cast('heal', { from: tipOfWand(), at: broken?.center.clone() ?? point, pieces: broken?.pieces });
   }
 

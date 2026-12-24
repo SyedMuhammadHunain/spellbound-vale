@@ -113,7 +113,7 @@ const TINT = {
       float bright = brightness(seen.rgb);
       vec3 color = mix(dark, light, pow(bright, 1.15));
       float gold = smoothstep(0.7, 1.5, seen.r) * smoothstep(0.55, 0.3, seen.b / max(seen.r, 0.001));
-      float kept = mix(gold, smoothstep(1.05, 1.5, max(seen.r, max(seen.g, seen.b))), keeps);
+      float kept = mix(gold, smoothstep(1.02, 1.22, max(seen.r, max(seen.g, seen.b))), keeps);
 
       if (ink > 0.0) {
         // Flat steps, and a black line where light and dark meet

@@ -72,15 +72,15 @@ const LOOKS = {
     at = vec2(at.x * 0.82 - at.y * 0.57, at.y * 0.82 + at.x * 0.57);
     float long_ = 0.2 * smoothstep(0.1, 0.35, age);
     float lens = at.y / max(long_, 0.001);
-    if (lens > 0.0 && lens < 1.0 && abs(at.x) < 0.062 * sin(lens * 3.1416)) color = at.x > 0.0 ? vec3(0.5, 1.6, 0.45) : vec3(0.12, 0.85, 0.3);
+    if (lens > 0.0 && lens < 1.0 && abs(at.x) < 0.062 * sin(lens * 3.1416)) color = at.x > 0.0 ? vec3(0.3, 1.25, 0.28) : vec3(0.05, 0.6, 0.18);
     float m = floor(turn * 9.0 / 6.2832);
     vec2 middle = vec2((fract(turn * 9.0 / 6.2832) - 0.5) * 6.2832 / 9.0 * path, away - path);
     float petals = atan(middle.y, middle.x) + m;
     float bloom = smoothstep(0.2 + 0.2 * dice(vec2(m, 3.0)), 0.5, age);
     float edge = 0.15 * bloom * (0.62 + 0.38 * abs(cos(petals * 2.5)));
     float near = length(middle);
-    if (near < edge) color = near < edge * 0.28 ? vec3(1.8, 1.35, 0.3) : near < edge * 0.6 ? vec3(1.65, 0.75, 1.1) : vec3(1.7, 1.35, 1.5);
-    if (abs(away - path * 0.62) < 0.014 || abs(away - path * 1.22) < 0.01) color = vec3(0.7, 1.7, 0.6);
+    if (near < edge) color = near < edge * 0.28 ? vec3(1.3, 0.9, 0.12) : near < edge * 0.6 ? vec3(1.22, 0.3, 0.55) : vec3(1.22, 0.75, 0.95);
+    if (abs(away - path * 0.62) < 0.014 || abs(away - path * 1.22) < 0.01) color = vec3(0.45, 1.4, 0.4);
     if (noise(spot * 12.0) < (age - 0.62) / 0.38) color = vec3(0.0);`,
   // One great snowflake
   flake: `
@@ -137,9 +137,11 @@ function createSign(scene) {
     vertexShader: `
       attribute vec2 spot;
       varying vec2 at;
+      varying float far;
       void main() {
         at = spot;
         vec4 seen = viewMatrix * vec4(position, 1.0);
+        far = -seen.z;
         seen.xyz *= 1.0 - min(1.6 / max(-seen.z, 0.1), 0.4);
         gl_Position = projectionMatrix * seen;
       }`,
@@ -148,11 +150,12 @@ function createSign(scene) {
       uniform float age;
       uniform float clock;
       varying vec2 at;
+      varying float far;
       ${NOISE}
       ${LOOK_NAMES.map((name) => `vec3 ${name}(vec2 spot, float away, float angle, float drawn) {\n vec3 color = vec3(0.0);${LOOKS[name]}\n return color;\n }`).join('\n')}
       void main() {
         float away = length(at);
-        if (away > 1.0) discard;
+        if (away > 1.0 || far < 4.0 + 2.5 * noise(at * 20.0)) discard; // it never lies right before her eyes
         float angle = atan(at.y, at.x);
         float drawn = floor(clock * 12.0);
         vec3 color = vec3(0.0);
@@ -261,7 +264,8 @@ export function createSceneView(scene, effects, eyes) {
 
   function lay(name, point, size, seconds, tilt) {
     const sign = signs.find(({ isFree }) => isFree) ?? signs[0];
-    sign.lay(name, point, size, seconds, tilt, eyes);
+    const near = Math.min(1, Math.max(0.35, Math.hypot(point.x - eyes.x, point.z - eyes.z) / 25)); // close by she sees it anyway
+    sign.lay(name, point, size, seconds, tilt * near, eyes);
   }
 
   // Far away a sign is bigger, so that it is still a great one in her view.
@@ -350,7 +354,7 @@ export function createSceneView(scene, effects, eyes) {
       },
     },
     ice: {
-      hit: ({ at }) => lay('flake', at, sizeFor(at, 8, 0.34), 0.75, 0.3),
+      hit: ({ at }) => lay('flake', at, sizeFor(at, 8, 0.34), 0.75, 0.22),
     },
     hole: {
       cast({ at }) {

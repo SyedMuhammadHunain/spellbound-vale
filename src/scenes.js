@@ -129,7 +129,7 @@ const SHORT = {
 const OWN_FULL = [[0, 0], [0.12, 1], [0.42, 1], [0.8, 0]]; // the colour of slash and ball at a last blow
 
 // The clouds of a full lightning hang so high above the place that they are still in her view.
-export const cloudHeight = (eyes, at) => Math.max(13, Math.hypot(at.x - eyes.x, at.z - eyes.z) * 0.5);
+export const cloudHeight = (eyes, at) => Math.max(9, Math.hypot(at.x - eyes.x, at.z - eyes.z) * 0.5);
 
 const smooth = (t) => t * t * (3 - 2 * t);
 function along(line, age) {
