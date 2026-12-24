@@ -100,8 +100,10 @@ article figure { text-align: center; }
 article .sign { height: 3.6rem; }
 article figcaption { margin-top: -.1rem; font: italic .84rem/1.05 var(--serif); }
 .page.spells.right { padding-top: 3rem; }
-.page.spells.right article { height: 6.1rem; }
-.page aside { margin-top: 1rem; padding: 1rem .6rem 0; border-top: .16rem double var(--ink); font: italic 1.12rem/1.35 var(--serif); text-align: center; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); font: italic 1rem/1.1 var(--serif); }
+.steps svg { display: block; height: 3.7rem; margin: 0 auto .1rem; }
+.page aside { margin-top: .5rem; padding: .7rem 0 0; border-top: .16rem double var(--ink); font: italic 1.02rem/1.3 var(--serif); text-align: center; }
+.page aside p { margin-top: .5rem; }
 
 .page dl { display: grid; grid-template-columns: 9.4rem 1fr; gap: .62rem .9rem; margin-top: .6rem; align-items: center; }
 .page dt { text-align: right; }

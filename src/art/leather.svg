@@ -16,5 +16,5 @@
   <rect width="528" height="608" rx="13" fill="url(#base)"/>
   <rect width="528" height="608" rx="13" filter="url(#skin)" style="mix-blend-mode:multiply" opacity=".85"/>
   <rect width="528" height="608" rx="13" filter="url(#worn)" opacity=".5"/>
-  <rect x="1.500" y="1.500" width="525" height="605" rx="12" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <rect x="1.5" y="1.5" width="525" height="605" rx="12" fill="none" stroke="url(#rim)" stroke-width="3"/>
 </svg>

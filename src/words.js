@@ -53,6 +53,7 @@ export const BOOK = {
   waits: 'The world stands still and waits for you.',
   private: 'The camera picture never leaves your computer.',
   handOrKeys: 'Show the sign to the camera. Or choose a spell with its key, then click or press Space.',
+  slashSteps: ['1. Pinch', '2. Pull', '3. Let go'],
   // [title, [keys, text]...]
   controls: {
     ground: ['On foot', [

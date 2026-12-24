@@ -1,7 +1,7 @@
 // What stands on the pages of the book. Only texts of HTML, the book itself is in book.js.
 import { SPELLS } from './gestures.js';
 import { almanac, broomDrawing, flourish, frontispiece, handDrawing, handMark, mouseMark, potions, wandDrawing } from './book-art.js';
-import { spellIcon } from './icons.js';
+import { slashSteps, spellIcon } from './icons.js';
 import { BOOK, SPELL_WORDS } from './words.js';
 
 export const PAGES = Object.keys(BOOK.pages);
@@ -35,7 +35,7 @@ const spells = () => {
   const entries = Object.keys(SPELLS).map(entry);
   return [
     heading(BOOK.pages.spells) + entries.slice(0, 5).join(''),
-    `${entries.slice(5).join('')}<aside><p>${BOOK.handOrKeys}</p></aside>`,
+    `${entries.slice(5).join('')}<aside><div class="steps">${slashSteps.map((step, i) => `<div>${step}${BOOK.slashSteps[i]}</div>`).join('')}</div><p>${BOOK.handOrKeys}</p></aside>`,
   ];
 };
 

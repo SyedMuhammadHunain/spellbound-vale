@@ -1,6 +1,6 @@
-// The round spell icons at the top left, and the name of the chosen one.
+// The seals of the spells at the top left, and the name of the chosen one.
 import { SPELLS } from './gestures.js';
-import { spellIcon } from './icons.js';
+import { sealEdge, spellIcon } from './icons.js';
 
 export function createMenu(element, onPick) {
   const row = document.createElement('div');
@@ -18,7 +18,7 @@ export function createMenu(element, onPick) {
     button.ariaLabel = spell.name;
     button.tabIndex = -1;
     button.style.setProperty('--color', spell.color);
-    button.innerHTML = `${spellIcon(id)}<i class="cooldown"></i><kbd>${spell.key}</kbd>`;
+    button.innerHTML = `${spellIcon(id)}<i class="cooldown" style="clip-path: ${sealEdge(id)}"></i><kbd>${spell.key}</kbd>`;
     button.addEventListener('click', () => onPick(id));
     row.append(button);
     buttons[id] = { button, left: 0 };
@@ -26,11 +26,10 @@ export function createMenu(element, onPick) {
   let shown = null;
 
   function flash(button) {
-    const { boxShadow } = getComputedStyle(button);
     button.animate([
-      { filter: 'brightness(1)', boxShadow },
-      { filter: 'brightness(1.8)', boxShadow: '0 0 0 1px #3b230a, 0 0 18px 6px var(--color)', offset: 0.25 },
-      { filter: 'brightness(1)', boxShadow },
+      { filter: 'brightness(1)' },
+      { filter: 'brightness(1.8) drop-shadow(0 0 8px var(--color))', offset: 0.25 },
+      { filter: 'brightness(1)' },
     ], 450);
   }
 
