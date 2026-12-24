@@ -37,6 +37,7 @@ export function createLivingSky(scene, world, effects, look) {
 
   return {
     events,
+    answer: (yaw) => events.answer({ x: -Math.sin(yaw), z: -Math.cos(yaw) }), // she casts a spell this way
     // feet and velocity: hers
     update(dt, { feet }) {
       if (dt === 0) return;

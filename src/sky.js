@@ -8,6 +8,7 @@ import { createFallingStars } from './falling-stars.js';
 import { createFarShape } from './far-shape.js';
 import { SKY_COLORS } from './sky-colors.js';
 import { createSkyEvents } from './sky-events.js';
+import { createWonders } from './sky-wonders.js';
 import { createBand, createStars } from './stars.js';
 
 const HAZE = 0.00135;
@@ -94,13 +95,14 @@ export function paintStroke(kind, wide = WIDE, high = HIGH) {
 }
 
 // look is changed in place, so the sky always has the colours of this moment.
-function createDome(look, band) {
+function createDome(look, band, wonders) {
   const uniforms = Object.fromEntries(['sun', 'moon', 'low', 'middle', 'high', 'glow', 'cloud'].map((name) => [name, { value: look[name] }]));
   uniforms.stars = { value: 0 };
   uniforms.cover = { value: 0 };
   uniforms.time = { value: 0 };
   uniforms.flash = { value: new THREE.Vector4(0, 1, 0, 0) }; // where lightning lights up the clouds from inside, and how brightly
-  Object.assign(uniforms, band.uniforms);
+  uniforms.burns = { value: new THREE.Vector4() };
+  Object.assign(uniforms, band.uniforms, wonders.uniforms);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -117,6 +119,7 @@ function createDome(look, band) {
       uniform vec3 moon;
       varying vec3 way;
       ${band.head}
+      ${wonders.head}
       // A pale disc with a few round, darker places
       vec3 moonAt(vec2 at) {
         float dark = 0.0;
@@ -139,7 +142,7 @@ function createDome(look, band) {
           if (nearMoon > 0.9) color += vec3(0.09, 0.14, 0.23) * stars * smoothstep(2.3, 1.2, length(at)); // a soft ring
           if (nearMoon > 0.9) color = mix(color, moonAt(at), stars * smoothstep(1.0, 0.97, length(at)));
         }
-        gl_FragColor = vec4(color, 1.0);
+        gl_FragColor = vec4(withWonders(to, color), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -175,10 +178,13 @@ function createClouds() {
   return { clouds, materials };
 }
 
+const [EMBER, ROSE] = [new THREE.Color(1.25, 0.42, 0.12), new THREE.Color(1.1, 0.66, 0.5)]; // the sky at the horizon in the evening, and in the morning under clouds
+
 export function createSky(scene, look) {
   scene.fog = new THREE.FogExp2(look.low, HAZE);
   const band = createBand();
-  const { dome, uniforms } = createDome(look, band);
+  const wonders = createWonders();
+  const { dome, uniforms } = createDome(look, band, wonders);
   const stars = createStars(FAR * 1.05, band);
   const { clouds, materials } = createClouds();
   const sky = new THREE.Group();
@@ -188,6 +194,7 @@ export function createSky(scene, look) {
   const farShape = createFarShape(scene, look, uniforms);
   const events = createSkyEvents();
   const falling = createFallingStars(sky);
+  const burning = new THREE.Color();
   const ahead = new THREE.Vector3(0, 0, -1); // where she looks
 
   return {
@@ -199,6 +206,11 @@ export function createSky(scene, look) {
       farShape.update(dt);
       events.update(dt, look, Math.atan2(-ahead.x, -ahead.z), clock);
       falling.update(events, dt);
+      wonders.update(dt, events, look);
+      const { ember, rose } = events.own;
+      const share = Math.max(ember, rose);
+      burning.copy(EMBER).lerp(ROSE, share > 0 ? rose / (ember + rose) : 0);
+      uniforms.burns.value.set(burning.r, burning.g, burning.b, share * (1 - 0.6 * look.fog));
       clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
@@ -211,7 +223,10 @@ export function createSky(scene, look) {
       scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);
     },
     // way: where in the clouds. power: from 0 to 1
-    flash: ({ x, y, z }, power) => uniforms.flash.value.set(x, y, z, 0).normalize().setW(power),
+    flash({ x, y, z }, power) {
+      if (power > 0) events.flashed();
+      uniforms.flash.value.set(x, y, z, 0).normalize().setW(power);
+    },
     // Nobody can come closer to the sky.
     draw(camera) {
       sky.position.copy(camera.position);

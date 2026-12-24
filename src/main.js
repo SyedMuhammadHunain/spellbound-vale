@@ -161,6 +161,7 @@ const caster = createCaster({
     lastCast = performance.now() / 1000;
     player.hand.castMotion(spell);
     spells.cast(spell);
+    livingSky.answer(player.yaw);
   },
   release(isThrown) {
     player.hand.castMotion('release');
@@ -180,6 +181,7 @@ const slasher = createSlasher((from, to) => {
   lastCast = now;
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
+  livingSky.answer(player.yaw);
   caster.pauseUntil(now + spells.slash(inWorld(from), inWorld(to)));
   slashLine.flash(from, to);
 });

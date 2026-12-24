@@ -94,7 +94,7 @@ export function createSkyEvents(random = Math.random) {
     light: 0, // of the meteors on the land, from 0 to 1
     lightAt: { x: 0, y: 1, z: 0 },
     rainbow: 0, // how bright, from 0 to 1
-    rainbowAt: { x: 0, y: -0.1, z: 1 }, // its middle, opposite the sun
+    rainbowAt: { x: 0, y: -0.25, z: 0.968 }, // its middle, opposite the sun
     lights: 0, // the lights over the snow
     ripple: { x: 0, z: -1, age: 100, power: 0 }, // a spell sends a wave through them
     tear: { x: 0, y: 0.4, z: -1, power: 0 },
@@ -149,7 +149,7 @@ export function createSkyEvents(random = Math.random) {
       rainbowFor = isDay && isOpen ? Math.max(0, rainbowFor - dt) : 0;
       events.rainbow = approach(events.rainbow, rainbowFor > 0 ? 1 : 0, dt / FADES);
       const flat = Math.hypot(look.sun.x, look.sun.z) || 1;
-      if (look.sun.y > 0) events.rainbowAt = { x: (-look.sun.x / flat) * 0.995, y: -0.1, z: (-look.sun.z / flat) * 0.995 };
+      if (look.sun.y > 0) events.rainbowAt = { x: (-look.sun.x / flat) * 0.968, y: -0.25, z: (-look.sun.z / flat) * 0.968 };
 
       const lights = isClear ? smooth(look.white / 0.2) * (1 - smooth(look.fog * 2)) * (1 - look.snow) : 0;
       events.lights = approach(events.lights, lights, dt / FADES);
@@ -184,5 +184,5 @@ export function createSkyEvents(random = Math.random) {
 }
 
 // The highest place of the rainbow, where she can look
-const RAINBOW_TOP = ({ x, z }) => ({ x: x * 0.82, y: Math.sqrt(1 - (x * 0.82) ** 2 - (z * 0.82) ** 2), z: z * 0.82 });
+const RAINBOW_TOP = ({ x, z }) => ({ x: x * 0.91, y: Math.sqrt(1 - (x * 0.91) ** 2 - (z * 0.91) ** 2), z: z * 0.91 });
 export const LIGHTS_AT = turned(0.35, 0.5); // the middle of the lights over the snow

@@ -58,6 +58,7 @@ function createWaterMaterial(groundUniforms, glint, path, rain, night) {
       uniform float path;
       uniform float rain;
       uniform float stars;
+      uniform float lights; // over the snow
       uniform vec4 meteor; // where one flies, and how bright it is
       // The stars as soft, upright strokes of light. ray: where the eye looks over the water
       vec3 starsIn(vec3 ray, float bent) {
@@ -136,7 +137,7 @@ function createWaterMaterial(groundUniforms, glint, path, rain, night) {
         if (stars > 0.01) {
           float open = stars * flatness * smoothstep(3.0, 12.0, away) * smoothstep(420.0, 160.0, away);
           totalEmissiveRadiance += starsIn(-toEye, 0.18 * stroke) * open * 1.1;
-          totalEmissiveRadiance += vec3(0.05, 0.1, 0.24) * open * (0.6 + 0.4 * sin(atan(toEye.x, toEye.z) * 3.0)); // the band of stars
+          totalEmissiveRadiance += mix(vec3(0.05, 0.1, 0.24), vec3(0.06, 0.5, 0.34), lights) * open * (0.6 + 0.4 * sin(atan(toEye.x, toEye.z) * 3.0)); // the band of stars
           float below = dot(normalize(-toEye.xz), normalize(meteor.xz));
           totalEmissiveRadiance += vec3(1.3, 0.85, 0.42) * meteor.w * smoothstep(0.985, 0.9995, below - 0.004 * stroke) * smoothstep(0.4, 1.2, stroke + 0.5) * smoothstep(4.0, 14.0, away);
         }`,
@@ -197,7 +198,7 @@ function createRings(scene, daylight) {
 export function createWater(scene, groundUniforms, look, skyEvents) {
   const path = { value: 0 };
   const rain = { value: 0 };
-  const night = { stars: { value: 0 }, meteor: { value: new THREE.Vector4(0, 1, 1, 0) } };
+  const night = { stars: { value: 0 }, lights: { value: 0 }, meteor: { value: new THREE.Vector4(0, 1, 1, 0) } };
   const material = createWaterMaterial(groundUniforms, look.glint, path, rain, night);
   const rings = createRings(scene, look.cloud);
   const surfaces = PONDS.map((pond) => {
@@ -215,7 +216,8 @@ export function createWater(scene, groundUniforms, look, skyEvents) {
       path.value = look.path;
       rain.value = look.rain;
       night.stars.value = look.stars;
-      const { lightAt, light } = skyEvents;
+      const { lightAt, light, lights } = skyEvents;
+      night.lights.value = lights;
       night.meteor.value.set(lightAt.x, lightAt.y, lightAt.z, light);
       surfaces.forEach((surface, i) => { surface.position.y = waterHeight(PONDS[i]) + lapOf(PONDS[i]); });
       rings.update(dt);

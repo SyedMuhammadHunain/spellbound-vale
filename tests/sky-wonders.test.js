@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { beautiesOf, createSkyEvents } from '../src/sky-events.js';
+import { createWonders, RAINBOW } from '../src/sky-wonders.js';
+import { PEAKS } from '../src/mountains.js';
+
+const look = { stars: 0, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, sun: new THREE.Vector3(-0.35, 0.55, -0.75), light: new THREE.Color('#fff1d0'), power: 2.4 };
+
+test('the rainbow rises above the mountains and is seen without looking up; the second one lies around it', () => {
+  const events = createSkyEvents();
+  events.update(0.1, look, 0, 255);
+  const middle = Math.asin(events.rainbowAt.y);
+  const top = middle + RAINBOW.first;
+  const mountains = Math.max(...PEAKS.map((peak) => Math.atan2(peak.height, Math.hypot(peak.x, peak.z))));
+  assert.ok(top > mountains * 2 && top < 0.6, `${top}`);
+  assert.ok(RAINBOW.second > RAINBOW.first + RAINBOW.wide * 2);
+});
+
+test('each wonder costs nothing while it is not there', () => {
+  const wonders = createWonders();
+  const events = createSkyEvents();
+  events.update(0.1, look, 0, 255);
+  wonders.update(0.1, events, look);
+  const { uniforms } = wonders;
+  assert.equal(uniforms.rainbow.value.w, 0);
+  assert.equal(uniforms.lights.value, 0);
+  assert.equal(uniforms.tear.value.w, 0);
+  assert.equal(uniforms.rays.value, 0);
+  // Every one of them stands behind an if in the shader.
+  for (const name of ['rainbow.w', 'lights', 'tear.w', 'rays', 'halo']) assert.ok(wonders.head.includes(`if (${name} > 0.0`), name);
+});
+
+test('rays come in the morning, a ring around the sun in fog by day', () => {
+  assert.ok(beautiesOf(40, look).rays > 0.9 && beautiesOf(255, look).rays === 0 && beautiesOf(600, look).rays === 0);
+  const fog = { ...look, fog: 0.7, cover: 0.2 };
+  assert.ok(beautiesOf(255, fog).halo > 0.9 && beautiesOf(600, fog).halo === 0 && beautiesOf(255, look).halo === 0);
+});

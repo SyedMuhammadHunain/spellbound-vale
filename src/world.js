@@ -34,7 +34,7 @@ import { townSites } from './town.js';
 // storm: x and z of the whirlwind; the wind of the weather, from 0 to 1; the strength of the whirlwind
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
-const METEOR_LIGHT = new THREE.Color('#ffd9a0');
+const [METEOR_LIGHT, SNOW_LIGHT] = [new THREE.Color('#ffd9a0'), new THREE.Color('#7df0c8')]; // what the sky throws on the land
 const FLASH_LIGHT = 0.25; // so much brighter the land gets in a flash; more would harm sensitive eyes
 
 // look: the colours of this moment, see day.js
@@ -95,9 +95,9 @@ export function createWorld(scene, look) {
     sunlight.intensity = look.power;
     skylight.color.copy(look.above);
     skylight.groundColor.copy(look.below);
-    const { light } = sky.events; // meteors pass
-    skylight.color.lerp(METEOR_LIGHT, 0.35 * light);
-    skylight.intensity = look.ambient * (1 + FLASH_LIGHT * flashPower + 0.3 * light);
+    const { light, lights } = sky.events; // meteors, and the lights over the snow
+    skylight.color.lerp(SNOW_LIGHT, 0.45 * lights).lerp(METEOR_LIGHT, 0.35 * light);
+    skylight.intensity = look.ambient * (1 + FLASH_LIGHT * flashPower + 0.3 * light + 0.12 * lights);
     windows.value = look.windows;
     weather.wet.value = look.wet;
     weather.pools.value = look.pools * (1 + 0.18 * look.flood);
