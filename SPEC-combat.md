@@ -82,3 +82,17 @@ Nothing in the world attacks. She can be thrown over by things, but has no life.
 ## Out of Scope (Deferred)
 
 - Bosses, armour, levels, choice of difficulty, weapons other than the wand
+
+## Decided without asking
+
+1. **The ring stands at x 328, z -208,** in a glade between the forest and the mountain in the north-east, 123 m from the
+   nearest village. No tree and no path was moved. Its stones break and are healed like all others.
+2. **Each touch of the middle stone wakes the next round:** three wolves; two ghosts; the giant; wolves and ghosts; and
+   all three kinds together, 8 at once. A lost round comes again. After the last one it begins anew.
+3. **Leaving means** further than 27 m from the middle, or higher than 16 m. Then the creatures sink back into the ground.
+4. **In the air she is not out of reach:** the giant claps his hands, and the ring runs as high as she is; wolves leap up to 6 m.
+5. **Creatures behind her back wait longer,** and red marks around the aim show from where something is about to strike.
+6. **For 0.8 s after a hit** nothing else hurts her.
+7. **What a creature was made of crumbles after 7 s,** so that the ring is tidy for the next round. Heal does not mend creatures.
+8. **Heal on a creature calms it:** a wolf flowers and sits down, a giant sleeps, a ghost loses strength because its light
+   remembers the way home.

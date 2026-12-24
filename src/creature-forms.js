@@ -121,13 +121,13 @@ function cloth(at, across, down, { thick = 0.018, paint = () => 1, inside = 0.45
   return mergeGeometries([outer, inner]);
 }
 
-const under = (t, up) => lerp(0.62, 1.12, smoothstep(up, -0.9, 0.7)); // darker below
+const under = (t, up) => lerp(0.6, 1.4, smoothstep(up, -0.9, 0.7)); // darker below
 const thorn = (long, wide, bend = 0.35) => tube([[0, -0.03, 0, wide], [0, long * 0.45, long * bend * 0.25, wide * 0.62], [0, long, long * bend, 0.004]], {
   sides: 5, steps: 3, rough: 0.03, paint: (t) => [lerp(0.42, 1.25, t ** 0.8), lerp(0.3, 1.12, t), lerp(0.4, 0.86, t)] });
 
 // ---- The thorn wolf. It looks along -z ----
 const ROOT = { grooves: 0.16, paint: under };
-add('wolf-back', tube([[0, 0, 0.34, 0.13, 0.15], [0, 0.07, 0, 0.17, 0.19], [0, 0.05, -0.35, 0.12, 0.13], [0, 0.08, -0.72, 0.15, 0.14]], { ...ROOT, sides: 9, seed: 3 }));
+add('wolf-back', tube([[0, 0, 0.34, 0.13, 0.15], [0, 0.07, 0, 0.18, 0.2], [0, 0.06, -0.33, 0.14, 0.15], [0, 0.08, -0.68, 0.17, 0.17]], { ...ROOT, sides: 9, seed: 3 }));
 add('wolf-withers', tube([[0, 0.02, 0.3, 0.13, 0.13], [0, 0.13, -0.02, 0.21, 0.17], [0, 0.17, -0.34, 0.16, 0.16]], { ...ROOT, sides: 9, seed: 5 }));
 add('wolf-rib', tube([[0.03, 0.13, 0, 0.055], [0.27, 0.06, -0.02, 0.06, 0.05], [0.3, -0.17, -0.04, 0.05, 0.045], [0.16, -0.36, -0.08, 0.04], [0.0, -0.4, -0.1, 0.03]], { grooves: 0.1, sides: 6, steps: 3, seed: 7, paint: under }));
 add('wolf-belly', tube([[0, -0.36, -0.3, 0.07], [0, -0.38, 0.05, 0.09, 0.07], [0.02, -0.24, 0.4, 0.06], [0, -0.1, 0.72, 0.05]], { ...ROOT, sides: 7, seed: 9 }));
@@ -144,7 +144,11 @@ add('wolf-skull', tube([[0, 0.02, 0.16, 0.08, 0.08], [0, 0.05, 0.03, 0.175, 0.13
 const tooth = (x, z, long) => tube([[x, 0.0, z, 0.014], [x, long, z - 0.01, 0.002]], { sides: 4, steps: 1, rough: 0, paint: () => [2.1, 2, 1.7] });
 add('wolf-jaw', mergeGeometries([tube([[0, 0.02, 0.06, 0.11, 0.05], [0, -0.03, -0.14, 0.075, 0.04], [0, -0.045, -0.38, 0.035, 0.025]], { sides: 7, steps: 2, seed: 25, paint: under }),
   ...[-1, 1].flatMap((s) => [tooth(s * 0.055, -0.2, 0.075), tooth(s * 0.045, -0.28, 0.06), tooth(s * 0.03, -0.35, 0.085)])]), { isFlat: true });
-add('wolf-ear', tube([[0, -0.03, 0, 0.055, 0.03], [0.02, 0.12, 0.04, 0.06, 0.022], [0.05, 0.3, 0.17, 0.004]], { sides: 5, steps: 3, rough: 0.02, paint: (t) => [lerp(0.85, 1.35, t), lerp(0.8, 1.05, t), lerp(0.85, 0.95, t)] }));
+add('wolf-ear', tube([[0, -0.03, 0, 0.07, 0.035], [0.02, 0.1, 0.03, 0.075, 0.025], [0.06, 0.25, 0.13, 0.004]], { sides: 5, steps: 3, rough: 0.02, paint: (t) => [lerp(0.85, 1.35, t), lerp(0.8, 1.05, t), lerp(0.85, 0.95, t)] }));
+// A tuft of long pointed leaves that lie back, like fur that stands on end
+const blade = (long, wide, bend) => cloth((u, v) => [(u - 0.5) * wide * sin(PI * (0.12 + 0.88 * v)) ** 0.7, bend * v * v + 0.05 * abs(u - 0.5) * wide, long * v], 2, 4, { thick: 0.006, inside: 0.8, paint: (u, v) => [lerp(0.62, 1.5, v), lerp(0.6, 1.15, v), lerp(0.7, 0.8, v)] });
+add('wolf-tuft', mergeGeometries(Array.from({ length: 9 }, (_, i) => blade(0.3 + 0.16 * chance(i, 1, 41), 0.12, 0.1 + 0.08 * chance(i, 2, 41)).rotateX(-0.75 * chance(i, 3, 41) + 0.1).rotateY((i - 4) * 0.27))));
+add('wolf-brush', mergeGeometries(Array.from({ length: 14 }, (_, i) => blade(0.34 + 0.34 * chance(i, 1, 43), 0.13, 0.05).rotateX(-0.5 * chance(i, 3, 43)).rotateZ(i * 2.4).translate(0, 0, 0.42 * chance(i, 4, 43)))));
 add('wolf-tail', tube([[0, 0, -0.05, 0.08], [0.03, 0.05, 0.2, 0.065], [-0.03, 0.02, 0.45, 0.05], [0, 0.06, 0.62, 0.035]], { ...ROOT, sides: 6, seed: 27 }));
 add('thorn', thorn(1, 0.12));
 add('thorn-pair', mergeGeometries([thorn(0.24, 0.035).rotateZ(1.1), thorn(0.2, 0.03).rotateZ(-1.2).translate(0, 0.02, 0.13)]));
@@ -152,7 +156,7 @@ add('thorn-pair', mergeGeometries([thorn(0.24, 0.035).rotateZ(1.1), thorn(0.2, 0
 // ---- The lantern ghost ----
 const FADE = [[1.25, 1.22, 1.15], [0.95, 0.95, 1.0], [0.62, 0.72, 0.9]]; // from the shoulders to the hem
 const fade = (v) => FADE[0].map((_, i) => (v < 0.5 ? lerp(FADE[0][i], FADE[1][i], v * 2) : lerp(FADE[1][i], FADE[2][i], v * 2 - 1)));
-const TRIM = [2.6, 1.7, 0.75]; // times the colour of the cloak: gold thread
+const TRIM = [6.4, 3.5, 0.26]; // times the colour of the cloak: gold thread
 const trimmed = (isTrim, v) => (isTrim ? TRIM : fade(v));
 const fold = (angle) => 1 + 0.07 * sin(angle * 9) + 0.04 * sin(angle * 17 + 1);
 const ringed = (angle, r, y, z = 0) => [sin(angle) * r, y, cos(angle) * r * 0.86 + z]; // angle 0 is behind it

@@ -16,10 +16,11 @@ const sided = (shape, s) => (s > 0 ? shape : `${shape}-left`);
 const both = (list) => [1, -1].flatMap((s) => list(s, s > 0 ? 'R' : 'L')); // its right is +x
 
 // ---- The thorn wolf ----
-const BARK = ['#6e4a58', '#5f4152', '#7b5560', '#68484f'];
-const PALE = '#d9b48f';
+const BARK = ['#7a5160', '#694759', '#885e68', '#745057'];
+const PALE = '#ecc79c';
 const EYES = { wolf: ['#ffb02e', '#ff4a1c'], ghost: ['#ffd98a', '#ffb347'], giant: ['#7dffc4', '#d6ff5a'] }; // calm, and before it attacks
 const wood = { burns: true, matter: 'plain' };
+const FUR = { ...wood, dry: true, limb: 'mane' };
 const LEAF = { burns: true, leaf: true, dry: true };
 
 function wolfParts() {
@@ -31,19 +32,22 @@ function wolfParts() {
     part('hips', 'wolf-back', O, O, 1, BARK[0], { ...wood, limb: 'back', core: true }),
     part('chest', 'wolf-withers', O, O, 1, BARK[1], { ...wood, core: true }),
     part('chest', 'wolf-belly', O, O, 1, BARK[2], { ...wood, limb: 'back' }),
-    part('chest', 'glow-stone', [0, -0.12, 0.0], [PI / 2, 0, 0], [0.42, 0.36, 0.46], '#ff8a2a', { glow: 'heart', core: true }),
+    part('chest', 'glow-stone', [0, -0.12, 0.0], [PI / 2, 0, 0], [0.36, 0.3, 0.4], '#ff8a2a', { glow: 'heart', core: true }),
     ...both((s) => [0, 1, 2].map((i) => part('chest', 'wolf-rib', [0, -0.02 * i, 0.2 - i * 0.2], s > 0 ? [0, 0, 0] : [0, PI, 0], [1 - i * 0.06, 1 - i * 0.1, 1], BARK[(i + 2) % 4], { ...wood, limb: 'back' }))),
     part('neck', 'wolf-neck', O, O, 1, BARK[1], { ...wood, limb: 'head', core: true }),
     part('head', 'wolf-skull', O, O, 1, '#8a5f62', { ...wood, core: true }),
     part('jaw', 'wolf-jaw', O, O, 1, '#7a5259', { ...wood, limb: 'head', core: true }),
     ...both((s) => [
       part('head', 'glow-slit', [s * 0.128, 0.075, -0.155], [0.1, s * -1.02, s * 0.32], [0.155, 0.115, 0.06], EYES.wolf[0], { glow: 'eye', core: true }),
-      part('ears', 'wolf-ear', [s * 0.1, 0.13, 0.05], [-0.15, 0, s * -0.38], [1.15, 1.25, 1.15], BARK[0], wood),
+      part('ears', 'wolf-ear', [s * 0.1, 0.13, 0.05], [-0.35, 0, s * -0.55], [1.3, 1.3, 1.3], BARK[2], wood),
       part('head', 'thorn', [s * 0.13, 0.1, -0.02], [1.15, s * 0.5, s * -0.5], 0.26, PALE, { ...wood, limb: 'crest' }),
-      part('neck', 'leaves', [s * 0.14, 0.08, -0.06], [0, 0, s * 0.5], [0.42, 0.42, 0.42], '#a83a52', { ...LEAF, limb: 'mane' }),
-      part('neck', 'leaves', [s * 0.17, -0.08, 0.04], [0, 0, s * -0.6], [0.38, 0.38, 0.38], '#8c2f4e', { ...LEAF, limb: 'mane' }),
+      part('neck', 'wolf-tuft', [s * 0.1, 0.33, -0.2], [0.3, s * 0.45, s * -0.9], 0.85, '#c4454a', FUR),
+      part('neck', 'wolf-tuft', [s * 0.15, 0.16, -0.16], [0.1, s * 0.5, s * -1.5], 0.95, '#b03a4e', FUR),
+      part('neck', 'wolf-tuft', [s * 0.13, -0.02, -0.12], [-0.1, s * 0.45, s * -2.1], 0.95, '#8e2f50', FUR),
     ]),
-    part('neck', 'leaves', [0, 0.27, 0.02], O, [0.44, 0.44, 0.44], '#c24a4c', { ...LEAF, limb: 'mane' }),
+    part('neck', 'wolf-tuft', [0, 0.36, -0.22], [0.3, 0, 0], 0.9, '#d9574a', FUR),
+    part('neck', 'wolf-tuft', [0, 0.2, -0.02], [0.1, 0, 0], 1.05, '#c4454a', FUR),
+    part('neck', 'wolf-tuft', [0, -0.08, -0.16], [-0.55, 0, PI], 1.0, '#8e2f50', FUR),
     ...spikes.map(([bone, z, long, lean], i) => part(bone, 'thorn', [(i % 2 ? 0.03 : -0.03), 0, z], [lean, 0, (i % 2 ? -0.16 : 0.16)], [long * 1.15, long, long], PALE, { ...wood, limb: 'crest' })),
     ...both((s, side) => [
       part(`fore${side}`, sided('wolf-shoulder', s), O, O, 1, BARK[0], { ...wood, limb: `legF${side}` }),
@@ -58,8 +62,8 @@ function wolfParts() {
     part('tail', 'wolf-tail', O, O, 1, BARK[0], wood),
     part('tail', 'thorn-pair', [0, 0.05, 0.3], O, 1, PALE, wood),
     part('tailEnd', 'wolf-tail', O, [0, 0, 1], [0.7, 0.7, 0.9], BARK[2], { ...wood, limb: 'tail' }),
-    part('tailEnd', 'leaves', [0, 0.02, 0.42], O, [0.42, 0.42, 0.42], '#a83a52', { ...LEAF, limb: 'tail' }),
-    part('tailEnd', 'leaves', [0, 0.06, 0.66], O, [0.34, 0.34, 0.34], '#c85a48', { ...LEAF, limb: 'tail' }),
+    part('tailEnd', 'wolf-brush', [0, 0.02, 0.05], O, 1.05, '#b03a4e', { ...FUR, limb: 'tail' }),
+    part('tailEnd', 'wolf-brush', [0, 0.04, 0.32], [0, 0, 1.1], [0.8, 0.8, 1.05], '#d9574a', { ...FUR, limb: 'tail' }),
   ];
 }
 const WOLF_BONES = {
@@ -152,15 +156,15 @@ function poseWolf(c, { set, time, gait, speed, lift }) {
 }
 
 // ---- The lantern ghost ----
-const CLOAK = '#5a63b5';
-const CLOAKS = ['#5a63b5', '#535cab', '#6169bd', '#4f5aa6'];
-const STRIPS = 7;
+const CLOAK = '#66639c';
+const CLOAKS = ['#66639c', '#5e5b92', '#6e6ba6', '#57578c'];
+const STRIPS = 8; // all the way round
 const thread = { burns: true, matter: 'plain' };
 const GHOST_BONES = {
   body: [null, 0, 1.28, 0], hood: ['body', 0, 0.64, -0.02], tip: ['hood', 0, 0.0, 0], lantern: ['body', 0, 0.34, -0.3],
   ...Object.fromEntries(both((s, side) => [[`arm${side}`, ['body', s * 0.33, 0.42, -0.06]], [`cuff${side}`, [`arm${side}`, s * 0.1, -0.4, -0.05]]])),
   ...Object.fromEntries(Array.from({ length: STRIPS }, (_, i) => {
-    const angle = (i - (STRIPS - 1) / 2) * 0.78;
+    const angle = (i - (STRIPS - 1) / 2) * 0.785;
     return [[`strip${i}`, ['body', sin(angle) * 0.42, -0.12, cos(angle) * 0.38]], [`rag${i}`, [`strip${i}`, 0, -0.5, 0.05]]];
   }).flat()),
 };
@@ -181,7 +185,7 @@ function ghostParts() {
     part('lantern', 'ghost-cage', O, O, 1.15, '#c08a3a', { matter: 'plain', core: true }),
     part('lantern', 'glow-flame', O, O, 1.2, '#ffc861', { glow: 'flame', core: true }),
     ...Array.from({ length: STRIPS }, (_, i) => {
-      const turn = [0, (i - (STRIPS - 1) / 2) * 0.78, 0];
+      const turn = [0, (i - (STRIPS - 1) / 2) * 0.785, 0];
       return [part(`strip${i}`, 'ghost-strip', O, turn, 1, CLOAKS[i % 4], { ...thread, limb: 'hem' }), part(`rag${i}`, 'ghost-rag', O, turn, 1, CLOAKS[(i + 1) % 4], { ...thread, limb: 'hem' })];
     }).flat(),
     ...[0, 1, 2].map((i) => part('body', 'glow-ball', O, O, 0.1, '#ffd27a', { glow: 'mote', limb: 'motes', mote: i })), // the lights that it throws
@@ -237,7 +241,7 @@ function poseGhost(c, { set, time, speed, ahead, aside, lift }) {
     set(`cuff${side}`, 0.35 + raise * 0.35 + 0.2 * drift, 0, w * (0.1 + 0.12 * sin(time * 1.9 + w)));
   }
   for (let i = 0; i < STRIPS; i++) { // the hem flows behind it like weeds in a stream
-    const angle = (i - (STRIPS - 1) / 2) * 0.78;
+    const angle = (i - (STRIPS - 1) / 2) * 0.785;
     const wave = sin(time * 2.4 - i * 0.9);
     const out = 0.1 + 0.32 * opens + 0.09 * wave + 0.4 * shake * abs(sin(time * 13 + i));
     // Outwards from its middle, and back against the way it flies
@@ -247,13 +251,13 @@ function poseGhost(c, { set, time, speed, ahead, aside, lift }) {
 }
 
 // ---- The moss giant ----
-const STONE = ['#a9aeb0', '#9aa1a6', '#b3b5b0', '#a1a49e'];
+const STONE = ['#bdb9a8', '#aaa898', '#c8c3b0', '#b0ab98'];
 const GREENS = ['#5f9a3c', '#74ad45', '#4c8536'];
 const rock = { matter: 'mossy' };
 const GIANT_BONES = {
-  pelvis: [null, 0, 1.32, 0.05], chest: ['pelvis', 0, 0.62, 0], head: ['chest', 0, 0.98, -0.62], jaw: ['head', 0, -0.12, -0.12], sprout: ['chest', 0.62, 1.42, 0.3],
+  pelvis: [null, 0, 1.32, 0.05], chest: ['pelvis', 0, 0.62, 0], head: ['chest', 0, 0.84, -0.8], jaw: ['head', 0, -0.12, -0.12], sprout: ['chest', 0.62, 1.42, 0.3],
   ...Object.fromEntries(both((s, side) => [
-    [`arm${side}`, ['chest', s * 1.12, 0.78, -0.05]], [`fore${side}`, [`arm${side}`, s * 0.16, -0.86, 0.02]], [`fist${side}`, [`fore${side}`, 0, -0.86, -0.08]],
+    [`arm${side}`, ['chest', s * 1.16, 0.82, -0.12]], [`fore${side}`, [`arm${side}`, s * 0.16, -0.94, 0.02]], [`fist${side}`, [`fore${side}`, 0, -0.96, -0.1]],
     [`leg${side}`, ['pelvis', s * 0.48, -0.1, 0]], [`shin${side}`, [`leg${side}`, s * 0.05, -0.56, -0.04]],
   ])),
 };
@@ -273,16 +277,16 @@ function giantParts() {
     ...both((s, side) => [
       stone('chest', 'round1', [s * 0.5, 0.42, -0.5], [0.5, s * 0.6, s * 0.12], [0.92, 0.78, 0.62], s > 0 ? 1 : 3),
       // Shoulders as wide as a barn door
-      stone(`arm${side}`, 'round0', [s * 0.12, 0.08, 0.02], [0.2, s * 1.1, s * -0.3], [1.02, 0.95, 1.05], s > 0 ? 2 : 0, { ...solid }),
+      stone(`arm${side}`, 'round0', [s * 0.12, 0.08, 0.02], [0.2, s * 1.1, s * -0.3], s > 0 ? [1.22, 1.1, 1.22] : [0.98, 0.9, 1.0], s > 0 ? 2 : 0, { ...solid }),
       stone(`arm${side}`, 'slab0', [s * 0.14, -0.5, 0.02], [0, s * 0.4, s * 0.1], [0.42, 0.82, 0.52], 3),
       stone(`fore${side}`, 'round2', [s * 0.0, -0.32, -0.02], [0.1, s * 2, 0], [0.74, 0.92, 0.78], s > 0 ? 0 : 2, { limb: `arm${side}`, ...solid }),
-      stone(`fist${side}`, 'round1', [0, -0.14, -0.06], [0.3, s * 0.9, 0], [0.98, 0.76, 0.94], 1, { limb: `arm${side}`, ...solid }),
+      stone(`fist${side}`, 'round1', [0, -0.14, -0.06], [0.3, s * 0.9, 0], s > 0 ? [1.14, 0.9, 1.1] : [0.98, 0.78, 0.96], 1, { limb: `arm${side}`, ...solid }),
       ...[-1, 0, 1].map((f) => stone(`fist${side}`, `pebble${f + 1}`, [f * 0.29, -0.36, -0.36 + 0.06 * abs(f)], [0.6, f, 0], [0.32, 0.36, 0.42], f + 2, { limb: `arm${side}` })),
       stone(`leg${side}`, 'round0', [s * 0.04, -0.24, 0], [0, s, 0], [0.66, 0.74, 0.7], 2),
       stone(`shin${side}`, 'round2', [0, -0.24, 0.02], [0, s * 0.5, 0], [0.62, 0.62, 0.66], 0, { limb: `leg${side}` }),
       stone(`shin${side}`, 'flat0', [s * 0.03, -0.53, -0.14], [0, s * 0.2, 0], [0.8, 0.3, 0.98], 1, { limb: `leg${side}`, ...solid }),
-      part('head', 'glow-ball', [s * 0.2, 0.07, -0.395], O, [0.17, 0.125, 0.1], EYES.giant[0], { glow: 'eye', core: true }),
-      part(`arm${side}`, 'glow-spiral', [s * 0.3, 0.02, -0.52], [0.05, s * -0.45, s * 0.8], [0.85, 0.85, 1], '#7dffc4', { glow: 'sign' }),
+      part('head', 'glow-ball', [s * 0.2, 0.06, -0.4], [0, 0, s * 0.25], [0.2, 0.1, 0.1], EYES.giant[0], { glow: 'eye', core: true }),
+      part(`arm${side}`, 'glow-spiral', s > 0 ? [0.34, 0.08, -0.6] : [-0.26, 0.04, -0.5], [0.05, s * -0.45, s * 0.8], s > 0 ? [1.3, 1.3, 1] : [0.8, 0.8, 1], '#7dffc4', { glow: 'sign' }),
       tuft(`arm${side}`, [s * 0.15, 0.62, 0.05], 0.72, s > 0 ? 0 : 1),
       tuft(`arm${side}`, [s * 0.5, 0.42, 0.12], 0.56, s > 0 ? 1 : 2),
       tuft(`fore${side}`, [s * 0.24, 0.12, 0.1], 0.42, 0),
@@ -290,10 +294,20 @@ function giantParts() {
       part('chest', 'giant-vine', [s * 0.42, 0.16, -0.74], [0, s * 2, 0], [1.2, 0.9, 1.2], '#6a9c3f', { ...LEAF, leaf: false, matter: 'plain', limb: 'moss' }),
     ]),
     stone('head', 'round1', [0, 0.05, 0], [0.12, 0.1, 0], [0.92, 0.66, 0.82], 2, { core: true }),
-    stone('head', 'flat0', [0, 0.26, -0.2], [0.22, 1.5, 0], [0.62, 0.2, 1.0], 1, { limb: 'head' }), // its brow
+    stone('head', 'flat0', [0, 0.25, -0.27], [0.34, 1.5, 0], [0.66, 0.2, 1.06], 1, { limb: 'head' }), // its brow
     stone('jaw', 'flat0', [0, -0.12, -0.1], [0.1, 1.6, 0], [0.56, 0.24, 0.74], 3, { limb: 'head' }),
-    part('chest', 'glow-spiral', [0, 0.5, -0.86], [0.1, 0, 0.3], [1.5, 1.5, 1], '#7dffc4', { glow: 'sign' }),
-    tuft('head', [0, 0.42, 0.12], 0.6, 1), tuft('head', [0.24, 0.36, 0.2], 0.42, 0),
+    tuft('head', [0, 0.42, 0.02], 0.72, 1), tuft('head', [0.3, 0.32, 0.1], 0.5, 0), tuft('head', [-0.3, 0.32, 0.1], 0.5, 2),
+    // A beard of moss, horns of old roots, and moss around its hips
+    tuft('jaw', [0, -0.3, -0.36], 0.56, 1), tuft('jaw', [0.24, -0.22, -0.28], 0.46, 0), tuft('jaw', [-0.24, -0.22, -0.28], 0.46, 2), tuft('jaw', [0.03, -0.58, -0.32], 0.42, 0), tuft('jaw', [-0.02, -0.8, -0.28], 0.28, 1),
+    ...both((s) => [
+      part('head', 'giant-sprout', [s * 0.3, 0.26, -0.05], [-0.25, 0, s * -0.95], 0.8, '#7a5a42', { ...wood, limb: 'horns' }),
+      part('head', 'giant-sprout', [s * 0.62, 0.46, -0.1], [0.3, 0, s * 0.15], 0.5, '#8a6a4c', { ...wood, limb: 'horns' }),
+      tuft('pelvis', [s * 0.34, -0.02, -0.46], 0.6, s > 0 ? 0 : 1), tuft('pelvis', [s * 0.62, 0.02, 0.05], 0.62, 2),
+      tuft('chest', [s * 0.62, 0.86, -0.52], 0.62, s > 0 ? 1 : 0),
+      tuft(`fist${s > 0 ? 'R' : 'L'}`, [s * 0.1, 0.2, 0.12], 0.52, 1),
+      tuft(`shin${s > 0 ? 'R' : 'L'}`, [s * 0.08, 0.0, -0.3], 0.4, 0),
+    ]),
+    tuft('pelvis', [0, 0.02, -0.55], 0.52, 2), tuft('pelvis', [0, 0, 0.5], 0.66, 1),
     tuft('chest', [-0.55, 1.5, 0.3], 0.95, 0), tuft('chest', [0.05, 1.62, 0.55], 0.9, 1), tuft('chest', [0.55, 1.45, 0.7], 0.75, 2), tuft('chest', [-0.2, 1.2, 0.95], 0.7, 2),
     part('chest', 'frond', [-0.62, 1.62, 0.1], O, [0.9, 0.5, 0.9], '#7cb84a', { ...LEAF, limb: 'moss' }),
     // A young tree that has grown on its shoulder
@@ -309,7 +323,7 @@ function poseGiant(c, { set, time, gait, speed, lift }) {
   let armX = [0.12 + 0.34 * step * walks, 0.12 - 0.34 * step * walks];
   let foreX = [0.28, 0.28];
   let out = 0.14;
-  let chest = -0.06 + 0.025 * sin(time * 1.1);
+  let chest = -0.2 + 0.03 * sin(time * 1.1); // it stoops
   let head = [0.04 * sin(time * 0.9), 0.16 * sin(time * 0.45), 0];
   let down = 0;
   let jaw = 0;
@@ -328,13 +342,13 @@ function poseGiant(c, { set, time, gait, speed, lift }) {
     const back = smoothstep(s, 0.42, 0.95);
     armX = [lerp(0.95, 0.12, back), lerp(0.95, 0.12, back)];
     foreX = [lerp(0.1, 0.28, back), lerp(0.1, 0.28, back)];
-    chest = lerp(-0.78, -0.06, back);
+    chest = lerp(-0.85, -0.2, back);
     down = 0.42 * (1 - back);
     head = [0.5 * (1 - back), 0, 0];
     jaw = 0.35 * (1 - back);
     pace = s < 0.2 ? 26 : 6;
   } else if (state === 'resting') {
-    chest = -0.2 + 0.08 * sin(time * 4.5); // it breathes heavily
+    chest = -0.32 + 0.09 * sin(time * 4.5); // it breathes heavily
     down = 0.12;
   } else if (state === 'stunned' || state === 'swept') {
     const w = state === 'swept' ? 1 : 1 - s;
