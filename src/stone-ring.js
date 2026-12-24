@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { forms } from './creature-forms.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
+import { PLACE } from './ring-place.js';
 import { matterNumber } from './surface.js';
 import { createPlant } from './trees.js';
 
-export const PLACE = { x: 328, z: -208 }; // a glade between the forest and the mountain in the north-east
+export { PLACE };
 export const ARENA = 23; // metres; the creatures never come further out
 export const ENDS_AT = 27; // metres from the middle, and
 export const ENDS_ABOVE = 16; // metres above it: there the fight is over

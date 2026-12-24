@@ -169,15 +169,18 @@ for (const [name, from, to] of [['ghost-mantle-back', -0.75, 0.75], ['ghost-mant
 }
 // Strips below it: the upper half, and the torn end
 add('ghost-strip', cloth((u, v) => {
-  const angle = (u - 0.5) * 0.86;
+  const angle = (u - 0.5) * 1.02;
   const r = 0.42 + 0.1 * v;
   return [sin(angle) * r * fold(angle + 2), 0.06 - 0.56 * v, cos(angle) * r - 0.42 + 0.03 * sin(v * 4)];
 }, 5, 5, { paint: (u, v) => fade(0.55 + v * 0.25) }));
 add('ghost-rag', cloth((u, v) => {
-  const angle = (u - 0.5) * 0.92 * (1 - 0.28 * v);
+  const angle = (u - 0.5) * 1.12 * (1 - 0.2 * v);
   const torn = 0.5 + 0.16 * abs(sin(u * PI * 2.5 + 0.6)) + 0.1 * u;
   return [sin(angle) * 0.52 * fold(angle), 0.03 - torn * v, cos(angle) * 0.52 - 0.5 + 0.13 * v * v];
 }, 8, 6, { paint: (u, v) => { const [r, g, b] = fade(0.8 + v * 0.2); const glow = smoothstep(v, 0.6, 1); return [r * lerp(1, 0.8, glow), g * lerp(1, 1.35, glow), b * lerp(1, 1.4, glow)]; } }));
+// Under the strips: a narrow inner cloak, and below it a curl of mist that shines faintly
+add('ghost-veil', tube([[0, 0.12, 0, 0.36, 0.33], [0, -0.16, 0, 0.37, 0.34], [0, -0.42, 0.02, 0.29, 0.26], [0, -0.66, 0.05, 0.17, 0.15]], { sides: 11, steps: 3, grooves: 0.06, many: 5, twist: 3, rough: 0.02, paint: (t) => fade(0.35 + t * 0.4).map((c) => c * 0.75) }));
+add('ghost-wisp', tube([[0, 0.1, 0, 0.17, 0.15], [0.02, -0.14, 0.03, 0.12, 0.1], [-0.04, -0.34, 0.14, 0.07], [0.04, -0.44, 0.32, 0.035], [0.0, -0.36, 0.44, 0.004]], { sides: 8, steps: 4, grooves: 0.1, twist: 5, rough: 0.03, paint: (t) => fade(0.75 + t * 0.25).map((c, i) => c * lerp(0.9, [2.2, 3.2, 2.6][i], t)) }));
 // The hood is open in front, and its top falls over behind.
 add('ghost-hood', cloth((u, v) => {
   const angle = lerp(-2.45, 2.45, u);

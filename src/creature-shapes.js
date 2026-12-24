@@ -32,7 +32,7 @@ function wolfParts() {
     part('hips', 'wolf-back', O, O, 1, BARK[0], { ...wood, limb: 'back', core: true }),
     part('chest', 'wolf-withers', O, O, 1, BARK[1], { ...wood, core: true }),
     part('chest', 'wolf-belly', O, O, 1, BARK[2], { ...wood, limb: 'back' }),
-    part('chest', 'glow-stone', [0, -0.12, 0.0], [PI / 2, 0, 0], [0.36, 0.3, 0.4], '#ff8a2a', { glow: 'heart', core: true }),
+    part('chest', 'glow-stone', [0, -0.12, 0.0], [PI / 2, 0, 0], [0.25, 0.3, 0.4], '#ff8a2a', { glow: 'heart', core: true }),
     ...both((s) => [0, 1, 2].map((i) => part('chest', 'wolf-rib', [0, -0.02 * i, 0.2 - i * 0.2], s > 0 ? [0, 0, 0] : [0, PI, 0], [1 - i * 0.06, 1 - i * 0.1, 1], BARK[(i + 2) % 4], { ...wood, limb: 'back' }))),
     part('neck', 'wolf-neck', O, O, 1, BARK[1], { ...wood, limb: 'head', core: true }),
     part('head', 'wolf-skull', O, O, 1, '#8a5f62', { ...wood, core: true }),
@@ -161,7 +161,7 @@ const CLOAKS = ['#66639c', '#5e5b92', '#6e6ba6', '#57578c'];
 const STRIPS = 8; // all the way round
 const thread = { burns: true, matter: 'plain' };
 const GHOST_BONES = {
-  body: [null, 0, 1.28, 0], hood: ['body', 0, 0.64, -0.02], tip: ['hood', 0, 0.0, 0], lantern: ['body', 0, 0.34, -0.3],
+  body: [null, 0, 1.42, 0], veil: ['body', 0, -0.1, 0.02], wisp: ['veil', 0, -0.62, 0.05], hood: ['body', 0, 0.64, -0.02], tip: ['hood', 0, 0.0, 0], lantern: ['body', 0, 0.34, -0.3],
   ...Object.fromEntries(both((s, side) => [[`arm${side}`, ['body', s * 0.33, 0.42, -0.06]], [`cuff${side}`, [`arm${side}`, s * 0.1, -0.4, -0.05]]])),
   ...Object.fromEntries(Array.from({ length: STRIPS }, (_, i) => {
     const angle = (i - (STRIPS - 1) / 2) * 0.785;
@@ -181,6 +181,9 @@ function ghostParts() {
     part('body', 'ghost-collar', O, O, 1, CLOAKS[3], { ...thread, limb: 'mantle' }),
     part('hood', 'ghost-hood', O, O, 1, CLOAKS[2], { ...thread, core: true }),
     part('hood', 'ghost-dark', [0, 0.01, 0.02], O, 0.98, '#0d1030', { ...thread, limb: 'hood', core: true }),
+    // Nobody walks in it: the cloak ends in a wisp of mist.
+    part('veil', 'ghost-veil', O, O, 1, CLOAKS[3], { ...thread, limb: 'hem' }),
+    part('wisp', 'ghost-wisp', O, O, 1, CLOAKS[0], { ...thread, limb: 'hem' }),
     part('tip', 'ghost-tip', O, O, 1, CLOAK, { ...thread, limb: 'hood' }),
     part('lantern', 'ghost-cage', O, O, 1.15, '#c08a3a', { matter: 'plain', core: true }),
     part('lantern', 'glow-flame', O, O, 1.2, '#ffc861', { glow: 'flame', core: true }),
@@ -240,10 +243,12 @@ function poseGhost(c, { set, time, speed, ahead, aside, lift }) {
     set(`arm${side}`, raise + 0.35 * drift, 0, w * (arms + 0.05 * sin(time * 1.4 + w)));
     set(`cuff${side}`, 0.35 + raise * 0.35 + 0.2 * drift, 0, w * (0.1 + 0.12 * sin(time * 1.9 + w)));
   }
+  set('veil', -0.35 * drift - 0.06 + 0.06 * sin(time * 1.9), 0, 0.35 * tilt, 5);
+  set('wisp', -0.55 * drift - 0.12 + 0.16 * sin(time * 1.9 - 1), 0, 0.5 * tilt + 0.12 * sin(time * 1.4), 3);
   for (let i = 0; i < STRIPS; i++) { // the hem flows behind it like weeds in a stream
     const angle = (i - (STRIPS - 1) / 2) * 0.785;
     const wave = sin(time * 2.4 - i * 0.9);
-    const out = 0.1 + 0.32 * opens + 0.09 * wave + 0.4 * shake * abs(sin(time * 13 + i));
+    const out = 0.05 + 0.17 * opens + 0.09 * wave + 0.4 * shake * abs(sin(time * 13 + i));
     // Outwards from its middle, and back against the way it flies
     set(`strip${i}`, -cos(angle) * out - 0.42 * drift, 0, sin(angle) * out + 0.36 * tilt, 6);
     set(`rag${i}`, -cos(angle) * (out * 0.8 + 0.16 * sin(time * 2.4 - i * 0.9 - 1.2)) - 0.5 * drift, 0, sin(angle) * out * 0.8 + 0.45 * tilt, 3.5);
