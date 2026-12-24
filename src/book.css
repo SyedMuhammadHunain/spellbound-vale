@@ -59,7 +59,7 @@
   background: linear-gradient(90deg, #0009 26%, #0000 40%), linear-gradient(#fff3, #0000 30% 65%, #0004), repeating-linear-gradient(90deg, #ffffff12 0 .08rem, #0000 .08rem .22rem), var(--silk);
   clip-path: polygon(0 0, 100% 0, calc(100% - .9rem) 50%, 100% 100%, 0 100%); }
 .ribbon::after { content: ''; position: absolute; inset: .28rem 0; border: solid #f2d38c88; border-width: .07rem 0; }
-.ribbon.play { --silk: #a3322a; } .ribbon.spells { --silk: #6a3c9c; } .ribbon.controls { --silk: #2f6b57; } .ribbon.settings { --silk: #35518f; }
+.ribbon.play { --silk: #a3322a; } .ribbon.quests { --silk: #a8701c; } .ribbon.spells { --silk: #6a3c9c; } .ribbon.controls { --silk: #2f6b57; } .ribbon.settings { --silk: #35518f; }
 .ribbon:is(:hover, :focus-visible) { translate: -.4rem; }
 .ribbon[aria-current] { translate: .4rem; }
 .book.closed nav { visibility: hidden; }

@@ -1,0 +1,103 @@
+// Puts the story together for the game: quests, talk, the things in the world, the golden light, the page in the book.
+import * as THREE from 'three';
+import { createGuideLight } from './guide-light.js';
+import { groundHeight, waterAt } from './ground.js';
+import { LOOKS, PIMS_HAT } from './people-looks.js';
+import { RING } from './quest-places.js';
+import { askTwice } from './quest-pages.js';
+import { createQuestThings } from './quest-things.js';
+import { createQuestThingsView } from './quest-things-view.js';
+import { createQuests, QUESTS } from './quests.js';
+import { createSave } from './save.js';
+import { QUEST_WORDS, STORY } from './story.js';
+import { createStoryView } from './story-view.js';
+import { createTalk } from './talk.js';
+import { waveHeight } from './waves.js';
+
+export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock }) {
+  const quests = createQuests(createSave(store));
+  const things = createQuestThings({
+    sites: world.buildingSites, haveOf: quests.haveOf,
+    needs: (event) => Object.keys(QUESTS).some((id) => quests.stateOf(id) === 'running' && quests.stepOf(id).event === event),
+    onHappen(event, name) {
+      quests.happened(event, name);
+      if (event === 'hat') say(STORY.haveHat, 4);
+    },
+  });
+  const thingsView = createQuestThingsView(scene, things, effects);
+  const light = createGuideLight(scene);
+  const view = createStoryView();
+  const isNight = () => day.look.stars > 0.35;
+  const talk = createTalk({
+    people, quests,
+    now: ({ isHomeBroken }) => ({ night: isNight(), rain: day.look.rain > 0.3, isHomeBroken, luck: Math.random() }),
+  });
+  const way = new THREE.Vector3();
+  let wearsHat = false;
+
+  // Pim wears his hat again when he has it back.
+  function dressPim() {
+    const has = quests.stateOf('hat') === 'done';
+    if (has === wearsHat) return;
+    if (!dress('pim', has ? { ...LOOKS.pim, hat: PIMS_HAT } : LOOKS.pim)) return; // he is not there yet
+    wearsHat = has;
+  }
+
+  // Where the golden light stands
+  const spot = new THREE.Vector3();
+  function goalPlace(goal) {
+    if (!goal || talk.shown) return null;
+    const at = goal.person ? people.by[goal.person] : goal.event === 'ring' ? RING : goal.event ? things.placeOf(goal.event, player.feet) : goal.at;
+    return at && spot.set(at.x, at.y ?? groundHeight(at.x, at.z), at.z);
+  }
+
+  // The page in the book
+  const ask = askTwice(() => {
+    quests.restart();
+    things.begin();
+  });
+  function write() {
+    const shown = quests.goal();
+    book.write('quests', {
+      quests: Object.keys(QUESTS).map((id) => {
+        const step = quests.stepOf(id);
+        return { id, state: quests.stateOf(id), step: quests.doneOf(id), isShown: shown?.quest === id, count: step?.count && `${quests.haveOf(step.event).length} / ${step.count}` };
+      }),
+    });
+  }
+  document.querySelector('#start').addEventListener('click', ({ target }) => {
+    const follow = target.closest('[data-follow]');
+    if (follow) {
+      quests.follow(follow.dataset.follow);
+      write();
+    }
+    const restart = target.closest('#restart');
+    if (!restart) return;
+    const said = ask.press(clock());
+    if (said === 'done') write();
+    document.querySelector('#restart').textContent = said === 'sure' ? STORY.sure : STORY.restarted;
+  });
+  write();
+
+  quests.listen(({ quest, isDone }) => { if (isDone) view.tell(QUEST_WORDS[quest].name, STORY.done); });
+
+  return {
+    quests, talk, things, write, light,
+    update(dt, isPlaying) {
+      const { feet } = player;
+      if (isPlaying) {
+        quests.update(dt, feet, camera.getWorldDirection(way));
+        talk.update(dt, feet);
+        things.update(dt, { feet, storm: world.wind.storm, isNight: isNight() });
+        const goal = quests.goal();
+        view.update(dt, talk, goal);
+        light.update(dt, settings.get('guide') ? goalPlace(goal) : null, camera.position, day.look.stars);
+      }
+      dressPim();
+      thingsView.update(dt, camera.position, day.look.stars, (x, z) => {
+        const water = waterAt(x, z);
+        return water ? waveHeight(water, x, z) : 0;
+      });
+    },
+  };
+}
