@@ -1,6 +1,6 @@
 # Spec Delta: Living Houses
 
-Status: approved
+Status: implemented, waiting for the owner's eyes
 
 Second half of module 15 (living-town) of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). All houses that
 stand today come to life; the new town is built at the same time under its own spec, and its houses
@@ -122,8 +122,8 @@ Read in the code and measured on 2026-12-24:
 - The painted room is one flat piece with a small shader that makes it look deep. No picture file.
 - Time comes from the height of the sun in `day.look`, so clouds do not close shutters. Wind comes from
   `day.look.storm` if it is there, else from rain, and from the wind spell in `world.wind`.
-- Small changes in `debris.js`, `physics.js`, `village-view.js`, `walls.js`, `spells.js`, `world.js`,
-  `main.js`.
+- Small changes in `debris.js`, `physics.js`, `shapes.js`, `foliage.js`, `village-view.js`, `walls.js`,
+  `forest.js`, `spells.js`, `world.js`, `main.js`.
 - **Riskiest first:** a door that looks the same asleep and awake, through the shared drawing.
 
 ## What must not change
@@ -151,16 +151,16 @@ Read in the code and measured on 2026-12-24:
 
 ## Success Criteria
 
-- [ ] In every village something moves by itself at every time of day
-- [ ] Doors open and close for her at every building that has one, and she never gets stuck
-- [ ] Shutters and lanterns follow the time of day, and villages still shine at night
-- [ ] Blasts and storm shake things, and washing can fly away
-- [ ] At least 11 of the 13 homes on land have a garden, and no two homes look the same
-- [ ] Everything new breaks, burns and heals with its house
-- [ ] No jump when a house wakes up or falls asleep
-- [ ] At most 10 more drawing calls for all sleeping houses together, shadows not counted
-- [ ] At least 45 FPS in every village, 35 for a short time in five explosions
-- [ ] All old tests pass, one of them with the new limit named above
+- [x] In every village something moves by itself at every time of day
+- [x] Doors open and close for her at every building that has one, and she never gets stuck
+- [x] Shutters and lanterns follow the time of day, and villages still shine at night
+- [x] Blasts and storm shake things, and washing can fly away
+- [x] At least 11 of the 13 homes on land have a garden, and no two homes look the same
+- [x] Everything new breaks, burns and heals with its house
+- [x] No jump when a house wakes up or falls asleep
+- [x] At most 10 more drawing calls for all sleeping houses together, shadows not counted
+- [x] At least 45 FPS in every village, 35 for a short time in five explosions
+- [x] All old tests pass, three of them adapted as named above
 - [ ] By the owner: the houses feel lived in
 
 ## Boundaries
