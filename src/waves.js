@@ -100,7 +100,12 @@ export const WET_SHORE = `
     ${lakes.map((pond) => `
     if (abs(place.x - ${f(pond.x)}) < ${f(pond.r * 1.4)} && abs(place.y - ${f(pond.z)}) < ${f(pond.r * 1.4)}) {
       float reach = ${f(waterHeight(pond) + 0.13)} + 0.04 * sin(time * 1.3 + ${f(pond.x)} - 0.9) + 0.03 * sin(place.x * 0.9 + 1.7 * sin(place.y * 0.6)); // a little after the wave
-      wet = 1.0 - smoothstep(reach - 0.015, reach + 0.015, up);
+      if (up < reach + 0.015) {
+        vec2 from = vec2(place.x - ${f(pond.x)}, place.y - ${f(pond.z)});
+        float angle = atan(from.y, from.x); // the edge as in pondRadius
+        float edge = ${f(pond.r)} * (1.0 + ${f(pond.wobble)} * (sin(angle * 2.0 + ${f(pond.x)}) * 0.5 + sin(angle * 3.0 + ${f(pond.z)}) * 0.35 + sin(angle * 7.0 + ${f(pond.x)}) * 0.15));
+        wet = (1.0 - smoothstep(reach - 0.015, reach + 0.015, up)) * (1.0 - smoothstep(3.0, 5.5, length(from) - edge)); // other ground can be as low
+      }
     }`).join('')}
     return wet;
   }`;

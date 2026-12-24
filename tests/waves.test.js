@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createPiece, loosen } from '../src/debris.js';
-import { courses, groundHeight, PONDS, VILLAGES, waterHeight } from '../src/ground.js';
+import { courses, groundHeight, PONDS, shoreDistance, VILLAGES, waterHeight } from '../src/ground.js';
 import { motionOf, updateMotion } from '../src/motion.js';
 import { createPhysics } from '../src/physics.js';
 import { villageSites } from '../src/villages.js';
-import { addRound, createWake, roundHeight, SWELL, updateWaves, waveHeight, waves } from '../src/waves.js';
+import { addRound, createWake, roundHeight, SWELL, updateWaves, waveHeight, waves, WET_SHORE } from '../src/waves.js';
 
 const STEP = 1 / 60;
 const lake = PONDS[4];
@@ -221,4 +221,26 @@ test('many blasts at once stay few waves', () => {
   assert.ok(waves.rounds.value.length <= 6);
   for (let t = 0; t < 8; t += STEP) updateWaves(STEP, 5);
   assert.ok(waves.rounds.value.every((round) => round.w === 0));
+});
+
+test('only the shore gets wet from waves, not low ground further away', () => {
+  // The few words of GLSL in it, as JavaScript
+  const code = WET_SHORE.replace(/float wetShoreAt\(vec2 place, float up\) \{/, '').replace(/\}\s*$/, '').replace(/\b(float|vec2) (\w+) =/g, 'let $2 =');
+  const wetAt = new Function('place', 'up', 'time', 'abs', 'sin', 'atan', 'length', 'smoothstep', 'vec2', code);
+  const wet = (x, z) => wetAt({ x, y: z }, groundHeight(x, z), 0, Math.abs, Math.sin, Math.atan2, (v) => Math.hypot(v.x, v.y),
+    (from, to, v) => THREE.MathUtils.smoothstep(v, from, to), (x, y) => ({ x, y }));
+  let shore = 0;
+  for (const pond of PONDS.filter((p) => p.wobble)) {
+    for (let x = pond.x - pond.r * 1.6; x < pond.x + pond.r * 1.6; x += 0.7) for (let z = pond.z - pond.r * 1.6; z < pond.z + pond.r * 1.6; z += 0.7) {
+      const away = -shoreDistance(pond, x, z);
+      if (away < 0) continue;
+      if (away > 6) assert.equal(wet(x, z), 0, `wet ${away.toFixed(1)} m away from the water at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+      else if (away < 3) {
+        const isLow = groundHeight(x, z) < waterHeight(pond) + 0.05;
+        if (isLow) assert.ok(wet(x, z) > 0.99, `dry at the water, ${x.toFixed(0)}, ${z.toFixed(0)}`);
+        shore += isLow;
+      }
+    }
+  }
+  assert.ok(shore > 40, `${shore}`);
 });
