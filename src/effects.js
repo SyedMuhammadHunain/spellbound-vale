@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { groundHeight } from './ground.js';
 import { createIceView } from './ice.js';
 import { createLightning, createMarks } from './lightning.js';
+import { createBallView } from './purple-ball.js';
 import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
@@ -87,6 +88,7 @@ export function createEffects(scene, storm, daylight) {
   const lightning = createLightning(scene);
   const marks = createMarks(scene);
   const ice = createIceView(scene);
+  const ball = createBallView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
@@ -226,6 +228,52 @@ export function createEffects(scene, storm, daylight) {
     },
     showIce: ice.draw,
 
+    // The purple ball draws strokes into itself while it grows; dark ones run over it.
+    ballGrows(point, radius, dt) {
+      for (let i = 0; i < dt * 70; i++) {
+        velocity.set(random(1), random(1), random(1)).normalize();
+        place.copy(point).addScaledVector(velocity, radius + between([0.5, 1.1]));
+        strokes.add('violet', place, velocity.multiplyScalar(-3.2), between([0.012, 0.03]), between([0.2, 0.35]));
+      }
+      if (Math.random() < dt * 14) effects.darkBolt(point, radius);
+      effects.light(point, '#c04bff', 14, 0.5);
+    },
+    darkBolt(point, radius) {
+      velocity.set(random(1), random(1), random(1)).normalize();
+      place.copy(point).addScaledVector(velocity, radius * 1.03);
+      velocity.cross(new THREE.Vector3(random(1), random(1), random(1))).setLength(radius * 2.5);
+      strokes.add('darkBolt', place, velocity, radius * 0.085, between([0.14, 0.28]));
+    },
+    ballTrail(point, speed, radius, dt) {
+      for (let i = 0; i < dt * 60; i++) {
+        velocity.set(random(1), random(1), random(1)).normalize();
+        place.copy(point).addScaledVector(velocity, radius);
+        strokes.add('violet', place, velocity.multiplyScalar(1.5).addScaledVector(speed, 0.12), between([0.08, 0.17]), between([0.35, 0.7]));
+      }
+      if (Math.random() < dt * 22) effects.darkBolt(point, radius);
+      effects.light(point, '#c04bff', 60, 1);
+    },
+    // A piece is gone
+    erased(point, speed) {
+      for (let i = 0; i < 2; i++) strokes.add('violet', point, velocity.set(random(4), random(4) + 1, random(4)).addScaledVector(speed, 0.25), between([0.05, 0.1]), between([0.3, 0.6]));
+    },
+    // Its end: a silent ring of light
+    ballEnd(point, radius) {
+      strokes.add('violetRing', point, STILL, radius * 4, 0.7);
+      strokes.add('violetRing', point, STILL, radius * 2.4, 0.5, 0.1);
+      throwOut('violet', point, 40, { spread: radius, speed: [3, 10], size: [0.08, 0.17], life: [0.5, 1] });
+    },
+    // Water is thrown to both sides.
+    wake(point, speed, radius) {
+      for (const side of [-1, 1]) {
+        velocity.set(-speed.z * side, 0, speed.x * side).setLength(6).addScaledVector(speed, 0.2).setY(7);
+        this.spray(place.set(-speed.z * side, 0, speed.x * side).setLength(radius * 0.6).add(point).clone(), velocity.clone(), 9, 0.2);
+      }
+      effects.splash(point, 3);
+    },
+    track: ball.lay,
+    showBall: ball.show,
+
     // Strokes that run round something that is held in the air
     grip(center, radius, dt) {
       if (Math.random() > dt * (20 + radius * 14)) return; // more for a bigger thing
@@ -349,6 +397,7 @@ export function createEffects(scene, storm, daylight) {
       lightning.update(dt);
       marks.update(dt);
       ice.update();
+      ball.update(dt);
       flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);
     },
   };

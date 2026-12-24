@@ -130,7 +130,7 @@ const stormPlace = new THREE.Vector3();
 // Where spells start: her wand, or the one on the screen
 const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
-const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic });
+const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -182,6 +182,7 @@ function updateHint(now, seesHand) {
     selected: caster.selected,
     isHolding: caster.isHolding,
     isDrawing: Boolean(slasher.line),
+    isGrowing: spells.isGrowing,
     isMouseFree: !isLocked() && now - playingSince > 0.5, // the browser needs a moment to lock it
   });
   const line = $('#hint');
@@ -345,6 +346,12 @@ function onMagic(point, radius) {
   world.lilies.blow(point, radius * 0.4);
   world.pressed.wave(point, radius * 0.6);
   parrots.frighten(point, player.feet);
+  world.waterfall.hit(point, radius);
+}
+
+function onBallFlies() {
+  lastCast = performance.now() / 1000;
+  player.hand.castMotion('fireball'); // a thrust
 }
 
 // What is around her that she answers to, see girl-moves.js. A new look for birds twice a second.
@@ -374,7 +381,7 @@ function lookAround(dt) {
 
 // Places the camera, and shows her or only her hand.
 function updateView(dt, now) {
-  const isCasting = caster.isHolding || slasher.line || mouseLine || now - lastCast < CAST_TIME;
+  const isCasting = caster.isHolding || slasher.line || mouseLine || spells.isGrowing || now - lastCast < CAST_TIME;
   player.face(dt, !view.isBehind || isCasting);
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
   view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned });
@@ -388,7 +395,7 @@ function updateView(dt, now) {
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
-      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
     }
     girl.wand.object.visible = isVisible && player.hand.wandShare > 0;
   }
@@ -480,6 +487,7 @@ renderer.setAnimationLoop(() => {
   if (!player.isUp) { // she lies on the ground: no spells
     caster.stop(now);
     slasher.cancel();
+    spells.letGo();
     mouseLine = null;
     seen = NO_HAND;
     button = false;
@@ -522,7 +530,7 @@ renderer.setAnimationLoop(() => {
   weather.update(dt, camera.position, day.look);
   effects.update(dt);
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
-  picture.draw(isPlaying ? dt : 0, spells.moment.purple, day.look.stars);
+  picture.draw(isPlaying ? dt : 0, spells.purple, day.look.stars);
 });
 
 if (import.meta.env.DEV) {

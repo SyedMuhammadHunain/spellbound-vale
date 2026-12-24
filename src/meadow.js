@@ -207,6 +207,14 @@ export function createMeadow(onChange = () => {}) {
       });
       melt(point, radius * 1.3 + 0.5);
     },
+    // Nothing is left but black ground, also of dry plants. No fire starts.
+    erase(point, radius) {
+      change(point, radius, within(point, radius), (n, x, z) => {
+        lower(n, cropAt(x, z) ? MOWN_TO * 0.5 : BURNT_TO * 0.6);
+        scars[n + 1] = 0;
+      });
+      melt(point, radius);
+    },
     regrow(point, radius) {
       let isHurt = false;
       change(point, radius, within(point, radius), (n, x, z) => {

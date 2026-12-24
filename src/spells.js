@@ -9,6 +9,7 @@ import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
 import { addRound } from './waves.js';
 import { createIce } from './ice.js';
+import { createPurpleBall } from './purple-ball.js';
 
 const AIM_RANGE = 80;
 const FIREBALL_SPEED = 38;
@@ -29,10 +30,11 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
 // onMagic(point, radius) is called where a new spell works without one: birds are afraid of it.
+// onBallFlies() is called when the purple ball leaves the wand.
 // Strokes that jump off the fingertip
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {} }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {} }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
@@ -89,6 +91,14 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   }
 
   const ice = createIce({ world, effects, onMagic, meets: (point) => pieceNear(point, 0.4, (p) => p.state !== 'held' && p.scale.x > 0.01) !== null });
+
+  const purpleBall = createPurpleBall({
+    camera, aimStart, hand, world, effects, onFly: onBallFlies,
+    tell(point, radius) {
+      ice.hit(point, radius);
+      onMagic(point, radius * 2);
+    },
+  });
 
   function castFireball() {
     const target = aim().point;
@@ -316,7 +326,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     heal: castHeal,
     ice: () => ice.cast(hand.fingertip.getWorldPosition(new THREE.Vector3()), aim().point),
     hole() {},
-    ball() {},
+    ball: purpleBall.cast,
   };
 
   return {
@@ -330,6 +340,11 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     release,
     slash,
     moment,
+    // How purple the world is, for the slash or the ball
+    get purple() { return Math.max(moment.purple, purpleBall.purple); },
+    get isGrowing() { return purpleBall.isGrowing; },
+    get ball() { return purpleBall.ball; },
+    letGo: purpleBall.letGo, // the ball flies off at once
     // A piece of ice bursts, see updateStructures in debris.js.
     shatter: (piece) => effects.shatter(piece.position, piece.radius),
 
@@ -337,6 +352,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       moment.update(dt);
       updateFireballs(dt);
       ice.update(dt);
+      purpleBall.update(dt);
       updateHeld(dt, time);
       updateStorm(dt, time);
       let nearest = null; // of the big fires

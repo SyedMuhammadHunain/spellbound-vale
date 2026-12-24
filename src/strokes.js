@@ -90,6 +90,9 @@ export const KINDS = {
   icicle: { shape: 'splinter', colors: ['#ffffff', '#a8f0ff', '#4fb4de'], glow: 1.7, limit: 8, long: 6, along: 1 },
   iceRing: { shape: 'ring', colors: ['#ffffff', '#a8f0ff'], glow: 1.5, limit: 16, grows: [0.15, 1], tears: 0.6 },
   iceStar: { shape: 'star', colors: ['#ffffff', '#8fe4ff'], glow: 1.5, limit: 16, grows: [0.5, 1], tears: 0.6 },
+  violet: { shape: 'tongue', colors: ['#ffe6ff', '#e04bff', '#7a12c9'], glow: 1.7, limit: 200, long: 5, along: 1, slows: 1.5, grows: [1, 0.5], tears: 0.6 },
+  darkBolt: { shape: 'tongue', colors: ['#12021f', '#2a0650', '#a63cf0'], limit: 60, long: 8, along: 1, grows: [0.7, 1], tears: 0.5 },
+  violetRing: { shape: 'ring', colors: ['#ffe6ff', '#e04bff'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
 

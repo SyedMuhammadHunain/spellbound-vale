@@ -28,7 +28,7 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
     without a jump.
   - Files: `ice.js` (new), `spells.js`, `strokes.js`, `effects.js`, `paint.js`, `meadow.js`,
     `world.js` (one line), tests. First: 1, 2.
-- [ ] **4. Jamni gola.** Growing, purple world, flight over the land, tunnel, track, wake, ring.
+- [x] **4. Jamni gola.** Growing, purple world, flight over the land, tunnel, track, wake, ring.
   - Check: a round hole in a barn; two things in a row; climbs a hill; ends at 90 m; no field
     fire; fixed rocks stay; ball stays bright in the purple world; flies off when she is knocked over.
   - Files: `purple-ball.js` (new), `spells.js`, `strokes.js`, `effects.js`, `meadow.js`, `main.js`
