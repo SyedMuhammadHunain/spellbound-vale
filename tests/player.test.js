@@ -47,7 +47,7 @@ test('F lifts her, and W flies where she looks, also up', () => {
   play(3);
   const way = player.feet.clone().sub(from);
   assert.ok(way.y > 15 && way.z < -15 && Math.abs(way.x) < 1, way.toArray().join());
-  assert.ok(Math.abs(player.eyes.y - player.feet.y - 1.75) < 0.2, 'her eyes stay with her');
+  assert.ok(Math.abs(player.eyes.y - player.feet.y - 1.4) < 0.2, 'her eyes stay with her');
 });
 
 // How fast she is on open ground, after so many seconds

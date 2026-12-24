@@ -8,6 +8,7 @@ import { createView } from './view.js';
 import { createButterflies, createButterflyView } from './butterflies.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
+import { createNearMiss } from './near-miss.js';
 import { fallAt } from './falling-water.js';
 import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
@@ -88,7 +89,10 @@ const physics = createPhysics(world.structures, {
     effects.splash(point, Math.min(7, 0.5 + speed * 0.5));
     world.addRings(point, speed);
   },
-  onPlayerHit: (push) => pushPlayer(push),
+  onPlayerHit(push) {
+    nearMiss.hit();
+    pushPlayer(push);
+  },
   onQuench: (point) => effects.puff(point, 3, 0.4, 0.8, 'chimney'), // steam
   wakeNear: world.sleepers.wakeNear,
 });
@@ -122,7 +126,7 @@ let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
   applyView();
-  scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow);
+  scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow, girl.extras);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying, vegetables.lying, vegetables.pecks);
@@ -189,6 +193,7 @@ const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, ef
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
+    girl?.reactions.stop();
     lastCast = pause.now();
     player.hand.castMotion(spell);
     if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
@@ -200,15 +205,20 @@ const caster = createCaster({
     spells.release(isThrown);
     scenes.letGo();
   },
-  refuse: (spell) => menu.shake(spell),
+  refuse(spell) {
+    menu.shake(spell);
+    girl?.reactions.react('refused');
+  },
 });
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
 const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
   const now = pause.now();
+  girl?.reactions.stop();
   if (!caster.spend('slash', now)) {
     menu.shake('slash');
+    girl?.reactions.react('refused');
     return;
   }
   lastCast = now;
@@ -298,6 +308,7 @@ addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === 'Escape') return;
+  if (!event.repeat) girl?.reactions.stop(); // she never makes the player wait
   if (event.code !== 'Tab') pause.anyKey();
   else if (!event.repeat && pause.tab()) event.preventDefault();
   if (event.code === 'KeyV' && !event.repeat && girl) {
@@ -328,6 +339,7 @@ canvas.addEventListener('mousedown', (event) => {
     return;
   }
   mouseDown = true;
+  girl?.reactions.stop();
   caster.press();
 });
 addEventListener('mouseup', () => { mouseDown = false; });
@@ -453,7 +465,12 @@ function splashInFall(dt) {
   }
 }
 
+const GREAT = 4; // metres: a blast this wide amazes her,
+const AMAZES = 45; // so near
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
+function amaze(point, radius) {
+  if (radius >= GREAT && point.distanceTo(player.feet) < AMAZES) girl?.reactions.react('blast');
+}
 function onBlast(point, radius, force) {
   strikes.touched(point, radius);
   livingSky.hit(point, radius);
@@ -474,6 +491,7 @@ function onBlast(point, radius, force) {
   parrots.frighten(point, player.feet);
   const [x, z] = [point.x - player.feet.x, point.z - player.feet.z];
   if (girl && Math.hypot(x, z) < STARTLES) girl.moves.startle(Math.sin(Math.atan2(-x, -z) - player.facing));
+  amaze(point, radius);
   const push = pushOf(point, radius, force, player.feet.clone().setY(player.feet.y + 1));
   if (push.length() > 0) pushPlayer(push);
 }
@@ -511,6 +529,7 @@ function strike() {
 
 // The new spells do not push. Birds and butterflies fly up, and lilies rock.
 function onMagic(point, radius) {
+  amaze(point, radius);
   strikes.touched(point, radius);
   livingSky.hit(point, radius);
   fogHoles.open(point);
@@ -553,6 +572,34 @@ function lookAround(dt) {
   return around;
 }
 
+// How she answers what happens, see reactions.js. Keys and spells end it where they are read.
+const nearMiss = createNearMiss();
+let wasUp = true;
+let lastChosen = null;
+// What shines in the sky and which way it is: { kind: 'star' or 'rainbow', direction }, or null
+const SHINES = { meteor: 'star', shootingStar: 'star', rainbow: 'rainbow' };
+function shiningInSky() {
+  const { now } = world.skyEvents;
+  return SHINES[now?.kind] ? { kind: SHINES[now.kind], direction: now.direction } : null;
+}
+function updateReactions(dt) {
+  if (!girl) return;
+  const { reactions } = girl;
+  if (lastChosen !== caster.selected) {
+    if (lastChosen) {
+      reactions.stop();
+      reactions.react('chosen');
+    }
+    lastChosen = caster.selected;
+  }
+  if (player.isUp && !wasUp) reactions.react('thrown');
+  wasUp = player.isUp;
+  if (nearMiss.update(dt, world.structures, player.feet) && player.isUp) reactions.react('miss');
+  const shining = shiningInSky();
+  around.star = shining?.kind === 'star' ? shining.direction : null;
+  around.rainbow = shining?.kind === 'rainbow' ? shining.direction : null;
+}
+
 // Places the camera, and shows her or only her hand.
 function updateView(dt, now) {
   const isCasting = caster.isHolding || slasher.line || mouseLine || spells.isGrowing || now - lastCast < CAST_TIME;
@@ -565,7 +612,7 @@ function updateView(dt, now) {
   player.hand.isVisible = view.isInEyes;
   if (girl) {
     const isVisible = !view.isInEyes && view.isGirlVisible;
-    for (const part of [girl.root, girl.clothes, girl.glow]) part.visible = isVisible;
+    for (const part of [girl.root, girl.clothes, girl.glow, girl.extras]) part.visible = isVisible;
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
@@ -683,6 +730,7 @@ renderer.setAnimationLoop(() => {
   player.hand.isSlash = selected === 'slash';
   // While the mouse draws a slash, the hand on the screen pinches and follows the line.
   player.update(dt, mouseLine ? { ...NO_HAND, gesture: 'Pinch', fingertips: mouseLine } : seen, now);
+  updateReactions(isPlaying ? dt : 0);
   updateView(dt, now);
   if (isPlaying) updateSlash(seen, button, now, dt);
   // Her own steps, her mouse and what she has cast go on in real time; the world can hold its breath.

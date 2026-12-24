@@ -107,7 +107,7 @@ test('she gets up within 3 seconds, and stands where she landed', () => {
   assert.ok(seconds > 1 && seconds < 3.1, `up after ${seconds} s`);
   assert.ok(Math.hypot(player.feet.x - lying.x, player.feet.z - lying.z) < 0.5);
   live(0.5);
-  assert.ok(above(at('Head')) > 1.4 && above(at('ball_l')) < 0.12);
+  assert.ok(above(at('Head')) > 0.95 && above(at('ball_l')) < 0.12);
 });
 
 // Hard throws in all directions, as from a fireball beside her

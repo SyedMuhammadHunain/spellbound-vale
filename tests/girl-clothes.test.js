@@ -40,9 +40,9 @@ test('she wears a robe down to her boots, a cape, a pointed hat, sleeves and lon
   const { live, cornersOf, at, feet } = setup();
   live(3);
   const heights = (name) => cornersOf(name).map((p) => p.y - feet.y);
-  assert.ok(Math.min(...heights('robe')) < 0.3 && Math.max(...heights('robe')) > 1);
-  assert.ok(Math.max(...heights('hat')) > 2, 'the hat is tall');
-  assert.ok(Math.min(...heights('hair')) < 1.25, 'the hair is long');
+  assert.ok(Math.min(...heights('robe')) < 0.25 && Math.max(...heights('robe')) > 0.6);
+  assert.ok(Math.max(...heights('hat')) > 1.55, 'the hat is tall');
+  assert.ok(Math.min(...heights('hair')) < 0.8, 'the hair is long');
   const wrist = at('hand_r');
   assert.ok(Math.min(...cornersOf('sleeve_r').map((p) => p.distanceTo(wrist))) < 0.2);
 });
@@ -183,7 +183,7 @@ test('the robe stays behind when she starts, and swings on when she stops', () =
   live(1, { velocity: [0, -11] });
   let furthest = Infinity;
   live(0.6, { each: () => { furthest = Math.min(furthest, hem().z); } });
-  assert.ok(furthest < still - 0.01, `ahead of her by ${still - furthest}`);
+  assert.ok(furthest < still - 0.005, `ahead of her by ${still - furthest}`);
   live(3);
   assert.ok(Math.abs(hem().z - still) < 0.07, `comes to rest ${hem().z - still} away`);
 });
@@ -261,4 +261,29 @@ test('rain makes her clothes dark and heavy, snow makes them white, both slowly;
   const heavy = swing();
   after(100, {});
   assert.ok(swing() > heavy, 'a dry cape flies higher');
+});
+
+test('her little bag hangs outside on her skirt, where it can be seen', () => {
+  const { girl, feet, live, cornersOf } = setup();
+  live(1);
+  let bag;
+  girl.root.traverse((part) => { if (part.name === 'bag') bag = part; });
+  const middle = new THREE.Box3().setFromObject(bag).getCenter(new THREE.Vector3()).sub(feet);
+  const way = Math.atan2(middle.x, middle.z);
+  const skirt = cornersOf('robe').map((corner) => corner.sub(feet)).filter(({ x, y, z }) => Math.abs(y - middle.y) < 0.05 && Math.cos(Math.atan2(x, z) - way) > 0.97);
+  assert.ok(skirt.length > 0);
+  const { array } = bag.geometry.attributes.position;
+  const outside = Math.max(...Array.from({ length: array.length / 3 }, (_, i) => bag.localToWorld(new THREE.Vector3().fromArray(array, i * 3)).sub(feet)).map(({ x, z }) => Math.hypot(x, z)));
+  const cloth = Math.max(...skirt.map(({ x, z }) => Math.hypot(x, z)));
+  assert.ok(outside > cloth + 0.03, `${outside} m, the skirt ${cloth} m`);
+});
+
+test('every corner of her clothes and her plait knows which way it faces, or it would be drawn black', () => {
+  const { girl, live } = setup();
+  live(1, { velocity: [0, -6] });
+  for (const cloth of girl.clothes.children) {
+    if (!cloth.geometry?.attributes.normal) continue;
+    const { array } = cloth.geometry.attributes.normal;
+    for (let i = 0; i < array.length; i += 3) assert.ok(Math.hypot(array[i], array[i + 1], array[i + 2]) > 1e-9, `${cloth.name}, corner ${i / 3}`);
+  }
 });

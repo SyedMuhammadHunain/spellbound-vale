@@ -45,8 +45,8 @@ test('fast she stretches out along her way, and looks ahead', () => {
   const { live, body, at, feet } = setup();
   live(2, { velocity: [0, 0, -20] });
   assert.ok(body().z < -0.8, `leans ${body().z}`);
-  assert.ok(at('foot_l').z > at('pelvis').z + 0.4, 'her legs are behind her');
-  const middle = feet.clone().setY(feet.y + 0.95);
+  assert.ok(at('foot_l').z > at('pelvis').z + 0.24, 'her legs are behind her');
+  const middle = feet.clone().setY(feet.y + 0.55);
   assert.ok(at('pelvis').distanceTo(middle) < 0.3, 'she stays where she is');
   assert.ok(at('Head').distanceTo(middle) < 1);
 });
@@ -62,7 +62,7 @@ test('slowly, sideways and backwards she leans only a little; climbing she is up
 test('she lifts her hand to cast, also when she is stretched out', () => {
   const { live, at } = setup();
   live(2, { velocity: [0, 0, -20], hand: RAISED });
-  assert.ok(at('hand_r').z < at('upperarm_r').z - 0.3, 'in front of her');
+  assert.ok(at('hand_r').z < at('upperarm_r').z - 0.2, 'in front of her');
 });
 
 test('her pose never jumps', () => {

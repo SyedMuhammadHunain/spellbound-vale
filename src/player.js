@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { flowAt, groundHeight, TOWERS, waterAt, waterHeight } from './ground.js';
 import { createFlight } from './flight.js';
 import { createHand } from './hand-model.js';
+import { EYE_HEIGHT } from './proportions.js';
 
-const EYE_HEIGHT = 1.75;
 const LYING_VIEW = 1.2;
 const STROLL_SPEED = 1.6;
 const WALK_SPEED = 6;
