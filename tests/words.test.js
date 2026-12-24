@@ -47,7 +47,7 @@ test('every spell has a name, a text, a hint for hand and keys, and the name of 
 test('the makers are named in the file that is delivered with the models', () => {
   const file = read('public/models/LICENSE.txt');
   for (const name of ['Parrots and Tropical Birds', 'vinish.dev/free-3d-models', 'Stylized Rock Pack', 'elijahcobden.itch.io/stylized-rock-pack', 'ElijahCobden',
-    'LowPoly Crops Pack', 'Quaternius', 'opengameart.org/content/lowpoly-crops-pack', 'CC BY 4.0', 'CC0', 'Changed for this game', 'https://creativecommons.org/licenses/by/4.0/']) {
+    'LowPoly Crops Pack', 'Quaternius', 'opengameart.org/content/lowpoly-crops-pack', 'Modular Character Outfits', 'quaternius.itch.io/modular-character-outfits-fantasy', 'CC BY 4.0', 'CC0', 'Changed for this game', 'https://creativecommons.org/licenses/by/4.0/']) {
     assert.ok(file.includes(name), name);
   }
 });

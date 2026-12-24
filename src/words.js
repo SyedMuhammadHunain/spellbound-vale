@@ -46,7 +46,7 @@ export const SKY_NAMES = {
 export const BOOK = {
   title: 'Wizard Hands',
   lead: 'Your hand, your magic.',
-  pages: { play: 'Play', spells: 'Spells', controls: 'Controls', settings: 'Settings' },
+  pages: { play: 'Play', quests: 'Quests', spells: 'Spells', controls: 'Controls', settings: 'Settings' },
   withCamera: 'Play with camera',
   withoutCamera: 'Play with mouse and keyboard',
   goOn: 'Continue',
@@ -66,7 +66,7 @@ export const BOOK = {
       ['1 – 9', 'Choose a spell, or turn the mouse wheel'], ['Click Space', 'Cast it'], ['Tab', 'Free the mouse to pick a spell'],
     ]],
     world: ['The world', [
-      ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'],
+      ['E', 'Talk to somebody'], ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'],
     ]],
   },
   settings: {
@@ -75,6 +75,7 @@ export const BOOK = {
     camera: { name: 'Camera', choices: { on: 'On', off: 'Off' }, about: 'Cast spells with your hand.' },
     view: { name: 'View', choices: { eyes: 'Her eyes', behind: 'From behind' }, about: 'V changes it for a moment.' },
     calm: { name: 'Less movement', choices: { on: 'On', off: 'Off' }, about: 'Calm pages, icons and camera.' },
+    guide: { name: 'Golden light', choices: { on: 'On', off: 'Off' }, about: 'It stands where the story goes on.' },
     reset: 'Set all back',
   },
 };

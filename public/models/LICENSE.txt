@@ -72,3 +72,18 @@ away; the colours are the game's own; a file format of the game's own.
 
 Creative Commons Zero 1.0 (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
+
+
+people.bin
+----------
+
+Bodies in clothes from "Modular Character Outfits - Fantasy [Standard]", and movements from
+"Universal Animation Library [Standard]", both by Quaternius
+(https://quaternius.itch.io/modular-character-outfits-fantasy, https://quaternius.com), CC0 1.0
+
+Changed for this game: four bodies with about 4,200 triangles near and 500 far away; the pictures left
+out, the colours are the game's own; heads, hair, hats, aprons and tools made for this game; 15 movements
+at 15 moments a second; a file format of the game's own.
+
+Creative Commons Zero 1.0 (CC0)
+https://creativecommons.org/publicdomain/zero/1.0/

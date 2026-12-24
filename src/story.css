@@ -1,0 +1,53 @@
+/* What people say, on a parchment, and the one line that tells what to do. As the other signs of the game, see style.css. */
+:is(#talk, #goal) { font-family: var(--serif); color: #3b2312; pointer-events: none; }
+#talk { position: fixed; left: 50%; bottom: 5.4em; width: min(46em, 88vw); min-height: 7.6em; padding: 1.5em 3.9em 1.35em; translate: -50%; font-size: clamp(16px, .6rem + 8px, 28px); border: solid transparent; border-width: 0 2.6em; border-image: url(./art/scroll.svg) 0 200 fill / 0 2.6em stretch; padding-inline: 1.7em; opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s; }
+#talk.shown { opacity: 1; visibility: visible; animation: unroll .3s cubic-bezier(.2, .8, .3, 1); }
+#talk h4 { margin: 0 0 .25em; font-size: .82em; line-height: 1.2; letter-spacing: .02em; color: #8f2a22; }
+#talk h4:empty { display: none; }
+#talk p { margin: 0; font-size: 1.14em; line-height: 1.34; text-wrap: balance; }
+#talk.nobody { text-align: center; font-style: italic; }
+#talk.nobody p { padding-top: .5em; }
+#talk .next { position: absolute; right: .9em; bottom: .75em; font-size: .8em; animation: nudge .9s ease-in-out infinite alternate; }
+#talk.waits .next { display: none; }
+#talk kbd { display: inline-block; min-width: 1.6em; padding: 0 .4em .08em; border: .1em solid #3b2312; border-radius: .32em .4em .36em .3em; background: #fff8e0; box-shadow: 0 .14em 0 #3b2312; font: 700 .92em/1.4 var(--serif); text-align: center; }
+#goal { position: fixed; right: 0; top: .7em; max-width: min(30em, 46vw); padding: .4em 1.2em .5em 3.4em; background: linear-gradient(90deg, #1a0d0800, #1a0d0888 30%); font-size: clamp(14px, .5rem + 7px, 22px); text-align: right; line-height: 1.3; color: #fff6dc; text-shadow: 0 0 .25em #2a1206, 0 0 .5em #2a1206, 0 .08em .1em #2a1206; opacity: 0; transition: opacity .5s; }
+#goal.shown { opacity: 1; }
+#goal b { display: block; font-size: .86em; font-weight: 700; color: #ffd98a; }
+#goal.done b { font-size: 1.25em; }
+#goal.fresh { animation: fresh 1.1s ease-out; }
+@keyframes unroll { from { transform: scaleX(.55); opacity: 0; } }
+@keyframes nudge { from { transform: none; } to { transform: translateY(.18em); } }
+@keyframes fresh { from { transform: translateX(1.4em); filter: brightness(2); } }
+.calm :is(#talk, #goal, #talk .next) { animation: none; }
+body:has(#start:not(.hidden)) :is(#talk, #goal) { visibility: hidden; }
+
+/* The page of the quests */
+.page .quests { margin: .4rem 0 0; padding: 0; list-style: none; }
+.quests li { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .2rem .7rem; align-items: center; min-height: 5.1rem; padding: .55rem 0; border-bottom: .07rem solid #3b231240; }
+.quests li:last-child { border: 0; }
+.quests i { font: 700 1.9rem/1 var(--serif); text-align: center; color: #b07818; }
+.quests .done i { color: #2f6b57; }
+.quests .hidden { opacity: .5; }
+.quests p { font-size: 1.04rem; line-height: 1.25; }
+.quests b { font-weight: 600; }
+.quests .done p { font-style: italic; opacity: .8; }
+.quests .follow { padding: .3rem .8rem .4rem; border: .09rem solid #3b2312; border-radius: .4rem .5rem .42rem .55rem; background: #fff8e0aa; color: var(--ink-red); font: 700 1rem/1.2 var(--serif); cursor: pointer; }
+.quests .follow:is(:hover, :focus-visible) { background: #ffe9a8; outline: none; }
+.quests .shown { width: 6.6rem; font: italic .95rem/1.15 var(--serif); text-align: center; color: #96650f; }
+.secrets { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem .3rem; margin-top: .5rem; }
+.secrets figure { text-align: center; }
+.secrets :is(svg, i) { display: block; width: 100%; height: 4.5rem; }
+.secrets i { font: 700 2.6rem/4.5rem var(--serif); color: #3b2312; opacity: .28; }
+.secrets figcaption { min-height: 3.1rem; font: italic .82rem/1.18 var(--serif); }
+.secrets .found figcaption { font-weight: 700; font-style: normal; }
+.page.quests small { font-weight: 400; }
+.page.quests .light { display: flex; align-items: center; gap: .55rem; margin-top: 1rem; font-size: 1.06rem; }
+.light button { width: 1.9rem; height: 1.9rem; padding: 0; border: .14rem solid #3b2312; border-radius: 50%; background: var(--color); cursor: pointer; }
+.light button:is(:hover, :focus-visible, .chosen) { outline: .2rem solid #d99a2b; outline-offset: .12rem; }
+.page.quests.right { padding-top: 3.2rem; }
+.page.quests .kept { position: absolute; left: 3rem; right: 3rem; bottom: 5.1rem; font: italic 1.02rem/1.3 var(--serif); text-align: center; }
+.page.quests .written { position: absolute; left: 50%; bottom: 2rem; margin: 0; translate: -50%; white-space: nowrap; }
+/* One more setting on this page: the rest moves together */
+.page.settings.right fieldset + fieldset { margin-top: 1.1rem; }
+.page.settings.right .written { margin-top: 1rem; }
+.page.settings.right .drawing:not(.flourish) { bottom: 2rem; width: 17rem; }

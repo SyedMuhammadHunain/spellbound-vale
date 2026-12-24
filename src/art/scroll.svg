@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 200" width="1800" height="400">
+  <!-- The parchment people's words stand on, rolled up at both ends. The ends are used as they are, see story.css. -->
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeecb"/><stop offset=".6" stop-color="#f3e0b2"/><stop offset="1" stop-color="#d8b373"/></linearGradient>
+    <linearGradient id="roll" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a97b41"/><stop offset=".35" stop-color="#fbe9bd"/><stop offset=".7" stop-color="#d3a964"/><stop offset="1" stop-color="#7d5526"/></linearGradient>
+    <linearGradient id="fall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2a10" stop-opacity=".55"/><stop offset="1" stop-color="#4a2a10" stop-opacity="0"/></linearGradient>
+    <filter id="worn" x="-3%" y="-8%" width="106%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="stains" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="4" seed="21"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .28  0 0 0 0 .08  1.9 0 0 0 -.9"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  </defs>
+  <g filter="url(#worn)" stroke="#3b2312" stroke-linejoin="round">
+    <path fill="#1a0d08" stroke="none" opacity=".4" d="M44 24H862V188H44z"/>
+    <path fill="url(#base)" stroke-width="2.6" d="M40 18H860V180H40z"/>
+    <path fill="none" stroke="#a3322a" stroke-width="1.6" d="M74 31H826M74 167H826"/>
+  </g>
+  <path filter="url(#stains)" opacity=".4" d="M46 24H854V174H46z"/>
+  <path fill="url(#fall)" d="M52 22h34v154H52z"/><path fill="url(#fall)" transform="matrix(-1 0 0 1 900 0)" d="M52 22h34v154H52z"/>
+  <g stroke="#3b2312" stroke-width="2.6" stroke-linejoin="round" filter="url(#worn)">
+    <path fill="url(#roll)" d="M22 14c0-5 34-5 34 0v170c0 5-34 5-34 0z"/><path fill="url(#roll)" d="M844 14c0-5 34-5 34 0v170c0 5-34 5-34 0z"/>
+    <ellipse cx="39" cy="14" rx="17" ry="5" fill="#e6c98c"/><ellipse cx="861" cy="14" rx="17" ry="5" fill="#e6c98c"/>
+    <path fill="none" stroke-width="1.6" d="M31 14c3-3 12-3 13 0-1 2-7 2-8 0M853 14c3-3 12-3 13 0-1 2-7 2-8 0"/>
+  </g>
+</svg>

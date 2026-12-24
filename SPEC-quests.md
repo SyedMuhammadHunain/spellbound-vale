@@ -66,9 +66,9 @@ Villages and town have houses, light and smoke, but no people. There are no goal
 ## Success Criteria
 
 - [ ] All five quests can be finished by mouse and by hand signs, also after the village was destroyed
-- [ ] After a reload the story goes on where it was; a broken save starts a new one
-- [ ] People are never hurt, never stand in walls or water
-- [ ] All ten secrets can be reached, and none is needed for the story
+- [x] After a reload the story goes on where it was; a broken save starts a new one
+- [x] People are never hurt, never stand in walls or water
+- [x] All ten secrets can be reached, and none is needed for the story
 - [ ] At least 45 FPS at 1080p in the town with people; at most 4 MB more to load
 - [ ] By the owner: the villages feel alive, and one wants to know what comes next
 
@@ -80,3 +80,14 @@ Villages and town have houses, light and smoke, but no people. There are no goal
 ## Out of Scope (Deferred)
 
 - Voices, trading and money, choosing answers, quests of the regions (they come with them)
+
+## Decided without asking
+
+- The ten secrets are ten lost pages of her book. Five of them bring a new colour for the light of her wand; a colour for
+  the hat is left out, the spec lets us choose.
+- While a chosen wand light is on, the tip no longer shows the colour of the spell; the menu still does.
+- "Golden light" on and off is a new entry in the settings.
+- On the last page Edwin points, and his words stay until she has really looked; then he goes on by himself.
+- Somebody whose words a quest needs stays outside, also at night and in the rain.
+- The five lanterns can be woken in any night; the quest has no end of time.
+- A broken wheel or tower counts as freed, so that no quest can be spoiled.
