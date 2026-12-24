@@ -54,7 +54,7 @@ const KINDS = {
       void main() {
         place = position.xy;
         age = seat.w;
-        lit = 0.0;
+        lit = 0.3; // a little light of sun or moon in each
         vec3 sways = vec3(sin(clock * 1.3 + seat.w * 40.0), 0.0, cos(clock * 1.1 + seat.w * 60.0)) * 0.35;
         vec3 at = eyes + mod(seat.xyz * BOX + moved - eyes, BOX) - BOX * 0.5 + sways;
         vec4 seen = viewMatrix * vec4(at, 1.0);

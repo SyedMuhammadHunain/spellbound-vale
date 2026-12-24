@@ -2,6 +2,7 @@
 // rays of the morning sun, the ring around it in fog, and the tear in the clouds of a storm.
 // When and how bright each of them is, comes from sky-events.js.
 import * as THREE from 'three';
+import { lightDirection } from './day.js';
 
 export const RAINBOW = { first: 0.73, second: 0.92, wide: 0.05 }; // radians from its middle; wide: half
 const f = (number) => number.toFixed(3);
@@ -14,6 +15,8 @@ const HEAD = `
   uniform vec3 through; // the light behind the clouds
   uniform float rays;
   uniform float halo;
+  uniform vec4 behind; // the light of sun or moon that comes through a cover of clouds
+  uniform vec3 behindAt;
   // From violet inside (0) to red outside (1), in soft bands
   vec3 bowColor(float at) {
     vec3 color = mix(vec3(0.5, 0.25, 0.85), vec3(0.2, 0.5, 1.0), smoothstep(0.08, 0.28, at));
@@ -58,6 +61,14 @@ const HEAD = `
       shine += curtain(to, wrapped(azimuth - 0.35), vec2(-0.55, 0.37), 0.85, 7.7, pushed) * 0.65;
       color += shine * lights * 0.85;
     }
+    if (behind.w > 0.0) {
+      float near = dot(to, behindAt);
+      if (near > 0.3 && to.y > 0.0) {
+        float thin = 1.0 - 0.72 * blanketAt(to); // thick clouds stay dark before it
+        float shine = 0.38 * smoothstep(0.55, 1.0, near) + 0.5 * smoothstep(0.9, 1.0, near) + 0.5 * smoothstep(0.985, 0.999, near);
+        color = mix(color, behind.rgb, min(0.92, behind.w * shine * thin) * smoothstep(0.0, 0.12, to.y));
+      }
+    }
     if (rays > 0.0 && to.y > -0.05) {
       vec3 right = normalize(cross(sun, vec3(0.0, 1.0, 0.0)));
       vec2 at = vec2(dot(to, right), dot(to, cross(right, sun)));
@@ -91,9 +102,12 @@ const HEAD = `
 
 const [DAY, EVENING, NIGHT] = [new THREE.Color(1.2, 1.06, 0.78), new THREE.Color(1.3, 0.62, 0.32), new THREE.Color(0.72, 0.95, 1.4)]; // what shines through the clouds
 
+const THROUGH = { rain: [new THREE.Color(1.2, 1.08, 0.86), new THREE.Color(0.55, 0.8, 1.3)], snow: [new THREE.Color(1.35, 1.12, 0.86), new THREE.Color(0.92, 0.76, 1.35)] }; // by day and at night
+
 export function createWonders() {
+  const [color, snowy] = [new THREE.Color(), new THREE.Color()];
   const vector = () => ({ value: new THREE.Vector4(0, 0, 1, 0) });
-  const uniforms = { rainbow: vector(), lights: { value: 0 }, ripple: vector(), tear: vector(), through: { value: new THREE.Color() }, rays: { value: 0 }, halo: { value: 0 } };
+  const uniforms = { rainbow: vector(), lights: { value: 0 }, ripple: vector(), tear: vector(), through: { value: new THREE.Color() }, rays: { value: 0 }, halo: { value: 0 }, behind: vector(), behindAt: { value: lightDirection } };
   return {
     uniforms,
     head: HEAD,
@@ -105,6 +119,10 @@ export function createWonders() {
       uniforms.through.value.copy(DAY).lerp(EVENING, own.ember).lerp(NIGHT, look.windows * (1 - own.ember)).multiplyScalar(0.55 + 0.45 * (1 - look.windows) + 0.2 * own.ember);
       uniforms.rays.value = own.rays;
       uniforms.halo.value = own.halo * 0.9;
+      const [dark, snow] = [look.windows, look.snow / (look.snow + look.rain || 1)];
+      color.lerpColors(...THROUGH.rain, dark).lerp(snowy.lerpColors(...THROUGH.snow, dark), snow);
+      const power = look.cover * (1 - 0.8 * Math.max(own.ember, own.rose)) * (1 - 0.6 * look.storm) * (1 - look.fog) * (1 - 0.25 * dark);
+      uniforms.behind.value.set(color.r, color.g, color.b, power);
     },
   };
 }

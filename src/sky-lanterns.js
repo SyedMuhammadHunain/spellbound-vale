@@ -49,7 +49,7 @@ export function createSkyLanterns() {
       for (const one of list) {
         if (one.age === 0) continue;
         const { position, pushed, luck } = one;
-        one.age += dt * (share > 0.05 ? 1 : 2.2); // at night, or in rain, they go out sooner
+        one.age += dt * (share > 0.05 ? 1 : 4); // at night, or in rain, they go out sooner
         const left = one.lasts - one.age;
         one.size = THREE.MathUtils.smoothstep(one.age, 0, 2.5) * THREE.MathUtils.smoothstep(left, 0, 8);
         if (left <= 0) {

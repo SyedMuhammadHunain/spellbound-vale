@@ -31,6 +31,19 @@ test('each wonder costs nothing while it is not there', () => {
   for (const name of ['rainbow.w', 'lights', 'tear.w', 'rays', 'halo']) assert.ok(wonders.head.includes(`if (${name} > 0.0`), name);
 });
 
+test('under a cover of clouds sun or moon shine through softly, in another colour for rain and snow', () => {
+  const wonders = createWonders();
+  const events = createSkyEvents();
+  const { behind } = wonders.uniforms;
+  events.update(0.1, look, 0, 255);
+  wonders.update(0.1, events, look);
+  assert.equal(behind.value.w, 0, 'not in a clear sky');
+  const colorIn = (more) => { wonders.update(0.1, events, { ...look, cover: 1, ...more }); return behind.value.toArray(); };
+  const [rain, snow] = [colorIn({ windows: 1, rain: 1 }), colorIn({ windows: 1, snow: 1 })];
+  assert.ok(rain[3] > 0.5 && snow[3] > 0.5);
+  assert.ok(snow[0] - rain[0] > 0.15 && colorIn({ rain: 1 })[0] > colorIn({ rain: 1 })[2], 'warm by day');
+});
+
 test('rays come in the morning, a ring around the sun in fog by day', () => {
   assert.ok(beautiesOf(40, look).rays > 0.9 && beautiesOf(255, look).rays === 0 && beautiesOf(600, look).rays === 0);
   const fog = { ...look, fog: 0.7, cover: 0.2 };
