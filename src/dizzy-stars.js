@@ -47,7 +47,7 @@ export function createDizzyStars(scene) {
         const angle = (i / COUNT + time * TURNS) * Math.PI * 2;
         place.set(Math.cos(angle) * WIDE, Math.sin(angle * 2 + i) * 0.05, Math.sin(angle) * WIDE).add(middle);
         turn.copy(camera.quaternion);
-        stars.setMatrixAt(i, matrix.compose(place, turn, size.setScalar(0.055 * share * (1 + 0.15 * Math.sin(time * 6 + i * 2)))));
+        stars.setMatrixAt(i, matrix.compose(place, turn, size.setScalar((head ? 0.055 : 0.028) * share * (1 + 0.15 * Math.sin(time * 6 + i * 2)))));
       }
       stars.instanceMatrix.needsUpdate = true;
     },

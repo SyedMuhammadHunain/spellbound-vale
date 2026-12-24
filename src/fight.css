@@ -13,3 +13,8 @@
 
 body.calm #life { transition-duration: .01s; }
 body.calm #life .heart { animation: none; }
+
+/* In a small window the line at the bottom needs the room. */
+@media (max-width: 1100px) {
+  #life { scale: 0.8; transform-origin: left bottom; }
+}
