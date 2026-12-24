@@ -6,7 +6,7 @@ import { createLandMap, MAP_SIZE } from '../src/land.js';
 import { bushesAt, cloverAt, earsAt, fineAt, FLOWER_NAMES, flowersAt, mushroomsAt, pebblesAt, PICTURED } from '../src/meadow.js';
 import { pathAt } from '../src/paths.js';
 import { createPresence, FIELDS, findPlant, keepGrowing } from '../src/plants.js';
-import { wallDistance } from '../src/villages.js';
+import { wallDistance } from '../src/walls.js';
 
 const places = [];
 for (let x = -WALK_RADIUS; x <= WALK_RADIUS; x += 5) for (let z = -WALK_RADIUS; z <= WALK_RADIUS; z += 5) if (Math.hypot(x, z) < WALK_RADIUS) places.push([x, z]);

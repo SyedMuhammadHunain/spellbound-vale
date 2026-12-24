@@ -1,8 +1,41 @@
 // What stands around the buildings of a village, made of the same parts.
 import { COLORS } from './building-parts.js';
+import { ARM, TILT } from './motion.js';
+import { cropShapes } from './crop-shapes.js';
 
 const HAY = ['#e6c14f', '#dcb342', '#efcf66'];
 const IRON = '#4a4f57';
+const WATER = '#3f8fb8';
+
+// Vegetables on a heap, wide metres across
+function heap(b, goods, count, [x, y, z], wide, layer) {
+  for (let i = 0; i < count; i++) {
+    const kind = goods[i % goods.length];
+    const { x: sx, y: sy, z: sz } = cropShapes[`${kind}-loose`].size;
+    const size = Math.min(1.1, 0.34 / Math.min(sx, sz, 0.42), 0.5 / Math.max(sx, sy, sz)) * (0.85 + b.random() * 0.25);
+    const [angle, out] = [i * 2.4 + b.random(), i === 0 ? 0 : wide * (0.22 + 0.12 * b.random())];
+    const isLong = sy > sx * 2;
+    b.add(`crop-${kind}`, [x + Math.cos(angle) * out, y + (i === 0 ? 0.12 : 0), z + Math.sin(angle) * out], [sx * size, sy * size, sz * size], '#ffffff',
+      { turn: [isLong ? 1.3 : b.random() * 0.6, angle, isLong ? 0.4 : 0], layer, burns: true, dry: true, matter: 'plain' });
+  }
+}
+
+// A bucket on its rope. Its water is hidden inside until it has been drawn, see motion.js.
+function bucket(b, y, rope) {
+  const own = { layer: 3, burns: true, moves: 'hangs' };
+  b.add('log', [0, y, 0], [0.42, 0.36, 0.42], COLORS.boards, { ...own, turn: [Math.PI, 0, 0] });
+  b.add('log', [0, y + 0.1, 0], [0.45, 0.05, 0.45], IRON, { ...own, burns: false });
+  b.add('log', [0, y + 0.17, 0], [0.35, 0.05, 0.35], '#6fc3e6', { ...own, burns: false, moves: 'fills', matter: 'plain' });
+  b.add('box', [0, y + 0.2 + rope / 2, 0], [0.04, rope, 0.04], '#d9c79a', { ...own, matter: 'plain' });
+}
+
+// The water at the bottom, with light on it that turns slowly
+function water(b, y, wide) {
+  b.add('log', [0, y - 0.2, 0], [wide, 0.4, wide], WATER, { layer: 0, matter: 'plain' });
+  for (const [x, z, long] of [[0.2, 0.24, 0.42], [-0.28, 0.04, 0.3], [0.06, -0.32, 0.36]]) {
+    b.add('box', [x, y + 0.012, z], [long, 0.02, 0.05], '#d8f3ff', { turn: [0, z * 5, 0], layer: 0, matter: 'plain', moves: 'glints' });
+  }
+}
 
 // Like KINDS in buildings.js. width and depth: no grass grows there. isLight: it can be lifted whole.
 // motion: see motion.js.
@@ -20,6 +53,45 @@ export const THINGS = {
       b.add('box', [0, 1.4, 0], [0.04, 0.6, 0.04], '#d9c79a', { layer: 2, burns: true });
       b.add('log', [0, 1.05, 0], [0.34, 0.32, 0.34], COLORS.boards, { layer: 2, burns: true });
       b.roof({ width: 2, depth: 1.4, from: 2.2, rise: 0.75, over: 0.25, end: 0.2, rows: 2, size: 0.8, thick: 0.1, sag: 0, color: roof, layer: 3, ridge: null });
+    },
+  },
+  roundWell: { // of stone, with a wide rim, under a pointed roof with tiles
+    width: 2.9, depth: 2.9, reach: 1.9, height: 3.9, motion: 'drawing', hub: [0, 2.05, 0],
+    build(b, { roof = '#c9553f' }) {
+      for (let r = 0; r < 2; r++) b.ring(1.02, 0.22 + r * 0.42, 11, { high: 0.43, deep: 0.34, color: COLORS.stone, begin: r / 2, layer: r });
+      b.ring(1.08, 0.94, 10, { high: 0.14, deep: 0.56, color: COLORS.frame, layer: 2 });
+      water(b, 0.55, 1.7);
+      for (const x of [-1.05, 1.05]) b.post([x, 0], 0.98, 2.35, { wide: 0.15, layer: 2 });
+      b.add('log', [0, 2.05, 0], [0.18, 2, 0.18], COLORS.beam, { turn: [0, 0, Math.PI / 2], layer: 3, burns: true });
+      b.add('box', [1.3, 1.95, 0], [0.06, 0.36, 0.06], IRON, { layer: 3 });
+      b.add('box', [1.42, 1.79, 0], [0.24, 0.06, 0.06], IRON, { layer: 3 });
+      bucket(b, 1.42, 1.5);
+      const { top } = b.spire(1.62, 2.25, [0.4, 0.36, 0.3], { count: 8, thick: 0.1, color: roof, layer: 4 });
+      b.add('log', [0, top + 0.05, 0], [0.62, 0.34, 0.62], roof, { layer: 7, burns: true, matter: 'tiles' });
+      b.add('log', [0, top + 0.3, 0], [0.14, 0.22, 0.14], COLORS.beam, { layer: 7, burns: true });
+    },
+  },
+  leverWell: { // a long arm on a fork dips the bucket. hub: where it turns
+    width: 2.2, depth: 2.2, reach: 4.1, height: 4.2, motion: 'tilting', hub: [-2, 2.35, 0],
+    build(b, { hub: [px, py] }) {
+      for (let r = 0; r < 2; r++) b.ring(0.82, 0.2 + r * 0.38, 9, { high: 0.39, deep: 0.3, color: COLORS.stone, begin: r / 2, layer: r });
+      b.ring(0.84, 0.82, 8, { high: 0.1, deep: 0.4, color: COLORS.boards, layer: 2, burns: true });
+      water(b, 0.5, 1.4);
+      b.post([px, 0], -0.1, py - 0.15, { wide: 0.26, shape: 'log', color: COLORS.logs });
+      for (const z of [-0.17, 0.17]) b.add('box', [px, py, z], [0.16, 0.6, 0.1], COLORS.beam, { layer: 2, burns: true });
+      const own = { turn: [0, 0, TILT - Math.PI / 2], layer: 3, burns: true, moves: true };
+      const at = (along) => [px + Math.cos(TILT) * along, py + Math.sin(TILT) * along, 0];
+      for (const along of [-1.25, -0.25, 0.75, 1.7]) b.add('log', at(along), [0.17, 1, 0.17], COLORS.logs, own);
+      b.add('box', at(-1.65), [0.5, 0.46, 0.44], COLORS.stone, { ...own, burns: false }); // the stone that lifts the bucket
+      bucket(b, 1.36, py + Math.sin(TILT) * ARM - 1.56);
+    },
+  },
+  basket: {
+    reach: 0.6, height: 0.9, isLight: true, burnsDown: true,
+    build(b, { goods = ['tomato'] }) {
+      b.add('log', [0, 0.17, 0], [0.74, 0.34, 0.74], ['#c99a5a', '#d6a868'], { turn: [Math.PI, 0, 0], layer: 0, burns: true });
+      b.add('log', [0, 0.35, 0], [0.8, 0.07, 0.8], '#b98848', { layer: 0, burns: true });
+      heap(b, goods, 6, [0, 0.46, 0], 0.78, 1);
     },
   },
   field: { // rows of earth with wheat
@@ -84,8 +156,8 @@ export const THINGS = {
     },
   },
   cart: {
-    reach: 1.9, height: 1.5, isLight: true,
-    build(b) {
+    reach: 1.9, height: 1.7, isLight: true,
+    build(b, { goods }) {
       for (const z of [-0.72, 0.72]) {
         b.add('log', [0, 0.55, z], [1.15, 0.12, 1.15], COLORS.beam, { turn: [Math.PI / 2, 0, 0], layer: 0, burns: true });
         b.add('log', [0, 0.55, z * 1.08], [0.3, 0.12, 0.3], IRON, { turn: [Math.PI / 2, 0, 0], layer: 0 });
@@ -94,7 +166,8 @@ export const THINGS = {
       for (const z of [-0.56, 0.56]) b.row([-1.1, 1, z], [1.1, 1, z], { size: 1.1, high: 0.44, deep: 0.08, color: COLORS.boards, layer: 2, burns: true });
       b.add('box', [1.1, 1, 0], [0.08, 0.44, 1.15], COLORS.boards, { layer: 2, burns: true });
       for (const z of [-0.45, 0.45]) b.add('box', [-1.75, 0.62, z], [1.4, 0.1, 0.1], COLORS.beam, { turn: [0, 0, 0.14], layer: 1, burns: true });
-      for (const x of [-0.5, 0.45]) b.add('log', [x, 1.15, 0], [0.95, 0.6, 0.95], HAY, { layer: 2, burns: true, dry: true });
+      if (goods) for (const x of [-0.6, 0.1, 0.7]) heap(b, goods, 4, [x, 1.02, 0], 0.9, 3);
+      else for (const x of [-0.5, 0.45]) b.add('log', [x, 1.15, 0], [0.95, 0.6, 0.95], HAY, { layer: 2, burns: true, dry: true });
     },
   },
   barrel: {

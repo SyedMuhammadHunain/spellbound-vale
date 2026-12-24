@@ -26,10 +26,10 @@ Source spec: `SPEC-water-fields.md`.
 - [x] **11. Urti sabziyan.** Hawa aur dhamake se nikalti, lurhakti, phat-ti aur nehr mein behti hain; ginti ki hadd. Files: `vegetables.js` (nayi), `physics.js`, `spells.js`, tests. Pehle: 10
 - [x] **12. Kheton ki zindagi.** Kachay raaste, baarein, phal ke darakht, do scarecrow, titliyan, tote; barish mein naliyon mein pani, barf mein safed qataarein. Files: `fields.js`, `things.js`, `butterflies.js` (nayi), `parrots.js`, tests. Pehle: 9
 
-- [ ] **Checkpoint C:** jalta khet aur paanch dhamake, 35+ FPS. Kaam nahi rukega.
+- [x] **Checkpoint C:** jalta khet aur paanch dhamake, 35+ FPS. Kaam nahi rukega.
 
 ## Phase 4: Farm aur aakhir
-- [ ] **13. Farm aur teen kunwein.** Farm ghar, barn, shed, lakri aur sheeshe ka greenhouse, sabzi ki tokriyan, raasta; do nayi qisam ke kunwein, paas jane par balti bhar kar aaye, dhamake par pani uchhle. Check: sab tootta aur theek hota hai. Files: `villages.js`, `buildings.js`, `things.js`, `paths.js`, tests. Pehle: 9
+- [x] **13. Farm aur teen kunwein.** Farm ghar, barn, shed, lakri aur sheeshe ka greenhouse, sabzi ki tokriyan, raasta; do nayi qisam ke kunwein, paas jane par balti bhar kar aaye, dhamake par pani uchhle. Check: sab tootta aur theek hota hai. Files: `villages.js`, `buildings.js`, `things.js`, `paths.js`, tests. Pehle: 9
 - [ ] **14. Raftaar aur docs.** 1080p, camera ke saath, dono view: pul, khet, jheel, bagh aur jungle 45+; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
 
 - [ ] **Checkpoint D:** aap khelen: pani zinda aur khoobsurat hai? Khet bare lagte hain? Pul par khare ho kar hawa ka jadoo kaisa lagta hai?

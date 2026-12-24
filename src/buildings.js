@@ -162,6 +162,45 @@ export const KINDS = {
       }
     },
   },
+  greenhouse: { // of wood and glass, for young plants
+    width: 5, depth: 3.4, reach: 3.6, height: 3.8,
+    build(b, { width, depth, glass = ['#bfe3dc', '#cdeae2', '#b2dbd6'], frame = '#f3ead9' }) {
+      const [w, d, wall, rise] = [width / 2, depth / 2, 1.9, 1.15];
+      const pane = { isWindow: true, matter: 'plain' };
+      const wood = { burns: true, matter: 'wood' };
+      const slope = Math.atan2(rise, d);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < width; i++) {
+          const x = i + 0.5 - w;
+          const isDoor = side > 0 && i === 2;
+          if (isDoor) b.add('box', [x, 0.95, d], [0.86, 1.86, 0.08], COLORS.door, { layer: 0, ...wood });
+          else {
+            b.add('box', [x, 0.22, side * d], [0.98, 0.44, 0.2], COLORS.stone, { layer: 0 });
+            b.add('box', [x, 1.15, side * d], [0.88, 1.36, 0.06], glass, { layer: 1, ...pane });
+          }
+          for (const r of [0, 1]) { // the roof, from the eaves to the top
+            const share = (r + 0.5) / 2;
+            b.add('box', [x, wall + 0.05 + rise * share, side * (d + 0.12) * (1 - share)], [0.9, 0.05, Math.hypot(rise, d) / 2 - 0.06], glass, { turn: [side * slope, 0, 0], layer: 3 + r, ...pane });
+          }
+        }
+        for (let i = 0; i <= width; i++) {
+          b.add('box', [i - w, 1.12, side * d], [0.1, 1.5, 0.12], frame, { layer: 1, ...wood });
+          b.add('box', [i - w, wall + 0.08 + rise / 2, (side * (d + 0.12)) / 2], [0.09, 0.1, Math.hypot(rise, d) + 0.16], frame, { turn: [side * slope, 0, 0], layer: 3, ...wood });
+        }
+        b.row([-w - 0.05, wall, side * d], [w + 0.05, wall, side * d], { size: 1.7, high: 0.12, deep: 0.14, color: frame, layer: 2, ...wood });
+        // The two short sides
+        for (const z of [-0.5, -1 / 6, 1 / 6, 0.5]) b.add('box', [side * w, 1.12, z * depth], [0.12, 1.5, 0.1], frame, { layer: 1, ...wood });
+        b.row([side * w, wall, -d], [side * w, wall, d], { size: 1.7, high: 0.12, deep: 0.14, color: frame, layer: 2, ...wood });
+        for (let i = 0; i < 3; i++) {
+          const z = ((i + 0.5) / 3 - 0.5) * depth;
+          b.add('box', [side * w, 0.22, z], [0.2, 0.44, depth / 3 - 0.02], COLORS.stone, { layer: 0 });
+          b.add('box', [side * w, 1.15, z], [0.06, 1.36, depth / 3 - 0.12], glass, { layer: 1, ...pane });
+          b.add('box', [side * w, wall + 0.05 + (i === 1 ? 0.45 : 0.17), z * 0.9], [0.05, i === 1 ? 0.9 : 0.36, depth / 3 - 0.14], glass, { layer: 3, ...pane });
+        }
+      }
+      b.row([-w - 0.1, wall + rise + 0.1, 0], [w + 0.1, wall + rise + 0.1, 0], { size: 1.7, high: 0.12, deep: 0.16, color: frame, layer: 5, ...wood });
+    },
+  },
   stall: { // of a market, under striped cloth
     width: 3, depth: 2, reach: 2.6, height: 3.4, burnsDown: true,
     build(b, { roof, goods = ['#e2622f', '#f0b429', '#7fae3a'], width, depth }) {

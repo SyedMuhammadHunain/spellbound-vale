@@ -100,20 +100,3 @@ export function villageSites() {
     return site;
   }));
 }
-
-const footprints = Object.groupBy(villageSites().filter((site) => site.width), (site) => site.village);
-
-// Metres from here to the nearest building, well or field of a village; less than 0 inside.
-export function wallDistance(x, z) {
-  let nearest = Infinity;
-  for (const [name, village] of Object.entries(VILLAGES)) {
-    if (Math.hypot(x - village.x, z - village.z) > village.r + 12) continue;
-    for (const { x: sx, z: sz, turn, width, depth } of footprints[name] ?? []) {
-      const [dx, dz] = [x - sx, z - sz];
-      const across = Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn)) - width / 2;
-      const along = Math.abs(dx * Math.sin(turn) + dz * Math.cos(turn)) - depth / 2;
-      nearest = Math.min(nearest, Math.max(across, along));
-    }
-  }
-  return nearest;
-}

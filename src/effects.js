@@ -242,6 +242,15 @@ export function createEffects(scene, storm, daylight) {
       }
     },
 
+    // Water shoots out of a well.
+    fountain(point) {
+      for (let i = 0; i < 70; i++) {
+        velocity.set(random(1.6), between([5, 13]), random(1.6));
+        strokes.add('drop', place.set(random(0.5), random(0.4), random(0.5)).add(point), velocity, between([0.12, 0.34]), between([1, 1.9]));
+      }
+      this.splash(point, 5);
+    },
+
     // Drops that are thrown to one side, from her knees or from the furrow below her
     spray(point, speed, count, size = 0.05) {
       for (let i = 0; i < count; i++) {

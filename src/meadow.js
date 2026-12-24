@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
 import { besideFields, cropAt, fieldAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
-import { wallDistance } from './villages.js';
+import { wallDistance } from './walls.js';
 
 const COVER_TIME = 30; // seconds until snow has covered a bare place
 const SETTLE_EVERY = 0.5;

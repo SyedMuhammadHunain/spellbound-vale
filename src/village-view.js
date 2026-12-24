@@ -28,6 +28,7 @@ function joinPieces(pieces, middle) {
     geometry.applyMatrix4(matrix.compose(place.copy(position).sub(middle), rotation, size));
     const { color: colors, leaf } = geometry.attributes;
     for (let i = 0; i < colors.count; i++) {
+      if (shape.startsWith('crop-')) continue; // a vegetable has its own colours
       colors.setXYZ(i, color.r, color.g, color.b);
       leaf?.setXY(i, leaf.getX(i) * scale.x, leaf.getY(i) * scale.y);
     }
@@ -65,7 +66,7 @@ export function createVillageView(scene, sites, materials) {
           mesh.visible = isSeen;
           mesh.frustumCulled = !isFirst && !mesh.userData.moves;
           if (!isSeen || !mesh.userData.moves) continue;
-          mesh.setMatrixAt(0, motionOf(site).multiply(place));
+          mesh.setMatrixAt(0, motionOf(site, mesh.userData.moves).multiply(place));
           mesh.instanceMatrix.needsUpdate = true;
         }
       }
