@@ -1,6 +1,7 @@
 // What stands on the pages of the book. Only texts of HTML, the book itself is in book.js.
 import { SPELLS } from './gestures.js';
 import { almanac, broomDrawing, flourish, frontispiece, handDrawing, handMark, mouseMark, potions, wandDrawing } from './book-art.js';
+import { questPages } from './quest-pages.js';
 import { slashSteps, spellIcon } from './icons.js';
 import { BOOK, SPELL_WORDS } from './words.js';
 
@@ -52,7 +53,7 @@ const choice = (name, { name: title, choices, about }, more = '') => `<fieldset>
     <div class="ways">${Object.entries(choices).map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}"><span>${text}</span></label>`).join('')}</div>
     <p>${about}</p>${more}</fieldset>`;
 const settings = () => {
-  const { graphics, mouse, camera, view, calm, reset } = BOOK.settings;
+  const { graphics, mouse, camera, view, calm, guide, reset } = BOOK.settings;
   return [
     `${heading(BOOK.pages.settings)}
      ${choice('graphics', graphics)}
@@ -60,12 +61,13 @@ const settings = () => {
      ${choice('camera', camera, `<p class="private">${BOOK.private}</p><p class="news" role="status"></p>`)}`,
     `${choice('view', view)}
      ${choice('calm', calm)}
+     ${choice('guide', guide)}
      <button id="reset" class="written">${reset}</button>
      ${potions()}`,
   ];
 };
 
-const WRITE = { play, spells, controls, settings };
+const WRITE = { play, quests: questPages, spells, controls, settings };
 
-// Returns the left and the right side.
-export const pageHtml = (name) => WRITE[name]();
+// Returns the left and the right side. now: what a page shows that changes, see quest-pages.js
+export const pageHtml = (name, now) => WRITE[name](now);

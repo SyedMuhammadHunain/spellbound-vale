@@ -5,7 +5,7 @@ import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { addRound } from './waves.js';
 
 export const boltHigh = (far) => Math.max(70, 30 + far * 0.6); // metres; a far one must begin in the clouds too
-export const BRANCHES = 0.52; // no branch goes further aside than this share of its height
+export const BRANCHES = 0.6; // no branch goes further aside than this share of its height
 const SAFE = 12; // metres that stay free around her
 const REACH = [50, 300]; // metres from her
 const TALL = 7.5; // trees from this height on attract it
