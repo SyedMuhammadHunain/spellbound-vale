@@ -73,17 +73,22 @@ and after:
 
 Also: the first cast of each spell takes no picture longer than 35 ms.
 
-Measured on a calm machine (average, lowest second in brackets):
+Measured (average, lowest second in brackets):
 
 | Place | Storm | Ice | Hole | Ball | Hole and ball |
 |---|---|---|---|---|---|
-| Farm | 59 (53), 52 (47), 51 (39) | 60 (59) | 57 (55), 49 (45), 48 (42) | 60 (58) | 54 (50), 48 (44) |
-| Tower | 56 (48), 52 (45) | 60 (58) | 59 (55) | 60 (57), 55 (50) | |
+| Farm | 58 (53) | 60 (59) | 60 (59), 57 (54) | 60 (58) | 54 (50), 48 (44) |
+| Tower | 59 (55), 52 (46) | 60 (58) | 60 (59), 60 (59), 58 (57) | 60 (57), 55 (50) | |
+| Forest | 60 (58) | 57 (48) | 60 (60) | 60 (59) | |
 | Fields | 58 (54) | 60 (56) | 55 (49) | 58 (55) | |
 | Farm, from behind | 53 (48) | 59 (57) | 50 (44) | 57 (54) | |
 
+Before its limit in the air held at a tower, the hole fell to 24 (lowest second) there. The numbers of
+the hole at farm, tower and forest are from after that repair, the others from before. Runs in which
+other programs worked at the same time are left out; in them the storm fell as low as 10 too.
+
 Six frozen places: fields 58, forest 56. Nothing cast: as the old code. The goal of 35 ms for the
-longest picture is not met: it is 31 to 50 ms, and 39 to 63 ms for the storm.
+longest picture is not met: it is 27 to 76 ms, and 39 to 63 ms for the storm.
 
 ## Risks
 
