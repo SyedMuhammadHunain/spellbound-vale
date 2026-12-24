@@ -205,20 +205,23 @@ export function findBroken(structures, eyes, point) {
   return best;
 }
 
+// One piece flies back to its place.
+export function sendHome(piece) {
+  piece.from = {
+    position: piece.position.clone(),
+    rotation: piece.rotation.clone(),
+    scale: piece.scale.clone(),
+    color: piece.color.clone(),
+  };
+  piece.state = 'returning';
+  piece.isBursting = false;
+  piece.progress = -piece.layer * 0.12; // bottom layers go first
+  piece.burning = 0;
+  piece.charred = false;
+}
+
 export function rebuild(structure) {
-  for (const piece of structure.pieces) {
-    piece.from = {
-      position: piece.position.clone(),
-      rotation: piece.rotation.clone(),
-      scale: piece.scale.clone(),
-      color: piece.color.clone(),
-    };
-    piece.state = 'returning';
-    piece.isBursting = false;
-    piece.progress = -piece.layer * 0.12; // bottom layers go first
-    piece.burning = 0;
-    piece.charred = false;
-  }
+  structure.pieces.forEach(sendHome);
 }
 
 function updateReturning(piece, dt) {

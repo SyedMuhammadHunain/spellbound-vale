@@ -18,12 +18,16 @@ const matterOf = (shape, color, { burns, dry, leaf }) => {
   return shape !== 'log' ? own : { wood: 'round', stone: 'rock' }[own] ?? own;
 };
 const ROOM = '#ffe9cf'; // the light in a room behind a door
+// Every house chooses one of each
+const DOORS = [COLORS.door, COLORS.door, '#5d7a4a', '#3f6f86', '#96492f', '#8a6a2f'];
+const CURTAINS = ['#f4ead8', '#e9a79c', '#a9cbd6', '#f0d48a', '#c3d6a0', '#d3b6dc'];
 const IRON = '#4a4f57';
 const ROW = 0.9; // height of one row of a wall
 const BURNS_DOWN_TIME = 9; // seconds for one piece, so that a burning house can be watched
 
 const UP = new THREE.Vector3(0, 1, 0);
 const { lerp } = THREE.MathUtils;
+const { sin } = Math;
 
 // How a roof goes up. out is 0 at the ridge and 1 above the wall; the result is 0 at the wall and 1 at the ridge.
 export const ROOF_LINES = {
@@ -73,17 +77,47 @@ export function createBuilder(seed, groundAt = () => 0) {
   }
 
   const dice = () => chance(seed, trims++, 78);
+  const choose = (list, n) => list[Math.floor(chance(seed, n, 79) * list.length)];
+  // What this house has chosen for itself
+  const style = { door: choose(DOORS, 1), curtain: choose(CURTAINS, 2), hasSign: chance(seed, 3, 79) < 0.35, hasBunting: chance(seed, 4, 79) < 0.35 };
 
   // What belongs to one window: place is its middle in the wall, wide its width, out how far its shutters stand out.
   // isFree(way) says whether there is room for a shutter on this side.
-  function windowTrims(place, angle, { wide, out, high = ROW, shutters, isFree = () => true, layer }) {
+  function windowTrims(place, angle, { wide, out, high = ROW, shutters, isHome, isFree = () => true, layer }) {
     const n = windowCount++;
     const at = facing(place, angle);
     const own = { turn: [0, angle, 0], layer, burns: true };
+    if (isHome && dice() < 0.6) {
+      const lives = { part: 'curtain', n, hinge: at(0, high * 0.42, out + 0.01), axis: [-Math.cos(angle), 0, Math.sin(angle)], hangs: true };
+      for (const way of [-1, 1]) add('box', at(way * wide * 0.3, 0, out + 0.01), [wide * 0.3, high * 0.84, 0.03], style.curtain, { ...own, matter: 'plain', lives });
+    }
     if (shutters) for (const way of [-1, 1]) {
       if (!isFree(way)) continue;
       add('box', at(way * (wide * 0.48 + 0.2), 0, out), [0.4, high * 0.92, 0.07], shutters,
         { ...own, lives: { part: 'shutter', n, way, hinge: at(way * wide * 0.48, 0, out + 0.055), axis: [0, 1, 0], hangs: true } });
+    }
+  }
+
+  // A board that hangs from a bar and swings
+  function sign(place, angle, layer) {
+    const at = facing(place, angle);
+    const own = { turn: [0, angle, 0], layer, burns: true };
+    add('box', at(0, 0, 0.36), [0.07, 0.07, 0.76], COLORS.beam, { ...own, lives: { part: 'still', hangs: true } });
+    const lives = { part: 'sign', n: dice() * 6, hinge: at(0, 0, 0.4), axis: [Math.sin(angle), 0, Math.cos(angle)], hangs: true };
+    add('box', at(0, -0.29, 0.42), [0.06, 0.4, 0.5], COLORS.boards, { ...own, lives });
+    add('box', at(0, -0.29, 0.42), [0.09, 0.2, 0.26], style.door, { ...own, matter: 'plain', lives });
+  }
+
+  // Little flags on a line from one place to another
+  function bunting(from, to, angle, { layer, colors = ['#e8604f', '#f6d04a', '#4f9fc4', '#fbf3e2'], size = 0.42 }) {
+    const count = Math.round(Math.hypot(to[0] - from[0], to[2] - from[2]) / size);
+    const [first, swap] = [Math.floor(dice() * colors.length), chance(seed, 5, 79) * 40];
+    for (let i = 0; i < count; i++) {
+      const share = (i + 0.5) / count;
+      const y = lerp(from[1], to[1], share) - 0.18 * sin(share * Math.PI);
+      const [x, z] = [lerp(from[0], to[0], share), lerp(from[2], to[2], share)];
+      add('box', [x, y - 0.12, z], [size * 0.62, 0.24, 0.025], colors[(first + i) % colors.length],
+        { turn: [0, angle, 0], layer, burns: true, dry: true, matter: 'plain', lives: { part: 'cloth', n: swap + i, hinge: [x, y, z], axis: [Math.cos(angle), 0, -Math.sin(angle)], hangs: true } });
     }
   }
 
@@ -158,7 +192,7 @@ export function createBuilder(seed, groundAt = () => 0) {
         on(along, y + ROW * 0.47, [step * 1.1, 0.12, 0.12], frame, { layer: layer + windowRow });
         on(along, y, [0.07, ROW * 0.85, 0.08], frame, { layer: layer + windowRow });
         if (shutters) for (const way of [-1, 1]) if (!isIn(doors, Math.floor(at) + way)) random(); // they were pieces of the wall once
-        windowTrims([x0 + ax * along, y, z0 + az * along], turn[1], { wide: step, out: thick / 2 + 0.03, shutters, layer: layer + windowRow, isFree: (way) => !isIn(doors, Math.floor(at) + way) });
+        windowTrims([x0 + ax * along, y, z0 + az * along], turn[1], { wide: step, out: thick / 2 + 0.03, shutters, isHome, layer: layer + windowRow, isFree: (way) => !isIn(doors, Math.floor(at) + way) });
       }
       for (const { side: s, at, ...own } of doors) {
         if (s !== side) continue;
@@ -167,12 +201,18 @@ export function createBuilder(seed, groundAt = () => 0) {
         const lampAt = own.lampAt ?? step * 0.86;
         const isTaken = (way) => isIn(windows, Math.floor(at) + way);
         const way = isTaken(1) || (!isTaken(-1) && dice() < 0.5) ? 1 : -1;
-        doorway([x0 + ax * along, from, z0 + az * along], turn[1], { wide: step, thick, layer, way, ...own });
+        doorway([x0 + ax * along, from, z0 + az * along], turn[1], { wide: step, thick, layer, way, ...(isHome && { color: style.door }), ...own });
+        if (isHome && style.hasSign && !isTaken(way)) sign([x0 + ax * (along + way * step * 0.8) - ox, from + 2.5, z0 + az * (along + way * step * 0.8) - oz], turn[1], layer + 2);
         if (isHome) lantern([x0 + ax * (along - way * lampAt) - ox, from + 2.28, z0 + az * (along - way * lampAt) - oz], turn[1], layer + 1);
         for (const way of [-1, 1]) on(along + way * step * 0.55, from + ROW, [0.16, ROW * 2, 0.14], frame, { layer });
         on(along, from + ROW * 2 - 0.08, [step * 1.35, 0.16, 0.2], frame, { layer: layer + 1 });
       }
     });
+  }
+
+  // Little flags below the eaves in front, at some homes
+  function eaves({ width, depth, y, out = 0.42, layer }) {
+    if (style.hasBunting) bunting([-width / 2, y, depth / 2 + out], [width / 2, y, depth / 2 + out], 0, { layer });
   }
 
   // Four walls of round logs, which cross at the corners. doors and windows as in walls.
@@ -200,7 +240,7 @@ export function createBuilder(seed, groundAt = () => 0) {
       for (const { at: i } of doors.filter((d) => d.side === side)) {
         const hangs = has(windows, i + 1) ? 1 : -1;
         lantern(facing(at(i, from + 1.95), side * (Math.PI / 2))(-hangs * step * 0.78, 0, 0.2), side * (Math.PI / 2), layer + 3);
-        doorway(at(i, from), side * (Math.PI / 2), { way: hangs, wide: step * 0.98, high: 1.78, thick: 0.4, leaf: 1, layer });
+        doorway(at(i, from), side * (Math.PI / 2), { way: hangs, color: style.door, wide: step * 0.98, high: 1.78, thick: 0.4, leaf: 1, layer });
         add('box', at(i, from + 1.85, 0.12), box(step * 1.2, 0.18, 0.3), frame, { ...wood, layer: layer + 3 });
       }
       for (const { at: i } of windows.filter((w) => w.side === side)) {
@@ -208,7 +248,7 @@ export function createBuilder(seed, groundAt = () => 0) {
         add('box', at(i, y), box(step * 0.98, 0.84, 0.2), COLORS.window, { layer: layer + 2, burns: true, isWindow: true });
         for (const up of [-0.44, 0.44]) add('box', at(i, y + up, 0.14), box(step * 1.1, 0.12, 0.3), frame, { ...wood, layer: layer + 2 });
         add('box', at(i, y, 0.12), box(0.08, 0.8, 0.08), frame, { ...wood, layer: layer + 2 });
-        windowTrims(at(i, y), side * (Math.PI / 2), { wide: step, high: 0.84, out: 0.27, shutters, layer: layer + 2 });
+        windowTrims(at(i, y), side * (Math.PI / 2), { wide: step, high: 0.84, out: 0.27, shutters, isHome: true, layer: layer + 2 });
       }
     }
   }
@@ -358,7 +398,7 @@ export function createBuilder(seed, groundAt = () => 0) {
     post([x, z], water, to, { ...own, layer: 1 });
   }
 
-  return { groundAt, parts, add, doorway, leg, row, ring, spire, archFrame, ruin, post, walls, logWalls, timber, roof, chimney, random, pick };
+  return { groundAt, parts, add, doorway, lantern, bunting, eaves, style, leg, row, ring, spire, archFrame, ruin, post, walls, logWalls, timber, roof, chimney, random, pick };
 }
 
 // Where a living part turns, from a place in its building to a place in the world

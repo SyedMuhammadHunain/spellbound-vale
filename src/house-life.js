@@ -4,7 +4,7 @@
 // cloths of one house apart. hangs: the wall holds it. It carries nothing itself, and falls when its wall goes.
 // Asleep and awake houses ask the same function where a part is, so nothing jumps when a house wakes up.
 import * as THREE from 'three';
-import { loosen } from './debris.js';
+import { loosen, sendHome } from './debris.js';
 import { chance } from './noise.js';
 
 const NEAR_DOOR = 3; // metres
@@ -19,6 +19,10 @@ const SEEN_MOVING = 70; // metres; further away nobody sees a curtain move
 const SETTLES = 1; // seconds; a healed part goes softly to where the others are
 const [STIFF, SLOWS] = [34, 1.5]; // how things swing back after a blast, and calm down
 const SHAKEN = 3; // times the radius of a blast; so far it shakes things
+const TORN = 1.7; // times the radius of a blast; so far it tears washing off its line
+const TEARS_FROM = 1; // this much wind, as in a heavy storm or her wind spell
+const FLIES_FOR = 2.4; // seconds that the wind carries a piece of washing
+const HANGS_AGAIN = 0.1; // when the sun is so high in the morning, washing hangs on its line again
 const FALLS = new THREE.Vector3(0, -0.5, 0);
 
 const WITH_BODY = ['room', 'still']; // the others stop nobody, so she cannot get stuck in an open door
@@ -86,9 +90,12 @@ function createState(pieces, { x, z }) {
 }
 
 // sites: everything that sleeps, see sleepers.js. always: buildings that never sleep. look: see day.js.
-// onWake(house) is called when a sleeping picture is not needed any more.
-export function createHouseLife(sites, always, { look = NOON, onWake = () => {} } = {}) {
+// onWake(house) is called when a sleeping picture is not needed any more. wake(site) wakes one up.
+export function createHouseLife(sites, always, { look = NOON, onWake = () => {}, wake = () => {} } = {}) {
   const homes = [];
+  const flying = new Set(); // washing
+  const push = new THREE.Vector3();
+  let sunBefore = look.sun.y;
   let asleep = null; // the list for the renderer, made again when a house wakes up or falls asleep
   let time = 0;
 
@@ -170,6 +177,41 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {} 
     }
   }
 
+  // Tears washing off its line. What hangs on one peg goes together. away: where it is blown to, for each piece
+  function tear({ structure }, away) {
+    const speeds = new Map();
+    for (const piece of structure.pieces) {
+      if (!piece.lives?.isWashing || piece.state !== 'solid') continue;
+      const { n } = piece.lives;
+      if (!speeds.has(n)) speeds.set(n, away(piece)?.clone() ?? null);
+      if (!speeds.get(n)) continue;
+      loosen(piece, speeds.get(n));
+      flying.add({ piece, left: FLIES_FOR * (0.6 + Math.random() * 0.6), swing: Math.random() * 6 });
+    }
+  }
+
+  // Torn washing sails on the wind before it comes down.
+  function fly(dt) {
+    for (const one of flying) {
+      const { piece, swing } = one;
+      one.left -= dt;
+      if (one.left <= 0 || piece.state !== 'loose' || piece.burning > 0) {
+        flying.delete(one);
+        continue;
+      }
+      piece.velocity.x += (3.2 + sin(one.left * 5 + swing) * 3 - piece.velocity.x) * dt * 1.6;
+      piece.velocity.z += (1.4 + sin(one.left * 4 + swing * 2) * 3 - piece.velocity.z) * dt * 1.6;
+      piece.velocity.y += (9.81 + 4 * sin(one.left * 3) * Math.min(1, one.left) - piece.velocity.y * 0.8) * dt;
+    }
+  }
+
+  // In the morning somebody hangs up again what the weather tore off, if the line is still there.
+  function hangUp({ holders }) {
+    for (const [piece, line] of holders ?? []) {
+      if (piece.lives.isWashing && ['loose', 'resting'].includes(piece.state) && !piece.charred && line.state === 'solid') sendHome(piece);
+    }
+  }
+
   return {
     homes,
     // What the renderer of pieces draws of the houses that sleep
@@ -178,6 +220,9 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {} 
     // storm holds the x and z of her wind spell, and its strength in w.
     update(dt, feet, storm = NO_STORM) {
       time += dt;
+      fly(dt);
+      const isMorning = sunBefore < HANGS_AGAIN && look.sun.y >= HANGS_AGAIN;
+      sunBefore = look.sun.y;
       for (const home of homes) {
         const { site, state, center } = home;
         moveDoors(state, dt, feet);
@@ -190,7 +235,13 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {} 
           asleep = null;
           if (home.structure) onWake(home.asleep);
         }
-        if (home.structure) poseAwake(home, dt);
+        if (home.structure) {
+          poseAwake(home, dt);
+          if (isMorning) hangUp(home);
+          if (state.wind > TEARS_FROM && site?.isGarden) {
+            tear(home, () => (Math.random() < dt * 0.5 * (state.wind - TEARS_FROM) ? push.set(3, 3.5, 1.5) : null));
+          }
+        }
         else if (hasMoved || !home.isPosed || Math.hypot(center.x - feet.x, center.z - feet.z) < SEEN_MOVING) {
           for (const piece of home.asleep.pieces) pose(piece, state);
           home.isPosed = true;
@@ -200,9 +251,15 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {} 
 
     // A blast shakes everything that hangs loosely.
     hit(point, radius) {
-      for (const { center, state } of homes) {
+      for (const home of homes) {
+        const { center, state, site } = home;
         const close = 1 - Math.max(0, center.distanceTo(point) - 4) / (radius * SHAKEN);
         if (close > 0) state.speed += (state.speed < 0 ? -7 : 7) * close;
+        const hanging = home.asleep.pieces.filter(({ lives, home: at }) => lives.isWashing && at.position.distanceTo(point) < radius * TORN);
+        if (hanging.length === 0) continue;
+        wake(site);
+        const isTorn = new Set(hanging.map(({ lives }) => lives.n));
+        tear({ structure: site.structure }, ({ lives, position }) => (isTorn.has(lives.n) ? push.copy(position).sub(point).setLength(6).setY(6) : null));
       }
     },
   };

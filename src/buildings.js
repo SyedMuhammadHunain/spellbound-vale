@@ -123,6 +123,7 @@ export const KINDS = {
         doors: [{ side: 0, at: Math.floor(width / 2) }],
         windows: [{ side: 0, at: 1 }, { side: 0, at: width - 2 }, { side: 2, at: 1 }, { side: 2, at: width - 2 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
       b.timber({ width, depth, rows: 3 });
+      b.eaves({ width, depth, y: 2.5, layer: 2 });
       b.roof({ width, depth, from: 2.7, rise, color: roof, layer: 4, gable: COLORS.boards });
       b.chimney([width / 2 - 1.4, -0.9], 4, 3.4 + rise, { layer: 6 });
     },
@@ -256,6 +257,7 @@ export const KINDS = {
     build(b, { roof, width, depth, logs = COLORS.logs, rise = 2.5, porch = false }) {
       const ends = Math.round((width + 0.7) / 1.2) - 1;
       const wall = 6 * 0.423 + 0.2;
+      b.eaves({ width, depth, y: porch ? 2.05 : 2.5, out: porch ? 1.72 : 0.5, layer: porch ? 2 : 5 });
       b.logWalls({ width, depth, rows: 6, color: logs, shutters: roof, doors: [{ side: 0, at: Math.floor(ends / 2) }],
         windows: [{ side: 0, at: ends - 1 }, { side: 2, at: 1 }, { side: 1, at: 2 }, { side: 3, at: 2 }] });
       b.roof({ width, depth, from: wall, rise, rows: 4, over: 0.7, end: 0.6, color: roof, layer: 6, gable: logs, thick: 0.28, sag: 0.16, size: 1.15 });
@@ -358,6 +360,7 @@ export const KINDS = {
       b.walls({ width, depth, rows: 3, color: stone, thick: 0.5, size: 1.1, shutters,
         doors: [{ side: 0, at: Math.floor(last / 2) }],
         windows: [{ side: 0, at: 0 }, { side: 0, at: last }, { side: 2, at: 1 }, { side: 2, at: last - 1 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
+      b.eaves({ width, depth, y: 2.5, layer: 2 });
       b.roof({ width, depth, from: 2.7, rise, color: roof, layer: 4, gable: stone, gableBurns: false, sag: 0.05, thick: 0.18, over: 0.45, end: 0.35, size: 0.95 });
       b.chimney([-width / 2 + 1, 0.7], 3.6, 3.3 + rise, { layer: 6, wide: 0.75, color: stone });
     },
