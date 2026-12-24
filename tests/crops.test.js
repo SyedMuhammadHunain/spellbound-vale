@@ -25,7 +25,7 @@ test('every kind has a shape for each age, simpler the further away it is', () =
 
 test('what is loaded for the fields is small, and its makers are named', () => {
   assert.ok(fs.statSync('public/models/crops.bin').size < 300_000);
-  for (const file of ['public/models/LICENSE.txt', 'index.html']) assert.match(fs.readFileSync(file, 'utf8'), /Quaternius/);
+  assert.match(fs.readFileSync('public/models/LICENSE.txt', 'utf8'), /crops\.bin[^]*Quaternius/); // and nowhere on the screen, see words.test.js
 });
 
 test('patches hold every plant once', () => {

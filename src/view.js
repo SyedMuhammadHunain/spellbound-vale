@@ -40,10 +40,11 @@ export function createView(camera, physics) {
     get isInEyes() { return share === 0; },
     get isGirlVisible() { return camera.position.distanceTo(eyes) > TOO_CLOSE; },
     toggle() { isBehind = !isBehind; },
+    isCalm: false, // true: no shaking, and the picture does not widen
 
     // A blast nearby, seen through her eyes. speed is how hard it pushes.
     shake(speed) {
-      if (shakeLeft > 0) return;
+      if (shakeLeft > 0 || this.isCalm) return;
       shakeLeft = SHAKE_TIME;
       shakeSize = Math.min(speed / 12, 1) * SHAKE_MOST;
     },
@@ -79,7 +80,7 @@ export function createView(camera, physics) {
         back = CAMERA_BACK;
         fast = 0;
       }
-      const wider = fov + FAST_WIDER * fast * share;
+      const wider = fov + (this.isCalm ? 0 : FAST_WIDER * fast * share);
       if (Math.abs(wider - camera.fov) > 0.01) {
         camera.fov = wider;
         camera.updateProjectionMatrix();

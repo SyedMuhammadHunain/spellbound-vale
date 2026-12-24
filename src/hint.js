@@ -1,21 +1,10 @@
 // Chooses the one line at the bottom of the screen. No graphics here, so it is easy to test.
 import { SPELLS } from './gestures.js';
+import { HINTS } from './words.js';
 
 const SHOW_TIME = 4; // seconds the hint of a spell stays
 const MISSING_TIME = 5; // without a hand, before the game asks for it
 const ASK_TIME = 6;
-
-const DRAWING = { camera: 'Haath kheencho, phir ungliyan kholo', keys: 'Kheencho, phir chhoro' };
-const HOLDING = { camera: 'Haath kholo to cheez phenki jayegi', keys: 'Nishana lagao, phir chhoro' };
-const GROWING = 'Nishana lagao, gola chhootne wala hai';
-const MOUSE_FREE = 'Mouse azad hai. Khelne ke liye click karo.';
-const NO_HAND = 'Haath camera ke saamne lao';
-
-// What the line says after the keys for time and weather
-export const SKY_NAMES = {
-  morning: 'Subah', day: 'Din', evening: 'Shaam', night: 'Raat',
-  clear: 'Saaf mausam', rain: 'Baarish', storm: 'Toofani baarish', snow: 'Barf', fog: 'Dhund',
-};
 
 export function createHint() {
   let message = null; // what the game has to say: { text, seconds, until }
@@ -42,12 +31,12 @@ export function createHint() {
         if (now < message.until) return message.text;
         message = null;
       }
-      if (isDrawing) return DRAWING[way];
-      if (isHolding) return HOLDING[way];
-      if (isGrowing) return GROWING; // the purple ball
+      if (isDrawing) return HINTS.drawing[way];
+      if (isHolding) return HINTS.holding[way];
+      if (isGrowing) return HINTS.growing; // the purple ball
       const spellHint = now < hintUntil ? SPELLS[selected].hints[way] : '';
-      if (isMouseFree && !(spellHint && seesHand)) return MOUSE_FREE;
-      if (missing > MISSING_TIME && missing < MISSING_TIME + ASK_TIME) return NO_HAND;
+      if (isMouseFree && !(spellHint && seesHand)) return HINTS.mouseFree;
+      if (missing > MISSING_TIME && missing < MISSING_TIME + ASK_TIME) return HINTS.noHand;
       return spellHint;
     },
   };

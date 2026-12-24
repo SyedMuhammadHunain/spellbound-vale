@@ -18,13 +18,13 @@ Tafseel: [plan.md](plan.md)
 - [ ] **9. Jugnu, lantern, chamakte phool.**
 
 ## Phase 1B: Jadoo ki kitaab (agent 2)
-- [ ] **10. English aur settings.**
-- [ ] **11. Kitaab.**
-- [ ] **12. 9 naye icons aur khel ki screen.**
+- [x] **10. English aur settings.**
+- [x] **11. Kitaab.**
+- [x] **12. 9 naye icons aur khel ki screen.**
 
 ## Phase 1C: Cute jadoogarni aur models (agent 3)
-- [ ] **13. Models ki talash.**
-- [ ] **14. Wand.**
+- [x] **13. Models ki talash.**
+- [x] **14. Wand.**
 - [ ] **15. Tasveerein game ke andar.**
 - [ ] **16. Nayi jadoogarni.**
 - [ ] **17. Reactions.**

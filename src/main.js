@@ -30,8 +30,12 @@ import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createGusts } from './gusts.js';
-import { createHint, SKY_NAMES } from './hint.js';
-import { handSign, slashSteps } from './icons.js';
+import { createHint } from './hint.js';
+import { createBook } from './book.js';
+import { createPause } from './pause.js';
+import { createSettings, lookSpeed } from './settings.js';
+import { HINTS, SKY_NAMES } from './words.js';
+import { handSign } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createThunder, darkness } from './storm.js';
 import { createStrikePlaces, createStrikes } from './storm-strikes.js';
@@ -45,6 +49,11 @@ import { createWindLines } from './wind-lines.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#game');
+const realTime = () => performance.now() / 1000;
+const settings = createSettings(localStorageOrNone(), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+function localStorageOrNone() {
+  try { return localStorage; } catch { return null; } // a browser can forbid it
+}
 const CAST_TIME = 1.2; // seconds she goes on facing her target after a spell
 const NO_HAND = { gesture: null, wrist: null, fingertips: null, joints: null };
 
@@ -107,6 +116,7 @@ const weather = createWeather(scene, world.groundUniforms, physics.isUnderRoof);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model, herLook);
+  applyView();
   scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow);
 }, (error) => console.warn('The girl could not be loaded:', error));
 
@@ -159,7 +169,7 @@ const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, h
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
-    lastCast = performance.now() / 1000;
+    lastCast = pause.now();
     player.hand.castMotion(spell);
     spells.cast(spell);
   },
@@ -173,7 +183,7 @@ const caster = createCaster({
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
 const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
 const slasher = createSlasher((from, to) => {
-  const now = performance.now() / 1000;
+  const now = pause.now();
   if (!caster.spend('slash', now)) {
     menu.shake('slash');
     return;
@@ -186,7 +196,6 @@ const slasher = createSlasher((from, to) => {
 });
 let mouseLine = null; // where the mouse has drawn to, while slash is held
 
-let isPlaying = false;
 let playingSince = 0;
 let hasCamera = false;
 let lookAtHand = () => NO_HAND;
@@ -194,10 +203,27 @@ let mouseDown = false;
 let spaceDown = false;
 
 const isLocked = () => document.pointerLockElement === canvas;
-const lockMouse = () => canvas.requestPointerLock()?.catch?.(() => {});
+const book = createBook($('#start'), { settings });
+// The mouse, the book, and the time of the game, see pause.js
+const pause = createPause({
+  clock: realTime,
+  lockMouse: () => canvas.requestPointerLock()?.catch?.(() => {}),
+  freeMouse: () => document.exitPointerLock(),
+  open() {
+    mouseDown = spaceDown = false;
+    mouseLine = null;
+    slasher.cancel();
+    caster.stop(pause.now() + 0.3); // an old hand sign must not cast when it closes
+    book.open();
+  },
+  close() {
+    playingSince = pause.now();
+    book.close();
+  },
+});
 const menu = createMenu($('#menu'), (spell) => {
   caster.select(spell);
-  if (isPlaying) lockMouse();
+  if (pause.isPlaying) pause.takeMouse();
 });
 
 const hint = createHint();
@@ -221,30 +247,39 @@ function resize() {
   picture.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  mustDraw = true;
 }
+let mustDraw = true; // while the world stands still, a new picture is only drawn for a reason
 addEventListener('resize', resize);
 resize();
 
 addEventListener('keydown', (event) => {
-  if (!isPlaying) {
-    // On a button, Enter presses that button
-    if (event.code === 'Enter' && document.activeElement === document.body) start();
+  if (event.code === 'Escape' && !event.repeat) pause.escape();
+  if (!pause.isPlaying || pause.isOpen) {
+    // On a button, Enter presses that button; else the way to play that was chosen last
+    if (event.code === 'Enter' && [document.body, $('#start')].includes(document.activeElement)) {
+      event.preventDefault();
+      $(pause.isOpen ? '#go-on' : settings.get('camera') ? '#with-camera' : '#without-camera').click();
+    }
     return;
   }
-  if (event.code === 'Tab') {
-    event.preventDefault();
-    if (isLocked()) document.exitPointerLock();
-    else lockMouse();
+  if (event.code === 'Escape') return;
+  if (event.code !== 'Tab') pause.anyKey();
+  else if (!event.repeat && pause.tab()) event.preventDefault();
+  if (event.code === 'KeyV' && !event.repeat && girl) {
+    view.toggle();
+    settings.set('view', view.isBehind ? 'behind' : 'eyes', false); // only for now
   }
-  if (event.code === 'KeyV' && !event.repeat && girl) view.toggle();
-  if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? 'Aahista chalna. C: wapas' : 'Halki daur', 3);
+  if (event.code === 'KeyC' && !event.repeat) hint.say(player.changePace() ? HINTS.slow : HINTS.normal, 3);
   if (event.code === 'KeyF' && !event.repeat) player.changeFlight();
   if (event.code === 'KeyT' && !event.repeat) hint.say(SKY_NAMES[day.nextTime()], 3);
   if (event.code === 'KeyG' && !event.repeat) hint.say(SKY_NAMES[day.nextWeather()], 3);
   if (event.code === 'Space') {
     event.preventDefault();
-    spaceDown = true;
-    if (!event.repeat) caster.press();
+    if (!event.repeat) {
+      spaceDown = true;
+      caster.press();
+    }
   }
   const spell = Object.keys(SPELLS).find((id) => event.code === `Digit${SPELLS[id].key}`);
   if (spell) caster.select(spell);
@@ -252,9 +287,9 @@ addEventListener('keydown', (event) => {
 addEventListener('keyup', (event) => { if (event.code === 'Space') spaceDown = false; });
 addEventListener('blur', () => { spaceDown = mouseDown = false; });
 canvas.addEventListener('mousedown', (event) => {
-  if (!isPlaying || event.button !== 0) return;
+  if (!pause.isPlaying || pause.isOpen || event.button !== 0) return;
   if (!isLocked()) {
-    lockMouse(); // this click only takes the mouse back
+    pause.takeMouse(); // this click only takes the mouse back
     return;
   }
   mouseDown = true;
@@ -264,48 +299,83 @@ addEventListener('mouseup', () => { mouseDown = false; });
 addEventListener('mousemove', (event) => {
   if (!isLocked()) return;
   if (!mouseLine) {
-    player.look(event.movementX, event.movementY);
+    const quick = lookSpeed(settings.get('mouse'));
+    player.look(event.movementX * quick, event.movementY * quick);
     return;
   }
   const clamp = (value) => THREE.MathUtils.clamp(value, -0.95, 0.95);
   mouseLine.x = clamp(mouseLine.x + (event.movementX / innerWidth) * 2);
   mouseLine.y = clamp(mouseLine.y - (event.movementY / innerHeight) * 2);
 });
-addEventListener('wheel', (event) => { if (isPlaying) caster.selectNext(Math.sign(event.deltaY)); });
+addEventListener('wheel', (event) => { if (pause.isPlaying && !pause.isOpen) caster.selectNext(Math.sign(event.deltaY)); });
 document.addEventListener('pointerlockchange', () => {
   mouseDown = false;
   $('#menu').classList.toggle('open', !isLocked());
+  pause.lockChanged(isLocked());
 });
 
-function start() {
-  isPlaying = true;
-  playingSince = performance.now() / 1000;
-  $('#start').classList.add('hidden');
-  document.activeElement?.blur();
-  lockMouse();
+function start(withCamera) {
+  playingSince = pause.now();
+  book.close();
+  pause.start();
+  settings.set('camera', withCamera);
+  applyCamera();
 }
+$('#without-camera').addEventListener('click', () => start(false));
+$('#with-camera').addEventListener('click', () => start(true));
+$('#go-on').addEventListener('click', () => pause.goOn());
 
-const STEP_NAMES = ['1. Chutki', '2. Kheencho', '3. Chhoro'];
-$('#start .steps').innerHTML = slashSteps.map((step, i) => `<div>${step}${STEP_NAMES[i]}</div>`).join('');
-
-$('#without-camera').addEventListener('click', start);
-$('#with-camera').addEventListener('click', async () => {
-  start();
-  hint.say('Camera shuru ho raha hai...', Infinity);
+// The camera goes on and off as the setting says.
+let reader = null; // { look, stop }, while it runs
+let isStarting = false;
+function say(text, seconds) {
+  hint.say(text, seconds);
+  book.say(text);
+}
+async function applyCamera() {
+  if (!settings.get('camera')) {
+    reader?.stop();
+    if (reader) say('', 0);
+    reader = null;
+    hasCamera = false;
+    lookAtHand = () => NO_HAND;
+    $('#hand-sign').innerHTML = '';
+    return;
+  }
+  if (reader || isStarting) return;
+  isStarting = true;
+  say(HINTS.cameraStarts, Infinity);
   try {
     const { startHand } = await import('./hand.js');
-    lookAtHand = await startHand($('#camera'));
+    reader = await startHand($('#camera'));
+    lookAtHand = reader.look;
     hasCamera = true;
     $('#hand-sign').innerHTML = handSign();
-    hint.say('Tayyar! Khuli hatheli camera ko dikhao.', 5);
+    say(HINTS.cameraReady, 5);
   } catch (error) {
     console.warn('Camera could not start:', error);
-    const isDenied = error.name === 'NotAllowedError';
-    hint.say(isDenied
-      ? 'Camera ki ijazat nahi mili. Click ya Space se magic chalao.'
-      : 'Camera nahi chal saka. Click ya Space se magic chalao.', 7);
+    settings.set('camera', false);
+    say(error.name === 'NotAllowedError' ? HINTS.cameraDenied : HINTS.cameraFailed, 7);
   }
-});
+  isStarting = false;
+  if (!settings.get('camera')) applyCamera(); // turned off again meanwhile
+}
+
+function applyView() {
+  if (girl && view.isBehind !== (settings.get('view') === 'behind')) view.toggle();
+}
+function applyCalm() {
+  view.isCalm = settings.get('calm');
+  document.body.classList.toggle('calm', view.isCalm);
+}
+function applyGraphics() {
+  picture.level = settings.get('graphics');
+  mustDraw = true;
+}
+const APPLY = { camera: applyCamera, view: applyView, calm: applyCalm, graphics: applyGraphics };
+settings.listen((name) => APPLY[name]?.());
+applyCalm();
+if (settings.get('graphics') !== 'high') applyGraphics();
 
 function updateSlash(seen, button, now, dt) {
   const isDrawing = button && caster.selected === 'slash';
@@ -413,7 +483,7 @@ function onMagic(point, radius) {
 }
 
 function onBallFlies() {
-  lastCast = performance.now() / 1000;
+  lastCast = pause.now();
   player.hand.castMotion('fireball'); // a thrust
 }
 
@@ -538,13 +608,21 @@ function brushBushes(dt) {
   if (bush) fallingLeaves.brush(bush, velocity);
 }
 
-let lastTime = performance.now() / 1000;
+let lastTime = pause.now();
+let drawn = 0;
 renderer.setAnimationLoop(() => {
-  const now = performance.now() / 1000;
+  if (pause.isOpen) { // the world stands still, and the last picture stays
+    lookAtHand(realTime()); // so that no old sign is left when it goes on
+    if (mustDraw) picture.draw(0, spells.purple, day.look.stars);
+    mustDraw = false;
+    return;
+  }
+  const { isPlaying } = pause;
+  const now = pause.now();
   const dt = Math.min(now - lastTime, 0.05); // a long pause must not make things jump
   lastTime = now;
 
-  let seen = lookAtHand(now);
+  let seen = lookAtHand(realTime());
   if (isPlaying) updateHint(now, seen.gesture !== null);
   let button = mouseDown || spaceDown;
   if (!player.isUp) { // she lies on the ground: no spells
@@ -600,8 +678,9 @@ renderer.setAnimationLoop(() => {
   picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.draw(isPlaying ? dt : 0, spells.purple, day.look.stars);
+  if (++drawn === 3) book.unfold(); // the first pictures take long
 });
 
 if (import.meta.env.DEV) {
-  window.game = { fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

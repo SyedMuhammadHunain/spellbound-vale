@@ -64,6 +64,7 @@ export function createHandReader(video, worker, takePicture = (source) => create
   };
 }
 
+// Returns { look, stop }. After stop the camera is off.
 export async function startHand(video) {
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { width: 640, height: 480, facingMode: 'user' },
@@ -71,7 +72,15 @@ export async function startHand(video) {
   video.srcObject = stream;
   try {
     await video.play();
-    return createHandReader(video, await startWorker());
+    const worker = await startWorker();
+    return {
+      look: createHandReader(video, worker),
+      stop() {
+        worker.terminate();
+        stream.getTracks().forEach((track) => track.stop());
+        video.srcObject = null;
+      },
+    };
   } catch (error) {
     stream.getTracks().forEach((track) => track.stop());
     throw error;
