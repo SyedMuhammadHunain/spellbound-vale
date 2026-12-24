@@ -36,6 +36,7 @@ export const LANES = {
   toWeaver: bend([157.5, -56], [153.6, -57]),
 };
 
+const QUARTER = Math.PI / 2;
 const RED = '#c9553f';
 const OCHRE = '#d59a3f';
 const SEA = '#4f8f8a';
@@ -46,8 +47,8 @@ const PLACES = [
   { kind: 'clockTower', x: 158, z: -11, turn: 0, roof: '#3f6f9f' },
   { kind: 'inn', x: 171.6, z: -13.4, turn: Math.PI, roof: RED },
   { kind: 'cornerHouse', x: 148.5, z: -10.4, turn: 3.3, roof: SLATE },
-  { kind: 'gableHouse', x: 174, z: -2.6, turn: 2.9, roof: SEA },
-  { kind: 'gableHouse', x: 181.7, z: -8.4, turn: -1.5, roof: OCHRE },
+  { kind: 'gableHouse', x: 174, z: -2.6, turn: 2.9 - QUARTER, roof: SEA, plaster: '#f3d9c0', shutters: '#8a5bc4' },
+  { kind: 'gableHouse', x: 181.7, z: -8.4, turn: -1.5 - QUARTER, roof: OCHRE, plaster: '#dfe6e0' },
   { kind: 'jettyHouse', x: 146, z: -1.6, turn: 1.5, roof: '#b5533f' },
   { kind: 'pottery', x: 153, z: 5.6, turn: 3.05, roof: OCHRE },
   { kind: 'candleShop', x: 163.8, z: 5.4, turn: 3.3, roof: SEA },
@@ -55,9 +56,9 @@ const PLACES = [
   { kind: 'marketHall', x: 162.6, z: -31, turn: Math.PI, roof: RED },
   { kind: 'bakery', x: 150.6, z: -34, turn: 2.2, roof: OCHRE },
   { kind: 'smithy', x: 174.8, z: -34, turn: -2.1, roof: SLATE },
-  { kind: 'jettyHouse', x: 146.4, z: -44, turn: 1.45, roof: SEA },
-  { kind: 'gableHouse', x: 147.2, z: -51.4, turn: 1.3, roof: RED },
-  { kind: 'cornerHouse', x: 173, z: -43.7, turn: -1.6, roof: '#6d7f4a' },
+  { kind: 'jettyHouse', x: 146.4, z: -44, turn: 1.45, roof: SEA, plaster: '#f6dfc8', shutters: '#c9553f' },
+  { kind: 'gableHouse', x: 147.2, z: -51.4, turn: 1.3 - QUARTER, roof: RED, plaster: '#f2e2b4', shutters: '#3f7f6a' },
+  { kind: 'cornerHouse', x: 173, z: -43.7, turn: -1.6, roof: '#6d7f4a', plaster: '#f0d8b8', shutters: '#4f7a8f' },
   { kind: 'mill', x: 164, z: -54.6, turn: -0.78, roof: '#8a5648' },
   { kind: 'weaver', x: 150.4, z: -58, turn: 1.5, roof: SLATE },
 ];

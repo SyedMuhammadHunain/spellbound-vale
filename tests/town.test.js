@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { explode, ignite, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { bridgeSites, canalSites } from '../src/canal.js';
 import { forestSites } from '../src/forest.js';
 import { groundHeight, riverAt, waterAt } from '../src/ground.js';
@@ -10,6 +11,7 @@ import { LANES, MARKET, ROAD, TOWN, townSites } from '../src/town.js';
 
 const sites = townSites();
 const buildings = sites.filter((s) => s.isBuilding);
+const done = buildings.filter((s) => s.build.name !== 'plain'); // the others are still simple blocks
 const paving = sites.filter((s) => s.kind === 'paving');
 const inWater = (s) => s.isOnWater;
 
@@ -105,4 +107,39 @@ test('no grass, tree or stone of the wild in houses and on lanes', () => {
 test('the same town on every start', () => {
   const again = townSites();
   assert.deepEqual(again.map(({ kind, x, y, z, turn }) => [kind, x, y, z, turn]), sites.map(({ kind, x, y, z, turn }) => [kind, x, y, z, turn]));
+});
+
+test('no house has a piece outside of its reach, above its height, or hanging in the air', () => {
+  for (const site of done) {
+    const { pieces } = site.create();
+    assert.ok(pieces.length > 90 && pieces.length <= 380, `${site.kind}: ${pieces.length} pieces`);
+    const balls = pieces.map((p) => ({ p, size: p.scale.length() / 2 }));
+    for (const { p, size } of balls) {
+      assert.ok(Math.hypot(p.position.x - site.x, p.position.z - site.z) <= site.reach, `${site.kind} is wider than its reach`);
+      assert.ok(p.position.y + p.scale.y / 2 < site.y + site.height + 0.1, `${site.kind} is ${p.position.y + p.scale.y / 2 - site.y} m high`);
+      assert.ok(balls.some((o) => o.p !== p && o.p.position.distanceTo(p.position) < size + o.size), `${site.kind}: something hangs in the air`);
+    }
+    assert.ok(!pieces.some((p) => !Number.isFinite(p.position.x + p.scale.x + p.rotation.x)), site.kind);
+  }
+});
+
+test('each house breaks and heals to what it was, and its wood burns but not its stone', () => {
+  for (const site of done) {
+    const structure = site.create();
+    explode([structure], structure.center.clone().add(new THREE.Vector3(1, 1.5, 1)), 5, 8, false);
+    assert.ok(isDamaged(structure), site.kind);
+    rebuild(structure);
+    for (let t = 0; t < 14; t += 0.05) updateStructures([structure], 0.05, () => {});
+    assert.ok(structure.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6), `${site.kind} does not heal`);
+    structure.pieces.forEach(ignite);
+    assert.ok(structure.pieces.some((p) => p.burning > 0) && structure.pieces.some((p) => !(p.burning > 0)), site.kind);
+  }
+});
+
+test('at least three shapes of houses have two floors', () => {
+  const two = new Set(buildings.filter((s) => {
+    const windows = s.create().pieces.filter((p) => p.isWindow).map((p) => p.position.y - s.y);
+    return s.kind !== 'clockTower' && Math.min(...windows) < 2 && Math.max(...windows) > 3.1;
+  }).map((s) => s.kind));
+  for (const kind of ['inn', 'cornerHouse', 'gableHouse', 'jettyHouse']) assert.ok(two.has(kind), kind);
 });
