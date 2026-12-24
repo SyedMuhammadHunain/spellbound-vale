@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { forestSites } from '../src/forest.js';
-import { groundHeight, HOUSES, pondAt, TOWERS, TREES, VILLAGES } from '../src/ground.js';
+import { groundHeight, HOUSES, pondAt, riverAt, TOWERS, TREES, VILLAGES } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { BIG } from '../src/mountains.js';
 import { pathAt, pathDistance, PATHS } from '../src/paths.js';
@@ -47,6 +47,7 @@ test('a path is dry, not too steep, and goes around everything', () => {
       for (const w of walls) assert.ok(Math.hypot(w.x - x, w.z - z) > w.r + 0.5, `${name}: ${w.x}, ${w.z}`);
       for (const b of buildings) assert.ok(Math.hypot(b.x - x, b.z - z) > b.width / 2 + 1, `${name}: ${b.kind}`);
       for (const t of things) assert.ok(Math.hypot(t.x - x, t.z - z) > 1.6, `${name}: ${t.kind} at ${x}, ${z}`);
+      if ([points[i - 1] ?? { x, z }, { x, z }].some((p) => riverAt(p.x, p.z)?.isBuilt && riverAt(p.x, p.z).off < riverAt(p.x, p.z).half + 1)) return; // there it goes over a bridge, see canal.test.js
       if (i > 0) assert.ok(Math.abs(groundHeight(x, z) - groundHeight(points[i - 1].x, points[i - 1].z)) < 0.6, `${name}: steep at ${x}, ${z}`);
     });
   }

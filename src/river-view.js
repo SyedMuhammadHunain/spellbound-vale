@@ -15,7 +15,7 @@ function ribbonGeometry(row) {
     const seen = still ? 1 - smooth(shoreDistance(still, x, z) / (still.wobble ? 11 : 5)) : 1;
     for (let k = 0; k <= ACROSS; k++) {
       const side = (k / ACROSS) * 2 - 1;
-      const off = side * (half + OVER);
+      const off = side * (half + (isBuilt ? -0.2 : OVER)); // a wall hides its edge
       position.push(x - dz * off, level + (still ? 0.03 : 0), z + dx * off);
       normal.push(0, 1, 0);
       stream.push(off, travel, (Math.abs(off) / half) * (isBuilt ? 0.82 : 1), seen); // little foam along a straight wall

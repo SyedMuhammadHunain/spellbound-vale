@@ -21,6 +21,7 @@ import { updateMotion } from './motion.js';
 import { createSleepers } from './sleepers.js';
 import { villageSites } from './villages.js';
 import { createVillageView } from './village-view.js';
+import { canalSites } from './canal.js';
 
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
@@ -59,7 +60,7 @@ export function createWorld(scene, look) {
   let forget = () => {};
   let regrowFruit = () => {};
   const plantSites = forestSites();
-  const buildingSites = villageSites();
+  const buildingSites = [...villageSites(), ...canalSites()];
   const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);

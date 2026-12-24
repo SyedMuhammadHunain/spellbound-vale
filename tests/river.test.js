@@ -142,7 +142,7 @@ test('the canal runs about 170 m from one lake to the other, only down, with two
   const steep = canal.filter((p) => p.slope > 0.1);
   const steps = steep.filter((p, i) => i === 0 || Math.hypot(p.x - steep[i - 1].x, p.z - steep[i - 1].z) > 10);
   assert.equal(steps.length, 2);
-  for (const { half } of canal) assert.ok(half >= 2.5 && half <= 3.2);
+  for (const { half } of canal) assert.ok(half >= 2.9 && half <= 3.7);
   const deep = canal.filter(({ x, z }) => !pondAt(x, z)).map(({ x, z, level }) => level - groundHeight(x, z));
   assert.ok(Math.min(...deep) > 0.8 && Math.max(...deep) < 1, `${Math.min(...deep)} to ${Math.max(...deep)} m deep`);
 });

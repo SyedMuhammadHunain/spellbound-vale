@@ -7,6 +7,7 @@ const STEP = 2; // metres between two places of a course
 const REACH = 24; // further away nobody needs to know the river
 const CELL = 6;
 const BANK = 0.3; // metres the land beside the water is higher
+const SIDE = 1.5; // metres from the edge of the canal to its full depth
 const TURN_SPEED = 1; // metres per second where it is flat and wide
 
 const onFall = (away, side = 0) => [FALL.x(away, side), FALL.z(away, side)];
@@ -23,8 +24,8 @@ const RIVER = {
 };
 // Built by people: as wide everywhere, with steep sides, and level but for two low steps.
 const CANAL = {
-  places: [[207, 31], [204, 15], [195, -2], [193, -6], [189, -27], [183, -44], [168, -59], [151, -70], [147, -72.5], [137, -80], [127, -87], [115, -95]],
-  drops: [0, 0.02, 0.09, 0.36, 0.45, 0.52, 0.58, 0.63, 0.88, 0.93, 0.97, 1], halves: [3, 2.8, 2.7, 2.7, 2.8, 2.8, 2.9, 2.8, 2.7, 2.7, 2.8, 3.2], depth: 0.9, edge: 3, isBuilt: true,
+  places: [[207, 31], [204, 15], [195, -2], [193, -6], [189, -27], [183, -44], [171, -56.5], [167.5, -60], [151, -71], [137, -80], [127, -87], [115, -95]],
+  drops: [0, 0.02, 0.09, 0.36, 0.45, 0.52, 0.57, 0.84, 0.89, 0.93, 0.97, 1], halves: [3.4, 3.2, 3.1, 3.1, 3.2, 3.2, 3.2, 3.1, 3.2, 3.2, 3.2, 3.6], depth: 0.9, edge: 3, isBuilt: true,
 };
 
 // A smooth curve through the values, that never swings beyond them
@@ -138,9 +139,11 @@ export function createRiver(pool, lake, north) {
     dig(x, z, height) {
       const river = riverAt(x, z);
       if (!river) return height;
-      const { off, half, height: level, depth, edge, isBuilt } = river;
-      if (off < half) return level - depth * (1 - (off / half) ** (isBuilt ? 6 : 2));
-      const bank = level + BANK * smooth(off - half);
+      const { off, half, depth, edge, isBuilt } = river;
+      let { height: level } = river;
+      if (off < half) return isBuilt ? level + BANK - (BANK + depth) * smooth((half - off) / SIDE) : level - depth * (1 - (off / half) ** 2);
+      if (isBuilt) level += BANK; // the edge stands on level ground
+      const bank = isBuilt ? level : level + BANK * smooth(off - half);
       return bank + (height - bank) * smooth((off - half - 0.8) / Math.min(REACH - half - 1, edge + Math.abs(height - bank) * 1.6));
     },
   };

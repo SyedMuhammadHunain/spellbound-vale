@@ -1,7 +1,7 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
-import { pathAt } from './paths.js';
+import { pathAt, pathDistance } from './paths.js';
 import { wallDistance } from './villages.js';
 
 const COVER_TIME = 30; // seconds until snow has covered a bare place
@@ -118,7 +118,11 @@ export function reedsAt(x, z) {
     return smooth(noise(x / 11, z / 11, 52) * 5 - 1.7) * smooth((3 - shore) / 1.5);
   }
   const river = riverAt(x, z);
-  if (!river || river.edge < 4 || river.isBuilt || pondAt(x, z) || Math.abs(river.off - river.half) > 1.2) return 0;
+  if (river?.isBuilt) { // in the water along its wall, but not under the bridges
+    const off = river.off - river.half;
+    return off < -1.5 || off > -0.8 || pondAt(x, z) || pathDistance(x, z) < 4 ? 0 : smooth(noise(x / 7, z / 7, 53) * 5 - 1.2);
+  }
+  if (!river || river.edge < 4 || pondAt(x, z) || Math.abs(river.off - river.half) > 1.2) return 0;
   return smooth(noise(x / 9, z / 9, 53) * 5 - 1);
 }
 
