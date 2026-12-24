@@ -11,6 +11,8 @@ const SHADOW_REACH = 55; // things behind the camera can still throw a shadow in
 const STONE_SEEN = 130; // metres for each metre of its size
 const STONE_SIMPLE = 9; // metres for each metre of its size; further away it has few sides
 const STONE_NEAR = 8; // metres; up to here even the smallest is fine
+const KEEP = { way: 2, turn: Math.cos(0.045), zoom: 0.02 }; // so far she may go, look aside or see wider before the lists are made anew
+const SPARE = 0.08; // for each metre away: so much more is in the lists than she sees, for the same reason
 const FADE = 0.2; // the last part of that way, where a stone shrinks into the ground
 
 // All parts of a tree or stone that share a material, as one geometry. Their colours are in the corners.
@@ -121,8 +123,29 @@ export function createForestView(scene, sites, materials) {
     }
   }
 
+  // Making the lists costs more than drawing them, so they are kept while they are still right.
+  const madeFor = { eyes: new THREE.Vector3(Infinity, 0, 0), way: new THREE.Vector3(), zoom: 1 };
+  const wasAwake = new Uint8Array(sites.length);
+  const way = new THREE.Vector3();
+  function areStillRight(camera) {
+    let hasChanged = false;
+    for (let i = 0; i < sites.length; i++) {
+      const isAwake = sites[i].isAwake ? 1 : 0;
+      if (wasAwake[i] !== isAwake) hasChanged = true;
+      wasAwake[i] = isAwake;
+    }
+    way.setFromMatrixColumn(camera.matrixWorld, 2);
+    const zoom = camera.projectionMatrix.elements[5];
+    if (!hasChanged && camera.position.distanceTo(madeFor.eyes) < KEEP.way && way.dot(madeFor.way) > KEEP.turn && Math.abs(zoom / madeFor.zoom - 1) < KEEP.zoom) return true;
+    madeFor.eyes.copy(camera.position);
+    madeFor.way.copy(way);
+    madeFor.zoom = zoom;
+    return false;
+  }
+
   return {
     draw(camera) {
+      if (areStillRight(camera)) return;
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const eyes = camera.position;
       const meshes = Object.values(lists).flatMap((list) => Object.values(list));
@@ -133,7 +156,7 @@ export function createForestView(scene, sites, materials) {
         if (distance > site.seen) continue;
         if (distance > SHADOW_REACH) {
           ball.center.set(site.x, site.y + site.height / 2, site.z);
-          ball.radius = Math.max(site.height / 2, site.reach);
+          ball.radius = Math.max(site.height / 2, site.reach) + KEEP.way + distance * SPARE;
           if (!frustum.intersectsSphere(ball)) continue;
         }
         const list = lists[site.look];

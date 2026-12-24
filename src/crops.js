@@ -10,7 +10,7 @@ import { createPaint } from './paint.js';
 import { GROUND_BELOW, SWAY } from './plants.js';
 
 const PATCH = 6; // metres; plants of one patch are shown alike
-const UNTIL = [14, 36, 190]; // metres for near, further and far shapes
+const UNTIL = [11, 30, 190]; // metres for near, further and far shapes
 
 // All plants, in patches of { kind, age, places, center, radius }
 export function patchesOf(fields = FIELDS) {
@@ -141,8 +141,10 @@ export function createCrops(scene, uniforms, storm) {
         for (const patch of group.patches) {
           const distance = patch.center.distanceTo(camera.position) - PATCH / 2;
           const n = UNTIL.findIndex((until) => distance < until);
+          patch.step = Math.floor(distance / PATCH);
           if (n >= 0 && view.intersectsSphere(ball.set(patch.center, patch.radius))) seen[n].push(patch);
         }
+        for (const list of seen) list.sort((a, b) => a.step - b.step); // the nearest first: what they hide costs nothing
         if (drawn < 4) for (const list of seen) if (list.length === 0) list.push(group.patches[0]); // all once, behind the menu
         group.looks.forEach((look, n) => fill(look, seen[n]));
       }
