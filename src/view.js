@@ -1,18 +1,18 @@
 // Where the camera is: in her eyes, or behind her.
 import * as THREE from 'three';
 
-const CAMERA_BACK = 3.6; // metres behind her
+const CAMERA_BACK = 3.2; // metres behind her
 const FAST_BACK = 1.5; // and more when she flies fast
 const FAST_WIDER = 8; // degrees
 const FAST = [12, 40]; // metres per second
-const CAMERA_SIDE = 0.65; // to the right, so she does not cover the aiming point
+const CAMERA_SIDE = 0.6; // to the right, so she does not cover the aiming point
 const CAMERA_ROUND = 0.2; // when the player looks at her from the front
-const CAMERA_UP = 0.1;
+const CAMERA_UP = 0.22;
 const CHANGE_TIME = 0.3; // seconds from one view to the other
 const CAMERA_SIZE = 0.22; // kept free around the camera
 const SHAKE_TIME = 0.4; // seconds
 const SHAKE_MOST = 0.022; // radians
-const TOO_CLOSE = 0.95; // nearer than this she would fill the screen
+const TOO_CLOSE = 0.85; // nearer than this she would fill the screen
 
 export function createView(camera, physics) {
   camera.rotation.order = 'YXZ';

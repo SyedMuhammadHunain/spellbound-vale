@@ -5,7 +5,10 @@ import { addMovements, addSmile, createFace } from './face.js';
 import { paintFace } from './girl-face.js';
 import { createTipGlow } from './tip-glow.js';
 import { createWand, GRIP as HOLD } from './wand.js';
+import { createActs } from './girl-acts.js';
+import { createExtras } from './girl-extras.js';
 import { createMoves } from './girl-moves.js';
+import { createReactions } from './reactions.js';
 import { createClothes, createDamp, ROBE_COLOR, stormAt, windAt } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
@@ -21,6 +24,8 @@ const ARM_OUT = [0.36, 0.5]; // radians her right arm is held away from the robe
 const PAST_ROBE = [0.45, 0.3]; // radians the wand points to her right while her arm hangs: on the ground, and in the air
 const LAND_AT = 0.2; // seconds into the clip: her knees are bent most
 const LAND_BEND = 0.6;
+const FRIEND = 6; // metres: a bird nearer than this is a friend
+const WADDLE = 0.07; // radians
 const TURN_LEAN = 0.022; // radians for each radian and metre per second
 const BRAKE_LEAN = 0.005;
 const GAZE_MOST = 1.15; // radians to each side
@@ -427,6 +432,17 @@ export function createGirl({ scene: root, animations }) {
     upper.updateMatrixWorld(true);
   }
 
+  // Short legs make her sway a little from side to side as she walks.
+  function waddle() {
+    const share = smoothstep(speed, 0.4, 2) * (1 - smoothstep(speed, 7, 11));
+    if (share === 0) return;
+    c.set(0, 0, 1).applyQuaternion(root.quaternion);
+    const roll = Math.sin(stride * Math.PI * 2) * WADDLE * share;
+    turnInWorld(bone.spine_01, rotation.setFromAxisAngle(c, roll));
+    turnInWorld(bone.neck_01, rotation.setFromAxisAngle(c, -roll * 1.6));
+    bone.spine_01.updateMatrixWorld(true);
+  }
+
   function turnBody(yaw, pitch) {
     // The legs go where she walks, the upper body looks ahead.
     root.rotation.set(lean, yaw + Math.PI + turn, tilt);
@@ -534,6 +550,11 @@ export function createGirl({ scene: root, animations }) {
     }
   }
 
+  const reactions = createReactions();
+  const acts = createActs({ bone, root, moveHand, turnInWorld, bend, onBone, placeOf });
+  const extras = createExtras();
+  const [headAt, palmAt, toRight, friend] = Array.from({ length: 4 }, () => new THREE.Vector3());
+
   // How a hand is turned: along the middle finger, and across the knuckles
   function setBasis(basis, along, across) {
     along.normalize();
@@ -632,6 +653,8 @@ export function createGirl({ scene: root, animations }) {
     bone,
     clothes: clothes.group,
     moves, // what she does by herself, see girl-moves.js
+    reactions, // and how she answers, see reactions.js
+    extras: extras.group,
     damp, // how wet and how snowy she is
     broom,
     // The two ends of the straight part of the broom, in the world
@@ -643,17 +666,22 @@ export function createGirl({ scene: root, animations }) {
 
     // mode: how she moves, see flight.js
     // fall: null while she is up, else { body, rise }, see player.js
-    // around: { rain, snow, depth: of the water, isBehindFall, sees: a place she looks at, or null }
+    // around: { rain, snow, depth: of the water, isBehindFall, sees: a place she looks at, or null,
+    //   star, rainbow: which way they are, or null, look: a look of her face from outside }
     // eyes: where the camera is. feet, velocity: in the world. yaw, pitch: where the player looks. floorAt(x, z): height of the ground.
     update(dt, { feet, yaw, pitch, velocity, hand, time, wind = CALM, floorAt = () => feet.y, fall = null, mode = 'walk', turnLean = 0, isCasting = false, around = {}, eyes = null }) {
       const isInAir = mode !== 'walk' && !fall;
       const { sees = null } = around;
-      moves.update(dt, {
-        ...around, sees: Boolean(sees), storm: stormAt(feet, wind), isStill: Math.hypot(velocity.x, velocity.z) < 0.3,
-        isBusy: hand.isRaised || isCasting, isUp: !isInAir && !fall,
-      });
+      const storm = stormAt(feet, wind);
+      const isStill = Math.hypot(velocity.x, velocity.z) < 0.3;
+      const isBusy = hand.isRaised || isCasting;
+      const isUp = !isInAir && !fall;
+      const isNear = sees && friend.copy(sees).sub(feet).setY(sees.y - feet.y - HIPS * 2).length() < FRIEND;
+      // In a storm, in the air and in deep water her hands have other work.
+      reactions.update(dt, { ...around, isStill, isBusy: isBusy || !isUp || storm > 0.12 || around.depth > 0.35, friend: isNear ? friend : null });
+      moves.update(dt, { ...around, sees: Boolean(sees), storm, isStill, isBusy: isBusy || reactions.now.act !== null, isUp });
       const { squint, smile } = moves.pose;
-      face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile, look: around.look });
+      face.update(dt, { isThrown: Boolean(fall?.body), isCasting, squint, smile, look: around.look ?? reactions.now.look });
       if (wasInAir && !isInAir && !fall) moves.land(1);
       wasInAir = isInAir;
       const isRiding = isInAir && mode === 'broom';
@@ -665,8 +693,10 @@ export function createGirl({ scene: root, animations }) {
         root.position.copy(feet);
         walk(dt, isInAir ? STILL : velocity, yaw, time, 1 - smoothstep(rise, 0.45, 1));
         turnBody(yaw, pitch);
+        waddle();
         rush(); // these two fade by themselves when she leaves the ground
         act(dt, sees, time);
+        acts.update(dt, reactions.now, time, eyes);
         if (air > 0) {
           hang(time);
           holdOn();
@@ -685,6 +715,8 @@ export function createGirl({ scene: root, animations }) {
       wand.wake(dt, hand.magic);
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
       else wand.findTip(fingertip.position);
+      bone.Head.getWorldPosition(headAt).y += 0.12;
+      extras.update(dt, reactions.now, headAt, bone.middle_01_l.getWorldPosition(palmAt), toRight.set(Math.cos(yaw), 0, -Math.sin(yaw)));
       // The glow hangs in the air beside her, so that it goes along when she runs.
       glow.group.position.copy(feet);
       if (hand.magic) {
