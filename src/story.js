@@ -225,3 +225,37 @@ export const CHATS = {
     broken: ['Oh! Everything turned at once, and then nothing did.'],
   },
 };
+
+// Small words around the story
+export const STORY = {
+  talk: (name) => `E: talk to ${name}`,
+  done: 'Well done!',
+  haveHat: 'You have the hat',
+  secret: 'A lost page of your book!',
+  secrets: 'Lost pages',
+  light: 'The light of your wand',
+  noLight: 'Some lost pages bring a new light for your wand.',
+  ownLight: 'As the spell',
+  page: 'Quests',
+  hidden: 'Something that comes later',
+  follow: 'Show me',
+  shown: 'The light shows the way',
+  kept: 'Your story is saved by itself, on this computer only.',
+  restart: 'Start the story again',
+  sure: 'Really? Everything begins anew. Press again.',
+  restarted: 'A new story begins.',
+};
+
+// Ten lost pages of her book. clue: stands in the book until it is found
+export const SECRET_WORDS = {
+  pond: { name: 'The first pond', clue: 'Right where you began. Did you look?', text: 'A frog with a crown. He says he is only visiting.' },
+  waterfall: { name: 'Behind the water', clue: 'Where water hides a door', text: 'Somebody painted a hand on this rock. It is as small as yours.' },
+  mountain: { name: 'On the roof of the world', clue: 'Higher than the birds', text: 'An old flag. Somebody was here first, and took the easy way down.' },
+  lake: { name: 'Under the lake', clue: 'A lake far in the west keeps it', text: 'A pearl as big as a plum. The fish are pretending not to look.' },
+  ice: { name: 'The cave of ice', clue: 'Go north, until your nose is cold', text: 'A rose in the ice. It opened one winter, and stayed.' },
+  bridge: { name: 'Under the bridge', clue: 'Osk stands on top of it', text: 'Two hearts, cut into the stone. One says “Osk”. One says “bread”.' },
+  bell: { name: 'The room of the bell', clue: 'It rings, and nobody looks inside', text: 'A family of mice lives here. They are all a little deaf.' },
+  scarecrow: { name: 'The scarecrow’s pocket', clue: 'He waits in a field with open arms', text: 'A love letter from a crow. So he is not very good at his job.' },
+  ruin: { name: 'The last knight', clue: 'In the fort that nobody guards', text: 'A helmet, with a nest in it. Now it guards three eggs.' },
+  chapel: { name: 'Behind the chapel', clue: 'On the hill, where nobody goes to pray', text: 'A cat asleep on warm stones. She has been here longer than the chapel.' },
+};

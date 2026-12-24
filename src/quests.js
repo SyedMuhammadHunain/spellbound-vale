@@ -3,14 +3,14 @@ import { BEHIND, FOREST, RING } from './quest-places.js';
 import { CHATS, QUEST_WORDS } from './story.js';
 
 // A step is one of these:
-// talk: to this person. near: come to this place. look: this way, for a moment.
+// talk: to this person, who feels happy or sad about it. near: come to this place. look: this way, for a moment.
 // event: this has happened, count times, each time with another name.
 // after: so many other quests must be done before.
 export const QUESTS = {
-  hat: { after: 0, steps: [{ talk: 'pim' }, { event: 'hat' }, { talk: 'pim' }] },
-  bread: { after: 0, steps: [{ talk: 'berta' }, { talk: 'tomlin' }, { event: 'wheel' }, { talk: 'tomlin' }, { talk: 'berta' }, { talk: 'osk' }] },
-  lights: { after: 0, steps: [{ talk: 'sanna' }, { event: 'lantern', count: 5 }, { talk: 'sanna' }] },
-  ring: { after: 2, steps: [{ talk: 'bram' }, { near: RING }, { event: 'ring' }, { talk: 'bram' }] },
+  hat: { after: 0, steps: [{ talk: 'pim', feels: 'sad' }, { event: 'hat' }, { talk: 'pim', feels: 'happy' }] },
+  bread: { after: 0, steps: [{ talk: 'berta', feels: 'sad' }, { talk: 'tomlin', feels: 'sad' }, { event: 'wheel' }, { talk: 'tomlin', feels: 'happy' }, { talk: 'berta', feels: 'happy' }, { talk: 'osk', feels: 'happy' }] },
+  lights: { after: 0, steps: [{ talk: 'sanna', feels: 'sad' }, { event: 'lantern', count: 5 }, { talk: 'sanna', feels: 'happy' }] },
+  ring: { after: 2, steps: [{ talk: 'bram' }, { near: RING }, { event: 'ring' }, { talk: 'bram', feels: 'happy' }] },
   mountains: { after: 3, steps: [{ talk: 'edwin' }, { look: BEHIND }, { talk: 'edwin' }, { near: FOREST }] },
 };
 const LOOK_TIME = 1.4; // seconds
@@ -77,12 +77,12 @@ export function createQuests(save) {
       changed({});
     },
 
-    // What a person says: { pages, quest }. now: { night, rain, isHomeBroken, luck: from 0 to 1 }
+    // What a person says: { pages, quest, feels, points: the way to look afterwards }. now: { night, rain, isHomeBroken, luck: from 0 to 1 }
     speechOf(person, { night, rain, isHomeBroken, luck = 0 } = {}) {
       const quest = questOf(person);
-      if (quest) return { quest, pages: QUEST_WORDS[quest].steps[doneOf(quest)].say };
+      if (quest) return { quest, pages: QUEST_WORDS[quest].steps[doneOf(quest)].say, feels: stepOf(quest).feels, points: QUESTS[quest].steps[doneOf(quest) + 1]?.look };
       const waiting = ids.find((id) => stateOf(id) === 'running' && giverOf(id) === person);
-      if (waiting) return { pages: [QUEST_WORDS[waiting].waits] };
+      if (waiting) return { feels: 'sad', pages: [QUEST_WORDS[waiting].waits] };
       const chat = CHATS[person];
       const isGrateful = ids.some((id) => isDone(id) && giverOf(id) === person);
       const pages = (isHomeBroken && chat.broken) || (rain && chat.rain) || (night && chat.night) || (isGrateful && chat.thanks) || chat.any;
