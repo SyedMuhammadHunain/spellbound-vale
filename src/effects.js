@@ -187,6 +187,7 @@ export function createEffects(scene, storm, daylight) {
 
     // A white-hot ball with flames that lick backwards. Call fly() while it flies and end() when it hits.
     fireball(from, speed) {
+      const start = from.clone();
       const parts = [
         strokes.add('core', from, speed, 0.4, 9),
         strokes.add('comet', from, speed, 0.62, 9),
@@ -198,7 +199,7 @@ export function createEffects(scene, storm, daylight) {
             place.copy(position).add(velocity.set(random(0.25), random(0.25), random(0.25)));
             strokes.add('trail', place, velocity.copy(speed).multiplyScalar(-0.06), 0.2 + Math.random() * 0.2, 0.09 + Math.random() * 0.08);
           }
-          effects.light(position, '#ff8a2b', 60);
+          effects.light(position, '#ff8a2b', 60 * Math.min(1, 0.15 + position.distanceTo(start) / 8)); // soft at the wand
         },
         end() { for (const part of parts) part.end(); },
       };

@@ -61,24 +61,25 @@ const LOOKS = {
     float path = 0.8 * open;
     float turn = angle + drawn * 0.035;
     float vine = path + 0.018 * sin(turn * 10.0);
-    if (abs(away - vine) < 0.012) color = vec3(0.35, 1.25, 0.4);
-    float count = 30.0;
+    if (away < vine) color = vec3(0.03, 0.2, 0.09) + 0.12 * step(0.5, fract(away * 6.0 - drawn * 0.12)) * vec3(0.3, 1.0, 0.4);
+    if (abs(away - vine) < 0.018) color = vec3(0.35, 1.25, 0.4);
+    float count = 22.0;
     float n = floor(turn * count / 6.2832);
     vec2 at = vec2((fract(turn * count / 6.2832) - 0.5) * 6.2832 / count * path, away - path);
     float side = mod(n, 2.0) < 0.5 ? 1.0 : -1.0;
     at.y *= side;
     at = vec2(at.x * 0.82 - at.y * 0.57, at.y * 0.82 + at.x * 0.57);
-    float long_ = 0.15 * smoothstep(0.1, 0.4, age);
+    float long_ = 0.2 * smoothstep(0.1, 0.35, age);
     float lens = at.y / max(long_, 0.001);
-    if (lens > 0.0 && lens < 1.0 && abs(at.x) < 0.042 * sin(lens * 3.1416)) color = at.x > 0.0 ? vec3(0.5, 1.6, 0.45) : vec3(0.12, 0.85, 0.3);
+    if (lens > 0.0 && lens < 1.0 && abs(at.x) < 0.062 * sin(lens * 3.1416)) color = at.x > 0.0 ? vec3(0.5, 1.6, 0.45) : vec3(0.12, 0.85, 0.3);
     float m = floor(turn * 9.0 / 6.2832);
     vec2 middle = vec2((fract(turn * 9.0 / 6.2832) - 0.5) * 6.2832 / 9.0 * path, away - path);
     float petals = atan(middle.y, middle.x) + m;
     float bloom = smoothstep(0.2 + 0.2 * dice(vec2(m, 3.0)), 0.5, age);
-    float edge = 0.1 * bloom * (0.62 + 0.38 * abs(cos(petals * 2.5)));
+    float edge = 0.15 * bloom * (0.62 + 0.38 * abs(cos(petals * 2.5)));
     float near = length(middle);
     if (near < edge) color = near < edge * 0.28 ? vec3(1.8, 1.35, 0.3) : near < edge * 0.6 ? vec3(1.65, 0.75, 1.1) : vec3(1.7, 1.35, 1.5);
-    if (abs(away - path * 0.62) < 0.008 || abs(away - path * 1.2) < 0.007) color = vec3(0.7, 1.7, 0.6);
+    if (abs(away - path * 0.62) < 0.014 || abs(away - path * 1.22) < 0.01) color = vec3(0.7, 1.7, 0.6);
     if (noise(spot * 12.0) < (age - 0.62) / 0.38) color = vec3(0.0);`,
   // One great snowflake
   flake: `
@@ -99,10 +100,10 @@ const LOOKS = {
     if (line > 0.5 && away < open && noise(spot * 10.0) > (age - 0.72) / 0.28) color = vec3(0.95, 1.6, 1.9);`,
   // Wind that runs in from all sides
   gale: `
-    float arms = angle * 7.0 / 6.2832 + log(away + 0.03) * 2.1 + drawn * 0.13;
+    float arms = angle * 11.0 / 6.2832 + log(away + 0.03) * 2.1 + drawn * 0.13;
     float n = floor(arms);
-    float wide = 0.16 * away * (0.5 + dice(vec2(n, 1.0)));
-    float from = 0.5 + 0.5 * dice(vec2(mod(n, 7.0), 2.0));
+    float wide = 0.075 * (0.4 + dice(vec2(n, 1.0)));
+    float from = 0.5 + 0.5 * dice(vec2(mod(n, 11.0), 2.0));
     float reach = smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.6, 1.0, age));
     if (abs(fract(arms) - 0.5) < wide * reach && away < from && away > 0.07) color = away > from * 0.6 ? vec3(0.4, 0.85, 0.8) : vec3(1.0, 1.5, 1.42);`,
 };
@@ -168,11 +169,14 @@ function createSign(scene) {
   return {
     get isFree() { return life === 0; },
     get name() { return LOOK_NAMES[uniforms.look.value]; },
-    lay(name, { x, z }, size, seconds) {
+    // tilt: how much the far side is lifted, so that more of it is seen from eyes
+    lay(name, { x, z }, size, seconds, tilt = 0, eyes = { x, z }) {
+      const far = Math.hypot(x - eyes.x, z - eyes.z) || 1;
+      const [ax, az] = [(x - eyes.x) / far, (z - eyes.z) / far];
       eachCorner((n, sx, sz) => {
         const [px, pz] = [x + sx * size, z + sz * size];
         const water = waterAt(px, pz);
-        places.set([px, Math.max(groundHeight(px, pz), water ? waterHeight(water) : -Infinity) + LIFT, pz], n * 3);
+        places.set([px, Math.max(groundHeight(px, pz), water ? waterHeight(water) : -Infinity) + LIFT + (1 + sx * ax + sz * az) * size * tilt, pz], n * 3);
       });
       geometry.attributes.position.needsUpdate = true;
       uniforms.look.value = LOOK_NAMES.indexOf(name);
@@ -254,10 +258,13 @@ export function createSceneView(scene, effects, eyes) {
   const place = new THREE.Vector3();
   const way = new THREE.Vector3();
 
-  function lay(name, point, size, seconds) {
+  function lay(name, point, size, seconds, tilt) {
     const sign = signs.find(({ isFree }) => isFree) ?? signs[0];
-    sign.lay(name, point, size, seconds);
+    sign.lay(name, point, size, seconds, tilt, eyes);
   }
+
+  // Far away a sign is bigger, so that it is still a great one in her view.
+  const sizeFor = (at, least, share) => Math.max(least, Math.hypot(at.x - eyes.x, at.z - eyes.z) * share);
 
   // Strokes from all sides that end at the point. spiral: how much they swing round it. flat: 0 for a ball, 1 for a disc
   function runTogether(kind, point, count, { far, time, size, spiral = 0, flat = 0, delay = 0 }) {
@@ -301,43 +308,53 @@ export function createSceneView(scene, effects, eyes) {
     },
     telekinesis: {
       cast({ from, at }) {
-        lay('moons', at, 4.2, 0.9);
-        for (let i = 0; i < 46; i++) {
+        lay('moons', at, sizeFor(at, 5.5, 0.27), 0.9, 0.34);
+        for (let i = 0; i < 70; i++) {
           const angle = Math.random() * 6.28;
           const far = between(1.2, 7);
           place.set(from.x + Math.cos(angle) * far, 0, from.z + Math.sin(angle) * far);
           place.y = groundHeight(place.x, place.z) + 0.05;
-          strokes.add(i % 3 === 0 ? 'petal' : 'pebble', place, way.set(random(0.2), between(1.6, 4.2), random(0.2)), between(0.03, 0.075), between(0.6, 1.1), Math.random() * 0.12);
+          strokes.add(i % 3 === 0 ? 'petal' : 'pebble', place, way.set(random(0.2), between(1.6, 4.2), random(0.2)), between(0.04, 0.12), between(0.6, 1.1), Math.random() * 0.12);
         }
         runTogether('grip', at, 16, { far: [2.5, 5], time: [0.18, 0.32], size: [0.05, 0.1], spiral: 0.6 });
       },
     },
     storm: {
       cast({ at }) {
-        lay('gale', at, 17, 0.85);
-        place.copy(at);
-        const low = place.clone().setY(at.y + 1.5);
-        runTogether('gust', low, 130, { far: [9, 26], time: [0.25, 0.5], size: [0.1, 0.26], spiral: 0.55, flat: 0.7, delay: 0.3 });
+        lay('gale', at, 17, 0.85, 0.12);
+        const near = Math.max(1, Math.hypot(at.x - eyes.x, at.z - eyes.z) / 14);
+        const low = at.clone().setY(at.y + 1.5);
+        runTogether('gust', low, 130, { far: [9, 26], time: [0.25, 0.5], size: [0.1 * near, 0.26 * near], spiral: 0.55, flat: 0.7, delay: 0.3 });
       },
     },
     heal: {
       cast({ at }) {
-        lay('wreath', at, 7, 1.05);
-        for (let i = 0; i < 26; i++) {
+        const size = sizeFor(at, 8, 0.36);
+        lay('wreath', at, size, 1.05, 0.36);
+        // Light rises out of the ring
+        for (let i = 0; i < 44; i++) {
+          const angle = ((i + random(0.4)) / 44) * 6.28;
+          const far = size * 0.8 * between(0.9, 1.05);
+          place.set(at.x + Math.cos(angle) * far, 0, at.z + Math.sin(angle) * far);
+          place.y = groundHeight(place.x, place.z) + 0.3;
+          strokes.add('beam', place, way.set(0, between(5, 15), 0), size * between(0.012, 0.026), between(0.45, 0.85), 0.1 + Math.random() * 0.4);
+        }
+        for (let i = 0; i < 36; i++) {
           const angle = Math.random() * 6.28;
-          place.set(at.x + Math.cos(angle) * 5.4, 0, at.z + Math.sin(angle) * 5.4);
+          place.set(at.x + Math.cos(angle) * size * 0.75, 0, at.z + Math.sin(angle) * size * 0.75);
           place.y = groundHeight(place.x, place.z) + 0.2;
-          strokes.add('blossom', place, way.set(random(0.5), between(1, 3.4), random(0.5)), between(0.12, 0.26), between(0.8, 1.5), between(0.1, 0.4));
+          strokes.add('blossom', place, way.set(random(0.5), between(1, 3.4), random(0.5)), size * between(0.03, 0.06), between(0.8, 1.5), between(0.1, 0.4));
         }
       },
     },
     ice: {
-      hit: ({ at }) => lay('flake', at, 8, 0.75),
+      hit: ({ at }) => lay('flake', at, sizeFor(at, 8, 0.34), 0.75, 0.3),
     },
     hole: {
       cast({ at }) {
         runTogether('pull', at, 60, { far: [6, 17], time: [0.2, 0.42], size: [0.05, 0.12], spiral: 0.45, delay: 0.1 });
-        strokes.add('eclipse', at, STILL, 5.2, 0.42, 0.24);
+        way.copy(at).sub(eyes).setLength(2.5).add(at); // behind the black sun, so that it stays black
+        strokes.add('eclipse', way, STILL, 7.5, 0.5, 0.2);
         strokes.add('holeRing', at, STILL, 7, 0.5, 0.3);
       },
     },

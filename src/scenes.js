@@ -52,7 +52,7 @@ export const SCENES = {
     },
   },
   telekinesis: {
-    dark: '#0c0a16', light: '#a99fc4',
+    dark: '#0c0a16', light: '#8579b0',
     cast: {
       world: [[0, 1], [0.06, 0.25], [0.32, 0.25], [0.5, 1]],
       amount: [[0, 0], [0.1, 0.92], [0.34, 0.9], [0.55, 0]],
@@ -70,7 +70,7 @@ export const SCENES = {
     },
   },
   heal: {
-    dark: '#000d06', light: '#2f8f4c',
+    dark: '#000a08', light: '#15603c',
     cast: {
       world: [[0, 1], [0.1, 0.8], [0.45, 0.8], [0.7, 1]],
       amount: [[0, 0], [0.14, 0.9], [0.5, 0.86], [0.88, 0]],

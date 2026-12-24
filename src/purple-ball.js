@@ -18,7 +18,7 @@ const PURPLE = 0.8; // how purple the world gets; the ball itself must stay brig
 const PURPLE_IN = 0.4; // seconds
 const PURPLE_OUT = 0.6;
 const MELTS = 0.5; // seconds: until then a blue and a red light circle, and melt into the ball
-const TWINS = { apart: 0.62, size: 0.17 }; // metres
+const TWINS = { apart: 0.72, size: 0.21 }; // metres
 const TRACK_WIDE = 0.8; // compared with its radius
 const TOLD_EVERY = 7; // metres: birds, spikes of ice and lilies feel it
 const SPLASH_EVERY = 2;
@@ -54,7 +54,7 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
   function circle(dt) {
     const { age, position } = ball;
     const apart = TWINS.apart * (1 - (age / MELTS) ** 3);
-    for (const back of [0, 0.5]) {
+    for (const back of [0, 0.2, 0.4, 0.6, 0.8]) {
       const angle = 1 + (age - back * dt) ** 2 * 55;
       ['blueLight', 'redLight'].forEach((kind, i) => {
         const turned = angle + i * Math.PI;

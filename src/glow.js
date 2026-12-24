@@ -88,7 +88,7 @@ const TINT = {
           float lean = (dice(n + 0.5) - 0.5) * 1.1;
           vec2 at = vec2(along - (cell + float(side) + 0.5) * size, in_ + 0.01);
           at = vec2(at.x * cos(lean) - at.y * sin(lean), at.y * cos(lean) + at.x * sin(lean));
-          found = max(found, leaf(at, (0.12 + 0.26 * dice(n)) * (layer == 0 ? 1.0 : 0.6) * frost));
+          found = max(found, leaf(at, (0.1 + 0.21 * dice(n)) * (layer == 0 ? 1.0 : 0.6) * frost));
         }
       }
       return found;
@@ -105,14 +105,14 @@ const TINT = {
         float turn = strong * 1.5;
         vec2 swung = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * away * (1.0 + 0.5 * strong);
         seen = vec4(0.0);
-        for (int i = 0; i < 5; i++) seen += texture2D(tDiffuse, clamp(center + swung * (1.0 + float(i) * 0.035 * bend) / vec2(wide, 1.0), 0.001, 0.999)) * 0.2;
+        for (int i = 0; i < 5; i++) seen += texture2D(tDiffuse, clamp(center + swung * (1.0 + float(i) * 0.05 * strong) / vec2(wide, 1.0), 0.001, 0.999)) * 0.2;
         seen.rgb = mix(texture2D(tDiffuse, place).rgb, seen.rgb, smoothstep(0.02, 0.12, far)); // the black sun itself stays round
       } else seen = texture2D(tDiffuse, at);
 
       float bright = brightness(seen.rgb);
       vec3 color = mix(dark, light, pow(bright, 1.15));
       float gold = smoothstep(0.7, 1.5, seen.r) * smoothstep(0.55, 0.3, seen.b / max(seen.r, 0.001));
-      float kept = max(gold, keeps * smoothstep(1.05, 1.5, max(seen.r, max(seen.g, seen.b))));
+      float kept = mix(gold, smoothstep(1.05, 1.5, max(seen.r, max(seen.g, seen.b))), keeps);
 
       if (ink > 0.0) {
         // Flat steps, and a black line where light and dark meet
@@ -139,7 +139,7 @@ const TINT = {
         float ice = max(leaves(in_.y, place.x * wide, place.y < 0.5 ? 3.0 : 57.0), leaves(in_.x, place.y, place.x < 0.5 ? 111.0 : 163.0));
         float rim = smoothstep(0.16 * frost, 0.0, min(in_.x, in_.y));
         shown = mix(shown, vec3(0.42, 0.72, 0.86), rim * 0.55 * frost);
-        shown = mix(shown, vec3(0.72, 0.92, 1.0), ice * 0.85);
+        shown = mix(shown, vec3(0.55, 0.8, 0.95), ice * 0.85);
       }
       gl_FragColor = vec4(shown, seen.a);
     }`,
