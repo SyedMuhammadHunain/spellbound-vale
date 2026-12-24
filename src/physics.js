@@ -4,7 +4,7 @@
 // This file gives it a matching body, and writes back where the body went.
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { explode, loosen } from './debris.js';
+import { explode, isGone, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
 import { waveHeight } from './waves.js';
@@ -30,6 +30,7 @@ const TIP_MOST = 2.5; // times its weight; then the stones it is caught on give 
 const TIP_UNTIL = Math.cos(Math.PI / 3); // it leans 60 degrees
 const BREAK_FROM = Math.cos(Math.PI / 6); // upright, its stones would stay piled up; so it leans 30 degrees first
 const BREAK_JOLT = 3; // a sudden change of speed that breaks a falling part
+const BREAK_JOLT_ICE = 2;
 const BREAK_JOLT_TREE = 11; // a felled tree stays in one piece
 // A hit is as hard as the hitter is heavy and quickly stopped.
 const HARD_JOLT = 3.5; // slower than this is never a hit
@@ -113,7 +114,7 @@ function createCollider(piece, shrink) {
 
 // fixed: stands still. moving: falls and rolls. carried: goes where the game puts it.
 function wantedBody(piece) {
-  if (piece.state === 'returning' || piece.scale.x < 0.01) return 'none';
+  if (piece.state === 'returning' || isGone(piece) || piece.scale.x < 0.01) return 'none';
   if (piece.state === 'solid' && piece.moves) return 'carried';
   if (piece.state === 'solid' || piece.delay > 0) return 'fixed';
   if (piece.state === 'held') return 'carried';
@@ -404,7 +405,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const collider = rigid.collider(i);
       world.contactPairsWith(collider, (other) => {
         const owner = owners.get(other.handle);
-        if (!owner || struck || (!(isHard && canBreakHome) && home.includes(owner.structure)) || strength < STRENGTH[materialOf(owner.piece)]) return;
+        if (!owner || struck || (!(isHard && canBreakHome) && home.includes(owner.structure)) || strength < STRENGTH[owner.piece.frozen > 0 ? 'leaf' : materialOf(owner.piece)]) return;
         world.contactPair(collider, other, (contact) => { if (contact.numContacts() > 0) struck = owner; });
       });
     }
@@ -425,6 +426,11 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     }
   }
 
+  // Ice breaks when it falls on something.
+  function burstIce(piece, change) {
+    if (piece.frozen > 0 && change > BREAK_JOLT_ICE) piece.crackIn ??= 0;
+  }
+
   function movePart(part) {
     const { rigid, from, to, velocity, spin } = part;
     from.position.copy(to.position);
@@ -432,8 +438,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     to.position.copy(rigid.translation());
     to.rotation.copy(rigid.rotation());
     const change = noticeHit(rigid, velocity, part.home, leans(part));
-    if (change > part.breakJolt && leans(part)) {
+    const isIce = part.pieces.some((p) => p.frozen > 0);
+    if (change > (isIce ? BREAK_JOLT : part.breakJolt) && leans(part)) {
       breakPart(part);
+      for (const piece of part.pieces) burstIce(piece, change);
       return;
     }
     let wet = 0;
@@ -593,7 +601,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (body.isLifted) stopRiding(body);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
-      noticeHit(rigid, body.before, []);
+      burstIce(piece, noticeHit(rigid, body.before, []));
       const share = float(rigid, piece, to.position);
       slowInWater(body, to.position, share);
       const wave = share > 0 && share < 1 && floatsFreely(piece, to.position) ? waveHeight(waterAt(to.position.x, to.position.z), to.position.x, to.position.z) : null;

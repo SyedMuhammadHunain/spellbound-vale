@@ -17,7 +17,7 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
     nothing; old signs keep 0.2 s; nine icons at most 640 px at 1280×720; start page does not scroll.
   - Files: `gestures.js`, `icons.js`, `hint.js`, `style.css`, `tip-glow.js`, `wand.js`, `spells.js`,
     `index.html`, tests; `tip-glow.test.js` and `gestures.test.js` adapted. First: nothing.
-- [ ] **2. Pieces freeze, shatter and vanish.** Rules only, no spell yet.
+- [x] **2. Pieces freeze, shatter and vanish.** Rules only, no spell yet.
   - Check: frozen pieces do not burn or sway, thaw in their old colour, break on the ground and at
     a hit; gone pieces have no body and are never lifted, burnt or loosened; heal brings back
     each; a frozen thing does not fall asleep; an old broken tower behaves as before.
