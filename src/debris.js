@@ -104,6 +104,7 @@ export function join(pieces, { direction = null, velocity = null }) {
 
 // Drops every layer that has lost too much of the layer below it.
 export function collapse(structure, push = new THREE.Vector3()) {
+  if (structure.foe) return; // a creature holds itself together, see foes.js
   const layers = [];
   for (const piece of structure.pieces) (layers[piece.layer] ??= []).push(piece);
   const holds = (piece) => !piece.lives?.hangs; // a curtain or a vine carries nothing
@@ -138,7 +139,7 @@ export function explode(structures, point, radius, force, fire) {
   for (const structure of structures) {
     let hit = false;
     for (const piece of structure.pieces) {
-      if (piece.state === 'held' || isGone(piece)) continue;
+      if (piece.state === 'held' || isGone(piece) || (structure.foe && piece.state === 'solid')) continue;
       const distance = piece.position.distanceTo(point);
       if (distance > radius) continue;
       hit = true;
@@ -202,7 +203,7 @@ function updateFire(piece, structure, dt, rain) {
 }
 
 // Fallen fruit does not go back to its tree; new fruit grows there, see fruit.js.
-export const isDamaged = (structure) => structure.kind !== 'fruit' &&
+export const isDamaged = (structure) => structure.kind !== 'fruit' && !structure.foe &&
   structure.pieces.some((p) => (p.state !== 'solid' && p.state !== 'returning') || p.charred || p.burning > 0 || p.thawed);
 
 // The broken building closest to the line from the player's eyes to the aimed point.

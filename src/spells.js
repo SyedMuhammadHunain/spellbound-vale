@@ -5,6 +5,7 @@ import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, isUnderwater, waterAt, waterHeight, WALK_RADIUS } from './ground.js';
 import { belongs } from './house-gardens.js';
 import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
+import { hitFoes } from './foes.js';
 import { createCutPlane, createSlashMoment, crossesWater, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
 import { SPELLS } from './gestures.js';
@@ -19,6 +20,7 @@ const FIREBALL_RADIUS = 4.2;
 const LIGHTNING_RADIUS = 3.2;
 const JUMPS = 4; // small bolts to things nearby
 const JUMP_RANGE = 9;
+const JUMP_HURTS = 0.35; // of a full bolt, on a creature
 const HOLD_DISTANCE = 9;
 const THROW_SPEED = 32;
 const STORM_TIME = 7;
@@ -33,11 +35,12 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
 // onMagic(point, radius) is called where a new spell works without one: birds are afraid of it.
 // onBallFlies() is called when the purple ball leaves the wand.
+// onHeal(point) returns whether it has healed her. onThrow(pieces) is called when she throws what she held.
 // onPull(point, reach, dt) is called for every picture while a black hole is open.
 // Strokes that jump off the fingertip
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {} }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {} }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
@@ -87,6 +90,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     }
     sleepers.wakeNear(point, radius);
     explode(structures, point, radius, force, true);
+    hitFoes(structures, point, radius, kind === 'fire' ? 'fireball' : 'lightning');
     ice.hit(point, radius);
     onBlast(point, radius, force);
     effects.explosion(point, kind, Boolean(isWater));
@@ -148,8 +152,10 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castLightning() {
     const { point } = aim();
     const sky = point.clone().add(step.set(random(8), 55, random(8)));
-    effects.lightning(sky, point, thingsNear(point), placesOnWater(point));
+    const things = thingsNear(point);
+    effects.lightning(sky, point, things, placesOnWater(point));
     blast(point, LIGHTNING_RADIUS, 8, 'lightning');
+    for (const place of things) if (place.distanceTo(point) > LIGHTNING_RADIUS) hitFoes(structures, place, 0.3, 'lightning', JUMP_HURTS);
     const isGround = point.y < groundHeight(point.x, point.z) + 0.6 && !waterAt(point.x, point.z);
     if (isGround) for (const place of effects.mark(point)) if (!ice.isFrozenAt(place)) world.burnPlants(place, 0.6);
   }
@@ -157,8 +163,15 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castTelekinesis() {
     const { point, piece, structure } = aim();
     if (!piece || piece.isFixed) return;
+    const { foe } = structure;
+    const taken = foe?.isAlive ? foe.lift(point, piece) : null;
+    if (foe?.isHeldWhole) { // it struggles, and is moved as one
+      held = { center: foe.middle.clone(), pieces: [], foe, radius: 1.1, bottom: 0.8 };
+      return;
+    }
+    if (taken?.length === 0) return;
     const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < SMALL_STONE) || structure.site?.isLight;
-    const pieces = structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
+    const pieces = taken ?? structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
     held.radius = Math.max(...held.pieces.map(({ piece, offset }) => offset.length() + piece.radius * 0.5));
@@ -175,7 +188,12 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     camera.getWorldDirection(direction);
     const velocity = direction.multiplyScalar(isThrown ? THROW_SPEED : 0);
     if (isThrown) velocity.y += 3;
-    join(held.pieces.map((h) => h.piece), { velocity });
+    if (held.foe) held.foe.throw(velocity);
+    else {
+      const pieces = held.pieces.map((h) => h.piece);
+      join(pieces, { velocity });
+      onThrow(pieces);
+    }
     held = null;
   }
 
@@ -187,10 +205,11 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function castHeal() {
     const { point, structure } = aim();
+    const hasHelped = hitFoes(structures, point, 2.5, 'heal') > 0 || onHeal(point);
     world.regrowPlants(point, 9);
     ice.heal(point, 9);
     effects.healMarks(point, 9);
-    const broken = structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
+    const broken = hasHelped ? null : structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
       rebuild(broken);
       for (const other of structures) if (belongs(broken, other) && isDamaged(other)) rebuild(other);
@@ -198,7 +217,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       ice.heal(broken.center, 11);
       effects.healMarks(broken.center, 11);
       for (const p of broken.pieces) if (Math.random() < 0.3) effects.leaves(p.position, 1);
-    } else if (!(fieldAt(point.x, point.z)?.inside > -2)) { // no trees in the fields
+    } else if (!hasHelped && !(fieldAt(point.x, point.z)?.inside > -2)) { // no trees in the fields
       growTree(point);
     }
     effects.heal(point, 2.5);
@@ -243,6 +262,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   }
 
   function updateHeld(dt, time) {
+    if (held?.foe && !held.foe.isHeldWhole) held = null; // gone out in her hand
     if (!held) return;
     camera.getWorldDirection(direction);
     const target = aimStart(new THREE.Vector3()).addScaledVector(direction, HOLD_DISTANCE);
@@ -252,6 +272,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       piece.position.copy(held.center).add(offset);
       piece.changed = true;
     }
+    held.foe?.carry(held.center);
     effects.grip(held.center, held.radius, dt);
   }
 
@@ -274,6 +295,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     sleepers.wakeNear(position, 4.5);
 
     effects.whirl(position, time, dt);
+    hitFoes(structures, position, STORM_RADIUS * 0.6, 'storm', dt);
 
     for (const structure of structures) {
       let ripped = false;
@@ -282,6 +304,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
         const dz = piece.position.z - position.z;
         const distance = Math.hypot(dx, dz);
         if (distance > STORM_RADIUS || piece.state === 'held' || piece.state === 'returning') continue;
+        if (structure.foe && piece.state === 'solid') continue;
         if (piece.state === 'solid' || piece.state === 'joined') {
           if (distance > 4.5 || Math.random() > dt * 1.2) continue;
           loosen(piece, step.set(0, 4, 0));

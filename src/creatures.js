@@ -163,6 +163,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       if (answer.freezes) frost = kind === 'giant' ? BRITTLE : answer.freezes;
       if (answer.burns) creature.burning = Math.max(creature.burning, answer.burns * Math.min(1, strength * 1.3));
       tell('hit', creature, { point, spell, strength, breaksIce });
+      creature.diesInIce = breaksIce;
       hurt(life);
       if (creature.isAlive && wasBusy !== 'waking' && wasBusy !== 'lifted' && wasBusy !== 'thrown') {
         if (answer.freezes) go('frozen', answer.freezes);
