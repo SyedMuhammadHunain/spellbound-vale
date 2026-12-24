@@ -83,9 +83,15 @@ await RAPIER.init();
 
 export const materialOf = (piece) => (piece.leaf ? 'leaf' : piece.burns ? 'wood' : 'stone');
 
+const isLight = (shape) => shape === 'fruit' || shape.startsWith('crop-');
+
 function createShape({ shape, scale, leaf }, shrink) {
   if (leaf) return RAPIER.ColliderDesc.ball(0.25 * scale.y);
-  if (shape === 'fruit') return RAPIER.ColliderDesc.ball(0.48 * scale.x);
+  if (isLight(shape)) { // fruit and vegetables: long ones roll on their side, the others like balls
+    const [thin, , wide] = [scale.x, scale.y, scale.z].sort((a, b) => a - b);
+    if (wide < thin * 1.8) return RAPIER.ColliderDesc.ball(0.24 * (thin + wide));
+    return RAPIER.ColliderDesc.cuboid(scale.x * 0.45, scale.y * 0.45, scale.z * 0.45);
+  }
   if (shape === 'log' || shape === 'trunk') return RAPIER.ColliderDesc.cylinder((scale.y / 2) * shrink, scale.x * 0.46 * shrink);
   const corners = cornersOf(shape);
   if (corners) return RAPIER.ColliderDesc.convexHull(new Float32Array(corners.flatMap((c) => place.copy(c).multiply(scale).multiplyScalar(shrink).toArray())));
@@ -95,7 +101,7 @@ function createShape({ shape, scale, leaf }, shrink) {
 const isSmall = ({ scale: { x, y, z } }) => x * y * z < SMALL;
 
 function createCollider(piece, shrink) {
-  if (piece.shape === 'fruit') { // it falls out of a crown, and she can kick it
+  if (isLight(piece.shape)) { // it falls out of a crown, and she can kick it
     return createShape(piece, shrink).setCollisionGroups(groups(CHUNK, EVERYTHING & ~LEAF & ~CROWN))
       .setDensity(DENSITY.wood).setFriction(FRICTION).setRestitution(FRUIT_BOUNCE);
   }
@@ -154,7 +160,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
   function addBody(piece, kind, structure) {
     const { position, rotation, velocity, spin, leaf } = piece;
-    const body = { kind, damping: leaf ? 1.2 : piece.shape === 'fruit' ? 0.5 : 0.1 };
+    const body = { kind, damping: leaf ? 1.2 : isLight(piece.shape) ? 0.5 : 0.1 };
     piece.body = body;
     if (kind === 'none' || kind === 'joined') return;
     const shape = createCollider(piece, kind === 'fixed' ? 1 : SHRINK);
@@ -166,7 +172,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       return;
     }
     const description = kind === 'moving'
-      ? RAPIER.RigidBodyDesc.dynamic().setLinearDamping(body.damping).setAngularDamping(body.damping * 3)
+      ? RAPIER.RigidBodyDesc.dynamic().setLinearDamping(body.damping).setAngularDamping(piece.shape.startsWith('crop-') ? 4 : body.damping * 3) // a pumpkin is not quite round, so it soon stops
       : RAPIER.RigidBodyDesc.kinematicPositionBased();
     description.setTranslation(position.x, position.y, position.z).setRotation(rotation);
     body.rigid = world.createRigidBody(description);

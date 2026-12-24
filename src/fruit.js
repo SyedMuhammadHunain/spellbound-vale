@@ -2,7 +2,8 @@
 // Hanging fruit is only a picture. Fallen fruit is a loose piece like any other, so physics and spells know it.
 import * as THREE from 'three';
 import { createPiece, loosen, swayOf } from './debris.js';
-import { chance, flowAt } from './ground.js';
+import { chance } from './ground.js';
+import { createLying } from './lying.js';
 import { createShapeGeometry } from './shapes.js';
 import { markSurface } from './surface.js';
 import { looks } from './trees.js';
@@ -14,8 +15,6 @@ const SHAKE = 1.6; // times the radius of an explosion; so far fruit is shaken o
 const BUMP_SPEED = 8; // metres per second; walking into a trunk is too soft
 const BUMP_REACH = 0.9; // metres from the trunk
 const BUMP_AGAIN = 1.5; // seconds
-const LIES_FOR = 60; // seconds
-const SHRINKS_FOR = 0.8;
 const GROWS_AFTER = 180;
 const GROWS_FOR = 4;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -42,24 +41,15 @@ function hangOn(site) {
 // forget(structure) is called when a fruit is gone.
 export function createFruit(sites, structures, { forget = () => {} } = {}) {
   const trees = sites.filter(({ look }) => looks[look].fruit).map((site) => ({ site, fruits: hangOn(site), bumpedAt: -Infinity }));
-  const lying = []; // oldest first
+  const lying = createLying(structures, MOST_LYING, forget);
   let time = 0;
-
-  function remove(structure) {
-    lying.splice(lying.indexOf(structure), 1);
-    structures.splice(structures.indexOf(structure), 1);
-    forget(structure);
-  }
 
   function drop(fruit, velocity) {
     fruit.hangs = false;
     fruit.growsAt = time + GROWS_AFTER;
-    if (lying.length >= MOST_LYING) remove(lying.find(({ pieces }) => pieces[0].state !== 'held') ?? lying[0]);
     const piece = createPiece({ shape: 'fruit', position: fruit.position, scale: fruit.scale.clone().multiplyScalar(Math.max(0.3, fruit.grown)), color: fruit.color, burns: true, dry: true });
     loosen(piece, velocity);
-    const structure = { kind: 'fruit', center: piece.position, pieces: [piece], age: 0 };
-    lying.push(structure);
-    structures.push(structure);
+    lying.add(piece);
   }
 
   // Leaves that are whole and in their place can carry fruit.
@@ -77,19 +67,6 @@ export function createFruit(sites, structures, { forget = () => {} } = {}) {
     if (fruit.hangs && fruit.grown < 1) fruit.grown = Math.min(1, fruit.grown + dt / GROWS_FOR);
   }
 
-  // It lies for a while, then shrinks away. What burns or is held does not grow older, nor what floats down the river.
-  function age(structure, dt) {
-    const [piece] = structure.pieces;
-    if (piece.charred) remove(structure);
-    if (piece.charred || piece.burning > 0 || piece.state === 'held' || flowAt(piece.position.x, piece.position.z)) return;
-    structure.age += dt;
-    if (structure.age > LIES_FOR) {
-      piece.scale.copy(piece.home.scale).multiplyScalar(Math.max(0.02, 1 - (structure.age - LIES_FOR) / SHRINKS_FOR));
-      piece.changed = true;
-    }
-    if (structure.age > LIES_FOR + SHRINKS_FOR) remove(structure);
-  }
-
   // She ran into the trunk: one or two fall.
   function bump(tree) {
     if (time - tree.bumpedAt < BUMP_AGAIN) return;
@@ -103,7 +80,7 @@ export function createFruit(sites, structures, { forget = () => {} } = {}) {
 
   return {
     trees,
-    lying,
+    lying: lying.list,
 
     // An explosion shakes the trees around it.
     shake(point, radius) {
@@ -125,7 +102,7 @@ export function createFruit(sites, structures, { forget = () => {} } = {}) {
 
     update(dt, feet, speed) {
       time += dt;
-      for (const structure of [...lying]) age(structure, dt);
+      lying.update(dt);
       for (const tree of trees) {
         const { site, fruits } = tree;
         for (const fruit of fruits) grow(fruit, site, dt);

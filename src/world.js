@@ -112,6 +112,8 @@ export function createWorld(scene, look) {
     },
     burnFields(dt, effects) { fieldFire.update(dt, look, effects); },
     fieldFire,
+    isGrown: (x, z) => plants.meadow.heightAt(x, z) > 0.7 && !plants.meadow.isBurnt(x, z) && plants.meadow.grownAt(x, z) > 0.5,
+    pullPlant: plants.meadow.hurt,
     regrowPlants(point, reach) {
       plants.meadow.regrow(point, reach);
       fieldFire.putOut(point, reach);

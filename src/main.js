@@ -27,7 +27,8 @@ import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
 import { createHint, SKY_NAMES } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
-import { colorsOf } from './crops.js';
+import { LOOKS } from './crop-looks.js';
+import { createVegetables } from './vegetables.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
 import { createWindLines } from './wind-lines.js';
@@ -71,7 +72,19 @@ function forget(structure) {
 }
 world.onSleep = forget;
 const fruit = createFruit(world.plantSites, world.structures, { forget });
-world.onRegrow = fruit.regrow;
+const vegetables = createVegetables(world.crops.patches, world.structures, {
+  forget,
+  isThere: world.isGrown,
+  onPull: world.pullPlant,
+  onBurst(point, kind, size) {
+    const [dark, light] = LOOKS[kind].fruit ?? LOOKS[kind].leaf;
+    effects.pulp(point, kind === 'watermelon' ? ['#d8283c', '#f2606a'] : [dark, light], size);
+  },
+});
+world.onRegrow = (point, reach) => {
+  fruit.regrow(point, reach);
+  vegetables.regrow(point, reach);
+};
 const fruitView = createFruitView(scene, world.pieceMaterials.solid, fruit);
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
@@ -303,6 +316,7 @@ function splashInFall(dt) {
 const STARTLES = 16; // metres: a blast nearer than this makes her turn her face away
 function onBlast(point, radius, force) {
   fruit.shake(point, radius);
+  vegetables.blow(point, radius, force);
   world.waterfall.hit(point, radius);
   fallingLeaves.blow(point, radius);
   world.lilies.blow(point, radius);
@@ -418,7 +432,7 @@ const chaffPlace = new THREE.Vector3();
 world.onMown = (mown) => {
   for (let i = 0; i < Math.min(CHAFF, mown.length * 2); i++) {
     const { x, z, kind, tall, isDry } = mown[Math.floor(Math.random() * mown.length)];
-    const { leaf, ripe } = colorsOf(kind);
+    const { leaf, ripe } = LOOKS[kind];
     chaffPlace.set(x + Math.random() - 0.5, groundHeight(x, z) + tall * (0.3 + Math.random() * 0.6), z + Math.random() - 0.5);
     spraySpeed.set(Math.random() * 3 - 1.5, 1.5 + Math.random() * 2.5, Math.random() * 3 - 1.5);
     fallingLeaves.add(chaffPlace, chaffColor.set((isDry ? ripe : leaf)[1]), { velocity: spraySpeed, isNeedle: isDry });
@@ -478,6 +492,7 @@ renderer.setAnimationLoop(() => {
   world.burnFields(dt, effects);
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
+  vegetables.update(dt, world.wind.storm);
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   leavesView.draw();
@@ -490,5 +505,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { camera, day, fruit, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { camera, day, fruit, vegetables, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

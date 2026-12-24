@@ -1,6 +1,8 @@
 // The shapes that pieces are made of. Each fits into a box of one metre;
 // a piece's scale gives its real size.
 import * as THREE from 'three';
+import { BROWN, LOOKS } from './crop-looks.js';
+import { cropShapes } from './crop-shapes.js';
 import { chance } from './ground.js';
 import { packRocks } from './rocks.js';
 import { markSurface } from './surface.js';
@@ -139,6 +141,28 @@ function fruitGeometry() {
   return geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors.flatMap((c) => [c, c, c]), 3));
 }
 
+// A vegetable that was pulled out of a field, in its own colours
+function cropGeometry(kind) {
+  const { points, parts, index } = cropShapes[`${kind}-loose`];
+  const { leaf, second = leaf[0], fruit = leaf } = LOOKS[kind];
+  const pairs = [leaf, fruit, [second, second], [second, second], [BROWN, BROWN]].map((pair) => pair.map((color) => new THREE.Color(color)));
+  const color = new THREE.Color();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from(parts).flatMap((part, i) => color.lerpColors(...pairs[part], points[i * 3 + 1] + 0.5).toArray()), 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  // It tumbles, so leaves are seen from below too: every side once more, turned round.
+  const flat = geometry.toNonIndexed();
+  for (const [name, { array }] of Object.entries(flat.attributes)) {
+    const both = new Float32Array(array.length * 2);
+    both.set(array);
+    for (let i = 0; i < array.length; i += 3) both.set(array.slice(i, i + 3).map((v) => (name === 'normal' ? -v : v)), 2 * array.length - 3 - i);
+    flat.setAttribute(name, new THREE.BufferAttribute(both, 3));
+  }
+  return flat;
+}
+
 // Branches all around a trunk. rows: how far out, how far down, place in the picture.
 function branchesGeometry(count, wide, rows) {
   const points = [];
@@ -176,6 +200,7 @@ const plain = {
   trunk: (isWhole) => new THREE.CylinderGeometry(TRUNK_TAPER / 2, 0.5, 1, 8, 1, isWhole), // its parts fit on each other
   leaves: leavesGeometry,
   fruit: fruitGeometry,
+  ...Object.fromEntries(Object.keys(cropShapes).filter((name) => name.endsWith('-loose')).map((name) => [`crop-${name.slice(0, -6)}`, () => cropGeometry(name.slice(0, -6))])),
   fir: () => branchesGeometry(FIR_BRANCHES, 0.2, [[0.02, 0, 1], [0.3, 0.3, 0.55], [0.5, 1, 0]]),
   frond: () => branchesGeometry(FRONDS, 0.12, [[0.02, 0.3, 1], [0.24, 0, 0.6], [0.42, 0.25, 0.25], [0.5, 0.8, 0]]), // first up, then down
 };

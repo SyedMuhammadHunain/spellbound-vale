@@ -112,6 +112,12 @@ export function createEffects(scene, storm, daylight) {
       }
     },
 
+    // A vegetable bursts. size: how high it was
+    pulp(point, colors, size) {
+      for (const color of colors) this.burst(point, color, Math.round(5 + size * 14), 3 + size * 4, 0.12 + size * 0.3, 0.7, 11);
+      this.puff(point, 1, 0.1, 0.25 + size * 0.5);
+    },
+
     // Dust
     puff(point, count, spread, size, kind = 'dust') {
       for (let i = 0; i < count; i++) {

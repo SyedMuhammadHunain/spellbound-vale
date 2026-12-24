@@ -184,6 +184,11 @@ export function createMeadow(onChange = () => {}) {
     snowAt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 2] / 255,
     isBurnt: (x, z) => scars[(toCell(z) * SCAR_SIZE + toCell(x)) * 4 + 1] < 128,
 
+    // A plant of a field has lost its vegetable. Nobody sees it here, but healing lets it grow again.
+    hurt(x, z) {
+      change({ x, z }, 0, () => true, (n) => lower(n, 0.98));
+    },
+
     // Dry plants of a field catch fire instead, see field-fire.js; isFire: they have burnt now. Green ones get black and stand.
     burn(point, radius, isFire = false) {
       change(point, radius, within(point, radius), (n, x, z) => {

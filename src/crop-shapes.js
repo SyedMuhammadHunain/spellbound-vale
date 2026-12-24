@@ -215,8 +215,22 @@ const GROWN = [0.42, 0.72, 1];
 for (const [kind, build] of Object.entries(OWN)) {
   for (let age = 0; age < AGES; age++) cropShapes[`${kind}-${age}`] = [true, false].map((isNear) => toShape(make((b) => build(b, GROWN[age], isNear))));
 }
+// 'corn-loose' → one vegetable that is pulled out, moved into a box of one metre. size: its real one
+const LOOSE = { cabbage: 'cabbage-2', onion: 'onion-2' }; // the whole plant comes out
+cropShapes['aubergine-crop'] = [toShape(make((b) => {
+  b.round([[0.001, 0], [0.055, 0.05], [0.045, 0.13], [0.02, 0.2]], 8, 1);
+  b.round([[0.034, 0.185], [0.012, 0.24]], 5, 3);
+}))];
+for (const kind of ['corn', 'tomato', 'aubergine', 'pumpkin', 'watermelon', 'cabbage', 'lettuce', 'beet', 'carrot', 'onion']) {
+  const { points, parts, index } = cropShapes[LOOSE[kind] ?? `${kind}-crop`][0];
+  const box = new THREE.Box3().setFromArray(points);
+  const [size, middle] = [box.getSize(new THREE.Vector3()), box.getCenter(new THREE.Vector3())];
+  const own = points.map((v, i) => (v - middle.getComponent(i % 3)) / size.getComponent(i % 3));
+  cropShapes[`${kind}-loose`] = { points: own, parts, index, size };
+}
+
 for (const [name, looks] of Object.entries(cropShapes)) {
   const [kind, age] = name.split('-');
-  if (age === 'crop') continue;
+  if (age === 'crop' || age === 'loose') continue;
   looks.push(toShape(make((b) => farShape(b, { kind, high: looks[0].high * 0.95, wide: HIGH[kind] ?? looks[0].wide * 0.8, hasFruit: looks[0].parts.includes(1) }))));
 }
