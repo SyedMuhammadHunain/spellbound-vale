@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { weather } from './paint.js';
 import { groundHeight, TOWERS, HOUSES } from './ground.js';
+import { createFogVeils } from './fog-veils.js';
 import { createFarLand } from './far-land.js';
 import { createStoneFoam } from './stone-foam.js';
 import { createFarWaterfall } from './far-waterfall.js';
@@ -49,6 +50,7 @@ export function createWorld(scene, look) {
   const farLand = createFarLand();
   scene.add(land, farLand, createFarForest());
   const mountainClouds = createMountainClouds(scene, look);
+  const fogVeils = createFogVeils(scene, look);
 
   const water = createWater(scene, plants.groundUniforms, look);
   const farWaterfall = createFarWaterfall(scene, plants.groundUniforms, look);
@@ -137,6 +139,7 @@ export function createWorld(scene, look) {
     draw(camera) {
       sky.draw(camera);
       mountainClouds.draw(camera);
+      fogVeils.draw(camera);
       forestView.draw(camera);
       villageView.draw(camera);
       plants.draw(camera);
@@ -153,6 +156,7 @@ export function createWorld(scene, look) {
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);
       sky.update(dt, playerPosition);
       mountainClouds.update(dt);
+      fogVeils.update(dt);
       water.update(dt, wind.time.value);
       lilies.update(dt, playerPosition, wind.storm.value, look);
       farWaterfall.update();

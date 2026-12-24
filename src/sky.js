@@ -2,6 +2,7 @@
 // Which colours it has at this time of the day comes from day.js.
 import * as THREE from 'three';
 import { lightDirection } from './day.js';
+import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
 
 const HAZE = 0.00135;
@@ -218,13 +219,14 @@ export function createSky(scene, look) {
 
   return {
     update(dt, { x, z }) {
+      updateFog(dt, look);
       clouds.rotation.y += dt * DRIFT;
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
       uniforms.time.value += dt;
       for (const material of materials) {
         material.color.copy(look.cloud);
-        material.opacity = 1 - 0.8 * look.cover; // they get lost in the blanket
+        material.opacity = (1 - 0.8 * look.cover) * (1 - 0.6 * look.fog); // they get lost in the blanket
       }
       scene.fog.color.copy(look.low);
       scene.fog.density += (hazeAt(x, z) * look.haze - scene.fog.density) * Math.min(1, dt * 0.8);

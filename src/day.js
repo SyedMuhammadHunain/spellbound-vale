@@ -101,7 +101,7 @@ function mixLooks(target, from, to, share) {
 const OVERCAST = {
   rain: { tint: raw(0.95, 1.02, 1.05), low: 0.55, middle: 0.4, high: 0.3, cloud: 0.68, power: 0.3, ambient: 0.92, haze: 3 },
   snow: { tint: raw(1.02, 1, 0.98), low: 1, middle: 0.86, high: 0.7, cloud: 0.95, power: 0.5, ambient: 1.02, haze: 3.4 },
-  fog: { tint: raw(1, 1, 1), low: 1.02, middle: 0.92, high: 0.72, cloud: 1, power: 0.8, ambient: 1.05, haze: 3.2, hides: 0.55 },
+  fog: { tint: raw(1.2, 1.09, 0.82), low: 1.02, middle: 0.95, high: 0.78, cloud: 1, power: 0.8, ambient: 1.05, haze: 2.4, hides: 0.55 },
   storm: { tint: raw(0.86, 0.98, 1.12), low: 0.8, middle: 0.5, high: 0.36, cloud: 0.62, power: 0.5, ambient: 0.9, haze: 1.1 },
 };
 const grey = new THREE.Color();
@@ -164,7 +164,7 @@ export function createDay() {
     look.fog = Math.max(THREE.MathUtils.smoothstep(falls.fog, 0, 1) * look.thick, mistAfterRain(dew, look.mist) * (1 - look.rain));
     for (const name of ['fog', 'snow', 'rain', 'storm']) coverSky(look, OVERCAST[name], look[name]);
     look.haze = Math.min(look.haze, THICKEST_HAZE);
-    look.cover = Math.max(look.rain, look.snow, look.fog * 0.45);
+    look.cover = Math.max(look.rain, look.snow, look.fog * 0.25);
     const angle = sunAngle(clock);
     placeOnSky(look.sun, angle);
     look.moon.copy(look.sun).negate();
