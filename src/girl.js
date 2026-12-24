@@ -9,15 +9,18 @@ import { createActs } from './girl-acts.js';
 import { createExtras } from './girl-extras.js';
 import { createMoves } from './girl-moves.js';
 import { createReactions } from './reactions.js';
-import { createClothes, createDamp, ROBE_COLOR, stormAt, windAt } from './girl-clothes.js';
+import { BRIM, createClothes, createDamp, ROBE_COLOR, stormAt, windAt } from './girl-clothes.js';
 import { createBroomModel, HANDLE } from './broom.js';
 import { createLight } from './hand-model.js';
-import { ARMS, BLUSH, HIPS as HIP_SHARE, LEGS, placeOn, reshape, SIZE } from './proportions.js';
+import { ARMS, BLUSH, fitCloth, HIPS as HIP_SHARE, LEGS, placeOn, reshape, SIZE } from './proportions.js';
 
 // The speed at which the feet of each clip do not slip
 const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
 const SHIFT = 0.022; // metres her hips go to each side
 const WAND_ASIDE = new THREE.Vector3(0.2, 0.1, 0.04); // so that she does not hide the wand from the camera behind her
+const HAND_OUT = 0.08; // metres her hand can go outwards to pass her hat,
+const WAND_OUT = 1.9; // and radians the wand can lean
+const BRIM_FREE = 0.07; // metres between the wand and the brim of her hat
 const WAND_UP = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.7, 0));
 const WAND_SIZE = new THREE.Vector3(1.3, 1.5, 1.3); // larger than it would be, because the camera is far from her
 const ARM_OUT = [0.36, 0.5]; // radians her right arm is held away from the robe, for the wand: on the ground, on the broom
@@ -613,10 +616,56 @@ export function createGirl({ scene: root, animations }) {
     inHand.copy(bone.hand_r.matrixWorld).invert().multiply(wand.object.matrix);
   }
 
+  // Her raised hand goes outwards and leans the wand outwards, just as far as the brim of her hat needs it.
+  const brim = BRIM.map((corner) => ({ part: bone.Head, place: bone.Head.worldToLocal(new THREE.Vector3(...fitCloth('hat', corner))) }));
+  const [middle, edge, front, above, outwards, start, crossing] = Array.from({ length: 7 }, () => new THREE.Vector3());
+  const leaning = new THREE.Quaternion();
+  const armLength = bone.lowerarm_r.position.length() + bone.hand_r.position.length();
+  let aside = 0; // from 0 to 1
+  const toTip = new THREE.Vector3(); // from her hand to the tip, seen from the hand; it is the same as long as she holds the wand
+  // How her hand and the wand are at a share: to is from her shoulder to her hand, along is from there to the tip
+  function leanOut(share, to, along) {
+    to.addScaledVector(outwards, share * HAND_OUT);
+    const low = start.copy(shoulderAt).add(to).sub(middle).dot(above);
+    to.addScaledVector(above, -Math.max(0, low + BRIM_FREE) * Math.min(1, share * 5)); // it stays below the brim
+    to.clampLength(0, armLength * 0.98);
+    along.applyQuaternion(leaning.setFromAxisAngle(crossing.crossVectors(above, outwards).normalize(), share * WAND_OUT));
+  }
+  function isPast(to, along, wide) {
+    start.copy(shoulderAt).add(to).sub(middle);
+    const [low, high] = [start.dot(above), start.dot(above) + along.dot(above)];
+    if (high < -BRIM_FREE) return true;
+    const t = high > low ? THREE.MathUtils.clamp(-low / (high - low), 0, 1) : 0;
+    crossing.copy(start).addScaledVector(along, t);
+    return crossing.addScaledVector(above, -crossing.dot(above)).length() > wide;
+  }
+  const shoulderAt = new THREE.Vector3();
+  const [tryTo, tryAlong] = [new THREE.Vector3(), new THREE.Vector3()];
+  function passHat(dt, to, along) {
+    bone.Head.updateWorldMatrix(true, false);
+    placeOf(brim[0], middle);
+    placeOf(brim[1], edge).sub(middle);
+    placeOf(brim[2], front).sub(middle);
+    const wide = front.length() + BRIM_FREE;
+    above.crossVectors(edge, front).normalize();
+    if (above.y < 0) above.negate();
+    outwards.copy(edge).normalize();
+    let wanted = 0;
+    for (; wanted < 1; wanted += 0.05) {
+      leanOut(wanted, tryTo.copy(to), tryAlong.copy(along));
+      if (isPast(tryTo, tryAlong, wide)) break;
+    }
+    aside += (wanted - aside) * (1 - Math.exp(-dt * 14));
+    leanOut(aside, to, along);
+  }
+
   // hand: { wrist, joints, isRaised } as the hand on the screen has them, see hand-model.js
   function moveArm(dt, hand, yaw, pitch) {
     raised += ((hand.isRaised ? 1 : 0) - raised) * (1 - Math.exp(-dt * 12));
-    if (raised < 0.01) return;
+    if (raised < 0.01) {
+      aside = 0;
+      return;
+    }
     const hanging = arm.map((part) => part.quaternion.clone());
     const [upper, lower, wrist] = arm;
     view.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
@@ -625,12 +674,20 @@ export function createGirl({ scene: root, animations }) {
     target.multiplyScalar(ARMS);
     target.applyQuaternion(view);
     pole.copy(ELBOW_SIDE).applyAxisAngle(UP, yaw);
+    const { joints } = hand;
+    if (!hand.isBare) view.multiply(WAND_UP);
+    if (hand.isBare) aside = 0;
+    else {
+      upper.getWorldPosition(shoulderAt);
+      a.subVectors(joints[9], joints[0]).applyQuaternion(view);
+      b.subVectors(joints[5], joints[17]).applyQuaternion(view);
+      passHat(dt, target, elbow.copy(toTip).applyMatrix4(setBasis(basisWanted, a, b)));
+      view.premultiply(leaning);
+    }
     reach(upper, lower, wrist);
 
     // The whole hand: along the middle finger, and across the knuckles.
-    const { joints } = hand;
     findHand(basisNow);
-    if (!hand.isBare) view.multiply(WAND_UP);
     a.subVectors(joints[9], joints[0]).applyQuaternion(view);
     b.subVectors(joints[5], joints[17]).applyQuaternion(view);
     setBasis(basisWanted, a, b);
@@ -714,7 +771,10 @@ export function createGirl({ scene: root, animations }) {
       wand.setColor(hand.magic?.color ?? '#ffffff');
       wand.wake(dt, hand.magic);
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
-      else wand.findTip(fingertip.position);
+      else {
+        wand.findTip(fingertip.position);
+        toTip.copy(fingertip.position).sub(place(bone.hand_r, a)).applyMatrix4(findHand(basisNow).transpose());
+      }
       bone.Head.getWorldPosition(headAt).y += 0.12;
       extras.update(dt, reactions.now, headAt, bone.middle_01_l.getWorldPosition(palmAt), toRight.set(Math.cos(yaw), 0, -Math.sin(yaw)));
       // The glow hangs in the air beside her, so that it goes along when she runs.

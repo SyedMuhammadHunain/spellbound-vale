@@ -170,6 +170,12 @@ const HAT = [ // height, radius, how far back
   [2.06, 0.047, -0.09], [2.115, 0.032, -0.145], [2.135, 0.018, -0.205], [2.12, 0.004, -0.26],
 ];
 
+// The middle of the brim, its right edge and its front edge
+export const BRIM = [[0, 0], [-1, 0], [0, 1.1]].map(([x, z]) => {
+  const ahead = z * HAT[0][1] - 0.02;
+  return [x * HAT[0][1], HAT[0][0] + 0.012 + ahead * HAT_BACK, ahead];
+});
+
 // A golden band, and stars on the point of the hat. One of them is at the back, where the player sees it.
 const HAT_BAND = [0.232, 0.318];
 const HAT_STARS = [[1, 0.5, 1], [0.55, 0.42, 0.7], [0.25, 0.55, 0.75], [0.75, 0.62, 0.55], [0, 0.44, 0.7]]; // where, and how large

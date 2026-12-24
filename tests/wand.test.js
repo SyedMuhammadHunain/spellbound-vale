@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createWand, GRIP, MOVES, WAND_LENGTH } from '../src/wand.js';
-import { createHand } from '../src/hand-model.js';
+import { createHand, POSES } from '../src/hand-model.js';
 import { createGirl } from '../src/girl.js';
 import { SPELLS } from '../src/gestures.js';
 import { loadGirl } from './load-girl.js';
@@ -226,4 +226,31 @@ test('a pinch that is lost for a moment does not bring it back', () => {
   const { hand, live } = eyes();
   live(0.5, PINCH);
   live(0.2, NO_HAND, () => assert.equal(hand.wandShare, 0));
+});
+
+test('while she casts, up, ahead or down, standing or running, the wand does not go through her hat', () => {
+  const [ray, tip, from] = [new THREE.Raycaster(), new THREE.Vector3(), new THREE.Vector3()];
+  for (const speed of [0, 6]) {
+    for (const pitch of [-0.6, 0, 0.4, 0.9]) {
+      const girl = createGirl(gltf);
+      const feet = new THREE.Vector3();
+      const hand = { joints: POSES.fireball.map((joint) => joint.clone().multiplyScalar(2.1)), wrist: new THREE.Vector3(0.3, -0.2, -1.25), isRaised: true };
+      const hat = girl.clothes.getObjectByName('hat');
+      let cuts = 0;
+      for (let i = 0; i < 120; i++) {
+        feet.z -= speed / 60;
+        girl.update(1 / 60, { feet, yaw: 0, pitch, velocity: new THREE.Vector3(0, 0, -speed), hand, time: i / 60, floorAt: () => 0, isCasting: true });
+        if (i < 50 || i % 5) continue;
+        girl.clothes.updateMatrixWorld(true);
+        girl.wand.findTip(tip);
+        girl.bone.hand_r.getWorldPosition(from);
+        const way = tip.clone().sub(from);
+        ray.set(from, way.clone().normalize());
+        ray.far = way.length();
+        hat.geometry.computeBoundingSphere();
+        if (ray.intersectObject(hat, false).length) cuts++;
+      }
+      assert.ok(cuts <= 1, `speed ${speed}, looking ${pitch}: ${cuts} of 14 pictures`);
+    }
+  }
 });
