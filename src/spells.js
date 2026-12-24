@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { fieldAt } from './fields.js';
 import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, isUnderwater, waterAt, waterHeight, WALK_RADIUS } from './ground.js';
+import { belongs } from './house-gardens.js';
 import { explode, collapse, findBroken, isDamaged, join, loosen, putOut, rebuild } from './debris.js';
 import { createCutPlane, createSlashMoment, crossesWater, cut, CUT_AT, findTarget } from './slash.js';
 import { createTree } from './trees.js';
@@ -172,6 +173,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const broken = structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
       rebuild(broken);
+      for (const other of structures) if (belongs(broken, other) && isDamaged(other)) rebuild(other);
       world.regrowPlants(broken.center, 11);
       effects.healMarks(broken.center, 11);
       for (const p of broken.pieces) if (Math.random() < 0.3) effects.leaves(p.position, 1);

@@ -109,6 +109,18 @@ function treeSite(look, x, z, i, j) {
   return { look, x, y: seatAt(x, z, 0.4) - 0.08, z, size, angle: chance(i, j, 17) * 6.28, tint };
 }
 
+// How large it is, and how to make its pieces
+function finish(site) {
+  const { reach, height, isStone } = looks[site.look];
+  site.reach = reach * site.size * (isStone ? 1.3 : 1);
+  site.height = height * site.size * (isStone ? site.stretch.y : 1);
+  site.create = () => createPlant(site);
+  return site;
+}
+
+// One more tree at a place of its own. i and j are its luck.
+export const plantedTree = (look, x, z, i, j) => finish(treeSite(look, x, z, i, j + 6000));
+
 // Where everything stands. The same on every start.
 export function forestSites() {
   const sites = TREES.map(({ x, z }) => ({ look: 'oak', x, y: groundHeight(x, z), z, size: 1, angle: 0, tint: new THREE.Color(1, 1, 1) }));
@@ -141,11 +153,5 @@ export function forestSites() {
   sites.push(...FRUIT_TREES.map(([look, x, z], i) => treeSite(look, x, z, i, 5000)));
   sites.push(...steppingStones(), ...ledgeStones());
   sites.push(...packStones(isClear, isOpen, sites));
-  for (const site of sites) {
-    const { reach, height, isStone } = looks[site.look];
-    site.reach = reach * site.size * (isStone ? 1.3 : 1);
-    site.height = height * site.size * (isStone ? site.stretch.y : 1);
-    site.create = () => createPlant(site);
-  }
-  return sites;
+  return sites.map(finish);
 }

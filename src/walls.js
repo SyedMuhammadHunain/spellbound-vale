@@ -1,10 +1,11 @@
 // How far it is from a place to the nearest building.
 import { fieldSites } from './field-things.js';
+import { gardenSites } from './house-gardens.js';
 import { VILLAGES } from './ground.js';
 import { villageSites } from './villages.js';
 
-const footprints = Object.groupBy([...villageSites(), ...fieldSites()].filter((site) => site.width), (site) => site.village);
-const areas = [...Object.entries(VILLAGES), ['fields', { x: 262, z: 29, r: 60 }]];
+const footprints = Object.groupBy([...villageSites(), ...fieldSites(), ...gardenSites()].filter((site) => site.width), (site) => site.village);
+const areas = [...Object.entries(VILLAGES), ['fields', { x: 262, z: 29, r: 60 }], ['garden', { x: 0, z: -2, r: 24 }]]; // the last one is the garden where the game begins
 
 // Metres from here to the nearest building, well or field of a village; less than 0 inside.
 export function wallDistance(x, z) {
