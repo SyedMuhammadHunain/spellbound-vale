@@ -67,11 +67,11 @@ Nothing in the world attacks. She can be thrown over by things, but has no life.
 
 ## Success Criteria
 
-- [ ] No attack hits without its announcement; proved by a test for each attack
-- [ ] All nine spells have an effect of their own on each of the three kinds
+- [x] No attack hits without its announcement; proved by a test for each attack
+- [x] All nine spells have an effect of their own on each of the three kinds
 - [ ] Each kind can be beaten by mouse alone, and by hand signs alone together with the running keys
-- [ ] After falling she plays again within 3 s, and nothing is lost
-- [ ] At least 45 FPS at 1080p with 8 creatures, 35 when they burst
+- [x] After falling she plays again within 3 s, and nothing is lost
+- [x] At least 45 FPS at 1080p with 8 creatures, 35 when they burst
 - [ ] By the owner: fights are exciting and fair
 
 ## Boundaries
@@ -100,3 +100,6 @@ Nothing in the world attacks. She can be thrown over by things, but has no life.
 10. **In a fight there is less smoke and dust,** so that her own spells do not hide what is about to strike.
 11. **A creature that has staggered keeps its feet for 2.6 s,** and while it rises out of the ground only a third of a spell
     counts. No single spell fells a giant.
+12. **The last creature of a round falls with the full scene of the spell that felled it,** and she dances. A hit makes her
+    stagger; little life, or a giant beside her who lifts his arms, makes her afraid. While she walks or casts only her
+    face shows it.
