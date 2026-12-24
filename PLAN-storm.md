@@ -10,33 +10,33 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
 
 ## Slices
 
-- [ ] **1. Five weathers as numbers.** The curve in steps, storms inside long rains, fog, mist after
+- [x] **1. Five weathers as numbers.** The curve in steps, storms inside long rains, fog, mist after
   rain, the order of `G`, the words, the start page. `look.storm`, `look.wind`, `look.fog`, `look.flood`.
   - Check: 20 mixes by key; no jump; never too dark or too misty; storm never above rain.
   - Files: `storm.js`, `fog.js` (new), `day.js`, `hint.js`, `index.html`, tests; `day.test.js` adapted.
   - First: nothing. **`day.look.storm` is ready for "houses" after this slice.**
-- [ ] **2. The storm can be seen.** Dark clouds, dense slanted rain, gusts over grass, crops and trees,
+- [x] **2. The storm can be seen.** Dark clouds, dense slanted rain, gusts over grass, crops and trees,
   higher waves, flying leaves, rolling fruit, wider puddles, she holds her hat.
   - Check: a sleeping and a waking tree lean the same; a log still rides on the seen waves; old
     wave tests pass unchanged; at most 200 leaves as now.
   - Files: `weather.js`, `sky.js`, `world.js`, `ground-shader.js`, `plants.js`, `crops.js`, `foliage.js`,
     `debris.js` (only `swayOf`), `waves.js`, `falling-leaves.js`, `girl-clothes.js`, `main.js`, tests. First: 1.
-- [ ] **3. Lightning of its own.** Flashes in the clouds; bolts that split trees, mark the ground, run
+- [x] **3. Lightning of its own.** Flashes in the clouds; bolts that split trees, mark the ground, run
   over water and frighten birds; the limits for flashes; hurt trees grow back.
   - Check: 10,000 bolts by chance against all rules of place; flashes counted over 10 minutes with the
     spell cast as fast as it goes; a hit village is impossible; she is never pushed.
   - Files: `storm.js`, `storm-strikes.js` (new), `sky.js`, `effects.js`, `world.js`, `main.js`, tests. First: 2.
-- [ ] **4. Fog, first rough, then beautiful.** Try the shared list of numbers in all materials, measure at
+- [x] **4. Fog, first rough, then beautiful.** Try the shared list of numbers in all materials, measure at
   lake, fields and forest. Then the three painted layers, the colours of each time, sky and
   mountain clouds, and last the 8 veils.
   - Check: every painted material gets the fog; 60% of the colour is left at 40 m; clear weather costs
     nothing that can be measured; at least 45 FPS in fog.
   - Files: `fog.js`, `fog-shader.js` (new), `sky.js`, `mountain-clouds.js`, `world.js`, tests. First: 1.
-- [ ] **5. Fog answers.** Holes by blasts, lightning, the storm spell and fast flight; magic lights it up;
+- [x] **5. Fog answers.** Holes by blasts, lightning, the storm spell and fast flight; magic lights it up;
   windows, lanterns and fire glow wider; mist after rain is looked at.
   - Check: holes close in 6 s, at most 6; picture series at 0, 1, 3 and 6 s after a fireball.
   - Files: `fog.js`, `fog-shader.js`, `glow.js`, `main.js`, tests. First: 4 (and 3 for bolts in it).
-- [ ] **6. Whole check.** All pictures below, speed, all tests with build, the faults that show up.
+- [x] **6. Whole check.** All pictures below, speed, all tests with build, the faults that show up.
   - Files: only repairs. First: all.
 
 The whole suite with the build runs after slice 3 and before the last commit.

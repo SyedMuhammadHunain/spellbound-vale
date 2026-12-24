@@ -1,6 +1,6 @@
 # Spec Delta: Storm and Fog
 
-Status: approved
+Status: built, waits for the look of the owner
 
 Module 16 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Lets rain grow into a storm with lightning
 of its own, and adds fog. Builds on [SPEC-day-weather.md](SPEC-day-weather.md) and on the slow
@@ -160,18 +160,18 @@ the sky never turns white; at night both are weaker. Spell and storm share the p
 
 ## Success Criteria
 
-- [ ] Rain grows into a storm in about a minute, by steps, and dies down again; no jump
-- [ ] `day.look.storm` goes from 0 to 1 and is 0 in clear weather, snow and fog
-- [ ] Grass, trees, fields, water, leaves and puddles all show the storm
-- [ ] Bolts strike by themselves, trees split and burn, and no bolt ever harms her or a building
-- [ ] The limits for flashes hold, also when she casts lightning in the storm
-- [ ] Fog fills low places, drifts in clear layers, and hills and roofs look out of it
-- [ ] At 40 m things are still clear; windows and magic shine in the fog
-- [ ] Blasts, the storm spell and fast flight open holes that close again
-- [ ] After a rainy night there is light mist in the morning
-- [ ] All 20 mixes of time and weather look right, in both views
-- [ ] At least 45 FPS in fog, 35 in a full storm; clear weather as fast as before
-- [ ] All old tests pass, but for the adapted ones named in the report
+- [x] Rain grows into a storm in about a minute, by steps, and dies down again; no jump
+- [x] `day.look.storm` goes from 0 to 1 and is 0 in clear weather, snow and fog
+- [x] Grass, trees, fields, water, leaves and puddles all show the storm
+- [x] Bolts strike by themselves, trees split and burn, and no bolt ever harms her or a building
+- [x] The limits for flashes hold, also when she casts lightning in the storm
+- [x] Fog fills low places, drifts in clear layers, and hills and roofs look out of it
+- [x] At 40 m things are still clear; windows and magic shine in the fog
+- [x] Blasts, the storm spell and fast flight open holes that close again
+- [x] After a rainy night there is light mist in the morning
+- [x] All 20 mixes of time and weather look right, in both views
+- [x] At least 45 FPS in fog, 35 in a full storm; clear weather as fast as before
+- [x] All old tests pass, but for the adapted ones named in the report
 - [ ] By the owner: the storm is exciting, and the fog is beautiful
 
 ## Boundaries
