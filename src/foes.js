@@ -31,7 +31,6 @@ const FLOWERS = ['#ffd3e2', '#ffb6cf', '#fff0d6'];
 const HOME_IN = 2.2; // seconds in which the light of a ghost rises
 
 const { clamp } = THREE.MathUtils;
-const byChance = (count) => Math.floor(count + Math.random()); // so that a small share of each picture adds up
 const way = new THREE.Vector3();
 
 // A spell works around a point: tells every foe there. seconds: for spells that last, how long since the last picture.
@@ -88,6 +87,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
       pack.remove(creature);
     }
 
+    let owed = 0; // pieces that have to come off
     let asked = null; // the limb that the ball has reached
     let holed = null; // the one that it may take
     const foe = structure.foe = {
@@ -109,7 +109,8 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
           crack(structure, point);
           for (const piece of pieces) if (piece.crackIn !== null) piece.isCounted = true;
         }
-        body.breakNear(point, answer.each ? byChance(answer.breaks) : answer.breaks, spell === 'fireball' ? 8 : 5);
+        owed = (owed % 1) + answer.breaks; // what lasts adds up from picture to picture
+        body.breakNear(point, Math.floor(owed), spell === 'fireball' ? 8 : 5);
         if (answer.burns) body.burn(point, kind === 'giant' ? 2.4 : 1.5);
         if (answer.each) return answer;
         if (spell === 'heal') bloom();
