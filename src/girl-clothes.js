@@ -124,6 +124,8 @@ const WHITE_IN = 40; // seconds of snow
 const MELTED_IN = 20;
 const SHAKEN_OFF = 0.045; // for each metre she runs
 
+const BLOWN = ['cape', 'hat', 'hair']; // what flies with a spell; the robe never does
+const BLOW = 22; // metres per second, each second
 const SNOWY = ['hat', 'cape'];
 
 export function createDamp() {
@@ -681,13 +683,15 @@ export function createClothes(bones, damp = createDamp()) {
   const materials = new Set();
   for (const part of [group, bones.pelvis]) part.traverse((mesh) => { if (mesh.isMesh) materials.add(mesh.material); });
   materials.forEach((material) => damp.show(material, SNOWY.some((name) => group.getObjectByName(name).material === material)));
-  const push = new THREE.Vector3();
+  const names = Object.keys(PARTS);
+  const [push, flying] = [new THREE.Vector3(), new THREE.Vector3()];
   const place = new THREE.Vector3();
   let unspent = 0;
 
   return {
     group,
-    update(dt, wind, floorAt, gathered = 0) {
+    // blown: which way a spell blows from her, and how much
+    update(dt, wind, floorAt, gathered = 0, blown = null) {
       unspent = Math.min(unspent + dt, MOST_STEPS * STEP);
       const steps = Math.floor(unspent / STEP + 1e-6);
       unspent -= steps * STEP;
@@ -697,7 +701,8 @@ export function createClothes(bones, damp = createDamp()) {
       const floor = { x, z, height, slopeX: (floorAt(x + 0.5, z) - height) * 2, slopeZ: (floorAt(x, z + 0.5) - height) * 2 };
       windAt(place, wind, push).multiplyScalar(1 - 0.5 * damp.wet);
       push.y -= GRAVITY * 0.7 * damp.wet; // wet cloth is heavy
-      for (const tube of tubes) tube.update(dt, steps, push, floor, gathered);
+      if (blown) flying.copy(push).addScaledVector(blown, BLOW);
+      tubes.forEach((tube, i) => tube.update(dt, steps, blown && BLOWN.includes(names[i]) ? flying : push, floor, gathered));
       for (const swing of Object.values(swings)) swing.update(dt, push);
       charm.update(hat.end(place), steps, push, facing(bones.pelvis));
     },

@@ -1,10 +1,12 @@
 // How her body shows a reaction. Which one comes and when is in reactions.js.
 import * as THREE from 'three';
+import { castAt, CASTS } from './casts.js';
 
 const BEGINS = 15; // how quickly a movement comes
 const ENDS = 18; // and how quickly it is gone when a key was pressed
+const FOLLOWS = 18; // how quickly she goes from one pose of a spell to the next
 const HOP = 0.13; // metres
-const NAMES = ['wand', 'shake', 'hat', 'jump', 'breathe', 'dust', 'stagger', 'shrink', 'fist', 'dance', 'point', 'wave', 'rub', 'catch', 'pull', 'yawn', 'sway', 'greet'];
+const NAMES = ['wand', 'shake', 'hat', 'jump', 'breathe', 'dust', 'stagger', 'shrink', 'fist', 'dance', 'point', 'wave', 'rub', 'catch', 'pull', 'yawn', 'sway', 'greet', 'cast'];
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -34,6 +36,10 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
   let isLeft = true; // which arm points
   let last = null;
   let along = 0; // these two stay while a movement fades
+  const pose = castAt('fireball', 1); // what she shows of a spell, and how much of it
+  const wandShift = new THREE.Vector3();
+  let spell = 'fireball';
+  let blow = 0;
   const aim = new THREE.Vector3(0, 0, 1);
 
   const turn = (part, axis, angle) => turnInWorld(part, turned.setFromAxisAngle(axis, angle));
@@ -50,23 +56,40 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
   // Where something is, seen from her: x to her left, z ahead
   const toHer = (from, to) => to.copy(from).normalize().applyQuaternion(turned.copy(root.quaternion).invert());
 
+  // The pose goes softly after its lines, so that nothing jumps when another spell follows.
+  function followCast(dt, now) {
+    if (now.act in CASTS) spell = now.act;
+    const wanted = castAt(spell, along);
+    const step = weights.cast === 0 ? 1 : 1 - Math.exp(-dt * FOLLOWS);
+    for (const key in pose) {
+      if (Array.isArray(pose[key])) pose[key].forEach((value, i) => { pose[key][i] += (wanted[key][i] - value) * step; });
+      else pose[key] += (wanted[key] - pose[key]) * step;
+    }
+  }
+
   return {
     weights,
+    wandShift, // how far a spell moves her wand hand: to her left, up and ahead, in metres
+    get blow() { return blow; }, // how much a spell lets her cape, hat and hair fly
     // now: from reactions.js. eyes: where the camera is, or null
     update(dt, now, time, eyes) {
       const isNew = now.name !== last;
       last = now.name;
       if (now.act) along = now.along;
       if (now.act && now.to) aim.copy(now.to);
+      followCast(dt, now);
+      const act = now.act in CASTS ? 'cast' : now.act;
       let sum = 0;
       for (const name of NAMES) {
-        const wanted = now.act === name ? now.share : 0;
+        const wanted = act === name ? now.share : 0;
         const step = 1 - Math.exp(-dt * (now.act ? BEGINS : ENDS));
         led[name] += (wanted - led[name]) * step;
         weights[name] += (led[name] - weights[name]) * step;
         if (weights[name] < 0.004 && led[name] < weights[name]) weights[name] = 0;
         sum += weights[name];
       }
+      wandShift.fromArray(pose.wand).multiplyScalar(weights.cast);
+      blow = pose.blow * weights.cast;
       if (sum === 0) return;
       side.set(1, 0, 0).applyQuaternion(root.quaternion);
       ahead.set(0, 0, 1).applyQuaternion(root.quaternion);
@@ -92,12 +115,22 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
       if (w.pull) lean(0.12 * w.pull);
       if (w.yawn) lean(-0.06 * w.yawn);
       if (w.sway) lean(0.05 * w.sway, 0.11 * Math.sin(time * 1.9) * w.sway);
+      if (w.cast) {
+        lean(pose.lean * w.cast, pose.aside * w.cast);
+        for (const part of [bone.spine_01, bone.spine_02]) turn(part, UP, (pose.turn / 2) * w.cast);
+        bone.spine_01.updateMatrixWorld(true);
+      }
       if (w.wave) lean(0, 0.05 * Math.sin(time * 5) * w.wave);
 
       // Seen from behind, she turns her face to the camera a little when there is something to see in it.
       headTurn += -0.6 * w.wand - 0.55 * w.shake + later(0.42, 0.1, -0.75) * w.hat - 0.5 * w.breathe + Math.sin(time * 9) * 0.3 * w.dust - 0.5 * w.fist + 0.4 * Math.sin(time * 3.5) * w.dance - 0.4 * w.yawn;
       headUp += -0.22 * w.wand - 0.25 * w.shake + later(0.42, -0.35, 0.3) * w.hat + 0.15 * w.breathe - 0.15 * w.dust - 0.3 * w.shrink - 0.12 * w.rub - 0.3 * w.pull + 0.12 * w.yawn - 0.22 * w.sway + later(0.62, 0.45, -0.2) * w.catch;
       headTilt += 0.24 * w.shake + 0.16 * Math.sin(time * 1.9) * w.sway + 0.12 * w.wave + 0.12 * w.greet;
+      if (w.cast) { // she looks where the spell goes, however her body turns
+        headTurn -= 0.9 * pose.turn * w.cast;
+        headUp += (pose.lean + pose.up) * w.cast;
+        headTilt -= pose.aside * 0.8 * w.cast;
+      }
       if (w.point || w.wave) toHer(aim, way);
       if (w.point || w.wave) {
         headTurn += clamp(Math.atan2(way.x, way.z), -1.1, 1.1) * (w.point + w.wave);
@@ -168,6 +201,7 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
         const wave = Math.sin(time * 12);
         hand('l', share, fromShoulder('l', 0.32 + 0.07 * wave, w.wave > w.greet ? 0.62 : 0.4, 0.28), [0.45 * wave, 1, 0], [1, -0.7, 0]);
       }
+      if (w.cast) hand('l', w.cast, fromShoulder('l', ...pose.hand), pose.fingers, [0.9, -0.8, -0.2]);
       if (w.point) {
         if (isNew && now.act === 'point') isLeft = way.x > -0.15; // to her right she points with the wand
         const name = isLeft ? 'l' : 'r';
@@ -177,7 +211,7 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
         hand(name, w.point, fromShoulder(name, x * 0.96, y * 0.96, z * 0.96), [x, y, z], [isLeft ? 0.8 : -0.8, -1, 0]);
       }
       // An open hand to wave and to catch a flake; to point, only one finger is straight
-      const flat = Math.max(w.wave, w.greet, w.catch, w.yawn, w.rub, w.dance, w.breathe);
+      const flat = Math.max(w.wave, w.greet, w.catch, w.yawn, w.rub, w.dance, w.breathe, pose.open * w.cast);
       for (const { part, straight, isIndex } of open) part.quaternion.slerp(straight, isIndex ? Math.max(flat, w.point) : flat);
     },
   };
