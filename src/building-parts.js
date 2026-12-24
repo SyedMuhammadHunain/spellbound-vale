@@ -260,8 +260,10 @@ export function createBuilder(seed, groundAt = () => 0) {
         const isTaken = (way) => isIn(windows, Math.floor(at) + way);
         const way = isTaken(1) || (!isTaken(-1) && dice() < 0.5) ? 1 : -1;
         doorway([x0 + ax * along, from, z0 + az * along], turn[1], { wide: step, thick, layer, way, ...(isHome ? { color: style.door } : { room: STORE }), ...own });
-        if (isHome && style.hasSign && !isTaken(way)) sign([x0 + ax * (along + way * step * 0.8) - ox, from + 2.5, z0 + az * (along + way * step * 0.8) - oz], turn[1], layer + 2);
-        if (hasLantern) lantern([x0 + ax * (along - way * lampAt) - ox, from + 2.28, z0 + az * (along - way * lampAt) - oz], turn[1], layer + 1);
+        // Both hang below the eaves, also at a low house
+        const [lampUp, signUp] = [Math.min(2.28, rows * ROW - 0.2), own.signUp ?? Math.min(2.34, rows * ROW - 0.12)];
+        if (isHome && style.hasSign && !isTaken(way)) sign([x0 + ax * (along + way * step * 0.8) - ox, from + signUp, z0 + az * (along + way * step * 0.8) - oz], turn[1], layer + 2);
+        if (hasLantern) lantern([x0 + ax * (along - way * lampAt) - ox, from + lampUp, z0 + az * (along - way * lampAt) - oz], turn[1], layer + 1);
         for (const way of [-1, 1]) on(along + way * step * 0.55, from + ROW, [0.16, ROW * 2, 0.14], frame, { layer });
         on(along, from + ROW * 2 - 0.08, [step * 1.35, 0.16, 0.2], frame, { layer: layer + 1 });
       }

@@ -166,6 +166,20 @@ function build(b, { width, depth, seed }) {
     b.add('leaves', [x + 0.05, up(x, z) + 0.33, z], [0.27, 0.22, 0.27], colors[i % 2], { layer: 0, burns: true, dry: true, matter: 'plain', lives: plant });
   }
 
+  // Against the wall of the house: a barrel for rain water, a bench, or nothing
+  const extra = luck(7);
+  const wallAt = -d + 0.15;
+  if (extra < 0.35) {
+    const y = up(0, wallAt);
+    b.add('log', [0, y + 0.4, wallAt], [0.6, 0.8, 0.6], COLORS.boards, { layer: 0, burns: true, lives: still });
+    for (const high of [0.18, 0.66]) b.add('log', [0, y + high, wallAt], [0.63, 0.07, 0.63], '#4a4f57', { layer: 0, lives: still });
+    b.add('log', [0, y + 0.8, wallAt], [0.5, 0.03, 0.5], '#5fb0d8', { layer: 1, matter: 'plain', lives: still });
+  } else if (extra < 0.7) {
+    const y = up(0, wallAt);
+    for (const x of [-0.45, 0.45]) b.add('box', [x, y + 0.2, wallAt], [0.1, 0.42, 0.3], COLORS.beam, { layer: 0, burns: true, lives: still });
+    b.add('box', [0, y + 0.44, wallAt], [1.25, 0.07, 0.38], paint, { layer: 1, burns: true, matter: 'wood', lives: still });
+  }
+
   if (luck(6) < 0.72) washing(b, { from: -w + 0.7, to: w - 0.7, z: d - 1.05, luck, choose, up });
 }
 

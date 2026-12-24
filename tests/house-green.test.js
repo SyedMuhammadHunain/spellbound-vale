@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createHouse } from '../src/buildings.js';
 import { collapse, explode, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { fieldSites } from '../src/field-things.js';
+import { HOUSES } from '../src/ground.js';
 import { createHouseLife } from '../src/house-life.js';
 import { villageSites } from '../src/villages.js';
 
@@ -102,4 +104,21 @@ test('everything of a building breaks and heals with its door open', () => {
     for (let t = 0; t < 6; t += 0.05) updateStructures([structure], 0.05);
     assert.ok(structure.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6), site.kind);
   }
+});
+
+test('lanterns and signs hang below the roof, at low houses too', () => {
+  const over = new THREE.Vector3();
+  let count = 0;
+  for (const { kind, pieces } of [...homes, ...HOUSES.map(({ x, z }) => createHouse(x, z, '#8a5bc4'))]) {
+    const tiles = pieces.filter((p) => !p.lives && p.scale.y < 0.35 && Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(p.rotation).y) < 0.97 && p.scale.x > 0.4 && p.scale.z > 0.4);
+    for (const hung of pieces.filter((p) => ['lantern', 'sign'].includes(p.lives?.part))) {
+      count++;
+      for (const tile of tiles) {
+        over.copy(hung.position).sub(tile.position).applyQuaternion(tile.rotation.clone().invert());
+        const isUnder = Math.abs(over.x) < tile.scale.x / 2 && Math.abs(over.z) < tile.scale.z / 2;
+        assert.ok(!isUnder || over.y < 0, `${kind}: a ${hung.lives.part} on top of the roof`);
+      }
+    }
+  }
+  assert.ok(count > 30);
 });

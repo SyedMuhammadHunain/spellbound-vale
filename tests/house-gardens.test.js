@@ -31,6 +31,9 @@ test('a garden has a fence, beds with vegetables and flowers; some have washing'
     assert.ok(pieces.every((p) => p.lives), 'all of it is drawn with the living parts');
   }
   assert.ok(made.filter(({ pieces }) => pieces.some((p) => p.lives.isWashing)).length >= 5);
+  const count = (is) => made.filter(({ pieces }) => pieces.some(is)).length;
+  assert.ok(count((p) => p.shape === 'log' && p.scale.x > 0.55) >= 2, 'barrels');
+  assert.ok(count((p) => p.shape === 'box' && Math.abs(p.scale.x - 1.25) < 1e-6) >= 2, 'benches');
 });
 
 test('nothing of a garden is on a path, in water, in a field, a wall or a tree, or before a door', () => {

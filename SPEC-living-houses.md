@@ -62,7 +62,8 @@ Read in the code and measured on 2026-12-24:
 
 ### 3. Green around the houses
 
-- **Vines** climb some walls: ivy, or vines with flowers. Never over a door or a window.
+- **Vines** climb some walls: ivy, or vines with flowers. Never over a door or a window. The 2 garden houses have
+  none, and keep the flower boxes they had.
 - **Flower boxes** under some windows, in different colours.
 - **A small garden** at each home on land where there is room: a low fence with a gap to go in, one to three
   vegetable beds, flowers, sometimes a washing line, a water barrel or a bench.
@@ -113,8 +114,9 @@ Read in the code and measured on 2026-12-24:
 - `src/house-life.js` (new): the rules, without drawing. One small state for each site (door from 0
   to 1, shutters, lantern, swing and its speed), whether it sleeps or not. One function says where a
   part is now; the awake piece and the sleeping picture both ask it. That is why nothing jumps.
-- `src/house-life-view.js` (new): draws these parts of **all** sleeping houses together, one call for each
-  shape, instead of more shapes for every house. Only parts of near houses are moved in each picture.
+- The parts that live of **all** sleeping houses are drawn by the renderer that also draws the pieces of awake
+  houses, together in one call for each shape. No drawing of their own was needed. Only parts of near houses
+  are moved in each picture.
 - `src/house-gardens.js` (new): looks for free ground beside a house and puts a garden there as a site
   of its own, so it sleeps by itself and the house does not get heavier.
 - The painted room is one flat piece with a small shader that makes it look deep. No picture file.
@@ -140,6 +142,9 @@ Read in the code and measured on 2026-12-24:
   door; no two homes get the same choice; the same world twice.
 - **One old test is adapted:** "every building wakes up and heals exactly as it was drawn" allows at
   most 270 pieces. A farmhouse has up to 261 now and needs about 40 to 60 more, so the limit becomes 330.
+- **Two more were adapted while building,** in `surface.test.js`: they compare a sleeping building with its awake
+  pieces one by one. Living parts are now drawn as pieces in both, so the tests leave them out and check
+  instead that they are the same asleep and awake.
 - **In a real browser:** each village, the farmstead and the garden by day, dusk, night, rain and
   snow; a house broken, burnt and healed with an open door; washing in a storm; no errors.
 - **Speed:** against port 5173 by turns, 1080p, in each village, and with five explosions there.

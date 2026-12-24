@@ -82,7 +82,7 @@ export function createHouse(x, z, roofColor) {
   const [width, depth, rise] = [7, 5, 2.5];
   return construct('house', x, z, (b) => {
     const windows = [{ side: 0, at: 1 }, { side: 0, at: 5 }, { side: 2, at: 1 }, { side: 2, at: 5 }, ...[1, 3].flatMap((side) => [{ side, at: 1 }, { side, at: 3 }])];
-    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, hasBox: false, hasVines: false, doors: [{ side: 0, at: 3, sill: 0.2, lampAt: 1.17 }], windows });
+    b.walls({ width, depth, rows: 3, color: COLORS.plaster, burns: true, matter: 'plaster', shutters: roofColor, hasBox: false, hasVines: false, doors: [{ side: 0, at: 3, sill: 0.2, lampAt: 1.17, signUp: 2.08 }], windows });
     b.timber({ width, depth, rows: 3, every: 2.3 }); // its posts stand between the windows
     b.roof({ width, depth, from: 2.7, rise, color: roofColor, layer: 4, gable: COLORS.boards });
     b.chimney([2, -1], 4, 3.1 + rise, { layer: 6 });
