@@ -109,7 +109,7 @@ export const KINDS = {
   blossom: { shape: 'flower', colors: ['#ffd84a', '#ffe3ee', '#ff8fb8'], glow: 1.3, limit: 60, slows: 0.8, drifts: true, grows: [0.2, 1], tears: 0.75 },
   thread: { shape: 'tongue', colors: ['#fbffe0', '#a6ff7a', '#2fc75a'], glow: 1.8, limit: 120, long: 12, along: 1, grows: [0.7, 1], tears: 0.7 },
   burst: { shape: 'star', colors: ['#fff0b8', '#ff8a2b'], glow: 1.9, limit: 8, grows: [0.7, 1], tears: 0.5 },
-  wall: { shape: 'tongue', colors: FIRE, glow: 1.6, limit: 160, long: 2.6, foot: 1, near: 0.8, grows: [0.5, 1], tears: 0.5 },
+  wall: { shape: 'tongue', colors: ['#ffb347', '#ee5f16', '#8f1c06'], glow: 1.15, limit: 160, long: 2.6, foot: 1, near: 0.8, grows: [0.5, 1], tears: 0.5 },
   beam: { shape: 'tongue', colors: ['#fdffe8', '#b8ff8a', '#3fd06a'], glow: 1.8, limit: 60, long: 26, along: 1, slows: 1, grows: [0.6, 1], tears: 0.6 },
   eclipse: { shape: 'star', colors: ['#ffe9c9', '#ff7a3a'], glow: 1.8, limit: 8, grows: [0.4, 1], tears: 0.6 },
   blueLight: { shape: 'lump', colors: ['#f0fbff', '#4aa8ff'], glow: 2, limit: 200, grows: [1, 0.3], tears: 0.7 },

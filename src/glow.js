@@ -46,7 +46,7 @@ export const PURPLE = { dark: new THREE.Color(0.012, 0, 0.035), light: new THREE
 const TINT = {
   uniforms: {
     tDiffuse: { value: null }, amount: { value: 0 }, lift: { value: 1 }, dark: { value: new THREE.Color() }, light: { value: new THREE.Color() }, keeps: { value: 0 },
-    ink: { value: 0 }, lines: { value: 0 }, frost: { value: 0 }, bend: { value: 0 }, center: { value: new THREE.Vector2(0.5, 0.5) }, wide: { value: 1 }, dot_: { value: new THREE.Vector2(0.001, 0.001) }, clock: { value: 0 },
+    ink: { value: 0 }, lines: { value: 0 }, frost: { value: 0 }, bend: { value: 0 }, center: { value: new THREE.Vector2(0.5, 0.5) }, wide: { value: 1 }, dot_: { value: new THREE.Vector2(0.001, 0.001) }, clock: { value: 0 }, night: { value: 0 },
   },
   vertexShader: `
     varying vec2 place;
@@ -66,6 +66,7 @@ const TINT = {
     uniform float wide; // the picture, compared with its height
     uniform vec2 dot_; // one point of the picture
     uniform float clock;
+    uniform float night;
     varying vec2 place;
     float dice(float n) { return fract(sin(n * 127.1) * 43758.5453); }
     float brightness(vec3 seen) { return min(dot(seen, vec3(0.3, 0.55, 0.15)) * lift, 1.0); }
@@ -138,8 +139,9 @@ const TINT = {
         vec2 in_ = min(place, 1.0 - place) * vec2(wide, 1.0);
         float ice = max(leaves(in_.y, place.x * wide, place.y < 0.5 ? 3.0 : 57.0), leaves(in_.x, place.y, place.x < 0.5 ? 111.0 : 163.0));
         float rim = smoothstep(0.16 * frost, 0.0, min(in_.x, in_.y));
-        shown = mix(shown, vec3(0.42, 0.72, 0.86), rim * 0.55 * frost);
-        shown = mix(shown, vec3(0.55, 0.8, 0.95), ice * 0.85);
+        float dim = 1.0 - 0.65 * night;
+        shown = mix(shown, vec3(0.42, 0.72, 0.86) * dim, rim * 0.55 * frost);
+        shown = mix(shown, vec3(0.55, 0.8, 0.95) * dim, ice * 0.85);
       }
       gl_FragColor = vec4(shown, seen.a);
     }`,
@@ -254,7 +256,9 @@ export function createPicture(renderer, scene, camera) {
       // Costs nothing the rest of the time. The first picture prepares it.
       tint.enabled = isFirst || uniforms.amount.value > 0 || look.frost > 0 || uniforms.bend.value > 0;
       isFirst = false;
-      uniforms.lift.value = 1 + 2 * night;
+      const own = purple / (purple + look.amount || 1); // a scene is lifted less: it must never be brighter than the night was
+      uniforms.lift.value = 1 + night * (0.5 + 1.5 * own);
+      uniforms.night.value = night;
       watchSpeed(dt);
       if (shadowsEvery > 1 && pictures++ % shadowsEvery === 0) renderer.shadowMap.needsUpdate = true;
       composer.render();

@@ -7,6 +7,7 @@ import { cloudHeight } from './scenes.js';
 const ROUND = 72; // corners of a sign
 const RINGS = 10;
 const LIFT = 0.12; // metres above the land
+const NEAR_FLAME = 5; // metres from the eyes
 const SIGNS = 2; // at once
 const THREADS = 60; // of light, at most, when something is healed
 
@@ -31,7 +32,7 @@ const LOOKS = {
     float jagged = noise(vec2(angle * 5.0, drawn * 0.7)) * 0.07 + noise(vec2(angle * 17.0, drawn)) * 0.04;
     float behind = front * 0.96 - away + jagged;
     float wide = 0.2 * (1.0 - age * 0.75);
-    if (behind > 0.0 && behind < wide) color = behind < wide * 0.2 ? vec3(1.9, 1.5, 0.8) : behind < wide * 0.5 ? vec3(1.7, 0.6, 0.1) : vec3(0.75, 0.09, 0.02);
+    if (behind > 0.0 && behind < wide) color = behind < wide * 0.12 ? vec3(1.5, 0.75, 0.2) : behind < wide * 0.4 ? vec3(1.0, 0.24, 0.03) : vec3(0.4, 0.04, 0.01);
     if (behind > wide * 0.6 && noise(spot * 14.0 + drawn) < 0.35 + age) color = vec3(0.0);`,
   // Paths of small moons round the thing that is lifted
   moons: `
@@ -293,9 +294,10 @@ export function createSceneView(scene, effects, eyes) {
           for (let i = 0, count = 12 + ring * 5; i < count; i++) {
             const angle = ((i + random(0.3)) / count) * 6.28;
             place.set(at.x + Math.cos(angle) * far, 0, at.z + Math.sin(angle) * far);
-            if (waterAt(place.x, place.z)) continue;
+            const near = Math.hypot(place.x - eyes.x, place.z - eyes.z); // before her eyes they would fill the picture
+            if (near < NEAR_FLAME || waterAt(place.x, place.z)) continue;
             place.y = groundHeight(place.x, place.z);
-            strokes.add('wall', place, STILL, between(0.6, 1), between(0.22, 0.32), 0.05 + ring * 0.065);
+            strokes.add('wall', place, STILL, between(0.6, 1) * Math.min(1, near / 18), between(0.22, 0.32), 0.05 + ring * 0.065);
           }
         }
       },
