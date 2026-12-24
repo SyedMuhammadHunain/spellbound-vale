@@ -8,7 +8,6 @@ import { createView } from './view.js';
 import { createButterflies, createButterflyView } from './butterflies.js';
 import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
-import { SMALL, TALL } from './proportions.js';
 import { fallAt } from './falling-water.js';
 import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
@@ -106,16 +105,14 @@ world.onRegrow = (point, reach) => {
   vegetables.regrow(point, reach);
 };
 const fruitView = createFruitView(scene, world.pieceMaterials.solid, fruit);
-// The small witch, until the owner has chosen: only while developing, with ?witch=1
-const herLook = import.meta.env.DEV && new URLSearchParams(location.search).has('witch') ? SMALL : TALL;
-const player = createPlayer(camera, physics, herLook);
+const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
 const broom = createBroom(scene, effects);
 const windLines = createWindLines(scene);
 const weather = createWeather(scene, world.groundUniforms, physics.isUnderRoof);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
-  girl = createGirl(model, herLook);
+  girl = createGirl(model);
   applyView();
   scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow);
 }, (error) => console.warn('The girl could not be loaded:', error));

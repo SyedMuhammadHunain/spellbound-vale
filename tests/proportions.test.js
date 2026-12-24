@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createGirl } from '../src/girl.js';
-import { SMALL } from '../src/proportions.js';
+import { EYE_HEIGHT } from '../src/proportions.js';
 import { POSES } from '../src/hand-model.js';
 import { loadGirl } from './load-girl.js';
 import { throughCloth } from './covered.js';
 
 const DT = 1 / 60;
 const HAND = { joints: POSES.rest, wrist: new THREE.Vector3(0.5, -0.62, -1.25), isRaised: false };
-const [tallModel, smallModel] = [await loadGirl(), await loadGirl()];
+const model = await loadGirl();
 
-function setup(isSmall = true, height = 5) {
-  const girl = isSmall ? createGirl(smallModel, SMALL) : createGirl(tallModel);
+function setup(height = 5) {
+  const girl = createGirl(model);
   const feet = new THREE.Vector3(0, height, 0);
   let time = 0;
   const live = (seconds, { velocity = [0, 0, 0], spin = 0, each = () => {}, dt = DT, ...more } = {}) => {
@@ -29,18 +29,16 @@ function setup(isSmall = true, height = 5) {
   return { girl, feet, live, at, box };
 }
 
-test('the small witch is three and a half to four and a half heads tall, and clearly smaller', () => {
-  const sizes = [false, true].map((isSmall) => {
-    const she = setup(isSmall);
-    she.live(1);
-    const { min, max } = she.box(she.girl.root.getObjectByName('face'));
-    const hair = she.box(she.girl.root.getObjectByName('hair')).max.y;
-    const top = Math.max(max.y, hair);
-    return { tall: top - she.feet.y, heads: (top - she.feet.y) / (top - min.y), eyes: she.box(she.girl.root.getObjectByName('lines')).getCenter(new THREE.Vector3()).y - 5 };
-  });
-  assert.ok(sizes[0].heads > 5.8, `the tall one: ${sizes[0].heads}`);
-  assert.ok(sizes[1].heads > 3.5 && sizes[1].heads < 4.5, `${sizes[1].heads} heads`);
-  assert.ok(sizes[1].tall < sizes[0].tall * 0.8, `${sizes[1].tall} m`);
+test('she is three and a half to four and a half heads tall, and her eyes are where the player looks from', () => {
+  const she = setup();
+  she.live(1);
+  const { min, max } = she.box(she.girl.root.getObjectByName('face'));
+  const tall = max.y - she.feet.y;
+  const heads = tall / (max.y - min.y);
+  assert.ok(heads > 3.5 && heads < 4.5, `${heads} heads`);
+  assert.ok(tall > 1.25 && tall < 1.55, `${tall} m`);
+  const eyes = she.box(she.girl.root.getObjectByName('lines')).getCenter(new THREE.Vector3()).y - 5;
+  assert.ok(eyes > 1 && eyes < EYE_HEIGHT, `her eyes are at ${eyes}`);
 });
 
 test('she stands on the ground, and her steps fit her speed', () => {
@@ -71,7 +69,7 @@ const MOVES = {
 };
 for (const [name, now] of Object.entries(MOVES)) {
   test(`the small witch is fully dressed: ${name}`, () => {
-    const { girl, live } = setup(true, now.mode ? 600 : 5);
+    const { girl, live } = setup(now.mode ? 600 : 5);
     live(1, now);
     const seen = {};
     let step = 0;
@@ -123,10 +121,9 @@ test('her hat is large and sinks towards her eyes, but does not cover them', () 
   }
 });
 
-test('the tall girl is as she was, and one model is not shaped twice', () => {
-  const { girl } = setup(false);
-  assert.ok(Math.abs(girl.bone.calf_l.position.length() - 0.41) < 0.002);
+test('one model is not shaped twice', () => {
   const [one, two] = [setup(), setup()];
   assert.equal(one.girl.bone.calf_l.position.length(), two.girl.bone.calf_l.position.length());
-  assert.throws(() => createGirl(tallModel, SMALL) && createGirl(tallModel, { ...SMALL, name: 'other' }));
+  const count = ({ girl }) => girl.root.getObjectByName('face').geometry.attributes.position.count;
+  assert.equal(count(one), count(two));
 });

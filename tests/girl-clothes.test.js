@@ -40,9 +40,9 @@ test('she wears a robe down to her boots, a cape, a pointed hat, sleeves and lon
   const { live, cornersOf, at, feet } = setup();
   live(3);
   const heights = (name) => cornersOf(name).map((p) => p.y - feet.y);
-  assert.ok(Math.min(...heights('robe')) < 0.3 && Math.max(...heights('robe')) > 1);
-  assert.ok(Math.max(...heights('hat')) > 2, 'the hat is tall');
-  assert.ok(Math.min(...heights('hair')) < 1.25, 'the hair is long');
+  assert.ok(Math.min(...heights('robe')) < 0.25 && Math.max(...heights('robe')) > 0.6);
+  assert.ok(Math.max(...heights('hat')) > 1.55, 'the hat is tall');
+  assert.ok(Math.min(...heights('hair')) < 0.8, 'the hair is long');
   const wrist = at('hand_r');
   assert.ok(Math.min(...cornersOf('sleeve_r').map((p) => p.distanceTo(wrist))) < 0.2);
 });
@@ -183,7 +183,7 @@ test('the robe stays behind when she starts, and swings on when she stops', () =
   live(1, { velocity: [0, -11] });
   let furthest = Infinity;
   live(0.6, { each: () => { furthest = Math.min(furthest, hem().z); } });
-  assert.ok(furthest < still - 0.01, `ahead of her by ${still - furthest}`);
+  assert.ok(furthest < still - 0.005, `ahead of her by ${still - furthest}`);
   live(3);
   assert.ok(Math.abs(hem().z - still) < 0.07, `comes to rest ${hem().z - still} away`);
 });

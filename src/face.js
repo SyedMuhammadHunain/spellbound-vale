@@ -35,7 +35,6 @@ const MIDDLE_OF_MOUTH = 0.041;
 function kindOf(isLines, u, v) {
   if (isLines) {
     if (u > 0.76) return 'brow';
-    if (v < 0.71) return 'glint';
     return 'lash';
   }
   if (u < 0.5) return 'skin';
@@ -74,16 +73,9 @@ const MOVEMENTS = {
   },
   // The coloured part larger; below 0 it gets small with fear
   iris: (at, move) => {
-    if (at.kind !== 'iris' && at.kind !== 'glint') return;
+    if (at.kind !== 'iris') return;
     move.y = (at.y - EYE.y) * 0.3;
     move.x = (at.aside - EYE.x) * 0.3;
-  },
-  // Large lights in her eyes
-  shine: (at, move) => {
-    if (at.kind !== 'glint') return;
-    move.y = (at.y - EYE.y - 0.006) * 0.55;
-    move.x = (at.aside - EYE.x) * 0.55;
-    move.z = 0.0012;
   },
   // For eyes that are shut: the line of the lid becomes a bow, as when one laughs
   bow: (at, move) => {
@@ -131,28 +123,9 @@ export function addMovements(part) {
   }
 }
 
-// Red cheeks. at: where they are, seen from her head. share is changed by her looks.
-export function addBlush(material, { at = [CHEEK.x, CHEEK.y], size = 0.02, least = 0 } = {}) {
-  const share = { value: least };
-  const before = material.onBeforeCompile;
-  material.onBeforeCompile = (shader, renderer) => {
-    before.call(material, shader, renderer);
-    shader.uniforms.blush = share;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 onFace;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nonFace = position;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 onFace;\nuniform float blush;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        vec2 cheek = (vec2(abs(onFace.x), onFace.y) - vec2(${at.map((v) => v.toFixed(5)).join()})) / vec2(${(size * 1.3).toFixed(5)}, ${size.toFixed(5)});
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.21, 0.19), blush * 0.62 * (1.0 - smoothstep(0.25, 1.0, length(cheek))) * step(0.0, onFace.z));`);
-  };
-  const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => `${key} blush ${at} ${size}`;
-  return { set: (value) => { share.value = Math.max(least, value); }, get share() { return share.value; } };
-}
-
-// Her eight looks, as shares of the movements. blush: how red her cheeks are.
+// Her eight looks, as shares of the movements. blush: how red her cheeks are. shine: larger lights in her eyes.
 export const LOOKS = {
-  calm: {},
+  calm: { smile: 0.45 }, // she is always a little glad
   glad: { smile: 1, open: 0.3, browUp: 0.4, iris: 0.15, shine: 0.8, blush: 0.7 },
   wow: { browUp: 1, wide: 1, iris: 0.25, shine: 1, open: 0.95, round: 0.55, blush: 0.4 },
   afraid: { brow: 1, worry: 1, browUp: 0.7, wide: 0.7, iris: -0.9, open: 0.4, smile: -0.9, round: -0.2 },
@@ -170,13 +143,12 @@ export const MORE_LOOKS = {
 const ALL_LOOKS = { ...LOOKS, ...MORE_LOOKS };
 const LOOK_PACE = 11;
 
-// blush: from addBlush, if she has one
-// calm: how her face is when nothing happens
-export function createFace(parts, blush = null, calm = LOOKS.calm) {
+// paint: from girl-face.js, if she has one
+export function createFace(parts, paint = null) {
   let untilBlink = 2;
   let shut = 0;
   let mouth = 0;
-  const now = Object.fromEntries([...NAMES, 'blush'].map((name) => [name, 0]));
+  const now = Object.fromEntries([...NAMES, 'blush', 'shine'].map((name) => [name, 0]));
   const has = (part, name) => name in part.morphTargetDictionary;
 
   return {
@@ -185,7 +157,7 @@ export function createFace(parts, blush = null, calm = LOOKS.calm) {
       const follow = 1 - Math.exp(-dt * PACE);
       shut += ((isThrown ? 1 : 0) - shut) * follow;
       mouth += ((isCasting ? MOUTH : 0) - mouth) * follow;
-      for (const name in now) now[name] = lerp(now[name], (look === 'calm' ? calm : ALL_LOOKS[look])[name] ?? 0, 1 - Math.exp(-dt * LOOK_PACE));
+      for (const name in now) now[name] = lerp(now[name], ALL_LOOKS[look][name] ?? 0, 1 - Math.exp(-dt * LOOK_PACE));
       untilBlink -= dt;
       if (untilBlink < -BLINK_TIME) untilBlink = THREE.MathUtils.randFloat(...BLINK_EVERY);
       const blink = untilBlink < 0 ? Math.min(1, 1.3 * Math.sin((-untilBlink / BLINK_TIME) * Math.PI)) : 0;
@@ -199,7 +171,7 @@ export function createFace(parts, blush = null, calm = LOOKS.calm) {
         bow: now.bow * smoothstep(eyes, 0.6, 1),
       };
       for (const part of parts) for (const name of NAMES) if (has(part, name)) part.morphTargetInfluences[part.morphTargetDictionary[name]] = shown[name];
-      blush?.set(now.blush);
+      paint?.set(now.blush, now.shine);
     },
   };
 }

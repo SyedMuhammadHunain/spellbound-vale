@@ -2,8 +2,11 @@
 // Each one is a tube of rings. The first rings sit on her body, the others hang from them in chains.
 import * as THREE from 'three';
 import { createPaint } from './paint.js';
-import { TALL } from './proportions.js';
+import { createBag, createBow, createCharm, createEarring } from './girl-things.js';
+import { createHair, HAIR } from './girl-hair.js';
+import { fitCloth, fitHead, girth, placeOn, SIZE } from './proportions.js';
 import { gustPower, WIND_WAY } from './storm.js';
+import { createSwing } from './swing.js';
 
 const STEP = 1 / 60;
 const MOST_STEPS = 4; // for one picture, on a slow computer
@@ -23,14 +26,14 @@ const SIDEWAYS = 0.15;
 const TOES = 1.5; // her boots go on in front of the last bone, in lengths of that bone
 const SOFT = 0.4; // how much a piece of the robe hangs like the pieces beside it
 
-export const ROBE_COLOR = '#4b2a86';
-const FOLD_COLOR = '#432578';
-const SKIRT_COLOR = '#a78bd4';
-const GOLD = '#d9a441';
-const HAIR_COLOR = '#4a2d1e';
+export const ROBE_COLOR = '#5a34a2';
+const FOLD_COLOR = '#4e2c90';
+const SKIRT_COLOR = '#c9b0f0';
+const GOLD = '#ffbe4a';
 const INSIDE = new THREE.Color('#8a68c8');
 const SASH_COLOR = '#f0dfae';
-const SASH = [{ from: 5, rows: 6 }, { from: 7, rows: 4 }]; // its two ends: columns and rows of the robe
+const SASH = [{ from: 0.25, to: 0.3, end: 0.5 }, { from: 0.31, to: 0.36, end: 0.36 }]; // its two ends: from the front to the back, and how far down
+const SASH_COLUMNS = [5, 8]; // of the robe
 const LEATHER = '#4a2f1d';
 
 const { lerp, clamp } = THREE.MathUtils;
@@ -56,8 +59,7 @@ export function windAt(place, { time, storm }, push) {
 
 // A painted cloth. draw(u, t) gives the colour: u goes from 0 at the front to 1 at the back, the
 // same on both sides of her, and t from the first ring to the last. Seen from inside it is lighter.
-function paint(draw) {
-  const [wide, high] = [96, 192];
+function paint(draw, { wide = 96, high = 192, inside = 0.55, insideColor = INSIDE, isTurned = false } = {}) {
   const pixels = new Uint8Array(wide * high * 4);
   const color = new THREE.Color();
   const known = {};
@@ -84,8 +86,9 @@ function paint(draw) {
   cloth.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${INSIDE.toArray().map((c) => c.toFixed(3))}), 0.55);`);
+      if (${isTurned ? '' : '!'}gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${insideColor.toArray().map((c) => c.toFixed(3))}), ${inside.toFixed(2)});`);
   };
+  cloth.customProgramCacheKey = () => `cloth ${inside} ${insideColor.getHexString()} ${isTurned}`;
   return cloth;
 }
 
@@ -100,14 +103,13 @@ function goldAt(u, t, { edge, around = 0, size = 0 }) {
   const up = Math.abs((t - from) / size - 0.5) * 2;
   return t > from && Math.sqrt(across) + Math.sqrt(up) < 0.93; // a star with four points
 }
-const plain = (color) => () => createPaint({ color, side: THREE.DoubleSide });
-const trimmed = (gold) => () => paint((u, t) => (goldAt(u, t, gold) ? GOLD : ROBE_COLOR));
+const trimmed = (gold, options) => () => paint((u, t) => (goldAt(u, t, gold) ? GOLD : ROBE_COLOR), options);
 
 // The robe is open at the front over a lighter skirt, with a golden border.
 function drawRobe(u, t) {
-  const open = 0.05 + 0.07 * t;
-  if (u < open) return t > 0.965 ? GOLD : SKIRT_COLOR;
-  if (u < open + 0.014) return GOLD;
+  // The border goes along the threads, so its edge has no steps. The robe itself makes the skirt wider below.
+  if (u < 0.1) return t > 0.965 ? GOLD : SKIRT_COLOR;
+  if (u < 0.12) return GOLD;
   if (goldAt(u, t, { edge: 0.04, around: 9, size: 0.1 })) return GOLD;
   return Math.cos(u * Math.PI * 10) < -0.55 && t > 0.15 ? FOLD_COLOR : ROBE_COLOR; // darker deep in the folds
 }
@@ -166,17 +168,54 @@ const HAT = [ // height, radius, how far back
   [2.06, 0.047, -0.09], [2.115, 0.032, -0.145], [2.135, 0.018, -0.205], [2.12, 0.004, -0.26],
 ];
 
+// A golden band, and stars on the point of the hat. One of them is at the back, where the player sees it.
+const HAT_BAND = [0.232, 0.318];
+const HAT_STARS = [[1, 0.5, 1], [0.55, 0.42, 0.7], [0.25, 0.55, 0.75], [0.75, 0.62, 0.55], [0, 0.44, 0.7]]; // where, and how large
+function drawHat(u, t) {
+  if (t > HAT_BAND[0] && t < HAT_BAND[1]) return GOLD;
+  if (t < 0.02) return GOLD; // the edge of the brim
+  for (const [at, high, size] of HAT_STARS) {
+    const across = Math.abs(u - at) / (0.17 * size * (0.7 + t)); // the point gets narrow above
+    const up = Math.abs(t - high) / (0.062 * size);
+    if (Math.sqrt(across) + Math.sqrt(up) < 1) return GOLD;
+  }
+  return ROBE_COLOR;
+}
+
+// Her hair becomes one thick plait with a ribbon.
+const PLAIT = { from: 0.24, ribbon: 0.87, turns: 5 };
+function plaitShape(t, angle) {
+  const plait = THREE.MathUtils.smoothstep(t, PLAIT.from - 0.12, PLAIT.from + 0.03);
+  const along = clamp((t - PLAIT.from) / (PLAIT.ribbon - PLAIT.from), 0, 1);
+  const lump = Math.abs(Math.sin(along * PLAIT.turns * Math.PI));
+  let wide = lerp(0.15, lerp(0.078, 0.052, along) * (0.66 + 0.46 * lump), plait);
+  let deep = lerp(0.06, wide * 0.85, plait);
+  const end = (t - PLAIT.ribbon) / (1 - PLAIT.ribbon);
+  if (end > -0.15) wide = deep = end < 0.15 ? 0.024 : 0.052 * Math.sin(Math.PI * (0.25 + 0.75 * end)); // a tuft like a brush
+  const zigzag = plait * (end < 0 ? 0.012 * Math.sin(along * PLAIT.turns * Math.PI) : 0);
+  const [, top, back] = placeOn('Head', [0, 1.66, -0.12]);
+  const [, low] = placeOn('spine_01', [0, 1.19, 0]);
+  return [(Math.sin(angle) * wide + zigzag) * SIZE, lerp(top, low, t), back - 0.075 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + Math.cos(angle) * deep * SIZE];
+}
+function drawPlait(u, t) {
+  if (Math.abs(t - PLAIT.ribbon) < 0.03) return '#e7a9d6';
+  const along = clamp((t - PLAIT.from) / (PLAIT.ribbon - PLAIT.from), 0, 1);
+  const strand = t < PLAIT.from || t > PLAIT.ribbon ? Math.cos(u * 25) : Math.cos(u * 19 + along * PLAIT.turns * Math.PI * 2);
+  return strand > 0.6 ? HAIR.light : strand < -0.75 ? HAIR.dark : HAIR.color;
+}
+
 const sleeve = (side) => ({
   bone: `lowerarm_${side}`,
   up: [side === 'l' ? -1 : 1, 0, 0],
-  rows: 7,
+  rows: 10,
   columns: 20,
   chains: 10,
-  stiff: 0.03,
-  material: trimmed({ edge: 0.09 }),
+  stiff: 0.12,
+  material: trimmed({ edge: 0.1 }, { inside: 0 }),
   avoid: [['lowerarm', 'hand', 0.05]].map(([a, b, r]) => [`${a}_${side}`, `${b}_${side}`, r]),
   shape(t, angle) {
-    const radius = lerp(0.066, 0.165, t ** 1.4);
+    // Full like a small balloon, and gathered at her wrist
+    const radius = lerp(0.066, 0.056, t) + 0.062 * Math.sin(Math.PI * Math.min(1, t / 0.9) ** 1.7);
     const way = side === 'l' ? 1 : -1; // both sleeves have their right side out
     return [way * lerp(0.35, 0.625, t), 1.42 + way * Math.sin(angle) * radius, -0.055 + Math.cos(angle) * radius];
   },
@@ -209,11 +248,12 @@ const PARTS = {
     rows: 7,
     columns: 32,
     chains: 16,
-    stiff: 0.06,
-    material: trimmed({ edge: 0.07, around: 8, size: 0.2 }),
+    stiff: 0.1,
+    isRound: true,
+    material: trimmed({ edge: 0.07, around: 8, size: 0.22 }, { inside: 0 }),
     avoid: [
-      ['upperarm_l', 'upperarm_r', 0.12], ['spine_02', 'spine_03', 0.16],
-      ['upperarm_l', 'lowerarm_l', 0.085], ['upperarm_r', 'lowerarm_r', 0.085],
+      ['upperarm_l', 'upperarm_r', 0.065], ['spine_02', 'spine_03', 0.16],
+      ['upperarm_l', 'lowerarm_l', 0.083], ['upperarm_r', 'lowerarm_r', 0.083],
     ],
     shape(t, angle) {
       const open = Math.sin((t * Math.PI) / 2);
@@ -228,8 +268,8 @@ const PARTS = {
     columns: 28,
     chains: 1,
     pinned: 4,
-    stiff: 0.05,
-    material: plain(ROBE_COLOR),
+    stiff: 0.035,
+    material: () => paint(drawHat, { wide: 160, high: 256, inside: 1, insideColor: new THREE.Color('#43277f'), isTurned: true }),
     avoid: [],
     shape(t, angle) {
       const [height, radius, back] = HAT[Math.round(t * (HAT.length - 1))];
@@ -241,32 +281,23 @@ const PARTS = {
   hair: {
     bone: 'Head',
     isLoose: true,
-    rows: 9,
+    rows: 27,
     columns: 14,
     chains: 1,
-    stiff: 0.03,
-    material: plain(HAIR_COLOR),
+    stiff: 0.022,
+    isFitted: true,
+    material: () => paint(drawPlait, { inside: 0 }),
     avoid: [['upperarm_l', 'upperarm_r', 0.17], ['spine_01', 'spine_03', 0.21]],
-    shape(t, angle) {
-      const width = 0.115 * (1 - clamp((t - 0.5) * 2, 0, 1) ** 2 * 0.93);
-      const back = lerp(-0.1, -0.27, Math.sin(Math.min(t * 2, 1) * (Math.PI / 2)));
-      return oval(0, lerp(1.68, 1.02, t), back, width, 0.045 * (1 - 0.8 * t ** 3), angle);
-    },
+    shape: plaitShape,
   },
   sleeve_l: sleeve('l'),
   sleeve_r: sleeve('r'),
 };
 
-// A look can have its own numbers for a part. draw: its own pattern, see paint
-function partFor(name, part, look) {
-  const own = look.parts?.[name];
-  return own ? { ...part, ...own, material: own.draw ? () => paint(own.draw) : part.material } : part;
-}
-
-function createTube(name, part, bones, bind, look) {
-  const { rows, columns, chains, pinned = 1, stiff, avoid, isLong, isLoose, over = 0, up = [0, 1, 0] } = part;
+function createTube(name, part, bones, bind) {
+  const { rows, columns, chains, pinned = 1, stiff, avoid, isLong, isLoose, isFitted, isRound, over = 0, up = [0, 1, 0] } = part;
   const bone = bones[part.bone];
-  const shape = (t, angle) => (part.isOwn ? null : look.clothes?.(name, part.shape(t, angle))) ?? part.shape(t, angle);
+  const shape = (t, angle) => (isFitted ? part.shape(t, angle) : fitCloth(name, part.shape(t, angle)));
   const corner = (row, column) => new THREE.Vector3(...shape(row / (rows - 1), (column / columns) * Math.PI * 2));
   const rest = []; // the corners, seen from the bone
   const hung = []; // the chains, seen from the bone
@@ -307,14 +338,20 @@ function createTube(name, part, bones, bind, look) {
   if (isLong) {
     const ends = geometry.clone();
     for (const name of ['position', 'normal']) ends.setAttribute(name, geometry.attributes[name]);
-    ends.setIndex(SASH.flatMap(({ from, rows: length }) => index.filter((_, i) => {
-      const [row, column] = [Math.floor(i / 6 / columns), Math.floor(i / 6) % columns];
-      return row < length && column >= from && column < from + 2;
-    })));
+    ends.setIndex(index.filter((_, i) => {
+      const column = Math.floor(i / 6) % columns;
+      return column >= SASH_COLUMNS[0] && column < SASH_COLUMNS[1];
+    }));
     const material = createPaint({ color: SASH_COLOR, side: THREE.DoubleSide });
     material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.014;');
+      shader.vertexShader = `varying vec2 onRobe;\n${shader.vertexShader}`
+        .replace('#include <begin_vertex>', 'onRobe = uv;\nvec3 transformed = position + normalize(normal) * 0.014;');
+      // Two ribbons with pointed ends
+      const ends = SASH.map(({ from, to, end }) => `(onRobe.x > ${from.toFixed(3)} && onRobe.x < ${to.toFixed(3)} && onRobe.y < ${end.toFixed(3)} - abs(onRobe.x - ${((from + to) / 2).toFixed(3)}) * 1.6)`);
+      shader.fragmentShader = `varying vec2 onRobe;\n${shader.fragmentShader}`
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (!(${ends.join(' || ')})) discard;`);
     };
+    material.customProgramCacheKey = () => 'sash';
     sash = new THREE.Mesh(ends, material);
     sash.name = 'sash';
     sash.castShadow = sash.receiveShadow = true;
@@ -357,7 +394,7 @@ function createTube(name, part, bones, bind, look) {
   const side = new THREE.Vector3();
   // Which way the cloth gives way at a point
   const findOutward = (point) => fromAxis(outward, point).normalize().addScaledVector(axis, over).normalize();
-  const toLine = ([from, to, radius, longer = 1]) => ({ from: bones[from], to: bones[to], radius: radius * look.size, longer, line: new THREE.Line3() });
+  const toLine = ([from, to, radius, longer = 1]) => ({ from: bones[from], to: bones[to], radius: radius * SIZE, longer, line: new THREE.Line3() });
   const lines = avoid.map(toLine);
   const reaches = new Float32Array(chains);
   let isNew = true;
@@ -437,6 +474,10 @@ function createTube(name, part, bones, bind, look) {
     for (let i = pinned * chains; i < now.length; i++) before[i].subVectors(now[i], offset[i]);
   }
 
+  function keepAbove(point, floor) {
+    point.y = Math.max(point.y, floor.height + (point.x - floor.x) * floor.slopeX + (point.z - floor.z) * floor.slopeZ + FLOOR_GAP);
+  }
+
   function step(push, floor, gathered, isLast) {
     for (let i = pinned * chains; i < now.length; i++) {
       const point = now[i];
@@ -459,11 +500,24 @@ function createTube(name, part, bones, bind, look) {
         const distance = move.distanceTo(point);
         if (distance < radius && distance > 1e-5) point.sub(move).multiplyScalar(radius / distance).add(move);
       }
-      point.y = Math.max(point.y, floor.height + (point.x - floor.x) * floor.slopeX + (point.z - floor.z) * floor.slopeZ + FLOOR_GAP);
+      keepAbove(point, floor);
     }
     if (isLoose) return;
     for (let row = pinned; row < rows; row++) smooth(row, gathered);
     if (isLast) for (let sweep = 0; sweep < 2; sweep++) cover();
+    for (let i = pinned * chains; i < now.length; i++) keepAbove(now[i], floor); // a leg can push it down again
+  }
+
+  // Round cloth has no corners: each chain goes a little to where its neighbours are.
+  const kept = make();
+  function roundOff() {
+    for (let sweep = 0; sweep < 2; sweep++) {
+      offset.forEach((point, i) => kept[i].copy(point));
+      for (let i = pinned * chains; i < kept.length; i++) {
+        const first = i - (i % chains);
+        offset[i].lerp(move.addVectors(kept[first + ((i + 1) % chains)], kept[first + ((i + chains - 1) % chains)]).multiplyScalar(0.5), 0.5);
+      }
+    }
   }
 
   // Puts the corners around the chains. Written with plain numbers, because it is done for
@@ -504,6 +558,7 @@ function createTube(name, part, bones, bind, look) {
 
   return {
     meshes: [mesh, lining, sash].filter(Boolean),
+    end: (to) => to.fromArray(positions, positions.length - 3), // its last corner
     // gathered: how far the robe closes around her legs, from 0 on land to 1
     update(dt, steps, push, floor, gathered) {
       hung.forEach((point, i) => target[i].copy(point).applyMatrix4(bone.matrixWorld));
@@ -534,23 +589,23 @@ function createTube(name, part, bones, bind, look) {
       }
       for (let i = 0; i < pinned * chains; i++) now[i].copy(target[i]);
       for (let i = 0; i < steps; i++) step(push, floor, gathered, i === steps - 1);
-      if (steps > 0) offset.forEach((point, i) => point.subVectors(now[i], target[i]));
+      if (steps > 0) {
+        offset.forEach((point, i) => point.subVectors(now[i], target[i]));
+        if (isRound) roundOff();
+      }
       draw();
       if (lining) drawLining();
     },
   };
 }
 
-// Things that do not swing: belt, hat band, and the strips of cloth around her wrists
-function addFixedParts(bones, look) {
-  const at = (bone, place) => look.place?.(bone, place) ?? place;
-  const girth = (bone) => look.girth?.(bone) ?? 1;
+// Things that are no cloth: belt, collar, the strips around her wrists, hair, bow and bag
+function addFixedParts(bones, swings) {
   const solid = (color) => createPaint({ color });
-  const ring = (bone, radius, thickness, [x, y, z], [wide, deep, high], material, back = 0) => {
+  const ring = (bone, radius, thickness, [x, y, z], [wide, deep, high], material) => {
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 7, 26).rotateX(Math.PI / 2), material);
-    mesh.position.set(...at(bone, [x, y, z]));
+    mesh.position.set(...placeOn(bone, [x, y, z]));
     mesh.scale.set(wide, high, deep).multiplyScalar(girth(bone));
-    mesh.rotation.x = -Math.atan(back);
     mesh.castShadow = true;
     mesh.updateMatrixWorld();
     bones[bone].attach(mesh);
@@ -558,15 +613,14 @@ function addFixedParts(bones, look) {
   };
   const [leather, gold, cloth] = [solid(LEATHER), solid(GOLD), solid('#e6dcc6')];
   ring('pelvis', 0.15, 0.017, [0, 1.085, -0.012], [1.08, 0.92, 2], leather);
-  ring('Head', 0.133 * (look.band ?? 1), 0.011, [0, 1.741, -0.032], [1, 1.1, 2], gold, HAT_BACK);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.02), gold);
-  buckle.position.set(...at('pelvis', [0, 1.085, 0.143]));
+  buckle.position.set(...placeOn('pelvis', [0, 1.085, 0.143]));
   buckle.scale.setScalar(girth('pelvis'));
   buckle.updateMatrixWorld();
   bones.pelvis.attach(buckle);
   // A standing collar, open at the front, and a clasp with a stone that holds the cape
   const attach = (bone, mesh, x, y, z) => {
-    mesh.position.set(...at(bone, [x, y, z]));
+    mesh.position.set(...placeOn(bone, [x, y, z]));
     mesh.scale.setScalar(girth(bone));
     mesh.castShadow = true;
     mesh.updateMatrixWorld();
@@ -580,11 +634,13 @@ function addFixedParts(bones, look) {
   attach('spine_03', rim, 0, 1.57, -0.045);
   attach('spine_03', new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.014, 20).rotateX(1.1), gold), 0, 1.485, 0.142);
   attach('spine_03', new THREE.Mesh(new THREE.OctahedronGeometry(0.02).scale(1, 1.2, 0.8), createPaint({ color: '#c04bd8', emissive: '#7a2a9a' })), 0, 1.485, 0.152);
-  look.addMore?.({ attach, solid });
+  attach('pelvis', createBow(swings.hips), 0, 1.08, -0.175);
+  attach('pelvis', createBag(swings.hips), 0.2, 1.045, -0.1);
+  for (const side of [-1, 1]) attach('Head', createEarring(), side * 0.112, 1.61, -0.055);
   for (const side of ['l', 'r']) {
     for (let i = 0; i < 4; i++) {
       const strip = new THREE.Mesh(new THREE.TorusGeometry(0.031 + i * 0.002, 0.009, 6, 16).rotateY(Math.PI / 2), cloth);
-      strip.position.set(...at(`lowerarm_${side}`, [(side === 'l' ? 1 : -1) * (0.625 - i * 0.015), 1.42, -0.055]));
+      strip.position.set(...placeOn(`lowerarm_${side}`, [(side === 'l' ? 1 : -1) * (0.625 - i * 0.015), 1.42, -0.055]));
       strip.scale.setScalar(girth('lowerarm'));
       strip.rotation.z = i % 2 ? 0.15 : -0.12;
       strip.updateMatrixWorld();
@@ -593,13 +649,27 @@ function addFixedParts(bones, look) {
   }
 }
 
+const forward = new THREE.Vector3();
+function facing(bone) {
+  bone.getWorldDirection(forward);
+  return Math.atan2(forward.x, forward.z);
+}
+
 // Call this while she stands as the model came: at the middle of the world, with stretched arms.
-export function createClothes(bones, damp = createDamp(), look = TALL) {
+export function createClothes(bones, damp = createDamp()) {
   const bind = new Map(Object.values(bones).map((bone) => [bone, bone.matrixWorld.clone().invert()]));
-  addFixedParts(bones, look);
+  const swings = { hips: createSwing(bones.pelvis, { most: 0.045 }), head: createSwing(bones.Head, { stiff: 70, most: 0.05 }) };
+  addFixedParts(bones, swings);
+  const [headX, headY, headZ] = bones.Head.getWorldPosition(new THREE.Vector3()).toArray();
+  const hair = createHair(([x, y, z]) => fitHead([x, y, z]).map((v, i) => v + [headX, headY, headZ][i]), swings.head);
+  hair.geometry.applyMatrix4(bind.get(bones.Head));
+  bones.Head.add(hair);
   const group = new THREE.Group();
-  const tubes = Object.entries(PARTS).map(([name, part]) => createTube(name, partFor(name, part, look), bones, bind, look));
+  const tubes = Object.entries(PARTS).map(([name, part]) => createTube(name, part, bones, bind));
   group.add(...tubes.flatMap((tube) => tube.meshes));
+  const charm = createCharm();
+  group.add(charm.mesh);
+  const hat = tubes[Object.keys(PARTS).indexOf('hat')];
   const materials = new Set();
   for (const part of [group, bones.pelvis]) part.traverse((mesh) => { if (mesh.isMesh) materials.add(mesh.material); });
   materials.forEach((material) => damp.show(material, SNOWY.some((name) => group.getObjectByName(name).material === material)));
@@ -620,6 +690,8 @@ export function createClothes(bones, damp = createDamp(), look = TALL) {
       windAt(place, wind, push).multiplyScalar(1 - 0.5 * damp.wet);
       push.y -= GRAVITY * 0.7 * damp.wet; // wet cloth is heavy
       for (const tube of tubes) tube.update(dt, steps, push, floor, gathered);
+      for (const swing of Object.values(swings)) swing.update(dt, push);
+      charm.update(hat.end(place), steps, push, facing(bones.pelvis));
     },
   };
 }

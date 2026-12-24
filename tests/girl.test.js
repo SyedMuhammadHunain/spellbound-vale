@@ -54,7 +54,7 @@ test('she stands on the ground and looks where the player looks', () => {
     live(1, { yaw });
     const low = Math.min(at('ball_l').y, at('ball_r').y) - feet.y;
     assert.ok(low > -0.02 && low < 0.08, `foot at ${low}`);
-    assert.ok(at('Head').y - feet.y > 1.4);
+    assert.ok(at('Head').y - feet.y > 0.95);
     const ahead = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const right = at('upperarm_r').sub(at('upperarm_l')).normalize();
     assert.ok(right.cross(ahead).y > 0.75, 'her right shoulder is on the right');
@@ -93,7 +93,7 @@ test('in the fast run she runs, and does not stroll with very quick feet', () =>
     if (isLeft && !wasLeft) steps++;
     wasLeft = isLeft;
   } });
-  assert.ok(steps / 2 < 5, `${steps / 2} double steps in a second`);
+  assert.ok(steps / 2 < 6, `${steps / 2} double steps in a second`);
 });
 
 test('standing for long does not twist her', () => {
@@ -115,13 +115,13 @@ const isStretched = ({ at }, finger) => {
 test('her arm hangs down, and comes up in front of her when the hand is used', () => {
   const her = setup();
   her.live(1);
-  assert.ok(her.at('hand_r').y - her.feet.y < 1.1);
+  assert.ok(her.at('hand_r').y - her.feet.y < 0.7);
   her.live(1, { hand: raise('fireball') });
   const hand = her.at('hand_r').sub(her.feet);
-  assert.ok(hand.y > 1.2 && hand.y < 1.8, `hand at height ${hand.y}`);
-  assert.ok(hand.z < -0.3, 'in front of her');
+  assert.ok(hand.y > 0.8 && hand.y < 1.3, `hand at height ${hand.y}`);
+  assert.ok(hand.z < -0.2, 'in front of her');
   her.live(1);
-  assert.ok(her.at('hand_r').y - her.feet.y < 1.1, 'and goes down again');
+  assert.ok(her.at('hand_r').y - her.feet.y < 0.7, 'and goes down again');
 });
 
 test('her hand goes where the hand of the player goes', () => {
@@ -132,7 +132,7 @@ test('her hand goes where the hand of the player goes', () => {
   assert.ok(place(0.6, 0).x > middle.x + 0.12, 'right');
   assert.ok(place(0, 0.5).y > middle.y + 0.1, 'up');
   assert.ok(place(0, -0.5).y < middle.y - 0.1, 'down');
-  assert.ok(place(0, 0, Math.PI / 2).x < -0.3, 'she turned to the left, and her hand with her');
+  assert.ok(place(0, 0, Math.PI / 2).x < -0.2, 'she turned to the left, and her hand with her');
 });
 
 for (const [pose, stretched] of [
@@ -166,9 +166,9 @@ test('as fast as she can, she leans forward with her arms behind her', () => {
     return sum;
   };
   const { lean, hand } = look();
-  assert.ok(lean > 0.2, `her neck is ${lean} m ahead of her hips`);
+  assert.ok(lean > 0.14, `her neck is ${lean} m ahead of her hips`);
   const face = new THREE.Vector3(0, 0, 1).applyQuaternion(girl.bone.Head.getWorldQuaternion(new THREE.Quaternion()).multiply(rest));
   assert.ok(Math.abs(face.y) < 0.35, `she looks ahead, not down: ${face.y}`);
-  assert.ok(hand > 0.2, `her hand is ${hand} m behind her shoulder`);
-  assert.ok(at('Head').y - feet.y > 1.2);
+  assert.ok(hand > 0.13, `her hand is ${hand} m behind her shoulder`);
+  assert.ok(at('Head').y - feet.y > 0.7);
 });

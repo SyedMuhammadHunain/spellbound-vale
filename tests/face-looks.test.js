@@ -4,12 +4,11 @@ import * as THREE from 'three';
 import { LOOKS, MORE_LOOKS, NAMES, createFace } from '../src/face.js';
 import { createGirl } from '../src/girl.js';
 import { POSES } from '../src/hand-model.js';
-import { SMALL, TALL } from '../src/proportions.js';
 import { loadGirl } from './load-girl.js';
 
 const hand = { joints: POSES.rest, wrist: new THREE.Vector3(0.5, -0.62, -1.25), isRaised: false };
-async function setup(look) {
-  const girl = createGirl(await loadGirl(), look);
+async function setup() {
+  const girl = createGirl(await loadGirl());
   const parts = ['face', 'lines'].map((name) => girl.root.getObjectByName(name));
   let time = 0;
   const live = (seconds, around = {}) => {
@@ -25,32 +24,30 @@ async function setup(look) {
 
 test('there are eight looks', () => {
   assert.deepEqual(Object.keys(LOOKS), ['calm', 'glad', 'wow', 'afraid', 'angry', 'brave', 'tired', 'puzzled']);
-  for (const look of Object.values({ ...LOOKS, ...MORE_LOOKS })) for (const name in look) assert.ok([...NAMES, 'blush'].includes(name), name);
+  for (const look of Object.values({ ...LOOKS, ...MORE_LOOKS })) for (const name in look) assert.ok([...NAMES, 'blush', 'shine'].includes(name), name);
 });
 
-for (const [size, look] of [['tall', TALL], ['small', SMALL]]) {
-  test(`each look of the ${size} girl moves her real face, and differs from all others`, async () => {
-    const { live, corners } = await setup(look);
-    const faces = {};
-    for (const name in LOOKS) {
-      // Three pictures: she may blink in one of them, so the middle one of each corner counts
-      const pictures = [0, 1, 2].map((i) => { live(i ? 0.37 : 1, { look: name }); return corners(); });
-      faces[name] = pictures[0].map((_, i) => pictures.map((picture) => picture[i]).sort((a, b) => a.y - b.y)[1]);
-    }
-    const names = Object.keys(faces);
-    for (const a of names) for (const b of names) {
-      if (a >= b) continue;
-      const most = Math.max(...faces[a].map((place, i) => place.distanceTo(faces[b][i])));
-      assert.ok(most > 0.0035, `${a} and ${b}: ${most}`);
-    }
-  });
-}
+test('each look moves her real face, and differs from all others', async () => {
+  const { live, corners } = await setup();
+  const faces = {};
+  for (const name in LOOKS) {
+    // Three pictures: she may blink in one of them, so the middle one of each corner counts
+    const pictures = [0, 1, 2].map((i) => { live(i ? 0.37 : 1, { look: name }); return corners(); });
+    faces[name] = pictures[0].map((_, i) => pictures.map((picture) => picture[i]).sort((a, b) => a.y - b.y)[1]);
+  }
+  const names = Object.keys(faces);
+  for (const a of names) for (const b of names) {
+    if (a >= b) continue;
+    const most = Math.max(...faces[a].map((place, i) => place.distanceTo(faces[b][i])));
+    assert.ok(most > 0.0035, `${a} and ${b}: ${most}`);
+  }
+});
 
 test('no look tears her face or pushes it far out', async () => {
-  const { live, corners } = await setup(TALL);
+  const { live, corners } = await setup();
   live(1);
   const calm = corners();
-  const [LID, PART] = [0.036, 0.02]; // a lid that shuts, and the most that a brow or a cheek moves besides
+  const [LID, PART] = [0.066, 0.01]; // a lid that shuts over her large eye, and the most that a brow or a cheek moves besides
   for (const look in { ...LOOKS, ...MORE_LOOKS }) {
     live(1, { look });
     corners().forEach((place, i) => {
@@ -60,7 +57,7 @@ test('no look tears her face or pushes it far out', async () => {
 });
 
 test('a look comes quickly, and is gone quickly when nothing calls for it', async () => {
-  const { live, parts } = await setup(TALL);
+  const { live, parts } = await setup();
   const worry = () => parts[1].morphTargetInfluences[parts[1].morphTargetDictionary.worry];
   live(0.3, { look: 'afraid' });
   assert.ok(worry() > 0.9);
