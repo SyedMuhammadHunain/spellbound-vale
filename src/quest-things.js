@@ -99,7 +99,7 @@ export function createQuestThings({ sites, needs, haveOf, onHappen }) {
     lantern.time += dt;
     const isAsked = lantern.state !== 'lost' || needs('lantern');
     lantern.isShown = isAsked && (isNight || lantern.state !== 'lost');
-    lantern.light += ((lantern.state === 'lost' ? 0.18 : isNight || lantern.state === 'flying' ? 1 : 0.12) - lantern.light) * Math.min(1, dt * 2);
+    lantern.light += ((lantern.state === 'lost' ? 0.42 : isNight || lantern.state === 'flying' ? 1 : 0.12) - lantern.light) * Math.min(1, dt * 2);
     if (lantern.state === 'lost') {
       const drift = lantern.time * 0.13 + Number(lantern.name) * 2;
       place.x = lantern.start[0] + Math.sin(drift) * 2.2;

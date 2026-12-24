@@ -90,8 +90,8 @@ export function createQuestThingsView(scene, things, effects) {
         mesh.rotation.set(swims ? Math.sin(time * 1.1 + i) * 0.07 : 0, time * 0.2 + i, swims ? Math.cos(time * 0.9 + i * 2) * 0.07 : 0);
         const flicker = 0.93 + 0.07 * Math.sin(time * 9 + i * 3);
         light.value = lantern.light * flicker;
-        glow.material.opacity = Math.min(1, lantern.light * 1.2 + (swims ? 0.12 : 0)) * flicker * (0.25 + 0.75 * night);
-        glow.scale.setScalar((swims ? 2.2 : 3.4) + lantern.light);
+        glow.material.opacity = Math.min(1, lantern.light * 1.2 + (swims ? 0.25 : 0)) * flicker * (0.25 + 0.75 * night);
+        glow.scale.setScalar((swims ? 4.4 : 3.6) + lantern.light);
         if (lantern.state === 'flying' && isSparkling) effects.burst(place.copy(lantern.place).setY(lantern.place.y + 0.2), '#ffc861', 2, 0.5, 0.12, 0.9, 0.7);
       });
     },

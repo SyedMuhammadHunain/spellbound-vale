@@ -293,7 +293,10 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
     },
     // From now on this person stands still and talks to her; null: it is over.
     listen(id) {
-      if (listened && listened.id !== id && listened.mode === 'talk') Object.assign(listened, { mode: listened.looksAt ? 'work' : 'arrive', left: 6, point: null, feels: null });
+      if (listened && listened.id !== id && listened.mode === 'talk') {
+        Object.assign(listened, { mode: listened.looksAt ? 'work' : 'arrive', left: 6, point: null, feels: null });
+        if (listened.does === 'walk') toWork(listened, false); // was on the way somewhere
+      }
       listened = id ? by[id] : null;
       if (!listened) return;
       if (asked.includes(listened)) asked.splice(asked.indexOf(listened), 1);

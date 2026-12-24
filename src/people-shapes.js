@@ -48,6 +48,7 @@ export function createMould(names, bones) {
     // A body of the file: its corners keep their own shares.
     addBody({ position, normal: flat, joints, weights, region, shade, index }, { skirt, belly = 0, ...look }) {
       const tints = tintsOf(look);
+      const isSleeve = (i) => region[i] === 2 && bones.upperarm_l.x + 0.1 > Math.abs(position[i * 3] / 16000) && look.body === 'manPeasant'; // his shirt must not look through the coat
       const waist = bones.spine_01.y;
       const isHidden = (i) => skirt && region[i] === 3 && position[i * 3 + 1] / 16000 > waist - skirt[1] * 0.7; // legs under a skirt
       const first = data.position.length / 3;
@@ -60,7 +61,7 @@ export function createMould(names, bones) {
         const way = [flat[i * 3] / 127, (flat[i * 3 + 1] / 127) * (isNeck ? 0.3 : 1), flat[i * 3 + 2] / 127 + (isNeck ? 0.5 : 0)];
         const long = Math.hypot(...way) || 1;
         data.normal.push(...way.map((n) => n / long));
-        color.copy(palette[region[i]]).multiplyScalar(region[i] === 0 || region[i] === 7 ? 1 : shade[i] / 180);
+        color.copy(palette[isSleeve(i) ? 1 : region[i]]).multiplyScalar(region[i] === 0 || region[i] === 7 ? 1 : Math.max(0.6, shade[i] / 180));
         data.color.push(color.r, color.g, color.b);
         data.uv.push(...WHITE);
         for (let k = 0; k < 4; k++) {
@@ -346,12 +347,12 @@ function addClothes(mould, look, isNear) {
   const folds = (angle, down) => 1 + 0.055 * Math.sin(angle * 9) * down;
   if (skirt) {
     const [color, long, hem = color] = skirt;
-    mould.add(surface(sides, isNear ? 8 : 3, (u, v) => {
+    for (const [tint, from, to, rows] of [[color, 0, 0.9, isNear ? 7 : 3], [hem, 0.9, 1, 1]]) mould.add(surface(sides, rows, (u, v) => {
       const angle = u * Math.PI * 2;
-      const down = Math.min(1, v * 1.02);
+      const down = lerp(from, to, v);
       const r = lerp(0.15, 0.31, down ** 0.7) * folds(angle, down);
       return [Math.sin(angle) * r * (1 + belly * 0.15 * (1 - down)), waist + 0.01 - down * long, Math.cos(angle) * r * 0.92 - 0.02 + belly * 0.1 * (1 - down) * Math.max(0, Math.cos(angle))];
-    }).toNonIndexed(), (p) => (p.y < waist - long * 0.9 ? hem : color), hangs(waist, long));
+    }), tint, hangs(waist, long));
   }
   if (apron) {
     const [color, long, hasBib] = apron;
@@ -404,7 +405,6 @@ const TOOLS = {
   staff: (put) => { put(rod(0.018, 1.75, 7, 0.024), '#7a5334', -0.12); put(ball(0.045, 7), '#7a5334', 0.77); put(ball(0.024, 6), '#8fd0c8', 0.82); },
   spear: (put) => { put(rod(0.016, 2.1), WOOD, 0.05); put(new THREE.ConeGeometry(0.045, 0.24, 4), IRON, 1.21); put(ball(0.03, 6), '#c9553f', 1.07); },
   axe: (put) => { put(rod(0.016, 0.8), WOOD, 0.18); put(box(0.03, 0.15, 0.2), IRON, 0.5, [0, 0.07]); },
-  pin: (put) => { put(rod(0.032, 0.26, 9), '#d9b07a', 0.1); put(rod(0.014, 0.36, 6), WOOD, 0.1); },
   rod: (put) => { put(rod(0.016, 2.3, 5, 0.005), '#a8804a', 0.95); put(rod(0.0022, 1.5, 3), '#eef4f6', 2.08, [0, -0.75], [Math.PI / 2, 0, 0]); put(ball(0.022, 6), '#d8433b', 2.08, [0, -1.5]); },
   spoon: (put) => { put(rod(0.012, 0.42), WOOD, 0.12); put(ball(0.035, 7), WOOD, 0.35); },
 };

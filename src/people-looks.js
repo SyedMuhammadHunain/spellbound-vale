@@ -14,7 +14,7 @@ export const LOOKS = {
   pim: { body: 'manPeasant', tall: 0.95, broad: 1.12, belly: 1, skin: ROSY, hairColor: '#7a4a2c', hair: 'bald', beard: 'curled',
     colors: colors('#c98a2c', '#f6ead0', '#5a4a86', '#8f3a48', '#6a3f2a'), scarf: '#3f9f98', head: { jaw: 0.2, cheeks: 1, wide: 1.07, nose: 1.4 }, face: { eyes: '#4a78a8', eye: 0.95, blush: 0.6, brow: 1.1 } },
   // Strong arms, flour to the elbows
-  berta: { body: 'womanPeasant', tall: 0.99, broad: 1.12, belly: 0.35, skin: ROSY, hairColor: '#c2632c', hair: 'bun', hat: ['toque', '#fffaf0'], tool: 'pin',
+  berta: { body: 'womanPeasant', tall: 0.99, broad: 1.12, belly: 0.35, skin: ROSY, hairColor: '#c2632c', hair: 'bun', hat: ['toque', '#fffaf0'],
     colors: colors('#d8705a', '#fff4e2', '#6a4a3a', '#a84a3c', '#7a4a34'), skirt: ['#c9604e', 0.68, '#f3d9b0'], apron: ['#fff8ea', 0.52, true], head: { jaw: 0.24, cheeks: 0.9, wide: 1.04 }, face: { eyes: '#5f8a3f', blush: 0.6, lashes: true, mouth: 'smile', freckles: true } },
   // White over blue, it is the flour
   tomlin: { body: 'manPeasant', tall: 1.05, broad: 0.94, skin: FAIR, hairColor: '#efe6d6', hair: 'messy', hat: ['cap', '#f2ead8', '#5f86a8'], beard: 'moustache',

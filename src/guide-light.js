@@ -4,16 +4,16 @@ import * as THREE from 'three';
 const TALL = 46; // metres
 const GONE = 9; // metres; nearer than this it is not needed
 const FULL = 34;
-const COLOR = new THREE.Color('#ffca62');
+const COLOR = new THREE.Color('#ffc23d');
 
 // How strong it is so far away: nothing close by, and never glaring
 export const strengthAt = (far) => THREE.MathUtils.smoothstep(far, GONE, FULL);
 // How wide it is, so that it can still be seen from very far
-export const widthAt = (far) => 1.1 + far * 0.011;
+export const widthAt = (far) => 1.6 + far * 0.018;
 
 export function createGuideLight(scene) {
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
     uniforms: { color: { value: COLOR }, strength: { value: 0 }, time: { value: 0 } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
@@ -23,7 +23,7 @@ export function createGuideLight(scene) {
         float beam = exp(-side * side * 9.0) * 0.5 + exp(-side * side * 70.0) * 0.5;
         float up = smoothstep(0.0, 0.05, vAt.y) * pow(1.0 - vAt.y, 1.5);
         float drift = 0.88 + 0.12 * sin(vAt.y * 22.0 - time * 1.4 + sin(time * 0.6) * 2.0);
-        gl_FragColor = vec4(color * beam * up * drift * strength, 1.0);
+        gl_FragColor = vec4(color, min(1.0, beam * 1.15) * up * drift * strength);
         #include <colorspace_fragment>
       }`,
   });
@@ -49,7 +49,7 @@ export function createGuideLight(scene) {
       beam.rotation.y = Math.atan2(eyes.x - beam.position.x, eyes.z - beam.position.z);
       beam.scale.set(widthAt(far), TALL + far * 0.12, 1);
       material.uniforms.time.value += dt;
-      material.uniforms.strength.value = shown * (0.75 - night * 0.35);
+      material.uniforms.strength.value = shown * (0.8 - night * 0.35);
     },
   };
 }

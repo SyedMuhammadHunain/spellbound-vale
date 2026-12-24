@@ -10,7 +10,7 @@
 #talk .next { position: absolute; right: .9em; bottom: .75em; font-size: .8em; animation: nudge .9s ease-in-out infinite alternate; }
 #talk.waits .next { display: none; }
 #talk kbd { display: inline-block; min-width: 1.6em; padding: 0 .4em .08em; border: .1em solid #3b2312; border-radius: .32em .4em .36em .3em; background: #fff8e0; box-shadow: 0 .14em 0 #3b2312; font: 700 .92em/1.4 var(--serif); text-align: center; }
-#goal { position: fixed; right: 1.2em; top: 1.1em; max-width: min(27em, 42vw); padding: 0 .2em; font-size: clamp(14px, .5rem + 7px, 22px); text-align: right; line-height: 1.3; color: #fff6dc; text-shadow: 0 0 .25em #2a1206, 0 0 .5em #2a1206, 0 .08em .1em #2a1206; opacity: 0; transition: opacity .5s; }
+#goal { position: fixed; right: 0; top: .7em; max-width: min(30em, 46vw); padding: .4em 1.2em .5em 3.4em; background: linear-gradient(90deg, #1a0d0800, #1a0d0888 30%); font-size: clamp(14px, .5rem + 7px, 22px); text-align: right; line-height: 1.3; color: #fff6dc; text-shadow: 0 0 .25em #2a1206, 0 0 .5em #2a1206, 0 .08em .1em #2a1206; opacity: 0; transition: opacity .5s; }
 #goal.shown { opacity: 1; }
 #goal b { display: block; font-size: .86em; font-weight: 700; color: #ffd98a; }
 #goal.done b { font-size: 1.25em; }
