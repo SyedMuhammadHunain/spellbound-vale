@@ -141,8 +141,8 @@ While the tower, wheel, fountain or a sign is broken it stands still. Healed, it
 - [x] Every new thing breaks and heals, and wood burns
 - [x] All 12 mixes of time and weather look right; all old tests pass
 - [ ] At least 45 FPS in normal play, and 35 for a short time in big explosions
-      (measured on 2026-12-24: normal play 52 to 61 and up to three blasts 38 or more, but five blasts
-      that bring down five whole houses fall to 29 for a few seconds)
+      (measured on 2026-12-24: normal play mostly 48 to 61, the lowest second 44 above the roofs; two
+      blasts 41 or more, three 34 to 38; five that bring down five whole houses fall to 27 to 29 for some seconds)
 - [ ] By the owner: the town is inviting, and does not look like a grid
 
 ## Boundaries
