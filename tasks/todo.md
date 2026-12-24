@@ -1,38 +1,43 @@
-# Kaam: Zinda larki (V2, hissa 13)
+# Kaam: Pani aur khet (V2, hissa 14)
 
-Source spec: `SPEC-living-girl.md`.
+Source spec: `SPEC-water-fields.md`.
 
-**Tarteeb:** kapron ka masla → harkatein aur chaal → chari → roshni aur icons → aakhri checks. Sab se bara khatra (jism ka kapron se nikalna) sab se pehle.
+**Tarteeb:** lehrein → nehr aur pul → pani ke jawab → khet → farm aur kunwein → aakhri checks. Do bare khatre (lehrein jo physics aur tasveer mein aik hon, aur hazaron paudhon ki raftaar) apne apne phase mein sab se pehle.
 
-## Phase 1: Kapre aur jism
-- [x] **1. Jism kabhi bahar na nikle.** Pehle test jo har harkat ke darjanon lamhon mein taang, joota, baazu aur baal dhoondta hai (aaj wo fail hoga), phir chogay ki roktham rings ke beech bhi; kinara kone na banaye. Check: 0 nuqta bahar: chalna, daurna, side, ulta, dhalan, urna, jharoo, toofan, girna. Files: `girl-clothes.js`, `girl.js`, tests. Pehle: koi nahi
-- [x] **2. Naye kapre aur theek jism.** Fold, halka andar ka skirt, collar, latakti patti, sunehri kaam, cape ka clasp; pajama; gardan aur kandhon mein koi khali jagah nahi. Check: samne, side, peeche aur neeche se tasveer; wahi larki lage. Files: `girl-clothes.js`, `girl.js`, tests. Pehle: 1
-- [x] **3. Geele aur barfeele kapre.** Baarish mein aahista gehre aur bhari, barf mein topi aur kandhon par safedi jo daurne se jhare. Files: `girl-clothes.js`, `paint.js`, tests. Pehle: 2
+## Phase 1: Lehrein aur nehr
+- [ ] **1. Asli lehrein.** Aik hi formula se pani ki oonchai, physics aur tasveer dono ke liye; jheel ke beech mein oonchi, kinare par choti; hawa aur barish mein 25 cm tak; talab sirf halka hilte hain. Check: kashti aur lakri usi lehr par jo nazar aati hai; raftaar purani ke saath naapi. Files: `waves.js` (nayi), `ground.js`, `water.js`, `physics.js`, tests. Pehle: koi nahi
+- [ ] **2. Nehr behti hai.** Taqreeban 170 m, jheel se jheel tak, do chote qadam; raaste ke darakht aur pathar hatein. Check: sirf neeche jati hai, kisi gaon ko nahi chhooti, seb shuru se aakhir tak behta hai. Files: `river.js`, `river-view.js`, `ground.js`, `land.js`, tests. Pehle: 1
+- [ ] **3. Pathar ke kinare aur do pul.** Kai wale kinare, do jagah seerhiyan, sarkande; pathar ka mehrab wala pul aur lakri ka pul. Check: wo upar se chalti aur neeche se guzarti hai; pul kat-te, jalte (lakri) aur theek hote hain. Files: `canal.js` (nayi), `building-parts.js`, `buildings.js`, `sleepers.js`, tests. Pehle: 2
 
-- [x] **Checkpoint A:** 300 tasveeron mein jism bahar nahi; purani aur nayi raftaar. Kaam nahi rukega.
+- [ ] **Checkpoint A:** din, raat, barish aur barf ki tasveerein; pul par raftaar. Kaam nahi rukega.
 
-## Phase 2: Chaal aur harkatein
-- [x] **4. Harkaton ka pack.** `Universal Animation Library[Standard].zip` download (15 MB, project se bahar), andar ki harkaton ki list, kaam ki harkatein `girl.glb` mein (1 MB tak izafa), license file. Jo na mile wo code se. Check: purani 5 harkatein waisi hi. Files: `girl.glb`, `LICENSE.txt`, tests. Pehle: koi nahi
-- [x] **5. Chaar raftaarein.** `C` aahista (1.6 m/s), `WASD` 6, `Shift` 11, 1.5 s baad 14: aage jhukna, hawa ki lakeerein, dhool ya chheente. Check: paon na phislein; button ka jawab foran. Files: `player.js`, `girl.js`, `hint.js`, tests. Pehle: 1, 4
-- [x] **6. Khari hui bhi zinda.** Saans, wazan badalna, idhar udhar dekhna, topi, baal; palkein aur muskurahat. Mor par jhukna, rukte hue phisalna, utar kar ghutne morna. Check: kisi bhi button par foran khatam. Files: `girl-moves.js` (nayi), `girl.js`, `face.js`, tests. Pehle: 5
-- [x] **7. Dunya ko jawab.** Toofan mein topi pakarna, baarish mein upar dekhna, barf mein baazu malna, tote ko dekhna, dhamake se munh morna, gehre pani mein baazu uthana. Files: `girl-moves.js`, `main.js`, tests. Pehle: 6
+## Phase 2: Pani jawab deta hai
+- [ ] **4. Bahao aur rang.** Bahao larki ko 0.7 m/s tak dhakele, gir jaye to le jaye; saaf darjon mein rang, aasman ki roshni, kinare par safed lakeer aur geeli ret. Check: wo hamesha bahao ke khilaf chal sake. Files: `player.js`, `physics.js`, `water.js`, `river-view.js`, tests. Pehle: 2
+- [ ] **5. Us ke peeche lehr.** Chalne par V lehr aur chheente, neeche urne par phuwar ki lakeer. Files: `waves.js`, `water.js`, `main.js`, tests. Pehle: 1
+- [ ] **6. Jadoo aur pani.** Dhamake ki gol lehr jo cheezein uthaye aur kamzor ho; hawa se phuwar, bijli ki shaakhein, slash ki lakeer. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `waves.js`, `spells.js`, `effects.js`, tests. Pehle: 5
+- [ ] **7. Pani ke upar.** Kamal ke phool jo raat ko band hon aur us se hatein, do kashtiyan, pattay jo konon mein jama hon. Files: `lilies.js` (nayi), `falling-leaves.js`, `canal.js`, tests. Pehle: 3, 5
 
-## Phase 3: Chari
-- [x] **8. Chari haath mein.** Dono view, ungliyan us ke gird; webcam ke haath ki jagah aur ghumao; paanch jadoo nok se, har aik ki apni harkat; girte aur urte hue bhi haath mein. Check: jadoo ka asar, pahunch aur waqt wahi. Files: `wand.js` (nayi), `hand-model.js`, `girl.js`, `spells.js`, tests. Pehle: 1
-- [x] **9. Slash par chari hat jaye.** `6` ya chutki par 0.2 s mein chingariyan, khali haath, slash ke baad wapas. Check: slash ke saare purane tests bina badle pass. Files: `wand.js`, `hand-model.js`, `main.js`, tests. Pehle: 8
+- [ ] **Checkpoint B:** har jadoo pani par, dono view, raftaar. Kaam nahi rukega.
 
-- [x] **Checkpoint B:** har jadoo dono view mein, tasveerein aur raftaar. Kaam nahi rukega.
+## Phase 3: Khet
+- [ ] **8. Crops Pack.** Pehle license (CC0) aur size (13.4 MB) dobara dekhna, phir project se bahar download; andar ki list, game ki roshni mein tasveer, kaam ke paudhe halke kar ke aik file mein; jo na mile wo code se. Check: 1 MB tak izafa, license file. Files: `crops.bin` (nayi), `LICENSE.txt`, `index.html`, tests. Pehle: koi nahi
+- [ ] **9. 10 se 12 khet.** Seedhi qataarein, kam se kam 10 qisam, do teen umrein; hawa ki lehr, larki ke guzarne par jhukna; paas poore, door sada. Check: pani, raaste ya deewar mein koi paudha nahi; khet ke beech 45+ FPS. Files: `fields.js`, `crops.js` (nayi), `land.js`, `meadow.js`, tests. Pehle: 2, 8
+- [ ] **10. Katna, jalna, ugna.** Slash saaf qataar kaate; sookhi gandum aur makai jale, hari sirf kali ho; aag raaste, pani aur barish par ruke; heal se chote se bare. Check: heal ke baad har paudha wapas. Files: `crops.js`, `fields.js`, `spells.js`, tests. Pehle: 9
+- [ ] **11. Urti sabziyan.** Hawa aur dhamake se nikalti, lurhakti, phat-ti aur nehr mein behti hain; ginti ki hadd. Files: `vegetables.js` (nayi), `physics.js`, `spells.js`, tests. Pehle: 10
+- [ ] **12. Kheton ki zindagi.** Kachay raaste, baarein, phal ke darakht, do scarecrow, titliyan, tote; barish mein naliyon mein pani, barf mein safed qataarein. Files: `fields.js`, `things.js`, `butterflies.js` (nayi), `parrots.js`, tests. Pehle: 9
 
-## Phase 4: Roshni, icons aur aakhir
-- [x] **10. Zinda roshni.** Nok par ya ungli par: sholay, bijli, ghere, hawa, pattay, sunehri zarre; haath hilane par lakeer; jadoo tayyar na ho to madham, raat ko tez. Files: `tip-glow.js` (nayi), `hand-model.js`, `girl.js`, tests. Pehle: 9
-- [x] **11. Chhe naye icons.** Roshni aur saaye ke saath; chuna hua hilta hai, tayyar hone par chamak. Check: 40 pixel par aasman, barf aur raat ke upar pehchane jayen. Files: `icons.js`, `style.css`, `menu.js`, tests. Pehle: koi nahi
-- [x] **12. Raftaar aur docs.** 1080p, camera ke saath, third person: bagh aur jungle 45+; 1 MB tak izafa; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
+- [ ] **Checkpoint C:** jalta khet aur paanch dhamake, 35+ FPS. Kaam nahi rukega.
 
-- [ ] **Checkpoint C:** aap khelen: kapre theek hain? Chari aur slash asli webcam se aaram se chalte hain? Larki zinda lagti hai?
+## Phase 4: Farm aur aakhir
+- [ ] **13. Farm aur teen kunwein.** Farm ghar, barn, shed, lakri aur sheeshe ka greenhouse, sabzi ki tokriyan, raasta; do nayi qisam ke kunwein, paas jane par balti bhar kar aaye, dhamake par pani uchhle. Check: sab tootta aur theek hota hai. Files: `villages.js`, `buildings.js`, `things.js`, `paths.js`, tests. Pehle: 9
+- [ ] **14. Raftaar aur docs.** 1080p, camera ke saath, dono view: pul, khet, jheel, bagh aur jungle 45+; build sirf localhost se baat kare; `SPEC.md` aur naqsha update. Pehle: sab
 
-Har kaam mein: pehle test, phir code, saare 539 purane tests aur build, tasveer, alag commit. Push nahi.
+- [ ] **Checkpoint D:** aap khelen: pani zinda aur khoobsurat hai? Khet bare lagte hain? Pul par khare ho kar hawa ka jadoo kaisa lagta hai?
+
+Har kaam mein: pehle test, phir code, saare 596 purane tests aur build, tasveer, alag commit. Push nahi.
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
+- [ ] **Zinda larki:** aap khelen: kapre theek hain? Chari aur slash asli webcam se aaram se chalte hain? Larki zinda lagti hai?
 - [ ] **Pahar aur abshar:** aap khelen: kya pahar zinda lagte hain? Abshar khoobsurat hai? Choti tak chalna mazedar hai?
 - [ ] **Zinda qudrat:** aap khelen: kya dunya zinda lagti hai? Tote khoobsurat hain? Barf aur barish ki raftaar theek hai?
 - [ ] **Anime polish:** aap khelen: kya ab sari dunya anime jaisi lagti hai?
