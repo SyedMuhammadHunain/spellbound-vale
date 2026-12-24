@@ -89,7 +89,7 @@
 #start:not(.playing) .waiting, #start.playing .choices { display: none; }
 .waiting { margin-top: 2.4rem; gap: 1rem; }
 
-.page article { display: grid; grid-template-columns: 4.7rem 1fr 7.6rem; align-items: center; gap: .9rem; height: 5.35rem; border-bottom: .07rem solid #3b231240; }
+.page article { display: grid; grid-template-columns: 4.7rem 1fr 8.4rem; align-items: center; gap: .9rem; height: 5.35rem; border-bottom: .07rem solid #3b231240; }
 .page article:last-of-type { border: 0; }
 .seal { width: 4.5rem; height: 4.5rem; filter: drop-shadow(.08rem .16rem .12rem #2a120699); }
 .seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -157,4 +157,4 @@ article figcaption { margin-top: -.1rem; font: italic .84rem/1.05 var(--serif); 
 @keyframes bubble { from { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
 .calm #start :is(.book, .plaque, .ribbon), .calm#start { transition: none; }
 .calm #start.playing:not(.hidden) .book, .calm .front::after { animation: none; }
-.calm .drawing [class], .calm .drawing path { animation: none !important; }
+.calm .drawing * { animation: none !important; }

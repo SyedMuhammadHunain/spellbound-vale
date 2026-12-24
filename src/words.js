@@ -15,11 +15,11 @@ export const SPELL_WORDS = {
     hints: { camera: 'Hold your thumb up', keys: CLICK } },
   slash: { name: 'Slash', sign: 'Pinch, pull, let go', about: 'Cuts all that is on your line.',
     hints: { camera: 'Pinch, pull a line, then let go', keys: 'Hold, draw a line, then let go' } },
-  ice: { name: 'Ice', sign: 'Thumb, first and last finger', about: 'Freezes all. The next hit breaks it.',
+  ice: { name: 'Ice', sign: 'Thumb and two fingers', about: 'Freezes all. The next hit breaks it.',
     hints: { camera: 'Hold up thumb, first and little finger', keys: CLICK } },
   hole: { name: 'Black Hole', sign: 'Thumb down', about: 'Pulls all in. Nothing comes back.',
     hints: { camera: 'Hold your thumb down', keys: CLICK } },
-  ball: { name: 'Purple Ball', sign: 'Choose it, then open hand', about: 'Grows, then flies through everything.',
+  ball: { name: 'Purple Ball', sign: 'After 9: open hand', about: 'Grows, then flies through everything.',
     hints: { camera: 'Show your open hand', keys: CLICK } },
 };
 
