@@ -1,6 +1,6 @@
 // Walking, flying and looking around.
 import * as THREE from 'three';
-import { groundHeight, TOWERS } from './ground.js';
+import { flowAt, groundHeight, TOWERS, waterAt, waterHeight } from './ground.js';
 import { createFlight } from './flight.js';
 import { createHand } from './hand-model.js';
 
@@ -13,6 +13,8 @@ const RUSH_SPEED = 14; // the fast run
 const RUSH_AFTER = 1.5; // seconds of running
 const RUSH_TIME = 0.8; // from the run to the fast run
 const PACE_CHANGE = 12; // how quickly she gets to another speed
+const PUSH_MOST = 0.7; // metres per second; so fast does a stream take her along while she stands
+const PUSH_DEPTH = 0.7; // metres of water that push with all their strength
 const LOOK_SPEED = 0.0022;
 const TURN_PACE = 15; // how quickly she turns to where the player looks
 const MOVES_FROM = 1; // metres per second; slower than this she counts as still
@@ -50,6 +52,7 @@ export function createPlayer(camera, physics) {
   let isStrolling = false;
   let runFor = 0; // seconds she has been running
   const going = new THREE.Vector3(); // over the ground, in metres per second
+  const drift = new THREE.Vector3(); // how the stream pushes her
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
@@ -77,6 +80,13 @@ export function createPlayer(camera, physics) {
     const { moved, isOnGround } = walker.fly(motion, dt);
     eyes.y += moved.y;
     if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround);
+  }
+
+  function feelStream({ x, y, z }) {
+    const water = waterAt(x, z);
+    const flow = water && flowAt(x, z);
+    const share = flow ? THREE.MathUtils.clamp((waterHeight(water) - y) / PUSH_DEPTH, 0, 1) : 0;
+    drift.set(share && flow.x, 0, share && flow.z).clampLength(0, PUSH_MOST).multiplyScalar(share);
   }
 
   // How fast she wants to go on the ground, in metres per second
@@ -155,7 +165,10 @@ export function createPlayer(camera, physics) {
         going.lerp(move, 1 - Math.exp(-dt * PACE_CHANGE));
         if (!isWalking && going.length() < 0.1) going.set(0, 0, 0);
       }
-      if (!isInAir && !body) walker.move(going.x * dt, going.z * dt, dt);
+      if (!isInAir && !body) {
+        feelStream(walker.feet);
+        walker.move((going.x + drift.x) * dt, (going.z + drift.z) * dt, dt);
+      } else drift.set(0, 0, 0);
       const { feet } = walker;
       if (rise < 1) {
         // The view follows her softly, and does not tumble with her.
@@ -167,6 +180,8 @@ export function createPlayer(camera, physics) {
       }
       if (dt > 0) velocity.subVectors(feet, before).divideScalar(dt);
       if (!isInAir) velocity.y = 0;
+      const pushed = drift.length();
+      if (pushed > 0) velocity.addScaledVector(drift, -THREE.MathUtils.clamp(velocity.dot(drift) / pushed, 0, pushed) / pushed); // her legs do not walk with it
       eyes.x = feet.x;
       eyes.z = feet.z;
       eyes.y += (feet.y + EYE_HEIGHT - eyes.y) * (1 - Math.exp(-dt * 14)); // steps feel soft

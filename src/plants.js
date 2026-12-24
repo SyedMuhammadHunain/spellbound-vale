@@ -2,6 +2,7 @@
 // keeps its place in the world, and one that is left behind stands up again ahead.
 import * as THREE from 'three';
 import { createTexture, extend } from './ground-shader.js';
+import { WET_SHORE } from './waves.js';
 import { MAP_SIZE } from './land.js';
 import { LAND_CELL, LAND_SIZE } from './ground.js';
 import { createMeadow, FLOWER_NAMES, PICTURED, SCAR_SIZE } from './meadow.js';
@@ -346,14 +347,15 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
 
     // The ground between the plants: the same colour, the same wind, the same scars
     landMaterial: extend(createPaint({}), uniforms, {
-      vertexHead: 'varying vec2 place;',
-      replaceInVertex: { begin_vertex: 'vec3 transformed = position; place = position.xz;' },
-      fragmentHead: 'varying vec2 place;',
+      vertexHead: 'varying vec2 place; varying float up;',
+      replaceInVertex: { begin_vertex: 'vec3 transformed = position; place = position.xz; up = position.y;' },
+      fragmentHead: `varying vec2 place; varying float up; ${WET_SHORE}`,
       weather: 'puddles',
       replaceInFragment: {
         color_fragment: `
           vec4 ground = texture2D(colorMap, onMap(place));
           diffuseColor.rgb = ground.rgb * (1.0 + gustAt(place) * ground.a * 0.16);
+          diffuseColor.rgb *= 1.0 - 0.3 * wetShoreAt(place, up);
           diffuseColor.rgb = mix(BURNT, diffuseColor.rgb, 0.15 + 0.85 * texture2D(scarMap, onScars(place)).g);`,
       },
     }),

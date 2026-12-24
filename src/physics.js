@@ -48,6 +48,7 @@ const STEP_UP = 0.65; // one block of a tower can simply be walked onto
 const LIMP_SPRING = 25; // how much her joints pull back to how she stood
 const LIMP_BACK = 30; // how quickly a leg turned too far comes back, for each radian
 const HIPS_TAKE = 0.8; // the share of that which turns her hips instead of the leg
+const LIMP_FLOATS = 1.05; // of her weight, which the water of a stream bears
 const LIMP_DAMPING = 6;
 const LIMP_FASTEST = 22;
 const LIMP_TUMBLE = 0.13; // she lands on her back or front, not on her head
@@ -179,6 +180,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     body.to = { position: position.clone(), rotation: rotation.clone() };
     body.anchor = position.clone(); // where it was when it last really moved
     body.calmFor = 0;
+    body.height = body.usual = position.y; // over the wave, if it floats: now, and most of the time
     body.rides = null; // how high the wave below it was, if it floats on a lake
     moving.add(piece);
     land.need(position.x, position.z, LAND_UNDER);
@@ -338,15 +340,21 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   const floatsFreely = (piece, { x, y, z }) => (
     materialOf(piece) !== 'stone' && !flowAt(x, z) && y - groundHeight(x, z) > Math.min(piece.radius ?? 0.5, 0.5) + 0.05);
 
-  // What rests on a lake costs the engine nothing. It is only lifted with the waves.
+  // What rests on a lake costs the engine nothing. Only its picture is lifted with the waves, because moving the body would wake it.
   function ride(body) {
-    const { rigid, from, to } = body;
+    const { from, to } = body;
     const { x, z } = to.position;
     const wave = waveHeight(waterAt(x, z), x, z);
     to.position.y += wave - body.rides;
-    body.rides = wave;
     from.position.copy(to.position);
-    rigid.setTranslation(to.position, false);
+    body.rides = wave;
+    body.isLifted = true;
+  }
+
+  // Something has touched it: the body goes to where it is seen.
+  function stopRiding(body) {
+    body.isLifted = false;
+    body.rigid.setTranslation(body.to.position, true);
   }
 
   // The waterfall takes everything down with it, and puts out fire.
@@ -540,6 +548,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       const pond = waterAt(x, z);
       const isWet = Boolean(pond) && after.position.y < waveHeight(pond, x, z);
       if (pond) slowInWater(limb, after.position, isWet ? 1 : 0);
+      if (isWet && flowAt(x, z)) rigid.applyImpulse({ x: 0, y: -GRAVITY * LIMP_FLOATS * rigid.mass() * STEP, z: 0 }, true); // a stream carries her, she does not lie on its bed
       carryDown(rigid, null, after.position);
     }
   }
@@ -575,6 +584,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         if (body.rides !== null) ride(body);
         continue;
       }
+      if (body.isLifted) stopRiding(body);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       noticeHit(rigid, body.before, []);
@@ -586,7 +596,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       body.before.copy(rigid.linvel());
       to.position.copy(rigid.translation());
       to.rotation.copy(rigid.rotation());
-      // On a lake only what it does besides going up and down with the waves counts.
+      // On a lake only what it does besides going up and down with the waves counts. It may rest where it floats, not while it bobs or dives.
+      const height = to.position.y - (wave ?? 0);
+      const bob = Math.abs(height - body.height) / STEP;
+      body.usual += (height - body.usual) * (wave === null ? 1 : STEP);
+      body.isBobbing = wave !== null && (bob > 0.2 || Math.abs(height - body.usual) > 0.03);
+      body.height = height;
       const away = Math.hypot(body.anchor.x - to.position.x, wave === null ? body.anchor.y - to.position.y : 0, body.anchor.z - to.position.z);
       body.rides = wave;
       if (away > TREMBLE) {
@@ -597,7 +612,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (body.calmFor < TREMBLE_TIME) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
     }
     stillTime = fastest < STILL ? stillTime + STEP : 0;
-    if (stillTime > 1) for (const { body } of moving) body.rigid.sleep();
+    if (stillTime > 1) for (const { body } of moving) if (!body.isBobbing) body.rigid.sleep();
   }
 
   // Pictures come between two steps, so draw the pieces between two places.

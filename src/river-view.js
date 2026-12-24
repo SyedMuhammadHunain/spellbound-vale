@@ -1,11 +1,12 @@
 // Draws the running water: ribbons that follow the river. The pattern on them travels with the stream.
 import * as THREE from 'three';
 import { lightDirection } from './day.js';
-import { courses, pondAt, shoreDistance, smooth } from './ground.js';
+import { courses, pondAt, PONDS, shoreDistance, smooth } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
 
 const ACROSS = 6; // parts of the ribbon from bank to bank
+const MOUTH = 8; // metres before a lake where the canal begins to rise or sink to it
 const OVER = 0.5; // metres it reaches into the banks
 
 function ribbonGeometry(row) {
@@ -13,12 +14,14 @@ function ribbonGeometry(row) {
   row.forEach(({ x, z, dx, dz, level, half, travel, slope, speed, isBuilt }, i) => {
     const still = pondAt(x, z); // it gets lost in the pool and in the lake
     const seen = still ? 1 - smooth(shoreDistance(still, x, z) / (still.wobble ? 11 : 5)) : 1;
+    const lake = isBuilt && PONDS.find((pond) => shoreDistance(pond, x, z) > -MOUTH);
+    const height = lake ? level + (lake.height + 0.045 - level) * smooth(1.5 + shoreDistance(lake, x, z) / MOUTH) : level + (still ? 0.03 : 0); // it runs out over the lake
     for (let k = 0; k <= ACROSS; k++) {
       const side = (k / ACROSS) * 2 - 1;
       const off = side * (half + (isBuilt ? -0.2 : OVER)); // a wall hides its edge
-      position.push(x - dz * off, level + (still ? 0.03 : 0), z + dx * off);
+      position.push(x - dz * off, height, z + dx * off);
       normal.push(0, 1, 0);
-      stream.push(off, travel, (Math.abs(off) / half) * (isBuilt ? 0.82 : 1), seen); // little foam along a straight wall
+      stream.push(off, travel, (Math.abs(off) / half) * (isBuilt && !still ? 0.82 : 1), seen); // little foam along a straight wall
       white.push(Math.min(1, Math.max(0, slope * 6 - 0.35) + Math.max(0, speed - 1.5) * 0.35));
       if (i === 0 || k === 0) continue;
       const n = i * (ACROSS + 1) + k;
@@ -42,6 +45,13 @@ export const BUMPS = `
     return mix(mix(dropDice(cell), dropDice(cell + vec2(1.0, 0.0)), t.x), mix(dropDice(cell + vec2(0.0, 1.0)), dropDice(cell + 1.0), t.x), t.y);
   }`;
 
+// Clear steps of colour with soft edges, as in a painting
+export const STEPS = `
+  float inSteps(float value) {
+    float part = clamp(value, 0.0, 1.0) * 4.0;
+    return (floor(part) + smoothstep(0.3, 0.7, fract(part))) / 4.0;
+  }`;
+
 export function createRiverView(scene, groundUniforms, glint) {
   const material = extend(createPaint({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { ...groundUniforms, sun: { value: lightDirection }, glint: { value: glint } }, {
     weather: 'water',
@@ -53,7 +63,8 @@ export function createRiverView(scene, groundUniforms, glint) {
       varying vec4 flow;
       varying float wild;
       varying vec3 spot;
-      ${BUMPS}`,
+      ${BUMPS}
+      ${STEPS}`,
     replaceInFragment: {
       color_fragment: `
         float gone = flow.y - time;
@@ -62,7 +73,7 @@ export function createRiverView(scene, groundUniforms, glint) {
         vec3 toEye = normalize(cameraPosition - spot);
         float flatness = pow(1.0 - max(toEye.y, 0.0), 3.0);
         float deep = 1.0 - flow.z * flow.z;
-        vec3 water = mix(vec3(0.2, 0.74, 0.68), vec3(0.05, 0.45, 0.66), smoothstep(0.15, 0.95, deep));
+        vec3 water = mix(vec3(0.22, 0.8, 0.71), vec3(0.04, 0.42, 0.66), inSteps(deep * 1.05 + 0.12 * (bend / 1.4 - 0.5)));
         water = mix(water, vec3(0.36, 0.7, 0.93), flatness * 0.5);
         water += vec3(0.1, 0.16, 0.15) * smoothstep(0.56, 0.62, streaks);
         float lap = 0.86 + 0.09 * bumps(vec2(gone * 1.6, sign(flow.x) * 7.0)) + 0.04 * sin(gone * 3.0);

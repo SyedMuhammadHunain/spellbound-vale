@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { createHouse, createTower } from '../src/buildings.js';
 import { forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
-import { chance, groundHeight, HOUSES, PONDS, TOWERS, WALK_RADIUS } from '../src/ground.js';
+import { canalSites } from '../src/canal.js';
+import { chance, groundHeight, HOUSES, PONDS, riverAt, TOWERS, WALK_RADIUS } from '../src/ground.js';
 import { createPhysics } from '../src/physics.js';
 
 const listeners = {};
@@ -297,4 +298,62 @@ test('moving or casting turns her to the camera within 0.3 s, the short way roun
       assert.ok(most < Math.PI + 0.1, 'not the long way');
     }
   }
+});
+
+// In the canal, away from the bridges
+const inCanal = (player) => {
+  player.feet.set(173.6, 0, -54.2);
+  const { flow } = riverAt(player.feet.x, player.feet.z);
+  player.feet.y = groundHeight(player.feet.x, player.feet.z) + 0.05;
+  const start = player.feet.clone();
+  const speed = Math.hypot(flow.x, flow.z);
+  return { upstream: Math.atan2(flow.x, flow.z), gone: () => ((player.feet.x - start.x) * flow.x + (player.feet.z - start.z) * flow.z) / speed };
+};
+
+test('the stream pushes her softly, and she does not seem to walk', () => {
+  const { player, play } = createGame();
+  const { gone } = inCanal(player);
+  play(3, (time) => { if (time > 0.5) assert.ok(Math.hypot(player.velocity.x, player.velocity.z) < 0.15); });
+  assert.ok(gone() > 1 && gone() < 2.2, `${gone()} m in 3 s`);
+});
+
+test('she can always walk against the stream, even slowly', () => {
+  for (const slowly of [false, true]) {
+    const { player, play, press, lookTo } = createGame();
+    const { gone, upstream } = inCanal(player);
+    if (slowly) player.changePace();
+    lookTo(upstream, 0); // she looks along -z at 0, against the flow
+    press('KeyW');
+    play(1.5);
+    assert.ok(gone() < (slowly ? -0.8 : -4), `${gone()} m`);
+  }
+});
+
+test('no stream pushes her in a lake, on land or on a bridge', () => {
+  for (const [x, z] of [[PONDS[4].x, PONDS[4].z], [30, 30]]) {
+    const { player, play } = createGame();
+    player.feet.set(x, groundHeight(x, z), z);
+    play(1);
+    const { x: x0, z: z0 } = player.feet;
+    play(2);
+    assert.ok(Math.hypot(player.feet.x - x0, player.feet.z - z0) < 0.05);
+  }
+  const [bridge] = canalSites();
+  const { player, play } = createGame([bridge.create()]);
+  player.feet.set(bridge.x, bridge.y + 2.1, bridge.z);
+  play(2);
+  assert.ok(player.feet.y > bridge.y + 1);
+  assert.ok(Math.hypot(player.feet.x - bridge.x, player.feet.z - bridge.z) < 0.1);
+});
+
+test('knocked over in the stream, she is carried along', () => {
+  const { player, physics, play } = createGame();
+  const { gone } = inCanal(player);
+  const at = (y) => player.feet.clone().setY(player.feet.y + y);
+  player.goLimp(physics.addLimpBody([
+    { from: at(0.4), to: at(0.4).add({ x: 0.5, y: 0, z: 0 }), radius: 0.15, mass: 30 },
+    { from: at(0.4), to: at(0.4).add({ x: -0.7, y: 0, z: 0 }), radius: 0.1, mass: 20, parent: 0, joint: at(0.4) },
+  ], new THREE.Vector3(0, 0, 0)));
+  play(1.2);
+  assert.ok(gone() > 0.6, `${gone()} m`);
 });

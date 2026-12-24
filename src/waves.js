@@ -1,5 +1,5 @@
 // The waves on lakes and ponds. Physics and picture ask the same formula, so things float on the waves that are seen.
-import { shoreDistance, smooth, waterHeight } from './ground.js';
+import { PONDS, shoreDistance, smooth, waterHeight } from './ground.js';
 
 // Swells that run over each other. long: metres from crest to crest, angle: where they go, share: how high they are.
 const SWELLS = [
@@ -60,6 +60,18 @@ export const SWELL = `
     angle = dot(place, vec2(${f(x)}, ${f(z)})) - waveTime * ${f(speed)};
     sum += ${f(share)} * vec3(vec2(${f(x)}, ${f(z)}) * cos(angle) * (1.0 + ${f(2 * PEAK)} * sin(angle)), sin(angle) + ${f(PEAK)} * (sin(angle) * sin(angle) - 0.5)).xzy;`).join('')}
     return sum * waveSize;
+  }`;
+// Where waves have just run up the shore, the sand is dark for a moment. Gives 1 there.
+const lakes = PONDS.filter((pond) => pond.wobble);
+export const WET_SHORE = `
+  float wetShoreAt(vec2 place, float up) {
+    float wet = 0.0;
+    ${lakes.map((pond) => `
+    if (abs(place.x - ${f(pond.x)}) < ${f(pond.r * 1.4)} && abs(place.y - ${f(pond.z)}) < ${f(pond.r * 1.4)}) {
+      float reach = ${f(waterHeight(pond) + 0.13)} + 0.04 * sin(time * 1.3 + ${f(pond.x)} - 0.9) + 0.03 * sin(place.x * 0.9 + 1.7 * sin(place.y * 0.6)); // a little after the wave
+      wet = 1.0 - smoothstep(reach - 0.015, reach + 0.015, up);
+    }`).join('')}
+    return wet;
   }`;
 export const swellUniforms = { waveTime: waves.time, waveSize: waves.height };
 export const lapOf = lap;

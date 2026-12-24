@@ -4,7 +4,7 @@ import { lightDirection } from './day.js';
 import { pondRadius, PONDS, waterAt, waterHeight } from './ground.js';
 import { extend } from './ground-shader.js';
 import { createPaint } from './paint.js';
-import { createRiverView } from './river-view.js';
+import { createRiverView, STEPS } from './river-view.js';
 import { lapOf, SWELL, swellShare, swellUniforms, updateWaves } from './waves.js';
 
 const RING_COUNT = 12;
@@ -55,6 +55,7 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
       uniform vec3 glint;
       uniform float path;
       uniform float rain;
+      ${STEPS}
       // Small rings where drops fall: one after the other in every cell
       float dropsAt(vec2 at) {
         vec2 cell = floor(at);
@@ -91,7 +92,8 @@ function createWaterMaterial(groundUniforms, glint, path, rain) {
         vec3 wave = swellAt(spot.xz) * swellHere;
         vec3 crest = normalize(vec3(-wave.x, 1.0, -wave.z));
         float flatness = pow(1.0 - clamp(dot(toEye, normalize(crest * vec3(2.0, 1.0, 2.0))), 0.0, 1.0), 3.0);
-        vec3 water = mix(vec3(0.16, 0.72, 0.66), vec3(0.03, 0.38, 0.62), smoothstep(0.1, 1.5, deep));
+        float shade = inSteps(0.6 * min(deep / 1.4, 1.0) + 0.42 * swellHere + 0.02 * sin(spot.x * 0.7 + 2.0 * sin(spot.z * 0.5)) + 0.015 * sin(time * 0.5 + spot.z * 1.1));
+        vec3 water = mix(vec3(0.2, 0.8, 0.7), vec3(0.03, 0.36, 0.64), shade);
         water = mix(water, vec3(0.36, 0.7, 0.93), flatness * 0.55);
         float raised = wave.y / 0.2;
         water *= 1.0 + 0.3 * smoothstep(0.1, 0.5, raised) - 0.2 * smoothstep(-0.1, -0.5, raised);

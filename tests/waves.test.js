@@ -132,3 +132,20 @@ test('a boat rides on the waves too, and leans with them', () => {
   assert.ok(most > 0.03 && lean > 0.03 && lean < 0.35, `${most} m, ${lean} rad`);
   settle({});
 });
+
+test('nothing rests while it still bobs or dives, and what rests keeps to its wave', () => {
+  settle({ rain: 1 });
+  for (let run = 0; run < 25; run++) { // each one tumbles in another way
+    const log = floatingLog();
+    const physics = createPhysics([log]);
+    const [piece] = log.pieces;
+    let [least, most] = [Infinity, -Infinity];
+    for (let time = 0; time < 14; time += STEP) {
+      waves.time.value = time;
+      physics.update(STEP);
+      const { x, y, z } = piece.position;
+      if (piece.state === 'resting') [least, most] = [Math.min(least, y - waveHeight(lake, x, z)), Math.max(most, y - waveHeight(lake, x, z))];
+    }
+    assert.ok(!(most - least > 0.15) && !(Math.abs(least) > 0.2), `at rest it lies ${least} to ${most} m over the wave`);
+  }
+});
