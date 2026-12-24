@@ -56,6 +56,21 @@ The other seven are good effects, but the world does not hold its breath for the
 - [ ] At least 45 FPS at 1080p, 35 for the moment of a burst
 - [ ] By the owner: each one is as mighty as `6`
 
+## Decided without asking
+
+- `scenes.full(spell, place)` in `src/scenes.js` plays the full scene at once, whatever was cast before: for the
+  last blow at a boss. It colours the picture only when that keeps to 3 flashes a second; time and drawing always come.
+- Fireball and Ice have two parts: a small one at the wand, the great one where they hit. The full length counts
+  for each part, not for the flight between them.
+- Fireball and Lightning wait 0.12 s in the full form (small sun, thin line), all others and every short form 0 s.
+- While a fireball or a splinter of ice is on its way, the world does not slow down, so nothing arrives late.
+  What she throws with Telekinesis gives the world its time back at once.
+- The world slows down; she, her mouse, waiting times and what flies do not. The slowed world never stands
+  quite still (2 % at least).
+- Scenes only darken the picture. At night they are lifted less than the purple of Slash, frost is dimmer.
+- Signs on the land lean towards her eyes and are bigger far away, or she would see only a line.
+- The signs, clouds and ink are our own: paths of small moons, a wreath of leaves and flowers, a snowflake, wind arms.
+
 ## Boundaries
 
 - **Never:** copying a scene, sign or name of an attack from an anime or another game. No download needed.
