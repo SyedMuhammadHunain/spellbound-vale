@@ -2,11 +2,13 @@
 :root { --ink: #3b2312; --ink-red: #8f2a22; --page-w: 31.5rem; --page-h: 36rem; font-size: min(1.25vw, 2.2222vh); }
 
 #start { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; overflow: hidden; outline: none; perspective: 110rem; color: var(--ink); font: 1rem/1.35 var(--serif);
-  background: radial-gradient(ellipse at 50% 48%, #1a0f2a66 30%, #0d0718cc 100%); transition: opacity .38s ease-in, visibility 0s; }
-#start.hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .38s ease-in, visibility 0s .38s; }
+  background: radial-gradient(ellipse at 50% 48%, #1a0f2a66 30%, #0d0718cc 100%); transition: opacity .38s ease-in, display .38s allow-discrete; }
+/* Put away it costs nothing: its drawings stand still, and it is not laid out. */
+#start.hidden { display: none; opacity: 0; pointer-events: none; }
 :where(#start) :is(h1, h2, h3, p, dl, dd, figure, fieldset) { margin: 0; }
 /* Hidden pages stay there, because the page in the air shares their colours. */
 .page[hidden] { display: block; visibility: hidden; }
+.page[hidden] * { animation: none !important; }
 #start defs, #start defs * { visibility: visible; }
 
 .book { position: relative; width: 66rem; height: 38rem; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.4, .05, .25, 1); translate: -2.6rem; }
