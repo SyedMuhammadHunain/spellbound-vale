@@ -59,6 +59,7 @@ test('the movements run round without a jump, and feet stay near the ground', ()
   const { person } = people[0];
   for (const clip of ['idle', 'walk', 'talk', 'torch', 'run', 'kneel', 'crouch']) {
     let lowest = Infinity;
+    for (let i = 0; i < 12; i++) person.animate(0.05, { clip }); // out of the movement before
     for (let i = 0; i < 40; i++) {
       person.animate(0.05, { clip });
       person.root.updateMatrixWorld(true);

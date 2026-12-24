@@ -262,3 +262,30 @@ test('a crack between two pieces of a roof lets no rain in', () => {
   const under = (x) => physics.isUnderRoof(new THREE.Vector3(x, groundHeight(x, 0) + 1.7, 0));
   assert.deepEqual([under(0), under(1), under(3)], [true, true, false]);
 });
+
+test('what is joined may shrink away or have waited to fall, and its part still moves on', () => {
+  const box = (x) => createPiece({ shape: 'box', position: new THREE.Vector3(x, groundHeight(x, 90) + 12, 90), scale: new THREE.Vector3(1, 1, 1) });
+  for (const change of [(p) => p.scale.setScalar(0.001), (p) => { p.delay = 0.3; }]) {
+    const pile = group(box(0), box(1), box(2));
+    const physics = createPhysics([pile]);
+    join(pile.pieces, { velocity: new THREE.Vector3(3, 0, 0) });
+    physics.update(1 / 60);
+    change(pile.pieces[1]);
+    const from = pile.pieces[0].position.y;
+    for (let i = 0; i < 40; i++) physics.update(1 / 60);
+    assert.ok(pile.pieces[0].position.y < from - 0.5, 'it falls');
+  }
+});
+
+test('a structure can be forgotten while a part of it still flies', () => {
+  const box = (x) => createPiece({ shape: 'box', position: new THREE.Vector3(x, groundHeight(x, 90) + 12, 90), scale: new THREE.Vector3(1, 1, 1) });
+  const pile = group(box(0), box(1));
+  const structures = [pile];
+  const physics = createPhysics(structures);
+  join(pile.pieces, { velocity: new THREE.Vector3(3, 0, 0) });
+  physics.update(1 / 60);
+  structures.length = 0;
+  physics.forget(pile);
+  for (let i = 0; i < 10; i++) physics.update(1 / 60);
+  assert.equal(pile.pieces[0].body, null);
+});

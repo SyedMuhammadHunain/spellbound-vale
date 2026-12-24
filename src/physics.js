@@ -118,11 +118,11 @@ function createCollider(piece, shrink) {
 
 // fixed: stands still. moving: falls and rolls. carried: goes where the game puts it.
 function wantedBody(piece) {
+  if (piece.state === 'joined') return 'joined'; // whatever else happens to it, its part needs it
   if (piece.state === 'returning' || isGone(piece) || piece.scale.x < 0.01 || (piece.state === 'solid' && isSoft(piece))) return 'none';
   if (piece.state === 'solid' && piece.moves) return 'carried';
   if (piece.state === 'solid' || piece.delay > 0) return 'fixed';
   if (piece.state === 'held') return 'carried';
-  if (piece.state === 'joined') return 'joined';
   return 'moving';
 }
 
@@ -809,7 +809,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     heightOver,
     isUnderRoof,
     // This structure is not awake any more, see sleepers.js.
-    forget({ pieces }) { pieces.forEach(removeBody); },
+    forget({ pieces }) {
+      for (const part of parts) if (part.pieces.some((p) => pieces.includes(p))) breakPart(part);
+      pieces.forEach(removeBody);
+    },
     addLimpBody,
     findPlace,
     isFree,
