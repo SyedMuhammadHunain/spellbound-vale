@@ -78,7 +78,7 @@ function awning(b, { x = 0, z, y, wide, deep, color, layer }) {
 
 export const TOWN_KINDS = {
   clockTower: { // axes: what turns, see clock.js
-    width: 5, depth: 5, reach: 4.6, height: 26, motion: 'telling', axes: TOWER_AXES,
+    width: 5, depth: 5, reach: 3.9, height: 26, motion: 'telling', axes: TOWER_AXES,
     build(b, { roof }) {
       const door = (side, i) => side === 0 && i === 1;
       for (let r = 0; r < 4; r++) {
@@ -120,7 +120,7 @@ export const TOWN_KINDS = {
     },
   },
   inn: { // the widest house, with a balcony along its front
-    width: 9, depth: 5.8, reach: 7, height: 10, smokes: true,
+    width: 9, depth: 5.8, reach: 6.4, height: 10, smokes: true,
     build(b, { roof, width, depth }) {
       b.walls({ width: width - 0.3, depth: depth - 0.3, rows: 3, size: 1.45, color: COLORS.stone, thick: 0.5, frame: COLORS.frame,
         doors: [{ side: 0, at: 3 }], windows: [{ side: 0, at: 1 }, { side: 0, at: 4 }, { side: 2, at: 1 }, { side: 2, at: 4 }, { side: 1, at: 1 }] });
@@ -129,7 +129,7 @@ export const TOWN_KINDS = {
       b.walls({ width, depth, from: up, rows: 3, size: 1.5, color: CREAM, burns: true, matter: 'plaster', layer: 4, shutters: '#3f7f6a',
         doors: [{ side: 0, at: 2 }], windows: [{ side: 0, at: 0 }, { side: 0, at: 4 }, { side: 0, at: 5 }, { side: 2, at: 1 }, { side: 2, at: 4 }, { side: 1, at: 2 }, { side: 3, at: 1 }] });
       b.timber({ width, depth, from: up, rows: 3, layer: 4, every: 3 });
-      b.roof({ width, depth, from: up + FLOOR, rise: 3, rows: 4, size: 1.4, color: roof, layer: 8, gable: CREAM, sag: 0.16, over: 0.6 });
+      b.roof({ width, depth, from: up + FLOOR, rise: 3, rows: 4, size: 1.8, color: roof, layer: 8, gable: CREAM, sag: 0.16, over: 0.6 });
       for (const x of [-2.4, 2.4]) dormer(b, x, up + 3.65, 2.2, roof, 9);
       b.chimney([3.2, -1], 6.6, 9.6, { layer: 10, wide: 0.9 });
       // The balcony stands on posts
@@ -145,14 +145,14 @@ export const TOWN_KINDS = {
     },
   },
   cornerHouse: { // with a round tower at one corner of its front
-    width: 6.4, depth: 5.2, reach: 6.6, height: 10.8,
+    width: 6.4, depth: 5.2, reach: 6, height: 10.8,
     build(b, { roof, width, depth, plaster = COLORS.plaster, shutters = '#a8503a' }) {
       b.walls({ width, depth, rows: 3, size: 1.3, color: COLORS.stone, thick: 0.44, frame: COLORS.frame,
         doors: [{ side: 0, at: 2 }], windows: [{ side: 0, at: 0 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 3, at: 2 }] });
       band(b, width, depth, 2.82, 3, { color: COLORS.frame, deep: 0.56 });
       b.walls({ width, depth, from: 2.94, rows: 2, size: 1.3, color: plaster, burns: true, matter: 'plaster', layer: 4, shutters, windowRow: 0,
         windows: [{ side: 0, at: 0 }, { side: 0, at: 2 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 3, at: 1 }] });
-      b.roof({ width, depth, from: 4.74, rise: 2.9, rows: 4, size: 1.35, color: roof, layer: 7, gable: plaster, sag: 0.08 });
+      b.roof({ width, depth, from: 4.74, rise: 2.9, rows: 4, size: 1.8, color: roof, layer: 7, gable: plaster, sag: 0.08 });
       b.chimney([-width / 2 + 1.2, -1], 6, 8.2, { layer: 9 });
       const [cx, cz] = [width / 2 - 0.25, depth / 2 - 0.25];
       const ringAt = (y, high, layer, own) => {
@@ -192,7 +192,7 @@ export const TOWN_KINDS = {
     },
   },
   gableHouse: { // narrow and high; its front, to +x, goes up in steps
-    width: 6, depth: 4.6, door: [3, 0], reach: 5, height: 10.4,
+    width: 6, depth: 4.6, door: [3, 0], reach: 4.7, height: 10.4,
     build(b, { roof, width, depth, plaster = COLORS.plaster, trim = COLORS.frame, shutters }) {
       const size = 1.45;
       b.walls({ width, depth, rows: 3, size, color: plaster, matter: 'plaster', burns: true, frame: trim, shutters,
@@ -200,7 +200,7 @@ export const TOWN_KINDS = {
       band(b, width, depth, 2.8, 3, { color: trim, high: 0.2, deep: 0.5 });
       b.walls({ width, depth, from: 2.9, rows: 3, size, color: plaster, matter: 'plaster', burns: true, layer: 4, frame: trim, shutters,
         windows: [{ side: 1, at: 0 }, { side: 1, at: 2 }, { side: 0, at: 0 }, { side: 0, at: 2 }, { side: 2, at: 1 }, { side: 3, at: 1 }] });
-      b.roof({ width: width - 0.5, depth, from: 5.6, rise: 3, rows: 4, size: 1.35, over: 0.35, end: 0.05, color: roof, layer: 8, sag: 0 });
+      b.roof({ width: width - 0.5, depth, from: 5.6, rise: 3, rows: 4, size: 1.8, over: 0.35, end: 0.05, color: roof, layer: 8, sag: 0 });
       // The gables: each row is narrower, with a light stone on both of its ends
       for (const way of [-1, 1]) for (let r = 0; r < 4; r++) {
         const half = depth / 2 + 0.1 - r * 0.58;
@@ -222,7 +222,7 @@ export const TOWN_KINDS = {
     },
   },
   jettyHouse: { // the upper floor stands out on all sides, on brackets
-    width: 6, depth: 5.2, reach: 5.6, height: 9.6,
+    width: 6, depth: 5.2, reach: 4.8, height: 9.6,
     build(b, { roof, width, depth, plaster = COLORS.plaster, stone = COLORS.stone, shutters = '#4f7a8f' }) {
       const [w, d] = [width - 1.1, depth - 1.1];
       b.walls({ width: w, depth: d, rows: 3, size: 1.25, color: stone, thick: 0.44, frame: COLORS.frame,
@@ -240,19 +240,19 @@ export const TOWN_KINDS = {
         windows: [{ side: 0, at: 1 }, { side: 0, at: 3 }, { side: 2, at: 2 }, { side: 1, at: 2 }, { side: 3, at: 1 }] });
       b.timber({ width, depth, from: up, rows: 3, layer: 4, every: 2.6, wide: 0.2 });
       for (const way of [-1, 1]) for (const x of [-width / 2 + 0.6, width / 2 - 0.6]) cross(b, x, up + 0.45, way * (depth / 2 + 0.2), 1, 0.8, 4);
-      b.roof({ width, depth, from: up + FLOOR, rise: 3.1, rows: 4, size: 1.3, color: roof, layer: 8, gable: plaster, over: 0.5, end: 0.5, sag: 0.14 });
+      b.roof({ width, depth, from: up + FLOOR, rise: 3.1, rows: 4, size: 1.8, color: roof, layer: 8, gable: plaster, over: 0.5, end: 0.5, sag: 0.14 });
       b.chimney([1.5, -1], 6.9, 9.3, { layer: 10 });
     },
   },
   pottery: { // low, under a wide bent roof; pots stand on shelves beside the door
-    width: 5.8, depth: 4.4, reach: 5.4, height: 6.4,
+    width: 5.8, depth: 4.4, reach: 4.6, height: 6.4,
     build(b, { roof, width, depth }) {
       const clay = ['#c8663c', '#b9562f', '#d98a55', '#8f9fa8'];
       const plaster = '#f3dcc0';
       b.walls({ width, depth, rows: 3, size: 1.2, color: plaster, burns: true, matter: 'plaster', shutters: '#4f7a8f',
         doors: [{ side: 0, at: 2 }], windows: [{ side: 0, at: 0 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
       b.timber({ width, depth, rows: 3, every: 3 });
-      b.roof({ width, depth, from: FLOOR, rise: 3, line: 'bent', rows: 5, size: 1.3, color: roof, layer: 4, gable: plaster, over: 0.6, sag: 0.15 });
+      b.roof({ width, depth, from: FLOOR, rise: 3, line: 'bent', rows: 5, size: 1.8, color: roof, layer: 4, gable: plaster, over: 0.6, sag: 0.15 });
       b.chimney([-1.7, -0.9], 4.4, 6.1, { layer: 8, wide: 0.8, color: ['#c27a55', '#b56d4a', '#cf8c66'] });
       const [x, z] = [1.95, depth / 2 + 0.5];
       for (const y of [0.45, 1.05]) {
@@ -264,12 +264,12 @@ export const TOWN_KINDS = {
     },
   },
   candleShop: { // small, with a very steep roof, a round window and an awning
-    width: 5, depth: 4.4, reach: 4.8, height: 7.4,
+    width: 5, depth: 4.4, reach: 4.2, height: 7.4,
     build(b, { roof, width, depth }) {
       const plaster = '#efe0ee';
       b.walls({ width, depth, rows: 3, size: 1.25, color: plaster, burns: true, matter: 'plaster', frame: '#8a5bc4',
         doors: [{ side: 0, at: 1 }], windows: [{ side: 0, at: 0 }, { side: 0, at: 3 }, { side: 0, at: 2 }, { side: 2, at: 1 }, { side: 1, at: 1 }, { side: 3, at: 2 }] });
-      b.roof({ width, depth, from: FLOOR, rise: 4, rows: 5, size: 1.25, color: roof, layer: 4, gable: plaster, over: 0.4, end: 0.45, sag: 0.05 });
+      b.roof({ width, depth, from: FLOOR, rise: 4, rows: 5, size: 1.8, color: roof, layer: 4, gable: plaster, over: 0.4, end: 0.45, sag: 0.05 });
       dormer(b, 0, 4.1, 1.35, roof, 5);
       awning(b, { x: 0.95, z: depth / 2 + 0.2, y: 2.3, wide: 2.6, deep: 1, color: '#8a5bc4', layer: 3 });
       b.add('box', [1.2, 0.8, depth / 2 + 0.55], [2, 0.1, 0.5], COLORS.boards, { layer: 1, burns: true });
@@ -282,7 +282,7 @@ export const TOWN_KINDS = {
     },
   },
   marketHall: { // she can walk through below; above is a hall of timber
-    width: 7.8, depth: 5.2, reach: 6.4, height: 11.6,
+    width: 7.8, depth: 5.2, reach: 5.7, height: 11.6,
     build(b, { roof, width, depth }) {
       const [w, d] = [width / 2 - 0.4, depth / 2 - 0.4];
       const places = [[-w, d], [-w / 3, d], [w / 3, d], [w, d], [-w, -d], [-w / 3, -d], [w / 3, -d], [w, -d]];
@@ -303,7 +303,7 @@ export const TOWN_KINDS = {
       b.walls({ width, depth, from: up, rows: 2, size: 1.3, color: CREAM, burns: true, matter: 'plaster', layer: 5, windowRow: 0, shutters: roof,
         windows: [...[0, 2, 3, 5].flatMap((at) => [{ side: 0, at }, { side: 2, at }]), { side: 1, at: 1 }, { side: 3, at: 2 }] });
       b.timber({ width, depth, from: up, rows: 2, layer: 5, every: 2.6 });
-      b.roof({ width, depth, from: up + 1.8, rise: 2.8, rows: 4, size: 1.35, color: roof, layer: 8, gable: CREAM, sag: 0.05, over: 0.55 });
+      b.roof({ width, depth, from: up + 1.8, rise: 2.8, rows: 4, size: 1.8, color: roof, layer: 8, gable: CREAM, sag: 0.05, over: 0.55 });
       // A small open tower on the ridge, with a flag
       for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) b.add('box', [x, 8.6, z], [0.16, 1.3, 0.16], COLORS.frame, { layer: 11 });
       for (const way of [-1, 1]) for (const [turn, x, z] of [[[0, 0, -way * 0.75], way * 0.36, 0]]) b.add('box', [x, 9.55, z], [1, 0.14, 1.4], roof, { turn, layer: 12, burns: true, matter: 'tiles' });
@@ -312,14 +312,14 @@ export const TOWN_KINDS = {
     },
   },
   bakery: { // a round oven leans at its side, with the biggest chimney of the town
-    width: 6, depth: 4.8, reach: 6.4, height: 9.4, smokes: true,
+    width: 6, depth: 4.8, reach: 6.2, height: 9.4, smokes: true,
     build(b, { roof, width, depth }) {
       const plaster = '#f8e3b6';
       const brick = ['#c27a55', '#b56d4a', '#cf8c66', '#a9623f'];
       b.walls({ width, depth, rows: 3, size: 1.2, color: plaster, burns: true, matter: 'plaster', shutters: '#c9553f',
         doors: [{ side: 0, at: 3 }], windows: [{ side: 0, at: 0 }, { side: 0, at: 1 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 1, at: 2 }] });
       b.timber({ width, depth, rows: 3, every: 3 });
-      b.roof({ width, depth, from: FLOOR, rise: 3.4, rows: 5, size: 1.3, color: roof, layer: 4, gable: plaster, over: 0.6 });
+      b.roof({ width, depth, from: FLOOR, rise: 3.4, rows: 5, size: 1.8, color: roof, layer: 4, gable: plaster, over: 0.6 });
       dormer(b, 0.9, 3.95, 1.6, roof, 5);
       // The oven
       const x = -width / 2 - 1;
@@ -343,7 +343,7 @@ export const TOWN_KINDS = {
     },
   },
   smithy: { // open to the front; hearth: the middle of its fire, see clock.js
-    width: 6.4, depth: 5, reach: 5.8, height: 7.6, smokes: true, motion: 'glowing', axes: {}, hearth: [-1.5, 1.3, -1.1],
+    width: 6.4, depth: 5, reach: 4.7, height: 7.6, smokes: true, motion: 'glowing', axes: {}, hearth: [-1.5, 1.3, -1.1],
     build(b, { roof, width, depth, hearth: [hx, hy, hz] }) {
       const [w, d] = [width / 2, depth / 2];
       for (let r = 0; r < 3; r++) {
@@ -355,7 +355,7 @@ export const TOWN_KINDS = {
       }
       for (const x of [-w + 0.1, 0.4, w - 0.1]) b.post([x, d - 0.1], 0, 2.6, { wide: 0.32, size: 1.3 });
       b.row([-w, 2.72, d - 0.1], [w, 2.72, d - 0.1], { size: 1.6, high: 0.3, deep: 0.36, color: COLORS.beam, layer: 3, burns: true });
-      b.roof({ width, depth, from: 2.85, rise: 2.4, rows: 4, size: 1.3, color: roof, layer: 4, gable: COLORS.boards, over: 0.6, end: 0.4 });
+      b.roof({ width, depth, from: 2.85, rise: 2.4, rows: 4, size: 1.8, color: roof, layer: 4, gable: COLORS.boards, over: 0.6, end: 0.4 });
       // The forge, with its hood and chimney
       for (const x of [-0.6, 0.6]) b.add('box', [hx + x, 0.45, hz], [1.19, 0.9, 1.3], COLORS.stone, { layer: 0 });
       for (const [x, z] of [[-0.35, 0.1], [0.3, 0.2], [0, -0.25]]) b.add('box', [hx + x, 0.98, hz + z], [0.55, 0.2, 0.5], '#ff7a24', { turn: [0, x * 2, 0], layer: 1, isWindow: true });
@@ -377,7 +377,7 @@ export const TOWN_KINDS = {
     },
   },
   mill: { // a stone foot in the bank and boards above; the water wheel is a thing of its own, behind it
-    width: 5.6, depth: 4.6, reach: 5.4, height: 9.4,
+    width: 5.6, depth: 4.6, reach: 4.8, height: 9.4,
     build(b, { roof, width, depth }) {
       const boards = ['#b98a58', '#ad7f4f', '#c59764'];
       const [w, d] = [width / 2, depth / 2];
@@ -390,7 +390,7 @@ export const TOWN_KINDS = {
       b.walls({ width: width + 0.2, depth: depth + 0.2, from: 2.94, rows: 2, size: 1.4, color: boards, burns: true, layer: 4, windowRow: 0, shutters: '#f0e2c0',
         windows: [{ side: 0, at: 0 }, { side: 0, at: 3 }, { side: 2, at: 1 }, { side: 1, at: 1 }, { side: 3, at: 1 }] });
       b.timber({ width: width + 0.2, depth: depth + 0.2, from: 2.94, rows: 2, layer: 4, every: 3 });
-      b.roof({ width: width + 0.2, depth: depth + 0.2, from: 4.74, rise: 3.2, line: 'bent', rows: 5, size: 1.4, color: roof, layer: 7, gable: boards, over: 0.6, sag: 0.1 });
+      b.roof({ width: width + 0.2, depth: depth + 0.2, from: 4.74, rise: 3.2, line: 'bent', rows: 5, size: 1.8, color: roof, layer: 7, gable: boards, over: 0.6, sag: 0.1 });
       dormer(b, 0, 6.05, 1.5, roof, 8);
       b.add('box', [0, 7, 2.4], [0.16, 0.16, 1.7], COLORS.beam, { layer: 9, burns: true }); // to pull up the sacks
       b.add('box', [0, 6.1, 3.05], [0.05, 1.7, 0.05], '#d9c79a', { layer: 9 });
@@ -401,7 +401,7 @@ export const TOWN_KINDS = {
     },
   },
   weaver: { // of dark boards, with coloured cloth on a frame beside the door
-    width: 6, depth: 4.6, reach: 6, height: 7.6,
+    width: 6, depth: 4.6, reach: 5.5, height: 7.6,
     build(b, { roof, width, depth }) {
       const boards = ['#8f6a4c', '#866244', '#9a7455'];
       b.walls({ width, depth, rows: 2, size: 1.2, color: COLORS.stone, thick: 0.46, frame: COLORS.frame,
@@ -409,7 +409,7 @@ export const TOWN_KINDS = {
       b.walls({ width, depth, from: 1.8, rows: 2, size: 1.2, color: boards, burns: true, layer: 2, windowRow: 1, shutters: '#e0a63a',
         windows: [{ side: 0, at: 1 }, { side: 0, at: 3 }, { side: 2, at: 1 }, { side: 2, at: 3 }, { side: 1, at: 2 }, { side: 3, at: 1 }] });
       b.timber({ width, depth, from: 1.8, rows: 2, layer: 2, every: 3 });
-      b.roof({ width, depth, from: 3.6, rise: 3, line: 'bent', rows: 5, size: 1.3, color: roof, layer: 5, gable: boards, over: 0.65, sag: 0.18 });
+      b.roof({ width, depth, from: 3.6, rise: 3, line: 'bent', rows: 5, size: 1.8, color: roof, layer: 5, gable: boards, over: 0.65, sag: 0.18 });
       b.chimney([1.9, -0.9], 5.2, 7.2, { layer: 9 });
       const z = depth / 2 + 1.5;
       for (const x of [0.3, 2.9]) b.post([x, z], 0, 2.1, { wide: 0.13, size: 1.05 });

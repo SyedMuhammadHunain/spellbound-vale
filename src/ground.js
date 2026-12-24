@@ -74,22 +74,21 @@ export function groundHeight(x, z) {
     const distance = Math.hypot(x - site.x, z - site.z);
     if (distance < site.r + site.edge) height = site.height + (height - site.height) * smooth((distance - site.r) / site.edge);
   }
-  height = levelTown(x, z, height);
+  const running = riverAt(x, z) ?? null; // looked up only once, because this is asked very often
+  height = levelTown(x, z, height, running);
   const pond = pondAt(x, z);
-  if (!pond) return river.dig(x, z, height);
+  if (!pond) return river.dig(x, z, height, running);
   height -= LAKE_DEPTH * (pond.wobble ? smooth(shoreDistance(pond, x, z) / LAKE_SHORE) : 1 - ((pond.r - shoreDistance(pond, x, z)) / pond.r) ** 2);
-  const running = riverAt(x, z);
-  return running?.off < running?.half ? Math.min(height, river.dig(x, z, height)) : height; // no bar where the river comes in
+  return running?.off < running?.half ? Math.min(height, river.dig(x, z, height, running)) : height; // no bar where the river comes in
 }
 
-function levelTown(x, z, wild) {
+function levelTown(x, z, wild, water) {
   if (x < townBox[0] || z < townBox[1] || x > townBox[2] || z > townBox[3]) return wild;
   let height = wild;
   for (const place of TOWN_GROUND) {
     const distance = Math.hypot(x - place.x, z - place.z);
     if (distance < place.r + place.edge) height = place.y + (height - place.y) * smooth((distance - place.r) / place.edge);
   }
-  const water = riverAt(x, z);
   return water ? wild + (height - wild) * smooth((water.off - water.half - 0.9) / 1.6) : height;
 }
 

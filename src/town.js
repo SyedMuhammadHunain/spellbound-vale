@@ -1,6 +1,6 @@
 // The new town on the west bank of the canal: what stands where, and how its lanes run. Only data, but for the paving.
 import * as THREE from 'three';
-import { chance, courses, groundHeight, waterAt } from './ground.js';
+import { chance, courses, groundHeight, LAND_CELL, waterAt } from './ground.js';
 import { siteOf } from './villages.js';
 
 export const TOWN = { x: 160, z: -26, r: 48 }; // all of it lies in this circle
@@ -44,7 +44,7 @@ const SLATE = '#5d6f8f';
 // The front of a building looks to +z before it is turned.
 const PLACES = [
   // The upper town, north of the main street
-  { kind: 'clockTower', x: 158, z: -11, turn: 0, roof: '#3f6f9f' },
+  { kind: 'clockTower', x: 158, z: -11.5, turn: 0, roof: '#3f6f9f' },
   { kind: 'inn', x: 171.6, z: -13.4, turn: Math.PI, roof: RED },
   { kind: 'cornerHouse', x: 148.5, z: -10.4, turn: 3.3, roof: SLATE },
   { kind: 'gableHouse', x: 174, z: -2.6, turn: 2.9 - QUARTER, roof: SEA, plaster: '#f3d9c0', shutters: '#8a5bc4' },
@@ -95,7 +95,7 @@ const TILE = 9; // metres; the stones in such a square are one thing
 const STEEP = 0.15; // where the land rises more for each metre, the stones lie as steps
 function pavingSites() {
   const stones = [];
-  const isFree = (x, z) => stones.slice(-400).every((s) => Math.hypot(s.x - x, s.z - z) > 0.72);
+  const isFree = (x, z) => stones.slice(-400).every((s) => Math.hypot(s.x - x, s.z - z) > 0.86);
   const put = (x, z, angle, wide, deep) => {
     if (waterAt(x, z) || !isFree(x, z) || chance(Math.round(x * 9), Math.round(z * 9), 310) < 0.05) return;
     stones.push({ x, z, angle, wide, deep });
@@ -107,9 +107,9 @@ function pavingSites() {
       const [[x0, z0], [x1, z1]] = [places[i - 1], places[i]];
       const long = Math.hypot(x1 - x0, z1 - z0);
       const [dx, dz] = [(x1 - x0) / long, (z1 - z0) / long];
-      for (; next < way + long; next += 1.02) {
+      for (; next < way + long; next += 1.3) {
         const along = next - way;
-        const count = half > 1.3 ? 3 : 2 + (Math.round(next) % 3 === 0 ? 1 : 0);
+        const count = 2 + (Math.round(next) % 4 === 0 ? 1 : 0);
         const shift = (chance(i, Math.round(next), 311) - 0.5) * 0.35;
         for (let c = 0; c < count; c++) {
           const wide = (half * 2) / count;
@@ -117,33 +117,41 @@ function pavingSites() {
           const x = x0 + dx * along - dz * off;
           const z = z0 + dz * along + dx * off;
           if (places !== ROAD && Math.hypot(x - MARKET.x, z - MARKET.z) < MARKET.r + 0.4) continue;
-          put(x, z, Math.atan2(-dz, dx), 0.94, wide - 0.09);
+          put(x, z, Math.atan2(-dz, dx), 1.21, wide - 0.09);
         }
       }
       way += long;
     }
   };
   pave(ROAD, ROAD_HALF);
-  for (let ring = 0; ring < 6; ring++) { // round the fountain
-    const out = 2.6 + ring * 0.96;
-    const count = Math.round((out * 2 * Math.PI) / 1.15);
+  for (let ring = 0; ring < 4; ring++) { // round the fountain
+    const out = 2.72 + ring * 1.36;
+    const count = Math.round((out * 2 * Math.PI) / 1.45);
     for (let i = 0; i < count; i++) {
       const angle = ((i + (ring % 2) / 2) / count) * Math.PI * 2;
-      put(MARKET.x + Math.sin(angle) * out, MARKET.z + Math.cos(angle) * out, angle, ((out * 2 * Math.PI) / count) * 0.93, 0.88);
+      put(MARKET.x + Math.sin(angle) * out, MARKET.z + Math.cos(angle) * out, angle, ((out * 2 * Math.PI) / count) * 0.94, 1.27);
     }
   }
   for (const places of Object.values(LANES)) pave(places, LANE_HALF);
   const tiles = Object.values(Object.groupBy(stones, ({ x, z }) => `${Math.floor(x / TILE)} ${Math.floor(z / TILE)}`));
   return tiles.map((own) => {
     const [x, z] = [(Math.floor(own[0].x / TILE) + 0.5) * TILE, (Math.floor(own[0].z / TILE) + 0.5) * TILE];
-    return { kind: 'paving', x, z, stones: own.map((s) => layDown(s, x, z)) };
+    return { kind: 'paving', x, z, stones: own.map((s) => layDown(s, x, z)), reach: Math.max(...own.map((s) => Math.hypot(s.x - x, s.z - z))) + 0.8 };
   });
+}
+
+// The height of the land as it is drawn: triangles of LAND_CELL metres
+function landAt(x, z) {
+  const [i, j] = [Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)];
+  const [u, v] = [x / LAND_CELL - i, z / LAND_CELL - j];
+  const at = (a, b) => groundHeight((i + a) * LAND_CELL, (j + b) * LAND_CELL);
+  return u + v < 1 ? at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v : at(1, 1) * (u + v - 1) + at(0, 1) * (1 - u) + at(1, 0) * (1 - v);
 }
 
 // How a stone lies on the land, seen from the middle of its square
 function layDown({ x, z, angle, wide, deep }, mx, mz) {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const at = (dx, dz) => groundHeight(x + dx * cos + dz * sin, z - dx * sin + dz * cos);
+  const at = (dx, dz) => landAt(x + dx * cos + dz * sin, z - dx * sin + dz * cos);
   const [alongX, alongZ] = [at(0.5, 0) - at(-0.5, 0), at(0, 0.5) - at(0, -0.5)];
   const isStep = Math.abs(alongX) > STEEP && Math.abs(alongZ) < 0.1; // where it falls to the side, they lie along it
   return { x: x - mx, z: z - mz, y: at(0, 0) - groundHeight(mx, mz), wide, deep, isStep, turn: isStep ? [0, angle, 0] : [-Math.atan(alongZ), angle, Math.atan(alongX), 'YXZ'] };

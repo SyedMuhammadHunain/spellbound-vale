@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { explode, ignite, isDamaged, rebuild, updateStructures } from '../src/debris.js';
 import { bridgeSites, canalSites } from '../src/canal.js';
 import { forestSites } from '../src/forest.js';
-import { groundHeight, riverAt, waterAt } from '../src/ground.js';
+import { groundHeight, LAND_CELL, riverAt, waterAt } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
 import { pathAt, pathDistance, PATHS } from '../src/paths.js';
 import { createPhysics } from '../src/physics.js';
@@ -76,12 +76,21 @@ test('the main street is the old path to the fort, for about 45 m', () => {
   for (const [x, z] of ROAD) assert.ok(Math.min(...fort.map((p) => Math.hypot(p.x - x, p.z - z))) < 0.7, `${x}, ${z}`);
 });
 
+// The land as it is drawn and felt: flat triangles, two in each square of LAND_CELL metres
+function drawnLand(x, z) {
+  const [a, b] = [Math.floor(x / LAND_CELL) * LAND_CELL, Math.floor(z / LAND_CELL) * LAND_CELL];
+  const near = x - a + z - b < LAND_CELL;
+  const corners = [near ? [a, b] : [a + LAND_CELL, b + LAND_CELL], [a + LAND_CELL, b], [a, b + LAND_CELL]].map(([i, j]) => new THREE.Vector3(i, groundHeight(i, j), j));
+  const flat = new THREE.Plane().setFromCoplanarPoints(...corners);
+  return -(flat.constant + flat.normal.x * x + flat.normal.z * z) / flat.normal.y;
+}
+
 test('stones lie on all lanes, on the land and not in water, inside no house', () => {
   const stones = paving.flatMap((s) => s.create().pieces.map((p) => p.position));
-  assert.ok(stones.length > 450 && stones.length < 900, `${stones.length}`);
+  assert.ok(stones.length > 300 && stones.length < 500, `${stones.length}`);
   for (const { x, y, z } of stones) {
     assert.ok(!waterAt(x, z));
-    assert.ok(Math.abs(y - groundHeight(x, z)) < 0.25, `${y - groundHeight(x, z)} above the land at ${x}, ${z}`);
+    assert.ok(Math.abs(y - drawnLand(x, z)) < 0.25, `${y - drawnLand(x, z)} above the land at ${x}, ${z}`);
     for (const s of buildings) assert.ok(gapTo(s, [x, z]) > 0.1, `in the ${s.kind}`);
   }
   for (const places of [...Object.values(LANES), ROAD]) for (const [x, z] of places) {
@@ -175,6 +184,21 @@ test('nothing stands in a house, in another thing, in water, or in the middle of
   }
   // Around the fountain stays room to walk
   for (const { site } of made) if (site.kind !== 'fountain') assert.ok(Math.hypot(site.x - MARKET.x, site.z - MARKET.z) > 4.5, site.kind);
+});
+
+test('every other thing of the town breaks and heals too, and burns if it is made of wood', () => {
+  const kinds = new Map(sites.filter((s) => !buildings.includes(s)).map((s) => [s.kind, s]));
+  assert.ok(kinds.size > 10);
+  for (const [kind, site] of kinds) {
+    const structure = site.create();
+    explode([structure], structure.pieces[0].position.clone().add(new THREE.Vector3(0.3, 0.3, 0.3)), 4, 8, false);
+    assert.ok(isDamaged(structure), kind);
+    rebuild(structure);
+    for (let t = 0; t < 14; t += 0.05) updateStructures([structure], 0.05, () => {});
+    assert.ok(structure.pieces.every((p) => p.state === 'solid' && p.position.distanceTo(p.home.position) < 1e-6), `${kind} does not heal`);
+    structure.pieces.forEach(ignite);
+    for (const p of structure.pieces) assert.equal(p.burning > 0, Boolean(p.burns), kind);
+  }
 });
 
 test('at the edge of the town grows an orchard of old kinds', () => {

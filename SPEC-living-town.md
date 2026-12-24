@@ -1,6 +1,6 @@
 # Spec Delta: Living Town
 
-Status: approved
+Status: built; the speed in the biggest explosions and the owner's own look are open
 
 First half of module 15 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md): a new town at the canal. The
 second half (doors, curtains, shutters, lanterns, flowers and vines on all houses) has its own spec.
@@ -133,14 +133,16 @@ While the tower, wheel, fountain or a sign is broken it stands still. Healed, it
 
 ## Success Criteria
 
-- [ ] 14 to 18 buildings of at least 10 kinds, at least 3 shapes with two floors, none like another
-- [ ] The clock shows the time of the game on four sides and is seen from the garden side of the fort
+- [x] 14 to 18 buildings of at least 10 kinds, at least 3 shapes with two floors, none like another
+- [x] The clock shows the time of the game on four sides and is seen from the garden side of the fort
       path, the fields and the lake village
-- [ ] The water wheel turns in the canal; fountain, wheel, bell, hands and signs answer
-- [ ] Stone lanes join both bridges, the fort path and every door
-- [ ] Every new thing breaks and heals, and wood burns
-- [ ] All 12 mixes of time and weather look right; all old tests pass
+- [x] The water wheel turns in the canal; fountain, wheel, bell, hands and signs answer
+- [x] Stone lanes join both bridges, the fort path and every door
+- [x] Every new thing breaks and heals, and wood burns
+- [x] All 12 mixes of time and weather look right; all old tests pass
 - [ ] At least 45 FPS in normal play, and 35 for a short time in big explosions
+      (measured on 2026-12-24: normal play 52 to 61 and up to three blasts 38 or more, but five blasts
+      that bring down five whole houses fall to 29 for a few seconds)
 - [ ] By the owner: the town is inviting, and does not look like a grid
 
 ## Boundaries
