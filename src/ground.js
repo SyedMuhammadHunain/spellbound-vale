@@ -56,7 +56,7 @@ const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES)].m
   { ...s, r: s.r * (1 + (s.wobble ?? 0)) + (s.beach ?? 0), edge: s.edge ?? SITE_EDGE, height: s.level ? s.level + WATER_DROP : hills((s.shore ?? s).x, (s.shore ?? s).z) }));
 PONDS.forEach((pond) => { pond.height = pond.level ?? hills(pond.x, pond.z) - WATER_DROP; });
 
-const river = createRiver(PONDS.at(-1).height, PONDS[4].height); // from the pool to a lake
+const river = createRiver(PONDS.at(-1).height, PONDS[4].height, PONDS[3].height);
 export const { courses, riverAt } = river;
 
 export function groundHeight(x, z) {

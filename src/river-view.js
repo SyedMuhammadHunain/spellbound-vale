@@ -10,7 +10,7 @@ const OVER = 0.5; // metres it reaches into the banks
 
 function ribbonGeometry(row) {
   const [position, normal, stream, white, index] = [[], [], [], [], []];
-  row.forEach(({ x, z, dx, dz, level, half, travel, slope, speed }, i) => {
+  row.forEach(({ x, z, dx, dz, level, half, travel, slope, speed, isBuilt }, i) => {
     const still = pondAt(x, z); // it gets lost in the pool and in the lake
     const seen = still ? 1 - smooth(shoreDistance(still, x, z) / (still.wobble ? 11 : 5)) : 1;
     for (let k = 0; k <= ACROSS; k++) {
@@ -18,7 +18,7 @@ function ribbonGeometry(row) {
       const off = side * (half + OVER);
       position.push(x - dz * off, level + (still ? 0.03 : 0), z + dx * off);
       normal.push(0, 1, 0);
-      stream.push(off, travel, Math.abs(off) / half, seen);
+      stream.push(off, travel, (Math.abs(off) / half) * (isBuilt ? 0.82 : 1), seen); // little foam along a straight wall
       white.push(Math.min(1, Math.max(0, slope * 6 - 0.35) + Math.max(0, speed - 1.5) * 0.35));
       if (i === 0 || k === 0) continue;
       const n = i * (ACROSS + 1) + k;

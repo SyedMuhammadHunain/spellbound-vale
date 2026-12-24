@@ -28,7 +28,7 @@ export function grassAt(x, z, region = regionAt(x, z)) {
     if (shore > -12) grass *= smooth((-shore - (pond.wobble ? 1.5 : 0.2)) / (pond.wobble ? 5 : 1));
   }
   const river = riverAt(x, z);
-  if (river) grass *= smooth((river.off - river.half - 1.1 - noise(x / 4, z / 4, 31) * 0.6) / 2);
+  if (river) grass *= smooth((river.off - river.half - (river.isBuilt ? 0.5 : 1.1 + noise(x / 4, z / 4, 31) * 0.6)) / (river.isBuilt ? 1 : 2));
   for (const s of TOWERS) grass *= smooth(Math.hypot(x - s.x, z - s.z) - 2.4);
   for (const s of HOUSES) grass *= smooth(Math.max(Math.abs(x - s.x) - 3.4, Math.abs(z - s.z) - 2.5));
   grass *= smooth(wallDistance(x, z)) * (1 - pathAt(x, z));
@@ -118,7 +118,7 @@ export function reedsAt(x, z) {
     return smooth(noise(x / 11, z / 11, 52) * 5 - 1.7) * smooth((3 - shore) / 1.5);
   }
   const river = riverAt(x, z);
-  if (!river || river.edge < 4 || pondAt(x, z) || Math.abs(river.off - river.half) > 1.2) return 0;
+  if (!river || river.edge < 4 || river.isBuilt || pondAt(x, z) || Math.abs(river.off - river.half) > 1.2) return 0;
   return smooth(noise(x / 9, z / 9, 53) * 5 - 1);
 }
 

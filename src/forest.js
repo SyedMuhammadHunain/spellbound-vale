@@ -56,7 +56,7 @@ function lakeTreeAt(x, z, i, j) {
   const lake = LAKES.find(({ pond }) => shoreDistance(pond, x, z) > -SHORE);
   if (lake) return byPatch(lake.kinds, x, z);
   const river = riverAt(x, z);
-  return river?.edge > 3 && river.off - river.half < 9 ? 'willow' : null; // not up on the mountain
+  return (river?.edge > 3 || river?.isBuilt) && river.off - river.half < 9 ? 'willow' : null; // not up on the mountain
 }
 
 function shareOf(table, region) {
@@ -76,6 +76,8 @@ function isClear(x, z, room) {
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
   if (Math.hypot(x - BIG.x, z - BIG.z) < 9) return false; // the view from the top
+  const water = riverAt(x, z);
+  if (water?.isBuilt && water.off - water.half < 2.2 + room) return false; // the edges of the canal
   return true;
 }
 

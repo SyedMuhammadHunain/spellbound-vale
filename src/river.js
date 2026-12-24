@@ -1,4 +1,5 @@
-// The running water: a small stream on the big mountain, and the river from the pool below the waterfall to the lake.
+// The running water: a small stream on the big mountain, the river from the pool below the waterfall to
+// the lake, and the canal from there to the northern lake.
 import { FALL } from './mountains.js';
 import { noise, smooth } from './noise.js';
 
@@ -20,6 +21,11 @@ const RIVER = {
   // how much of the way down it has come. It falls down a step where two places differ much.
   drops: [0, 0.03, 0.22, 0.3, 0.36, 0.44, 0.5, 0.56, 0.74, 0.8, 0.88, 0.97, 1], halves: [3.2, 2.6, 2.7, 3.4, 4, 3.6, 3, 3.7, 2.5, 3.2, 3.9, 3.6, 4.4], depth: 0.6, edge: 4,
 };
+// Built by people: as wide everywhere, with steep sides, and level but for two low steps.
+const CANAL = {
+  places: [[207, 31], [204, 15], [195, -2], [193, -6], [189, -27], [183, -44], [168, -59], [151, -70], [147, -72.5], [137, -80], [127, -87], [115, -95]],
+  drops: [0, 0.02, 0.09, 0.36, 0.45, 0.52, 0.58, 0.63, 0.88, 0.93, 0.97, 1], halves: [3, 2.8, 2.7, 2.7, 2.8, 2.8, 2.9, 2.8, 2.7, 2.7, 2.8, 3.2], depth: 0.9, edge: 3, isBuilt: true,
+};
 
 // A smooth curve through the values, that never swings beyond them
 function between(values, at) {
@@ -35,7 +41,7 @@ function curve(places, at, axis) {
 }
 
 // The course as a row of places about STEP metres apart
-function follow({ places, levels, halves, depth, edge }) {
+function follow({ places, levels, halves, depth, edge, isBuilt = false }) {
   const row = [];
   const fine = (places.length - 1) * 60;
   let way = STEP;
@@ -47,7 +53,7 @@ function follow({ places, levels, halves, depth, edge }) {
     last = [x, z];
     if (way < STEP && i < fine) continue;
     way = 0;
-    row.push({ x, z, level: between(levels, at), half: between(halves, at) * (1 + noise(x / 6, z / 6, 260) * 0.12), depth, edge });
+    row.push({ x, z, level: between(levels, at), half: between(halves, at) * (isBuilt ? 1 : 1 + noise(x / 6, z / 6, 260) * 0.12), depth, edge, isBuilt });
   }
   let travel = 0; // seconds since the spring
   row.forEach((place, i) => {
@@ -69,9 +75,10 @@ function distanceTo(a, b, x, z) {
   return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
 }
 
-// from: how high the pool is, to: how high the lake is
-export function createRiver(from, to) {
-  const courses = [follow(STREAM), follow({ ...RIVER, levels: RIVER.drops.map((share) => from + (to - from) * share) })];
+// How high the water is in the pool, in the lake below it, and in the northern lake
+export function createRiver(pool, lake, north) {
+  const down = (course, from, to) => follow({ ...course, levels: course.drops.map((share) => from + (to - from) * share) });
+  const courses = [follow(STREAM), down(RIVER, pool, lake), down(CANAL, lake, north)];
   const near = new Map(); // square of land → pieces of water
   const keyOf = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
   for (const row of courses) {
@@ -121,7 +128,7 @@ export function createRiver(from, to) {
     const off = Math.sqrt(best);
     const mix = (name) => found[0][name] + (found[1][name] - found[0][name]) * share;
     const middle = { x: (mix('x') - x) / (off + 0.001), z: (mix('z') - z) / (off + 0.001) }; // the way there
-    return { off, middle, half: mix('half'), height: mix('level'), depth: found[0].depth, edge: found[0].edge, flow: { x: mix('dx') * mix('speed'), z: mix('dz') * mix('speed') }, isRiver: true };
+    return { off, middle, half: mix('half'), height: mix('level'), depth: found[0].depth, edge: found[0].edge, isBuilt: found[0].isBuilt, flow: { x: mix('dx') * mix('speed'), z: mix('dz') * mix('speed') }, isRiver: true };
   }
 
   return {
@@ -131,8 +138,8 @@ export function createRiver(from, to) {
     dig(x, z, height) {
       const river = riverAt(x, z);
       if (!river) return height;
-      const { off, half, height: level, depth, edge } = river;
-      if (off < half) return level - depth * (1 - (off / half) ** 2);
+      const { off, half, height: level, depth, edge, isBuilt } = river;
+      if (off < half) return level - depth * (1 - (off / half) ** (isBuilt ? 6 : 2));
       const bank = level + BANK * smooth(off - half);
       return bank + (height - bank) * smooth((off - half - 0.8) / Math.min(REACH - half - 1, edge + Math.abs(height - bank) * 1.6));
     },

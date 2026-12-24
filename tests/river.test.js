@@ -131,3 +131,39 @@ test('stepping stones look out of the water, close enough to walk over', () => {
     assert.ok(top > 0.1 && top < 0.3, `${top} m above the water`);
   }
 });
+
+const canal = courses[2];
+
+test('the canal runs about 170 m from one lake to the other, only down, with two low steps', () => {
+  assert.ok(long(canal) > 150 && long(canal) < 195, `${long(canal)} m`);
+  assert.equal(pondAt(canal[0].x, canal[0].z), PONDS[4]);
+  assert.equal(pondAt(canal.at(-1).x, canal.at(-1).z), PONDS[3]);
+  assert.ok(Math.abs(canal[0].level - waterHeight(PONDS[4])) < 0.05 && Math.abs(canal.at(-1).level - waterHeight(PONDS[3])) < 0.05);
+  const steep = canal.filter((p) => p.slope > 0.1);
+  const steps = steep.filter((p, i) => i === 0 || Math.hypot(p.x - steep[i - 1].x, p.z - steep[i - 1].z) > 10);
+  assert.equal(steps.length, 2);
+  for (const { half } of canal) assert.ok(half >= 2.5 && half <= 3.2);
+  const deep = canal.filter(({ x, z }) => !pondAt(x, z)).map(({ x, z, level }) => level - groundHeight(x, z));
+  assert.ok(Math.min(...deep) > 0.8 && Math.max(...deep) < 1, `${Math.min(...deep)} to ${Math.max(...deep)} m deep`);
+});
+
+test('it keeps clear of the villages, and nothing stands in it', () => {
+  for (const { x, z } of canal) for (const v of Object.values(VILLAGES)) assert.ok(Math.hypot(v.x - x, v.z - z) > v.r + v.edge, `at ${x}, ${z}`);
+  for (const { x, z, look } of forestSites()) {
+    const water = riverAt(x, z);
+    if (water?.isBuilt) assert.ok(water.off > water.half + 1.5, `${look} at ${x}, ${z}`);
+  }
+});
+
+test('an apple floats through the whole canal into the northern lake', () => {
+  const apple = drop('fruit', canal[2], [0.31, 0.26, 0.31]);
+  const physics = createPhysics([apple]);
+  const [{ position }] = apple.pieces;
+  let time = 0;
+  while (pondAt(position.x, position.z) !== PONDS[3] && time < 400) {
+    physics.update(DT * 2);
+    time += DT * 2;
+    if (time > 3) assert.ok(waterAt(position.x, position.z), `on land at ${position.x}, ${position.z} after ${time} s`);
+  }
+  assert.ok(time > 60 && time < 300, `${time} s`);
+});

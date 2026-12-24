@@ -6,7 +6,7 @@ Source spec: `SPEC-water-fields.md`.
 
 ## Phase 1: Lehrein aur nehr
 - [x] **1. Asli lehrein.** Aik hi formula se pani ki oonchai, physics aur tasveer dono ke liye; jheel ke beech mein oonchi, kinare par choti; hawa aur barish mein 25 cm tak; talab sirf halka hilte hain. Check: kashti aur lakri usi lehr par jo nazar aati hai; raftaar purani ke saath naapi. Files: `waves.js` (nayi), `ground.js`, `water.js`, `physics.js`, tests. Pehle: koi nahi
-- [ ] **2. Nehr behti hai.** Taqreeban 170 m, jheel se jheel tak, do chote qadam; raaste ke darakht aur pathar hatein. Check: sirf neeche jati hai, kisi gaon ko nahi chhooti, seb shuru se aakhir tak behta hai. Files: `river.js`, `river-view.js`, `ground.js`, `land.js`, tests. Pehle: 1
+- [x] **2. Nehr behti hai.** Taqreeban 170 m, jheel se jheel tak, do chote qadam; raaste ke darakht aur pathar hatein. Check: sirf neeche jati hai, kisi gaon ko nahi chhooti, seb shuru se aakhir tak behta hai. Files: `river.js`, `river-view.js`, `ground.js`, `land.js`, tests. Pehle: 1
 - [ ] **3. Pathar ke kinare aur do pul.** Kai wale kinare, do jagah seerhiyan, sarkande; pathar ka mehrab wala pul aur lakri ka pul. Check: wo upar se chalti aur neeche se guzarti hai; pul kat-te, jalte (lakri) aur theek hote hain. Files: `canal.js` (nayi), `building-parts.js`, `buildings.js`, `sleepers.js`, tests. Pehle: 2
 
 - [ ] **Checkpoint A:** din, raat, barish aur barf ki tasveerein; pul par raftaar. Kaam nahi rukega.

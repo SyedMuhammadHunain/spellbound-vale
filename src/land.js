@@ -40,7 +40,8 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   const river = riverAt(x, z);
   if (river) {
-    color.lerp(COLORS.gravel, smooth((river.half + 1.9 + noise(x / 5, z / 5, 73) * 1.2 - river.off) / 1.2));
+    const shore = river.isBuilt ? 0.8 : 1.9 + noise(x / 5, z / 5, 73) * 1.2;
+    color.lerp(COLORS.gravel, smooth((river.half + shore - river.off) / 1.2));
     if (river.off < river.half) color.lerp(COLORS.mud, 0.75);
   }
   for (const pond of PONDS) {
