@@ -209,6 +209,7 @@ export function createHand(camera) {
       if (isBare) fingertip.position.lerp(target, isPinching || wand.share > 0 ? follow : 1);
       else wand.findTip(fingertip.position);
       wand.setColor(magic.color);
+      wand.wake(dt, magic);
       const { charge = 0 } = this.magic;
       glow.update(dt, { ...this.magic, at: tipNow.copy(fingertip.position).add(group.position), charge: Math.max(charge, kick) });
 

@@ -14,6 +14,7 @@ const GAITS = [['stand', 0], ['stroll', 1], ['jog', 5.8], ['run', 11]];
 const SHIFT = 0.022; // metres her hips go to each side
 const WAND_ASIDE = new THREE.Vector3(0.2, 0.1, 0.04); // so that she does not hide the wand from the camera behind her
 const WAND_UP = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.7, 0));
+const WAND_SIZE = new THREE.Vector3(1.3, 1.5, 1.3); // larger than it would be, because the camera is far from her
 const ARM_OUT = 0.13; // radians her right arm is held away from the robe, for the wand
 const PAST_ROBE = 0.3; // radians the wand points to her right while her arm hangs
 const LAND_AT = 0.2; // seconds into the clip: her knees are bent most
@@ -135,6 +136,7 @@ export function createGirl({ scene: root, animations }) {
   root.add(broom);
 
   const wand = createWand();
+  wand.object.scale.copy(WAND_SIZE);
   const gripTurn = new THREE.Matrix4();
   const inHand = new THREE.Matrix4(); // the wand as seen from her hand
   const fingertip = new THREE.Object3D();
@@ -659,6 +661,7 @@ export function createGirl({ scene: root, animations }) {
       holdWand(hand.isBare, Boolean(fall?.body));
       clothes.update(dt, wind, floorAt, air * THREE.MathUtils.lerp(...GATHERED, smoothstep(flySpeed, 2, 18) * (1 - ride)));
       wand.setColor(hand.magic?.color ?? '#ffffff');
+      wand.wake(dt, hand.magic);
       if (hand.isBare) bone.index_04_leaf_r.getWorldPosition(fingertip.position);
       else wand.findTip(fingertip.position);
       // The glow hangs in the air beside her, so that it goes along when she runs.
