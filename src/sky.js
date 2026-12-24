@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { lightDirection } from './day.js';
 import { updateFog } from './fog-shader.js';
 import { chance, noise, PONDS, regionAt, shoreDistance, smooth } from './ground.js';
+import { createFarShape } from './far-shape.js';
+import { SKY_COLORS } from './sky-colors.js';
 import { createBand, createStars } from './stars.js';
 
 const HAZE = 0.00135;
@@ -109,20 +111,10 @@ function createDome(look, band) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
-      uniform vec3 sun;
-      uniform vec3 low;
-      uniform vec3 middle;
-      uniform vec3 high;
-      uniform vec3 glow;
+      ${SKY_COLORS}
       uniform vec3 moon;
-      uniform float stars;
-      uniform float cover;
-      uniform vec3 cloud;
-      uniform float time;
-      uniform vec4 flash;
       varying vec3 way;
       ${band.head}
-      float dice(vec3 at) { return fract(sin(dot(at, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       // A pale disc with a few round, darker places
       vec3 moonAt(vec2 at) {
         float dark = 0.0;
@@ -132,31 +124,10 @@ function createDome(look, band) {
         dark += smoothstep(0.15, 0.11, length(at - vec2(-0.45, -0.32)));
         return mix(vec3(0.86, 0.9, 0.86), vec3(0.5, 0.62, 0.8), min(dark, 1.0) * 0.75);
       }
-      float hills(vec2 at) {
-        vec3 cell = vec3(floor(at), 5.0);
-        vec2 t = smoothstep(0.0, 1.0, at - cell.xy);
-        return mix(mix(dice(cell), dice(cell + vec3(1.0, 0.0, 0.0)), t.x),
-          mix(dice(cell + vec3(0.0, 1.0, 0.0)), dice(cell + vec3(1.0, 1.0, 0.0)), t.x), t.y);
-      }
-      // A thick blanket of clouds in three clean tones
-      float blanketAt(vec3 to) {
-        vec2 at = to.xz / (to.y + 0.18) * 1.1 + time * vec2(0.02, 0.01);
-        float high = hills(at) * 0.55 + hills(at * 2.3 + 9.0) * 0.3 + hills(at * 5.1 + 4.0) * 0.15;
-        return 0.5 * smoothstep(0.4, 0.45, high) + 0.5 * smoothstep(0.55, 0.6, high);
-      }
       void main() {
         vec3 to = normalize(way);
         float up = max(to.y, 0.0);
-        vec3 color = mix(low, middle, smoothstep(0.0, 0.3, up));
-        color = mix(color, high, smoothstep(0.2, 0.95, up));
-        float near = max(dot(to, sun), 0.0);
-        color += glow * (0.13 * pow(near, 7.0) + 0.16 * pow(near, 120.0));
-        color += glow * 0.17 * smoothstep(0.9945, 0.9982, near) * (1.0 - cover); // a soft ring
-        color = mix(color, vec3(1.38, 1.3, 1.08), smoothstep(0.99865, 0.99885, near) * (1.0 - cover));
-        if (cover > 0.0 && to.y > 0.0) {
-          color = mix(color, cloud * (0.42 + 0.4 * blanketAt(to)), cover * smoothstep(0.02, 0.3, up) * 0.75);
-          if (flash.w > 0.0) color += vec3(0.34, 0.4, 0.52) * flash.w * (0.35 + 0.65 * blanketAt(to)) * smoothstep(0.55, 1.0, dot(to, flash.xyz));
-        }
+        vec3 color = skyAt(to);
         if (stars > 0.0 && to.y > 0.03) {
           float nearMoon = max(dot(to, moon), 0.0);
           color += bandAt(to) * stars * smoothstep(0.03, 0.3, up) * smoothstep(0.998, 0.93, nearMoon);
@@ -212,11 +183,14 @@ export function createSky(scene, look) {
   sky.add(dome, stars.points, clouds);
   sky.traverse((part) => { part.frustumCulled = part.isMesh && part.parent === clouds; });
   scene.add(sky);
+  const farShape = createFarShape(scene, look, uniforms);
 
   return {
+    farShape,
     update(dt, { x, z }) {
       updateFog(dt, look);
       stars.update(dt, look);
+      farShape.update(dt);
       clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
@@ -231,6 +205,9 @@ export function createSky(scene, look) {
     // way: where in the clouds. power: from 0 to 1
     flash: ({ x, y, z }, power) => uniforms.flash.value.set(x, y, z, 0).normalize().setW(power),
     // Nobody can come closer to the sky.
-    draw: (camera) => sky.position.copy(camera.position),
+    draw(camera) {
+      sky.position.copy(camera.position);
+      farShape.draw(camera);
+    },
   };
 }

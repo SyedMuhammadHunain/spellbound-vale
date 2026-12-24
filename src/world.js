@@ -104,6 +104,7 @@ export function createWorld(scene, look) {
 
   return {
     structures,
+    farShape: sky.farShape, // the one behind the mountains; its power says how brightly she glows
     plantSites,
     buildingSites,
     sleepers,
