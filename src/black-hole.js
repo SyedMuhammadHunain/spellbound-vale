@@ -64,13 +64,14 @@ export function createBlackHole({ camera, world, effects, fliers, onMagic, onPul
         const distance = piece.position.distanceTo(position);
         if (state === 'loose') inAir += 1;
         if (distance > reach) continue;
+        structure.hangs = true;
+        touched.add(structure);
         if (piece.burning > 0 && distance < QUENCHES) piece.burning = 0;
         if (state !== 'loose') {
-          standing.push({ piece, structure, distance: state === 'resting' ? distance * 0.5 : distance }); // rubble first
+          standing.push({ piece, distance: state === 'resting' ? distance * 0.5 : distance }); // rubble first
           continue;
         }
         if (distance < RADIUS * hole.open + 0.5) {
-          touched.add(structure);
           swallow(piece);
           continue;
         }
@@ -84,10 +85,9 @@ export function createBlackHole({ camera, world, effects, fliers, onMagic, onPul
     const count = Math.min(TEARS, IN_AIR - inAir, standing.length);
     if (count <= 0) return;
     standing.sort((a, b) => a.distance - b.distance);
-    for (const { piece, structure } of standing.slice(0, count)) {
+    for (const { piece } of standing.slice(0, count)) {
       loosen(piece, away.copy(position).sub(piece.position).setLength(2));
       piece.isBursting = false;
-      touched.add(structure);
     }
   }
 
@@ -126,7 +126,10 @@ export function createBlackHole({ camera, world, effects, fliers, onMagic, onPul
     effects.holeEnd(hole.position);
     for (const { piece } of swallowed) vanish(piece);
     swallowed = [];
-    for (const structure of touched) if (structure.kind !== 'fruit') collapse(structure);
+    for (const structure of touched) {
+      structure.hangs = false;
+      if (structure.kind !== 'fruit') collapse(structure);
+    }
     touched.clear();
     effects.showHole(null);
     hole = null;

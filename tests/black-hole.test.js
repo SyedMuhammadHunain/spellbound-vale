@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { magicWorld, states } from './magic-world.js';
-import { createHouse } from '../src/buildings.js';
+import { createHouse, createTower } from '../src/buildings.js';
 import { createTree } from '../src/trees.js';
 import { ignite, isDamaged, loosen } from '../src/debris.js';
 import { groundHeight, PONDS } from '../src/ground.js';
@@ -127,4 +127,19 @@ test('over water it draws up a column', () => {
   world.spells.cast('hole');
   world.run(2);
   assert.ok(world.calls.waterspout > 50);
+});
+
+test('its limit in the air also holds at a tower, which flying pieces would smash', () => {
+  for (let round = 0; round < 4; round++) {
+    const tower = createTower(-9, -20, '#d1493f');
+    const world = magicWorld({ at: [-3, -2], structures: [tower] });
+    world.aimAt(-9, 5, -20);
+    world.spells.cast('hole');
+    let most = 0;
+    world.run(4.9, () => { most = Math.max(most, states(tower, 'loose') + states(tower, 'joined')); });
+    assert.ok(most <= 150, `${most} in the air`);
+    world.run(1);
+    assert.ok(!tower.hangs);
+    assert.ok(states(tower, 'gone') > tower.pieces.length * 0.6, `${states(tower, 'gone')} gone`);
+  }
 });

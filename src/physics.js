@@ -418,7 +418,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const now = hits;
     hits = [];
     for (const { struck, strength, speed, point } of now) {
-      if (struck?.piece.state === 'solid') {
+      if (struck?.piece.state === 'solid' && !struck.structure.hangs) { // hangs: a black hole takes it apart, piece by piece
         const radius = Math.min(4, 0.55 * Math.cbrt(strength));
         explode([struck.structure], point, radius, Math.min(SMASH_SPEED, speed * 0.3), false);
       }
