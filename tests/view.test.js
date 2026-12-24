@@ -93,3 +93,16 @@ test('fast flight moves the camera back and widens the picture, but not in her e
   fly(0);
   assert.ok(Math.abs(camera.position.distanceTo(eyes) - near) < 0.05 && Math.abs(camera.fov - fov) < 0.1);
 });
+
+test('with less movement a blast does not shake the picture, and fast flight does not widen it', () => {
+  const { camera, view } = setup();
+  const eyes = new THREE.Vector3(0, 80, 0);
+  const { fov } = camera;
+  view.isCalm = true;
+  view.shake(20);
+  view.update(1 / 60, eyes, 0.3, 0.1);
+  assert.deepEqual([camera.rotation.x, camera.rotation.y], [0.1, 0.3]);
+  view.toggle();
+  for (let i = 0; i < 180; i++) view.update(1 / 60, eyes, 0, 0, { speed: 40 });
+  assert.equal(camera.fov, fov);
+});

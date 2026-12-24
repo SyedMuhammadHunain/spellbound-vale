@@ -38,6 +38,7 @@ export function createPause({ clock, open, close, freeMouse, lockMouse }) {
       isPlaying = true;
       lock();
     },
+    takeMouse: lock,
     goOn() {
       if (openedAt === null) return;
       stood += clock() - openedAt;

@@ -52,8 +52,7 @@ export const BOOK = {
   goOn: 'Continue',
   waits: 'The world stands still and waits for you.',
   private: 'The camera picture never leaves your computer.',
-  keys: { turn: 'turn the page', close: 'close the book' },
-  slashSteps: ['1. Pinch', '2. Pull', '3. Let go'],
+  handOrKeys: 'Show the sign to the camera. Or choose a spell with its key, then click or press Space.',
   // [title, [keys, text]...]
   controls: {
     ground: ['On foot', [

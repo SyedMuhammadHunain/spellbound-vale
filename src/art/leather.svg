@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 608" width="1056" height="1216" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="base" cx=".45" cy=".36" r=".85"><stop offset="0" stop-color="#9a4636"/><stop offset=".5" stop-color="#752c26"/><stop offset="1" stop-color="#3a1216"/></radialGradient>
+    <filter id="skin" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency=".13" numOctaves="3" seed="7" result="n"/>
+      <feDiffuseLighting in="n" surfaceScale="1.5" diffuseConstant="1.25" lighting-color="#fff2e2"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="worn" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="5" seed="21"/>
+      <feColorMatrix values="0 0 0 0 .85  0 0 0 0 .52  0 0 0 0 .36  2.4 0 0 0 -1.32"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d98a66"/><stop offset=".4" stop-color="#7a3024"/><stop offset="1" stop-color="#1c0709"/></linearGradient>
+  </defs>
+  <rect width="528" height="608" rx="13" fill="url(#base)"/>
+  <rect width="528" height="608" rx="13" filter="url(#skin)" style="mix-blend-mode:multiply" opacity=".85"/>
+  <rect width="528" height="608" rx="13" filter="url(#worn)" opacity=".5"/>
+  <rect x="1.500" y="1.500" width="525" height="605" rx="12" fill="none" stroke="url(#rim)" stroke-width="3"/>
+</svg>

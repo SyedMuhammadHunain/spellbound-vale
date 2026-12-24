@@ -8,6 +8,7 @@
   <title>Wizard Hands</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/book.css">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -18,34 +19,13 @@
   <div id="hint"></div>
   <video id="camera" muted playsinline></video>
 
+  <!-- The closed book is seen at once, while the world is still being built; book.js fills and opens it. -->
   <div id="start">
-    <h1>Wizard Hands</h1>
-    <p class="lead">Your hand, your magic.</p>
-    <div class="choices">
-      <button id="with-camera">Play with camera</button>
-      <button id="without-camera">Play with mouse and keyboard</button>
+    <div class="book closed">
+      <div class="board right"></div>
+      <div class="stack right"></div>
+      <div class="cover"><div class="front"></div><div class="inside"></div></div>
     </div>
-    <div class="cards">
-      <section>
-        <h2>Magic</h2>
-        <p>Choose with <kbd>1</kbd>–<kbd>9</kbd> or the mouse wheel.</p>
-        <p>To cast, show your <b>open hand</b>, or press <kbd>Click</kbd> / <kbd>Space</kbd>.</p>
-        <p><kbd>Tab</kbd> pick a spell with the mouse</p>
-      </section>
-      <section>
-        <h2>Slash</h2>
-        <div class="steps"></div>
-        <p>With the mouse: <kbd>6</kbd>, then hold, pull and let go.</p>
-      </section>
-      <section>
-        <h2>Walk and fly</h2>
-        <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run, <kbd>Shift</kbd> faster, <kbd>C</kbd> slow walk</p>
-        <p><kbd>F</kbd> fly, then the broom, then land</p>
-        <p><kbd>V</kbd> see her from behind</p>
-        <p><kbd>T</kbd> next time of day, <kbd>G</kbd> next weather</p>
-      </section>
-    </div>
-    <p class="private">The camera picture never leaves your computer.</p>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>
