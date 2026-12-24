@@ -220,10 +220,10 @@ export function createSky(scene, look) {
   return {
     update(dt, { x, z }) {
       updateFog(dt, look);
-      clouds.rotation.y += dt * DRIFT;
+      clouds.rotation.y += dt * DRIFT * (1 + 3 * look.storm);
       uniforms.stars.value = look.stars;
       uniforms.cover.value = look.cover;
-      uniforms.time.value += dt;
+      uniforms.time.value += dt * (1 + 1.5 * look.storm); // the clouds hurry
       for (const material of materials) {
         material.color.copy(look.cloud);
         material.opacity = (1 - 0.8 * look.cover) * (1 - 0.6 * look.fog); // they get lost in the blanket

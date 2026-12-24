@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { drawnScale, matterNumber } from './surface.js';
 import { createShapeGeometry, materialOf as materialFor } from './shapes.js';
+import { LEAN, WIND_WAY } from './storm.js';
 
 const REBUILD_TIME = 0.9;
 const BURN_TIME = 4;
@@ -247,7 +248,7 @@ export function updateStructures(structures, dt, rain = 0) {
 }
 
 // How far the wind moves this piece out of its place. This is only drawn; physics does not know.
-// storm holds the storm's x and z, and its strength in w.
+// storm holds the storm's x and z, and its strength in w; in z the wind of the weather, see storm.js.
 export function swayOf(piece, { kind, center }, time, storm) {
   sway.set(0, 0, 0);
   if (piece.state !== 'solid') return sway;
@@ -262,6 +263,9 @@ export function swayOf(piece, { kind, center }, time, storm) {
   const distance = Math.hypot(dx, dz) + 0.01;
   sway.x += (-dz / distance) * pull;
   sway.z += (dx / distance) * pull;
+  const lean = storm.z * Math.min(bend, LEAN.most) * (LEAN.steady + LEAN.swing * (0.5 + 0.5 * Math.sin(time * LEAN.quick + center.x * 0.06 + center.z * 0.05)));
+  sway.x += WIND_WAY.x * lean;
+  sway.z += WIND_WAY.z * lean;
   return sway;
 }
 

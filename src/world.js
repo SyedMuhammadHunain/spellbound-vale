@@ -28,6 +28,7 @@ import { createVillageView } from './village-view.js';
 import { fieldSites } from './field-things.js';
 import { canalSites } from './canal.js';
 
+// storm: x and z of the whirlwind; the wind of the weather, from 0 to 1; the strength of the whirlwind
 const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
 // look: the colours of this moment, see day.js
@@ -88,7 +89,7 @@ export function createWorld(scene, look) {
     skylight.intensity = look.ambient;
     windows.value = look.windows;
     weather.wet.value = look.wet;
-    weather.pools.value = look.pools;
+    weather.pools.value = look.pools * (1 + 0.18 * look.flood);
     weather.white.value = look.white;
     weather.sheen.value.copy(look.low);
   }
@@ -132,7 +133,7 @@ export function createWorld(scene, look) {
     waterfall,
 
     setStorm(position, strength) {
-      wind.storm.value.set(position.x, position.z, 0, strength);
+      wind.storm.value.set(position.x, position.z, wind.storm.value.z, strength);
     },
 
     // Call this last, when everything knows where it is.
@@ -148,7 +149,8 @@ export function createWorld(scene, look) {
     },
 
     update(dt, playerPosition, playerVelocity) {
-      wind.time.value += dt;
+      wind.time.value += dt * (1 + 0.5 * look.wind); // everything sways and flows quicker
+      wind.storm.value.z = look.wind;
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
       plants.meadow.settle(dt, look.snow);

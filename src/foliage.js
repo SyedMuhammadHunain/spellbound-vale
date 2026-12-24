@@ -2,6 +2,7 @@
 // turn towards the viewer; that looks full and costs almost nothing.
 import * as THREE from 'three';
 import { createPaint, weathered } from './paint.js';
+import { LEAN, WIND_WAY } from './storm.js';
 import { painted } from './surface.js';
 
 const SEEN_FROM = 0.4; // more transparent parts of a picture are left out
@@ -15,7 +16,8 @@ const SWAY = `
     vec2 toStorm = foot.xz - storm.xy;
     float far = length(toStorm) + 0.01;
     float pull = storm.w * exp(-dot(toStorm, toStorm) / 150.0) * bend * (1.0 + 0.3 * sin(time * 9.0));
-    return vec3(sin(time * 1.1 + foot.x * 0.4 + foot.z * 0.3) * 0.16 * bend - toStorm.y / far * pull, 0.0,
+    float lean = storm.z * min(bend, ${LEAN.most.toFixed(3)}) * (${LEAN.steady.toFixed(3)} + ${LEAN.swing.toFixed(3)} * (0.5 + 0.5 * sin(time * ${LEAN.quick.toFixed(3)} + foot.x * 0.06 + foot.z * 0.05)));
+    return vec3(${WIND_WAY.x}, 0.0, ${WIND_WAY.z}) * lean + vec3(sin(time * 1.1 + foot.x * 0.4 + foot.z * 0.3) * 0.16 * bend - toStorm.y / far * pull, 0.0,
       sin(time * 0.8 + foot.x) * 0.07 * bend + toStorm.x / far * pull);
   }`;
 

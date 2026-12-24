@@ -102,7 +102,7 @@ const OVERCAST = {
   rain: { tint: raw(0.95, 1.02, 1.05), low: 0.55, middle: 0.4, high: 0.3, cloud: 0.68, power: 0.3, ambient: 0.92, haze: 3 },
   snow: { tint: raw(1.02, 1, 0.98), low: 1, middle: 0.86, high: 0.7, cloud: 0.95, power: 0.5, ambient: 1.02, haze: 3.4 },
   fog: { tint: raw(1.2, 1.09, 0.82), low: 1.02, middle: 0.95, high: 0.78, cloud: 1, power: 0.8, ambient: 1.05, haze: 2.4, hides: 0.55 },
-  storm: { tint: raw(0.86, 0.98, 1.12), low: 0.8, middle: 0.5, high: 0.36, cloud: 0.62, power: 0.5, ambient: 0.9, haze: 1.1 },
+  storm: { tint: raw(0.86, 0.98, 1.12), low: 0.76, middle: 0.42, high: 0.3, cloud: 0.5, power: 0.45, ambient: 0.86, haze: 1.1 },
 };
 const grey = new THREE.Color();
 function coverSky(look, { tint, power, ambient, haze, hides = 1, ...sky }, share) {

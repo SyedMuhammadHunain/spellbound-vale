@@ -26,6 +26,7 @@ import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
+import { createGusts } from './gusts.js';
 import { createHint, SKY_NAMES } from './hint.js';
 import { handSign, slashSteps } from './icons.js';
 import { LOOKS } from './crop-looks.js';
@@ -100,6 +101,7 @@ new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying, vegetables.lying, vegetables.pecks);
+const gusts = createGusts([fruit.lying, vegetables.lying]);
 const butterflies = createButterflies();
 const wells = createWells(world.buildingSites, {
   onDrop: (point) => effects.splash(point, 1),
@@ -504,6 +506,7 @@ renderer.setAnimationLoop(() => {
   fallingLeaves.update(dt, player.feet, player.velocity, world.wind.storm);
   fruit.update(dt, player.feet, player.velocity.length());
   vegetables.update(dt, world.wind.storm);
+  gusts.update(dt, player.feet, world.wind.storm);
   pieceRenderer.draw(world.structures, world.wind);
   world.draw(camera);
   leavesView.draw();

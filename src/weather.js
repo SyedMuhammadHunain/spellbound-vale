@@ -2,8 +2,11 @@
 // everything: what leaves the box round the camera comes in again on the other side.
 import * as THREE from 'three';
 import { COMMON } from './ground-shader.js';
+import { gustPower } from './storm.js';
 
 const BOX = new THREE.Vector3(30, 18, 30); // metres of air that are filled
+const IN_RAIN = 0.52; // of all strokes; the others come with the storm
+const STORM_WAY = [9, -25, 5]; // how much a storm bends and hurries them
 const DRY_RADIUS = 6; // metres round her that stay dry under a roof
 const LOOK_EVERY = 0.2; // seconds between two looks at the roof
 
@@ -21,10 +24,11 @@ const HEAD = `
 const KINDS = {
   // Thin, quick strokes that all slant with the wind
   rain: {
-    falls: 'rain', count: 1500, way: [3.2, -19, 1.6],
+    falls: 'rain', count: 2900, way: [3.2, -19, 1.6],
     vertex: `
       uniform vec3 moved;
       uniform vec3 way;
+      uniform float storm;
       void main() {
         place = position.xy;
         age = 0.0;
@@ -33,7 +37,7 @@ const KINDS = {
         float far = length(at - eyes);
         bool isHidden = isLeftOut(at) || far < 2.0; // asked for the middle, so that no stroke is torn apart
         vec3 side = normalize(cross(along, at - eyes));
-        at += along * position.y * (0.22 + 0.3 * fract(seat.w * 13.0)) + side * position.x * max(0.004, far * 0.001);
+        at += along * position.y * (0.22 + 0.3 * fract(seat.w * 13.0) + 0.16 * storm) + side * position.x * max(0.004, far * 0.001);
         gl_Position = isHidden ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(at, 1.0);
       }`,
     fragment: 'float shown = 0.5 * (1.0 - abs(place.y)) + 0.12;',
@@ -109,8 +113,8 @@ function createKind(scene, { count, way, vertex, fragment }, shared) {
 // isUnderRoof(place) says whether something keeps the rain off there.
 export function createWeather(scene, groundUniforms, isUnderRoof) {
   const daylight = new THREE.Color();
-  const shared = { ...groundUniforms, eyes: { value: new THREE.Vector3() }, clock: { value: 0 }, dry: { value: 0 }, daylight: { value: daylight } };
-  const kinds = Object.values(KINDS).map((kind) => ({ ...kind, ...createKind(scene, kind, shared) }));
+  const shared = { ...groundUniforms, eyes: { value: new THREE.Vector3() }, clock: { value: 0 }, dry: { value: 0 }, storm: { value: 0 }, daylight: { value: daylight } };
+  const kinds = Object.entries(KINDS).map(([name, kind]) => ({ name, ...kind, ...createKind(scene, kind, shared) }));
   let isFirst = true;
   let isDry = false;
   let untilLook = 0;
@@ -128,9 +132,13 @@ export function createWeather(scene, groundUniforms, isUnderRoof) {
         isDry = isUnderRoof(eyes);
       }
       shared.dry.value += ((isDry ? DRY_RADIUS : 0) - shared.dry.value) * Math.min(1, dt * 5);
-      for (const { mesh, own, falls } of kinds) {
-        own.amount.value = look[falls];
+      const { storm = 0 } = look;
+      shared.storm.value = storm;
+      const gust = gustPower(storm, shared.clock.value);
+      for (const { mesh, own, falls, name, way: calm } of kinds) {
+        own.amount.value = look[falls] * (name === 'rain' ? IN_RAIN + (1 - IN_RAIN) * storm : 1);
         const { moved, way } = own;
+        if (name === 'rain') way.value.set(...calm.map((v, i) => v + (STORM_WAY[i] - v) * gust));
         for (const axis of ['x', 'y', 'z']) moved.value[axis] = (moved.value[axis] + way.value[axis] * dt) % BOX[axis];
         // The first picture, behind the menu, prepares them all, so that the first rain does not stop the game.
         mesh.visible = isFirst || look[falls] > 0;

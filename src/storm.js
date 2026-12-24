@@ -20,3 +20,11 @@ export function stormCurve(grown) {
 export function stormIn(rainLasts) {
   return rainLasts > LONG_RAIN ? { from: STARTS_AT, until: rainLasts - ENDS_BEFORE - FADES_IN - 1 } : null;
 }
+
+// Which way the wind of the weather blows, as over the grass in ground-shader.js
+export const WIND_WAY = { x: 0.86, z: 0.5 };
+// How trees lean in it. steady and swing: metres at 6 m of height. most: a tall tree leans no further than this many times as much.
+export const LEAN = { steady: 0.24, swing: 0.3, quick: 1.3, most: 3 };
+
+// The strength of a gust now. wind: from 0 to 1, see day.js
+export const gustPower = (wind, time) => wind * (0.7 + 0.2 * Math.sin(time * 0.7) + 0.1 * Math.sin(time * 1.9 + 1));
