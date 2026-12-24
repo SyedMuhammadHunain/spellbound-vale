@@ -1,6 +1,6 @@
 # Plan: Storm and Fog (module 16)
 
-Source spec: [SPEC-storm-fog.md](SPEC-storm-fog.md). Nothing is built before the owner says yes.
+Source spec: [SPEC-storm-fog.md](SPEC-storm-fog.md). The owner has said yes on 2026-12-24.
 
 **Order:** numbers of the weather → storm → lightning → fog in the shaders → fog answers → whole check.
 The greatest risk is the speed of the fog, so slice 4 begins with a rough try that is measured

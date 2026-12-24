@@ -7,6 +7,9 @@ import { GROUND_LIGHT, SKY_LIGHT } from '../src/paint.js';
 const STEP = 1 / 60;
 const run = (day, seconds, seen = () => {}) => { for (let t = 0; t < seconds; t += STEP) { day.update(STEP); seen(); } };
 
+// Presses the key until this weather is there. Time stands still meanwhile.
+const press = (day, name) => { do day.nextWeather(); while (day.weather !== name); };
+
 // Every number of a look, one after the other
 const numbersOf = (look) => Object.values(look).flatMap((value) => (typeof value === 'number' ? value : value.toArray()));
 
@@ -109,11 +112,11 @@ test('stars come out in the dark only, and white things turn blue at night', () 
   assert.ok(b > r * 2 && b > 0.2 && r < 0.2, 'dim and blue, not black');
 });
 
-test('the key changes the weather softly: clear, rain, snow, clear', () => {
+test('the key changes the weather softly: clear, rain, storm, snow, fog, clear', () => {
   const day = createDay();
   assert.equal(day.weather, 'clear');
   let before = numbersOf(day.look);
-  for (const [name, falls] of [['rain', [1, 0]], ['snow', [0, 1]], ['clear', [0, 0]]]) {
+  for (const [name, falls] of [['rain', [1, 0]], ['storm', [1, 0]], ['snow', [0, 1]], ['fog', [0, 0]], ['clear', [0, 0]]]) {
     day.nextWeather();
     assert.equal(day.weather, name);
     run(day, 15.1, () => {
@@ -129,17 +132,17 @@ test('land gets wet in 90 s and dries in 2 minutes, turns white in 2.5 and melts
   const day = createDay();
   const { look } = day;
   const isAbout = (value, goal, what) => assert.ok(Math.abs(value - goal) < 0.02, `${what}: ${value}`);
-  day.nextWeather(); // rain
+  press(day, 'rain');
   run(day, 45);
   isAbout(look.wet, 0.5, 'half wet');
   run(day, 46);
   assert.equal(look.wet, 1);
-  day.nextWeather(); // snow: the wet land dries, or freezes
+  press(day, 'snow'); // the wet land dries, or freezes
   run(day, 75);
   isAbout(look.white, 0.5, 'half white');
   run(day, 76);
   assert.deepEqual([look.white, look.wet], [1, 0]);
-  day.nextWeather(); // clear
+  press(day, 'clear');
   run(day, 90);
   isAbout(look.white, 0.5, 'half melted');
   run(day, 91);
@@ -156,8 +159,7 @@ test('puddles come last and dry last', () => {
   assert.ok(look.pools > 0.3 && look.pools < look.wet, `${look.pools}`);
   run(day, 23);
   assert.equal(look.pools, 1);
-  day.nextWeather();
-  day.nextWeather();
+  press(day, 'clear');
   run(day, 100, () => assert.ok(look.pools >= look.wet));
   run(day, 21);
   assert.equal(look.pools, 0);
@@ -165,12 +167,11 @@ test('puddles come last and dry last', () => {
 
 test('when the weather changes halfway, the land goes on from where it is', () => {
   const day = createDay();
-  day.nextWeather();
-  day.nextWeather();
+  press(day, 'snow');
   run(day, 60);
   const { white } = day.look;
   assert.ok(white > 0.35 && white < 0.45);
-  day.nextWeather();
+  press(day, 'clear');
   run(day, STEP);
   assert.ok(Math.abs(day.look.white - white) < 0.001);
   run(day, 30);
@@ -178,9 +179,9 @@ test('when the weather changes halfway, the land goes on from where it is', () =
 });
 
 test('rain and snow begin with a few drops and take 15 s to fall fully', () => {
-  for (const [presses, name] of [[1, 'rain'], [2, 'snow']]) {
+  for (const name of ['rain', 'snow']) {
     const day = createDay();
-    for (let i = 0; i < presses; i++) day.nextWeather();
+    press(day, name);
     run(day, 3);
     assert.ok(day.look[name] > 0.02 && day.look[name] < 0.2, `${name} ${day.look[name]}`);
     run(day, 12.1);
@@ -191,7 +192,7 @@ test('rain and snow begin with a few drops and take 15 s to fall fully', () => {
 test('in every mix one can still see: neither too dark nor too misty', () => {
   const day = createDay();
   for (let time = 0; time < 4; time++) {
-    for (let weather = 0; weather < 3; weather++) {
+    for (let weather = 0; weather < 5; weather++) {
       const { look } = day;
       const { r, g, b } = look.above;
       const name = `${day.time}, ${day.weather}`;
@@ -229,14 +230,14 @@ test('every mix of time and weather comes by itself and with the keys', () => {
   const day = createDay();
   const seen = new Set();
   for (let t = 0; t < 60 * DAY_LENGTH; t++) { day.update(1); seen.add(`${day.time} ${day.weather}`); }
-  assert.equal(seen.size, 12);
+  assert.equal(seen.size, 16, 'a storm that comes by itself is a part of rain');
   seen.clear();
   for (let time = 0; time < 4; time++) {
-    for (let weather = 0; weather < 3; weather++) { day.nextWeather(); run(day, 4.1); seen.add(`${day.time} ${day.weather}`); }
+    for (let weather = 0; weather < 5; weather++) { day.nextWeather(); run(day, 4.1); seen.add(`${day.time} ${day.weather}`); }
     day.nextTime();
     run(day, 4.1);
   }
-  assert.equal(seen.size, 12);
+  assert.equal(seen.size, 20);
 });
 
 test('weather chosen with the key stays for at least 3 minutes', () => {

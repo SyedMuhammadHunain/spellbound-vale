@@ -1,6 +1,6 @@
 # Spec Delta: Storm and Fog
 
-Status: proposed
+Status: approved
 
 Module 16 of [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Lets rain grow into a storm with lightning
 of its own, and adds fog. Builds on [SPEC-day-weather.md](SPEC-day-weather.md) and on the slow
