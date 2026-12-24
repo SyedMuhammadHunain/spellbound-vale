@@ -1,7 +1,7 @@
 // Walking, flying and looking around.
 import * as THREE from 'three';
-import { flowAt, groundHeight, TOWERS, waterAt, waterHeight } from './ground.js';
-import { createFlight } from './flight.js';
+import { flowAt, groundHeight, TOWERS, WALK_RADIUS, waterAt, waterHeight } from './ground.js';
+import { createFlight, HIGHEST } from './flight.js';
 import { createHand } from './hand-model.js';
 
 const EYE_HEIGHT = 1.75;
@@ -26,6 +26,8 @@ const DOWN_SPEED = 2; // or she lies on something: slower than this
 const DOWN_STILL = 0.6; // for this many seconds; at the top of a throw she is slow only for a moment
 const RISE_TIME = 0.95;
 const SAFE_TIME = 1; // after getting up, before she can be thrown again
+const LEAP = { far: 5, time: 0.35, again: 1 }; // metres, seconds, and seconds until the next one
+const LEAP_EASE = 1.6; // quick at first, softer at the end
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -53,6 +55,9 @@ export function createPlayer(camera, physics) {
   let runFor = 0; // seconds she has been running
   const going = new THREE.Vector3(); // over the ground, in metres per second
   const drift = new THREE.Vector3(); // how the stream pushes her
+  const leapWay = new THREE.Vector3();
+  let leapAge = Infinity; // seconds since the last leap began
+  let isHeldDown = false; // she has swooned, and lies until standAt()
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
@@ -64,11 +69,32 @@ export function createPlayer(camera, physics) {
     stillFor = body.speed < DOWN_SPEED ? stillFor + dt : 0;
     if (lyingFor > 0 || y - groundHeight(x, z) < DOWN_HEIGHT || stillFor > DOWN_STILL) lyingFor += dt;
     walker.feet.set(x, Math.max(y - 0.2, groundHeight(x, z)), z);
-    if (lyingFor < LIE_LEAST || (lyingFor < LIE_MOST && body.speed > 0.5)) return;
+    if (isHeldDown || lyingFor < LIE_LEAST || (lyingFor < LIE_MOST && body.speed > 0.5)) return;
     walker.feet.copy(physics.findPlace(body.place));
     walker.isThere = true;
     body.remove();
     body = null;
+  }
+
+  // Where the keys want her to go
+  function readKeys() {
+    move.set(keys.has('KeyD') - keys.has('KeyA'), 0, keys.has('KeyS') - keys.has('KeyW'));
+  }
+
+  // The next step of a leap. Walls stop her, as they do when she runs or flies.
+  function leapOn(dt) {
+    const { feet } = walker;
+    const share = (age) => 1 - (1 - Math.min(1, age / LEAP.time)) ** LEAP_EASE;
+    const far = LEAP.far * (share(leapAge + dt) - share(leapAge));
+    move.copy(leapWay).multiplyScalar(far);
+    if (!flight.isFlying) {
+      walker.move(move.x, move.z, dt);
+      return;
+    }
+    const isOutside = Math.hypot(feet.x + move.x, feet.z + move.z) > WALK_RADIUS - 1;
+    if (isOutside) move.x = move.z = 0;
+    move.y = Math.min(move.y, Math.max(0, HIGHEST - feet.y));
+    if (dt > 0) eyes.y += walker.fly(move.divideScalar(dt), dt).moved.y;
   }
 
   // Through the air, to where she looks
@@ -122,6 +148,40 @@ export function createPlayer(camera, physics) {
     // How far down she is, or null while she stands
     get fall() { return this.isUp ? null : { body, rise }; },
 
+    // A quick leap to where she runs or flies, else backwards. Returns whether she could.
+    leap() {
+      if (!this.isUp || leapAge < LEAP.again) return false;
+      readKeys();
+      if (move.lengthSq() === 0) leapWay.set(Math.sin(facing), 0, Math.cos(facing));
+      else if (flight.isFlying) leapWay.copy(move).applyEuler(direction.set(pitch, yaw, 0)).normalize();
+      else leapWay.copy(move).normalize().applyAxisAngle(UP, yaw);
+      leapAge = 0;
+      return true;
+    },
+    // From 0 to 1 while she leaps, else null; and which way
+    get leapShare() { return leapAge < LEAP.time ? leapAge / LEAP.time : null; },
+    leapWay,
+
+    // Her strength is gone. limpBody: see goLimp; null: she only sinks down, because the view through her eyes must not tumble.
+    swoon(limpBody) {
+      if (limpBody) this.goLimp(limpBody);
+      else {
+        rise = 0;
+        flight.stop();
+      }
+      isHeldDown = true;
+      leapAge = Infinity;
+    },
+    // She gets up again at this place.
+    standAt(place) {
+      body?.remove();
+      body = null;
+      isHeldDown = false;
+      walker.feet.copy(physics.findPlace(place));
+      walker.isThere = true;
+      eyes.copy(walker.feet).setY(walker.feet.y + LYING_VIEW);
+    },
+
     goLimp(limpBody) {
       body = limpBody;
       lyingFor = stillFor = 0;
@@ -144,10 +204,10 @@ export function createPlayer(camera, physics) {
 
     update(dt, seenHand, time) {
       before.copy(walker.feet);
-      move.set(keys.has('KeyD') - keys.has('KeyA'), 0, keys.has('KeyS') - keys.has('KeyW'));
+      readKeys();
       safeFor -= dt;
       if (body) lie(dt);
-      else if (rise < 1) {
+      else if (rise < 1 && !isHeldDown) {
         rise = Math.min(1, rise + dt / RISE_TIME);
         if (rise === 1) safeFor = SAFE_TIME;
       }
@@ -155,7 +215,12 @@ export function createPlayer(camera, physics) {
       isSteered = move.lengthSq() > 0;
       const isInAir = rise === 1 && flight.isFlying;
       const isWalking = !isInAir && move.lengthSq() > 0;
-      if (isInAir) {
+      const isLeaping = leapAge < LEAP.time && rise === 1;
+      if (isLeaping) {
+        leapOn(dt);
+        going.copy(leapWay).setY(0).multiplyScalar(isWalking ? WALK_SPEED : 0); // she runs on, or stands
+        runFor = 0;
+      } else if (isInAir) {
         fly(dt);
         going.copy(velocity).setY(0).clampLength(0, RUN_SPEED); // she lands running
         runFor = 0;
@@ -165,7 +230,8 @@ export function createPlayer(camera, physics) {
         going.lerp(move, 1 - Math.exp(-dt * PACE_CHANGE));
         if (!isWalking && going.length() < 0.1) going.set(0, 0, 0);
       }
-      if (!isInAir && !body) {
+      leapAge += dt;
+      if (!isInAir && !body && !isLeaping) {
         feelStream(walker.feet);
         walker.move((going.x + drift.x) * dt, (going.z + drift.z) * dt, dt);
       } else drift.set(0, 0, 0);
@@ -174,7 +240,7 @@ export function createPlayer(camera, physics) {
         // The view follows her softly, and does not tumble with her.
         const follow = 1 - Math.exp(-dt * (6 + Math.max(0, (body?.speed ?? 0) - 12)));
         velocity.set(0, 0, 0);
-        eyes.lerp(move.copy(feet).setY(feet.y + (body ? LYING_VIEW : EYE_HEIGHT)), follow);
+        eyes.lerp(move.copy(feet).setY(feet.y + (body || isHeldDown ? LYING_VIEW : EYE_HEIGHT)), follow);
         hand.update(dt, seenHand, false, time);
         return;
       }
