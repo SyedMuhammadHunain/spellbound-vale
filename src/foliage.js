@@ -175,7 +175,7 @@ export function createFoliage(pictures, wind, isSwaying, windows = { value: 0 })
     leaves: { map: pictures.leaves, isLeaf: true },
     fir: { map: pictures.needles, isTwoSided: true },
   };
-  const foliage = { pane: createPane(windows) };
+  const foliage = { pane: createPane(windows), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) }; // glow: the lights of creatures and signs
   for (const [name, kind] of Object.entries(kinds)) {
     foliage[name] = createMaterial((options) => createPaint({ ...options, vertexColors: true }), { ...kind, isSwaying, wind });
     foliage[name].shadow = createMaterial((options) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...options }), { ...kind, isSwaying, wind });
