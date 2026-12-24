@@ -130,7 +130,7 @@ const stormPlace = new THREE.Vector3();
 // Where spells start: her wand, or the one on the screen
 const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
-const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies });
+const spells = createSpells({ camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -299,6 +299,7 @@ function updateSlash(seen, button, now, dt) {
   slashLine.update(dt, slasher.line, spells.moment);
   runeCircle.update(dt, spells.moment);
   $('#edges').classList.toggle('charging', Boolean(slasher.line));
+  $('#edges').classList.toggle('hole', Boolean(spells.hole)); // it gets dark round a black hole
 }
 
 // Something pushed the player this fast. Seen from behind, a strong push throws her over.

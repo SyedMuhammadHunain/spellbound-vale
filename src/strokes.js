@@ -93,6 +93,9 @@ export const KINDS = {
   violet: { shape: 'tongue', colors: ['#ffe6ff', '#e04bff', '#7a12c9'], glow: 1.7, limit: 200, long: 5, along: 1, slows: 1.5, grows: [1, 0.5], tears: 0.6 },
   darkBolt: { shape: 'tongue', colors: ['#12021f', '#2a0650', '#a63cf0'], limit: 60, long: 8, along: 1, grows: [0.7, 1], tears: 0.5 },
   violetRing: { shape: 'ring', colors: ['#ffe6ff', '#e04bff'], glow: 1.6, limit: 16, grows: [0.15, 1], tears: 0.6 },
+  pull: { shape: 'tongue', colors: ['#ffe2c4', '#ff6a5a', '#7a1420'], glow: 1.15, limit: 160, long: 9, along: 1, grows: [0.6, 1], tears: 0.8 },
+  darkPull: { shape: 'tongue', colors: ['#080206', '#1a060e', '#8a1c2a'], limit: 120, long: 9, along: 1, grows: [0.6, 1], tears: 0.8 },
+  holeRing: { shape: 'ring', colors: ['#ffe2c4', '#ff6a5a'], glow: 1.6, limit: 8, grows: [0.1, 1], tears: 0.5 },
   core: { shape: 'lump', colors: ['#fffbe6', '#ffd257'], glow: 2.6, limit: 16 },
 };
 

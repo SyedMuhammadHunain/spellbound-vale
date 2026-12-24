@@ -33,7 +33,7 @@ In each slice: a failing test first, then the code, the tests that matter, pictu
     fire; fixed rocks stay; ball stays bright in the purple world; flies off when she is knocked over.
   - Files: `purple-ball.js` (new), `spells.js`, `strokes.js`, `effects.js`, `meadow.js`, `main.js`
     (purple world, raised arm, birds), tests. First: 1, 2, and the line in `world.js` from 3.
-- [ ] **5. Black hole.** First the pull alone, measured at the garden house and at the farm
+- [x] **5. Black hole.** First the pull alone, measured at the garden house and at the farm
   (1,389 pieces within 15 m); then ball, ring, spiral, darkness, leaves, water, fire, closing.
   - Check: most of a garden house is gone after 5 s; nothing beyond 15 m; 12 pieces a picture and
     150 in the air hold; she and what she holds stay; storm and hole together; swallows a fireball.

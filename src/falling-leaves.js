@@ -204,6 +204,17 @@ export function createFallingLeaves(sites) {
       }
     },
 
+    // A black hole draws them in, and they are gone.
+    drawIn(point, reach, dt) {
+      for (const leaf of leaves) {
+        const distance = away.copy(point).sub(leaf.position).length();
+        if (distance > reach) continue;
+        if (distance < 1.8) leaf.share = 0;
+        else if (leaf.isLying) whirlUp(leaf, away.setLength(4));
+        else leaf.velocity.lerp(away.setLength(11), Math.min(1, dt * 4));
+      }
+    },
+
     // storm holds the storm's x and z, and its strength in w.
     update(dt, feet, velocity, storm) {
       time += dt;

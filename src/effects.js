@@ -1,5 +1,6 @@
 // Fireballs, explosions, flames, sparks and flashes. Strokes are drawn in strokes.js, bolts in lightning.js.
 import * as THREE from 'three';
+import { createHoleView } from './black-hole.js';
 import { groundHeight } from './ground.js';
 import { createIceView } from './ice.js';
 import { createLightning, createMarks } from './lightning.js';
@@ -89,6 +90,7 @@ export function createEffects(scene, storm, daylight) {
   const marks = createMarks(scene);
   const ice = createIceView(scene);
   const ball = createBallView(scene);
+  const hole = createHoleView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
@@ -271,6 +273,24 @@ export function createEffects(scene, storm, daylight) {
       }
       effects.splash(point, 3);
     },
+    // Strokes run into the black hole in a spiral.
+    holePull(point, reach, dt) {
+      for (let i = 0; i < dt * 190; i++) {
+        velocity.set(random(1), random(0.45), random(1)).normalize();
+        const far = 2.8 + Math.max(2, reach * 0.7) * Math.random() ** 2; // most of them near it
+        place.copy(point).addScaledVector(velocity, far);
+        if (place.y < groundHeight(place.x, place.z)) continue;
+        const speed = between([9, 16]);
+        velocity.multiplyScalar(-speed).add(new THREE.Vector3(velocity.z, 0, -velocity.x).multiplyScalar(-speed * 0.7));
+        strokes.add(Math.random() < 0.45 ? 'darkPull' : 'pull', place, velocity, between([0.06, 0.15]), Math.min(0.5, (far - 1.5) / speed));
+      }
+      effects.light(point, '#ff6a4a', 45, 0);
+    },
+    holeEnd(point) {
+      strokes.add('holeRing', point, STILL, 9, 0.6);
+      throwOut('pull', point, 24, { speed: [8, 18], size: [0.04, 0.09], life: [0.25, 0.5] });
+    },
+    showHole: hole.show,
     track: ball.lay,
     showBall: ball.show,
 
@@ -398,6 +418,7 @@ export function createEffects(scene, storm, daylight) {
       marks.update(dt);
       ice.update();
       ball.update(dt);
+      hole.update(dt);
       flashes = flashes.map((age) => age + dt).filter((age) => age <= 1);
     },
   };
