@@ -99,8 +99,8 @@ The wand is made in code, or from a pack by the same rule if a better one is fou
 - [ ] The owner has chosen her from pictures taken in the game
 - [ ] Head, body, clothes and hat fit together, and nothing pokes through
 - [ ] All reactions of the table and eight looks can be seen from the normal camera
-- [ ] The wand is known as a magic wand at a glance, in both views
-- [ ] All spells, flight and hand signs work as before
+- [x] The wand is known as a magic wand at a glance, in both views
+- [x] All spells, flight and hand signs work as before
 - [ ] At least 45 FPS, and not more than 1 FPS less than before
 - [ ] By the owner: she is very, very, very cute
 
@@ -132,3 +132,4 @@ As in SPEC.md, and:
 11. Small pictures without words rise beside her head with a reaction: a spark, a heart, a drop, a cloud, a snowflake.
 12. A great blast is one at least 4 m wide and less than 45 m away. A near miss is something heavier than a small stone, faster than 5 m/s and less than 2 m from her.
 13. In a storm, in deep water, on the broom and in the air she shows no reaction with her hands.
+14. When she casts, the wand leans outwards, just as far as it must to pass the brim of her hat.

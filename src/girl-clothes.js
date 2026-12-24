@@ -199,7 +199,7 @@ function plaitShape(t, angle) {
   let wide = lerp(0.15, lerp(0.078, 0.052, along) * (0.66 + 0.46 * lump), plait);
   let deep = lerp(0.06, wide * 0.85, plait);
   const end = (t - PLAIT.ribbon) / (1 - PLAIT.ribbon);
-  if (end > -0.15) wide = deep = end < 0.15 ? 0.024 : 0.052 * Math.sin(Math.PI * (0.25 + 0.75 * end)); // a tuft like a brush
+  if (end > -0.15) wide = deep = end < 0.15 ? 0.024 : 0.052 * Math.sin(Math.PI * (0.25 + 0.67 * end)); // a tuft like a brush
   const zigzag = plait * (end < 0 ? 0.012 * Math.sin(along * PLAIT.turns * Math.PI) : 0);
   const [, top, back] = placeOn('Head', [0, 1.66, -0.12]);
   const [, low] = placeOn('spine_01', [0, 1.19, 0]);

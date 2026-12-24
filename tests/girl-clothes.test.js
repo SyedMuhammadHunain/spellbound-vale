@@ -277,3 +277,13 @@ test('her little bag hangs outside on her skirt, where it can be seen', () => {
   const cloth = Math.max(...skirt.map(({ x, z }) => Math.hypot(x, z)));
   assert.ok(outside > cloth + 0.03, `${outside} m, the skirt ${cloth} m`);
 });
+
+test('every corner of her clothes and her plait knows which way it faces, or it would be drawn black', () => {
+  const { girl, live } = setup();
+  live(1, { velocity: [0, -6] });
+  for (const cloth of girl.clothes.children) {
+    if (!cloth.geometry?.attributes.normal) continue;
+    const { array } = cloth.geometry.attributes.normal;
+    for (let i = 0; i < array.length; i += 3) assert.ok(Math.hypot(array[i], array[i + 1], array[i + 2]) > 1e-9, `${cloth.name}, corner ${i / 3}`);
+  }
+});
