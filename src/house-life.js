@@ -103,7 +103,7 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
     const pieces = structure.pieces.filter((piece) => piece.lives);
     if (pieces.length === 0) return;
     const state = createState(pieces, structure.center);
-    homes.push({ site, center: structure.center, state, asleep: { kind: 'house', center: structure.center, pieces }, structure: site ? null : structure, holders: null, isPosed: false });
+    homes.push({ site, center: structure.center, state, asleep: { kind: 'house', center: structure.center, pieces }, structure: site ? null : structure, hasWashing: pieces.some(({ lives }) => lives.isWashing), holders: null, isPosed: false });
     followDay(state, Infinity);
   }
   for (const site of sites) if (site.isBuilding || site.isGarden) addHome(site.create(), site);
@@ -238,7 +238,7 @@ export function createHouseLife(sites, always, { look = NOON, onWake = () => {},
         if (home.structure) {
           poseAwake(home, dt);
           if (isMorning) hangUp(home);
-          if (state.wind > TEARS_FROM && site?.isGarden) {
+          if (state.wind > TEARS_FROM && home.hasWashing) {
             tear(home, () => (Math.random() < dt * 0.5 * (state.wind - TEARS_FROM) ? push.set(3, 3.5, 1.5) : null));
           }
         }

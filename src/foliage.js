@@ -57,7 +57,7 @@ const ROOM_PAINT = `
   varying vec3 roomEye;
   flat varying float roomLuck;
   float boxAt(vec2 p, vec2 middle, vec2 size) { vec2 d = abs(p - middle) - size; return 1.0 - smoothstep(-0.008, 0.008, max(d.x, d.y)); }
-  vec3 paintRoom() {
+  vec3 paintRoom(vec3 light) {
     if (roomAt.z < -0.01) return vec3(0.16, 0.1, 0.06);
     vec3 way = roomAt - roomEye;
     way.z = min(way.z, -0.001);
@@ -68,20 +68,34 @@ const ROOM_PAINT = `
     vec3 p = roomAt + way * t;
     vec3 wall = mix(vec3(0.86, 0.62, 0.36), vec3(0.76, 0.6, 0.42), roomLuck);
     vec3 wood = vec3(0.36, 0.19, 0.09);
+    // The light says what kind of room it is: a home, a chapel, or a store with hay (green: with plants).
+    bool isChapel = light.b > 0.8;
+    bool isStore = light.b < 0.45;
+    if (isChapel) wall = vec3(0.6, 0.58, 0.56);
     vec3 color;
     if (t == until.y) {
       color = mix(vec3(0.5, 0.29, 0.14), vec3(0.42, 0.23, 0.11), step(0.5, fract(p.x / 0.5)));
       if (way.y > 0.0) color = mix(vec3(0.42, 0.26, 0.14), wood, step(0.7, fract(p.z / 0.8)));
       else {
         float rug = length((p.xz - vec2(0.0, -1.35)) * vec2(1.0, 1.25));
-        color = mix(color, mix(vec3(0.85, 0.7, 0.45), vec3(0.62, 0.16, 0.13), step(rug, 0.72)), step(rug, 0.85));
+        if (!isStore) color = mix(color, mix(vec3(0.85, 0.7, 0.45), vec3(0.62, 0.16, 0.13), step(rug, 0.72)), step(rug, 0.85));
       }
     } else {
       bool isBack = t == until.z;
       vec2 q = vec2(isBack ? p.x * side : p.z + 1.3, p.y);
       color = mix(wall, wood * 1.25, step(q.y, 0.75));
       color = mix(color, wood, boxAt(q, vec2(0.0, 0.77), vec2(9.0, 0.03)));
-      if (isBack) { // a hearth, and beside it a shelf with pots
+      if (isStore) {
+        float heap = q.y - (0.95 + 0.25 * sin(q.x * 3.0 + roomLuck * 9.0) + 0.08 * sin(q.x * 11.0));
+        vec3 hay = light.g > light.r ? vec3(0.3, 0.55, 0.16) : vec3(0.9, 0.66, 0.25);
+        color = mix(hay * (0.75 + 0.25 * step(0.5, fract(q.y * 5.0 + q.x * 2.0))), color, smoothstep(-0.01, 0.01, heap));
+      } else if (isChapel && isBack) { // a high window of coloured glass, and candles below it
+        float top = 1.0 - smoothstep(0.38, 0.4, length((q - vec2(0.0, 1.7)) * vec2(1.0, 0.9)));
+        vec3 glass = mix(vec3(0.3, 0.7, 1.1), vec3(1.2, 0.6, 0.35), step(0.5, fract(q.y * 1.7 + floor(q.x * 5.0) * 0.5)));
+        color = mix(color, glass, max(top, boxAt(q, vec2(0.0, 1.35), vec2(0.39, 0.38))));
+        color = mix(color, wood, boxAt(q, vec2(0.0, 0.45), vec2(0.75, 0.32)));
+        color = mix(color, vec3(1.4, 1.1, 0.6), boxAt(vec2(abs(q.x), q.y), vec2(0.6, 0.9), vec2(0.035, 0.12)));
+      } else if (isBack) { // a hearth, and beside it a shelf with pots
         color = mix(color, vec3(0.5, 0.45, 0.4), boxAt(q, vec2(0.55, 0.65), vec2(0.62, 0.65)));
         color = mix(color, wood, boxAt(q, vec2(0.55, 1.33), vec2(0.72, 0.05)));
         float fire = length((q - vec2(0.55, 0.2)) * vec2(1.0, 0.75));
@@ -112,7 +126,7 @@ function createPane(windows) {
     shader.vertexShader = `${ROOM_VERTEX}\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>\n${ROOM_PLACE}`);
     shader.fragmentShader = `uniform float windows;\n${ROOM_PAINT}\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
       if (isRoom > 0.5) {
-        vec3 room = paintRoom() * vColor.rgb;
+        vec3 room = paintRoom(vColor.rgb) * vColor.rgb;
         diffuseColor.rgb = room * 0.25;
         totalEmissiveRadiance += room * mix(0.55, 0.9, windows) * smoothstep(${DARK}, ${SHINING}, dot(vColor.rgb, vec3(0.3, 0.55, 0.15)));
       } else {
