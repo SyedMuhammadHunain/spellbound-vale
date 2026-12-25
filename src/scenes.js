@@ -160,8 +160,8 @@ export function createScenes({ mayFlash = () => true, isOnWay = () => false, dra
   const [darkBefore, lightBefore, darkWanted, lightWanted] = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const place = new THREE.Vector3();
 
-  function begin(spell, lines, point) {
-    const { dark: d, light: l } = SCENES[spell];
+  function begin(spell, lines, point, colors = SCENES[spell]) {
+    const { dark: d, light: l } = colors;
     before = { ...shown };
     darkBefore.copy(shown.amount > 0.02 ? dark : darkWanted.set(d));
     lightBefore.copy(shown.amount > 0.02 ? light : lightWanted.set(l));
@@ -211,6 +211,9 @@ export function createScenes({ mayFlash = () => true, isOnWay = () => false, dra
       begin(spell, scene.hit ?? (scene.isOwn ? { ...scene.cast, amount: OWN_FULL } : scene.cast), at);
       draw(spell, scene.hit ? 'hit' : 'cast', true, { from: at, at });
     },
+
+    // A scene that is no spell's own, as the end of a boss: { dark, light, cast }, as in SCENES
+    play(scene, at) { begin(null, scene.cast, at, scene); },
 
     // She throws what she held: it flies as fast as ever.
     letGo() { hurry = Math.max(hurry, 0.01); },

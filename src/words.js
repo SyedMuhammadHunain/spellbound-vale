@@ -47,6 +47,13 @@ export const FIGHT = {
 };
 
 // What the line says after the keys for time and weather
+export const RAJA = {
+  name: 'The Demon Raja',
+  lines: ['You have walked a long way to kneel.', 'My night has no morning, little witch.'],
+  again: 'Again? Good. I was not tired.',
+  laughs: 'Ha ha ha! Good! Then see me without my walls.',
+  falls: 'The morning... so it found me.',
+};
 export const SKY_NAMES = {
   morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night',
   clear: 'Clear sky', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', fog: 'Fog',

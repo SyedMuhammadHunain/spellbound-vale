@@ -219,6 +219,32 @@ const GLOW = { // a soft red light around the diamond
     void main() { gl_FragColor = vec4(1.0, 0.1, 0.07, seen * (0.12 + 0.75 * power) * (0.85 + 0.15 * sin(time * 0.75)) * pow(max(0.0, 1.0 - length(place.xy) * 10.0), 2.0)); }`,
 };
 
+// Something red that lights up in the clouds behind the mountains for a moment, when one of hers has fallen
+const FLARE = { rises: 1.2, stays: 1.6, fades: 3, wide: 900, high: 420, up: 0.17, far: 1500 }; // seconds, metres
+export const flareAt = (age) => smooth(age / FLARE.rises) * (1 - smooth((age - FLARE.rises - FLARE.stays) / FLARE.fades));
+function createFlare() {
+  const uniforms = { share: { value: 0 }, clock: { value: 0 } };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(FLARE.wide, FLARE.high), new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 at;
+      void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform float share;
+      uniform float clock;
+      varying vec2 at;
+      void main() {
+        float billow = sin(at.x * 9.0 + clock * 0.7 + sin(at.y * 7.0)) * sin(at.y * 11.0 - clock * 0.5 + at.x * 3.0);
+        float glow = pow(max(0.0, 1.0 - length(at * vec2(1.0, 1.15))), 1.6) * (0.85 + 0.3 * billow);
+        gl_FragColor = vec4(1.5, 0.09, 0.05, share * glow);
+      }`,
+  }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -2.6; // among the far clouds, behind all that is near
+  mesh.visible = false;
+  return { mesh, uniforms };
+}
+
 const FLOCK = { // tiny birds that circle around the towers of her shoulders
   vertexShader: `uniform float time;${VERTEX}
     attribute vec4 own; // angle, distance, height, pace
@@ -297,7 +323,9 @@ export function createFarShape(scene, look, shared, body = createBody()) {
   crown.position.copy(GEM).setY(GEM.y - neck);
   head.add(crown);
   root.add(head);
-  scene.add(root);
+  const flare = createFlare();
+  let flared = Infinity;
+  scene.add(root, flare.mesh);
 
   const life = createFarLife();
   let time = 0;
@@ -307,8 +335,16 @@ export function createFarShape(scene, look, shared, body = createBody()) {
     get power() { return uniforms.power.value; },
     set power(value) { uniforms.power.value = THREE.MathUtils.clamp(value, 0, 1); },
 
+    // The red light in the clouds, once
+    flare() { flared = 0; },
+    get flareShare() { return flared === Infinity ? 0 : flareAt(flared); },
+
     update(dt) {
       time += dt;
+      flared += dt;
+      if (flared > FLARE.rises + FLARE.stays + FLARE.fades) flared = Infinity;
+      flare.uniforms.share.value = this.flareShare;
+      flare.uniforms.clock.value = time;
       life.update(dt);
       root.scale.setScalar(PLACE.far * SIZE);
       root.scale.x *= 1 + 0.004 * life.breath;
@@ -336,6 +372,11 @@ export function createFarShape(scene, look, shared, body = createBody()) {
     draw(camera) {
       placeFor(camera, root.position).y -= SINKS * PLACE.far;
       root.visible = uniforms.seen.value > 0.005;
+      flare.mesh.visible = flared !== Infinity;
+      if (!flare.mesh.visible) return;
+      flare.mesh.position.copy(PLACE.way).multiplyScalar(FLARE.far).add(camera.position);
+      flare.mesh.position.y += FLARE.up * FLARE.far;
+      flare.mesh.lookAt(camera.position);
     },
   };
 }
