@@ -225,7 +225,7 @@ export const flareAt = (age) => smooth(age / FLARE.rises) * (1 - smooth((age - F
 function createFlare() {
   const uniforms = { share: { value: 0 }, clock: { value: 0 } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(FLARE.wide, FLARE.high), new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms, transparent: true, depthWrite: false,
     vertexShader: `
       varying vec2 at;
       void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
@@ -236,11 +236,12 @@ function createFlare() {
       void main() {
         float billow = sin(at.x * 9.0 + clock * 0.7 + sin(at.y * 7.0)) * sin(at.y * 11.0 - clock * 0.5 + at.x * 3.0);
         float glow = pow(max(0.0, 1.0 - length(at * vec2(1.0, 1.15))), 1.6) * (0.85 + 0.3 * billow);
-        gl_FragColor = vec4(1.5, 0.09, 0.05, share * glow);
+        vec3 color = mix(vec3(0.45, 0.0, 0.02), vec3(1.7, 0.16, 0.06), glow);
+        gl_FragColor = vec4(color, share * min(1.0, glow * 1.5));
       }`,
   }));
   mesh.frustumCulled = false;
-  mesh.renderOrder = -2.6; // among the far clouds, behind all that is near
+  mesh.renderOrder = -1; // over the sky and its clouds, behind all that is near
   mesh.visible = false;
   return { mesh, uniforms };
 }
@@ -325,6 +326,7 @@ export function createFarShape(scene, look, shared, body = createBody()) {
   root.add(head);
   const flare = createFlare();
   let flared = Infinity;
+  let flareUp = FLARE.up;
   scene.add(root, flare.mesh);
 
   const life = createFarLife();
@@ -336,7 +338,12 @@ export function createFarShape(scene, look, shared, body = createBody()) {
     set power(value) { uniforms.power.value = THREE.MathUtils.clamp(value, 0, 1); },
 
     // The red light in the clouds, once
-    flare() { flared = 0; },
+    // up: how high above the eye line, as a share of how far; higher where walls stand round her
+    flare(up = FLARE.up) {
+      flared = 0;
+      flareUp = up;
+    },
+    flareWay: (out) => out.copy(PLACE.way).setY(flareUp),
     get flareShare() { return flared === Infinity ? 0 : flareAt(flared); },
 
     update(dt) {
@@ -375,7 +382,7 @@ export function createFarShape(scene, look, shared, body = createBody()) {
       flare.mesh.visible = flared !== Infinity;
       if (!flare.mesh.visible) return;
       flare.mesh.position.copy(PLACE.way).multiplyScalar(FLARE.far).add(camera.position);
-      flare.mesh.position.y += FLARE.up * FLARE.far;
+      flare.mesh.position.y += flareUp * FLARE.far;
       flare.mesh.lookAt(camera.position);
     },
   };

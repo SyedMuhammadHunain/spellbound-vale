@@ -2,13 +2,15 @@
 // magic (raja-magic.js) and his two scenes (raja-scenes.js), and lets her spells reach him. Where he is fought
 // comes in from outside:
 //   place: see combat.meet: { middle, radius, stones, endsAt, endsAbove, tidy() }
-//   hall (may be left out): { torches: [{ position, light(share) }], openRoof(point), mend() }
+//   hall (may be left out): { pillars: [{ x, z, r, high }], torches: [{ position, light(share) }], openRoof(point), mend() }
+// In the game he sits on the throne of the castle: watch(feet) starts the fight when she comes through its doors.
 import * as THREE from 'three';
 import { createBossBar } from './boss-bar.js';
-import { createPiece, freeze } from './debris.js';
-import { groundHeight } from './ground.js';
+import { HALL } from './dark-places.js';
+import { collapse, createPiece, freeze, loosen } from './debris.js';
+import { CASTLE, groundHeight } from './ground.js';
 import { BLACK_FIRE, COLD, createRajaMagic, createSeat, GOLD, WARNING } from './raja-magic.js';
-import { createEntrance, createLastBlow, PURPLE_STOP } from './raja-scenes.js';
+import { createEntrance, createLastBlow, END, PURPLE_STOP } from './raja-scenes.js';
 import { createRajaShape, loadRaja } from './raja-shape.js';
 import { aheadOf, ARROWS, BURSTS_AT, createRaja as createRules, LINES, STAR, SUN } from './raja.js';
 import { RAJA } from './words.js';
@@ -21,15 +23,36 @@ const FAST = 5; // metres a second, from there a thing hurts
 const HIS_HIGH = 3.3;
 const SEATED = 1; // metres from his place to the front of his seat
 const PURPLE = '#c04bff';
+const KNEEL = 0.6; // metres
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+const LEVEL = groundHeight(CASTLE.x, CASTLE.z);
+const THRONE = new THREE.Vector3(HALL.x, LEVEL + 1.02, HALL.throne.z - 1.1); // where he is while he sits, his feet on its step
+const BEFORE_THRONE = new THREE.Vector3(HALL.x, LEVEL, HALL.throne.z + 4.5); // where he begins to fight
+const DOORS = new THREE.Vector3(HALL.x, LEVEL + 0.1, HALL.doors.z + 1); // where she stands up again
+const BOX = { x0: HALL.x - HALL.wide / 2, x1: HALL.x + HALL.wide / 2, z0: HALL.z - HALL.long / 2, z1: HALL.z + HALL.long / 2 };
+const PILLAR_BREAKS = 5; // metres of a pillar that his blow knocks out
+const FLARE_IN_HALL = 0.62; // so high that the red light is seen above the walls
+
+// Whether the way from a to b, on the floor, goes through a circle
+export function crosses(a, b, { x, z, r }) {
+  const [dx, dz] = [b.x - a.x, b.z - a.z];
+  const long = dx * dx + dz * dz;
+  const share = long > 0 ? THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / long, 0, 1) : 0;
+  return Math.hypot(a.x + dx * share - x, a.z + dz * share - z) < r;
+}
+
 // combat.fight comes in as `fight`. clock(): the time of the game. wand(): the tip of her wand. girl(): her body, or null.
-export function createRaja({ scene, world, effects, fight, scenes, place = null, hall = null, player, forget = () => {}, say = () => {}, clock, wand = null, girl = () => null, isCalm = () => false, losses = 0, random = Math.random }) {
+// kept: { lost, beaten } from the saved story; keep(record) saves it.
+export function createRaja({ scene, world, effects, fight, scenes, combat = null, place = null, hall = null, player, camera = null, forget = () => {}, say = () => {}, clock, wand = null, girl = () => null, isCalm = () => false, losses = 0, random = Math.random, kept = null, keep = () => {} }) {
   let file = null;
   const ready = loadRaja().then((loaded) => { file = loaded; });
   let now = null; // all of one fight
-  let lost = losses;
+  let lost = kept?.lost ?? losses;
+  let isBeaten = kept?.beaten ?? false;
+  let sink = 0; // metres that her eyes are lower, while she kneels
+  const record = () => keep({ lost, beaten: isBeaten });
   const bar = createBossBar(document);
   const way = new THREE.Vector3();
   const to = new THREE.Vector3();
@@ -48,20 +71,70 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
   }
 
   // Returns false while he is not loaded yet, or another fight is on.
-  function start(combat, { from = player.feet, onWon = () => {}, place: where = place } = {}) {
+  function start(combat, { from = player.feet, onWon = () => {}, place: where = place, hall: inHall = hall } = {}) {
     if (!file || now) return false;
     const here = { stones: [], ...where };
     if (!combat.meet({ place: here, foe: boss, from, onWon })) return false;
-    now = build(here, onWon);
+    now = build(here, onWon, inHall);
     return true;
   }
 
-  function build(here, onWon) {
-    const rules = createRules({ arena: here, fight, floorAt: groundHeight, random, tell: (what, more) => tell(what, more), losses: lost });
+  // The fight in his hall
+  function enter({ onWon = () => {} } = {}) {
+    const inHall = world.castle.hall;
+    const here = {
+      middle: new THREE.Vector3(HALL.x, LEVEL, HALL.z), radius: 20, endsAt: 19, endsAbove: 14, stones: [], box: BOX,
+      blocked: (a, b) => here.stones.some((s) => crosses(a, b, s)),
+      tidy() { inHall.mend(); },
+    };
+    standing(inHall, here.stones);
+    if (!start(combat, { from: DOORS, place: here, hall: inHall, onWon })) return false;
+    inHall.mend();
+    inHall.torches.forEach((torch) => torch.light(0));
+    return true;
+  }
+
+  const sameSpot = (site, { x, z }) => site?.part === 'pillar' && Math.abs(site.x - x) < 0.5 && Math.abs(site.z - z) < 0.5;
+  function stands(pillar) {
+    const structure = world.structures.find((s) => sameSpot(s.site, pillar));
+    if (!structure) return true; // asleep, so nothing has touched it
+    const low = structure.pieces.filter((p) => p.home.position.y < LEVEL + 4);
+    return low.filter((p) => p.state === 'solid' || p.state === 'returning').length > low.length / 2;
+  }
+  // The pillars that still stand, into `into`
+  function standing(inHall, into) {
+    into.length = 0;
+    for (const pillar of inHall.pillars) if (stands(pillar)) into.push(pillar);
+    return into;
+  }
+  // His cuts and his falling star break them.
+  function breakPillars(at, reach) {
+    if (!now?.hall) return;
+    for (const pillar of now.hall.pillars) {
+      if (Math.hypot(pillar.x - at.x, pillar.z - at.z) > reach + pillar.r || !stands(pillar)) continue;
+      const site = world.sleepers.sites.find((own) => sameSpot(own, pillar));
+      if (!site) continue;
+      world.sleepers.wake({ site });
+      const { structure } = site;
+      for (const piece of structure.pieces) {
+        if (piece.state !== 'solid' || piece.position.y > LEVEL + PILLAR_BREAKS) continue;
+        way.set(piece.position.x - at.x, 0, piece.position.z - at.z).setLength(3 + random() * 4).setY(random() * 3);
+        loosen(piece, way);
+      }
+      collapse(structure);
+      effects.puff(chest.set(pillar.x, LEVEL + 1.5, pillar.z), 14, 1.6, 1.8);
+    }
+  }
+
+  function build(here, onWon, inHall) {
+    const hall = inHall;
+    const arena = hall ? { ...here, middle: BEFORE_THRONE } : here;
+    const rules = createRules({ arena, fight, floorAt: groundHeight, random, tell: (what, more) => tell(what, more), losses: lost });
     rules.facing = Math.atan2(rules.at.x - player.feet.x, rules.at.z - player.feet.z);
     const shape = createRajaShape(scene, file);
     const structure = { kind: 'creature', center: rules.at.clone(), pieces: shape.pieces, site: {} };
     const magic = createRajaMagic(scene);
+    magic.fire.walls = here.box ?? null;
     const seat = hall ? null : createSeat(scene);
     if (seat) {
       seat.visible = true;
@@ -69,7 +142,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
       seat.rotation.y = rules.facing;
     }
     const self = {
-      here, onWon, rules, shape, structure, magic, seat,
+      here, hall, onWon, rules, shape, structure, magic, seat,
       arrows: new Map(), lines: new Map(), sun: null, thrown: null,
       time: 0, clipTime: 0, clip: 'idle', hurtFor: 0, burnsFor: 0, lastAt: clock(), end: null, entrance: null,
     };
@@ -174,7 +247,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
     chest.copy(rules.at).setY(rules.at.y + 2);
     effects.explosion(chest, 'fire');
     effects.light(chest, PURPLE, 160, 2);
-    hall?.openRoof(chest);
+    now.hall?.openRoof(chest);
   }
 
   function tell(what, more) {
@@ -192,11 +265,13 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
         break;
       case 'cuts':
         effects.strokes.add('violetRing', more.at, way.set(0, 0, 0), more.reach * 1.2, 0.3);
+        breakPillars(more.at, more.reach - 0.5);
         break;
       case 'star lands':
         effects.puff(more.at, 26, 3, 2.2);
         effects.light(more.at, PURPLE, 130, 3);
         effects.mark?.(more.at, STAR.reach * 0.7);
+        breakPillars(more.at, STAR.reach - 1);
         break;
       case 'sun bursts':
         effects.burst(more.at, '#e9a0ff', 60, 12, 0.45, 0.9, 2);
@@ -235,7 +310,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
         const point = (t) => [middle.x + way.x * (t - 0.5) * 4.4, middle.y + (t - 0.5) * 2.6, middle.z + way.z * (t - 0.5) * 4.4];
         for (let i = 0; i < PARTS; i++) {
           const [a, b] = [(i / PARTS) * share, ((i + 1) / PARTS) * share];
-          const high = (t) => 0.02 + 0.13 * Math.sin(Math.PI * t);
+          const high = (t) => 0.01 + 0.055 * Math.sin(Math.PI * t);
           magic.fire.wall(...point(a), ...point(b), high(a), high(b), GOLD, 1, a, b);
         }
       },
@@ -257,11 +332,28 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
           effects.strokes.add('violet', chest, to.subVectors(target, chest).divideScalar(life), 0.24, life);
         }
       },
-      knees() { girl()?.reactions.react('miss'); },
-      laughs() { girl()?.reactions.react('dance'); },
-      red() { world.farShape.flare(); },
+      knees() { girl()?.reactions.react('kneel'); },
+      laughs() {}, // part of the same movement
+      red() { world.farShape.flare(self.hall ? FLARE_IN_HALL : undefined); },
       done() {},
     };
+  }
+
+  // Turns her view softly to a place, so that she does not miss what happens there.
+  function lookTo(point, dt) {
+    if (!camera) return;
+    const eye = camera.position;
+    const yaw = Math.atan2(eye.x - point.x, eye.z - point.z) - camera.rotation.y;
+    const pitch = Math.atan2(point.y - eye.y, Math.hypot(point.x - eye.x, point.z - eye.z)) - camera.rotation.x;
+    const share = 1 - Math.exp(-dt * 3);
+    player.look((-Math.atan2(Math.sin(yaw), Math.cos(yaw)) * share) / 0.0022, (-pitch * share) / 0.0022);
+  }
+  function watchEnd(self, dt) {
+    const { age } = self.end;
+    if (age < END.knees) lookTo(self.shape.jointAt('spine_02', chest), dt);
+    else if (age > END.red - 0.8 && !isCalm()) lookTo(world.farShape.flareWay(chest).multiplyScalar(100).add(camera.position), dt);
+    const wanted = age > END.knees && age < END.long - 0.8 ? 1 : 0;
+    sink += (wanted * KNEEL - sink) * (1 - Math.exp(-dt * 4));
   }
 
   // ---- What moves of its own ----
@@ -442,8 +534,8 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
     const { long } = file.clips[pose.clip];
     const at = way.copy(rules.at);
     at.y += rules.up;
-    // Seated, he is at the back of his seat.
-    if (pose.isSeated && pose.clip === 'sit') at.addScaledVector(aheadOf(rules.facing, to), SEATED - 0.8);
+    if (pose.isSeated && self.hall) at.lerpVectors(THRONE, rules.at, pose.clip === 'rise' ? THREE.MathUtils.smoothstep(pose.share, 0.2, 1) : 0);
+    else if (pose.isSeated && pose.clip === 'sit') at.addScaledVector(aheadOf(rules.facing, to), SEATED - 0.8);
     const storm = world.wind.storm.w > 0.1 && rules.state === 'roaming' ? 0.2 : 0;
     shape.update(dt, {
       at, facing: rules.facing, floor: rules.at.y, clip: pose.clip,
@@ -517,6 +609,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
 
   function remove() {
     const self = now;
+    const { hall } = self;
     now = null;
     for (const type of ['keydown', 'mousedown']) removeEventListener(type, skip);
     self.rules.stop();
@@ -525,7 +618,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
     self.shape.dispose();
     if (self.seat) scene.remove(self.seat);
     bar.hide();
-    hall?.torches.forEach((torch) => torch.light(0));
+    hall?.torches.forEach((torch) => torch.light(1));
     hall?.mend();
   }
 
@@ -555,6 +648,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
       const { rules, magic } = self;
       scenes.isCalm = isCalm();
       self.entrance.update(real);
+      if (self.hall) standing(self.hall, self.here.stones);
       if (self.entrance.isDone) rules.update(dt, her);
       updateArrows(self);
       updateLines(self);
@@ -564,6 +658,7 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
       magic.fire.begin(dt);
       drawFire(self, dt);
       self.end?.update(real);
+      if (self.end) watchEnd(self, real);
       magic.fire.end();
       magic.arrows.draw(rules.arrows, to.copy(player.feet).setY(player.feet.y + 1));
       magic.sun.draw(dt, rules.sun);
@@ -574,6 +669,9 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
         now = null;
         for (const type of ['keydown', 'mousedown']) removeEventListener(type, skip);
         lost = 0;
+        sink = 0;
+        isBeaten = true;
+        record();
         leftOver = self;
         setTimeout(clearLeftOver, 6000);
       }
@@ -584,6 +682,9 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
       const { rules, onWon } = now;
       const isDead = !rules.isAlive;
       if (!isDead && fight.hasFallen) lost += 1;
+      if (isDead) isBeaten = true;
+      sink = 0;
+      record();
       remove();
       if (isDead) onWon([]);
     },
@@ -608,6 +709,18 @@ export function createRaja({ scene, world, effects, fight, scenes, place = null,
       clearLeftOver();
       return start(combat, options);
     },
+    enter(options) {
+      clearLeftOver();
+      return enter(options);
+    },
+    // For every picture: the fight in the hall begins when she comes in through its doors, once the gate is open.
+    watch(feet, options) {
+      if (now || isBeaten || !world.castle.gate.isOpen) return false;
+      const isInside = Math.abs(feet.x - HALL.x) < HALL.wide / 2 - 1 && feet.z < HALL.doors.z - 1.5 && feet.z > BOX.z0 && Math.abs(feet.y - LEVEL) < 3;
+      return isInside && boss.enter(options);
+    },
+    get sink() { return sink; },
+    get isBeaten() { return isBeaten; },
     get fight() { return now; }, // for scripts: rules, shape
     get losses() { return lost; },
     bar,

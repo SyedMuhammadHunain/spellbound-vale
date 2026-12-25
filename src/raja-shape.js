@@ -209,17 +209,21 @@ function createFlame(kind) {
 // ---- Cloth that swings: points that fall and hang on each other. ----
 // across x down points. anchor(u) gives the upper edge in the space of a bone; wide and long: metres at the bottom.
 // behind: -1 stays behind him, +1 in front.
-function createCloth({ across, down, anchor, wide, long, color, behind, torn = 0, seed = 1 }) {
+// round: it goes all the way round him: [wide, deep] half axes that it never comes inside. plates: rows of black iron on it.
+function createCloth({ across, down, anchor, wide, long, color, behind, torn = 0, seed = 1, round = null, plates = false }) {
   const count = across * down;
   const places = new Float32Array(count * 3);
   const before = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const tops = Array.from({ length: across }, (_, i) => anchor(i / (across - 1)));
-  const spans = Array.from({ length: down }, (_, j) => lerp(tops.at(-1).distanceTo(tops[0]), wide, (j / (down - 1)) ** 0.7) / (across - 1));
+  const upper = round ? tops.slice(1).reduce((sum, p, i) => sum + p.distanceTo(tops[i]), 0) : tops.at(-1).distanceTo(tops[0]);
+  const spans = Array.from({ length: down }, (_, j) => lerp(upper, wide, (j / (down - 1)) ** 0.7) / (across - 1));
   const tone = new THREE.Color(color);
   for (let i = 0; i < count; i++) {
     const row = Math.floor(i / across) / (down - 1);
-    tone.set(color).multiplyScalar(row > 0.85 ? 0.45 : 1 - 0.35 * chance(i % across, 3, seed)).toArray(colors, i * 3);
+    tone.set(color).multiplyScalar(row > 0.85 ? 0.45 : 1 - 0.35 * chance(i % across, 3, seed));
+    if (plates && (i % across) % 4 < 3 && row < 0.85) tone.set(Math.floor(i / across) % 2 ? '#241f30' : '#383047');
+    tone.toArray(colors, i * 3);
   }
   const index = [];
   for (let j = 0; j < down - 1; j++) for (let i = 0; i < across - 1; i++) {
@@ -269,8 +273,13 @@ function createCloth({ across, down, anchor, wide, long, color, behind, torn = 0
       if (!isHung || get(across * (down - 1), at).distanceToSquared(get(0, other)) > (long * 2) ** 2) {
         for (let j = 1; j < down; j++) for (let i = 0; i < across; i++) {
           get(i, at);
-          at.x += behind * sin * 0.03 * j;
-          at.z += behind * cos * 0.03 * j;
+          if (round) {
+            at.x += (at.x - body.at.x) * 0.07 * j;
+            at.z += (at.z - body.at.z) * 0.07 * j;
+          } else {
+            at.x += behind * sin * 0.03 * j;
+            at.z += behind * cos * 0.03 * j;
+          }
           at.y -= j * step;
           put(j * across + i, at);
         }
@@ -306,7 +315,14 @@ function createCloth({ across, down, anchor, wide, long, color, behind, torn = 0
         const ahead = local.x * sin + local.z * cos;
         const high = at.y - body.floor;
         const least = behind < 0 ? (high > 1.9 ? 0.4 : 0.44) : high > 1.2 ? 0.27 : 0.3;
-        if (Math.abs(side) < 0.6 && ahead * behind < least) {
+        if (round) {
+          const inside = Math.hypot(side / round[0], ahead / round[1]);
+          if (inside < 1 && inside > 0.01) {
+            const out = 1 / inside - 1;
+            at.x += (side * cos + ahead * sin) * out;
+            at.z += (ahead * cos - side * sin) * out;
+          }
+        } else if (Math.abs(side) < 0.6 && ahead * behind < least) {
           const push = (least - ahead * behind) * behind;
           at.x += sin * push;
           at.z += cos * push;
@@ -416,7 +432,9 @@ export function createRajaShape(scene, file) {
     anchor: (u) => local(lerp(-0.74, 0.74, u), cy + 0.3 - 0.06 * (2 * u - 1) ** 2, -0.34 + 0.14 * (2 * u - 1) ** 2, 'spine_03') });
   const tabard = createCloth({ across: 4, down: 7, wide: 0.5, long: 1.05, color: RED_CLOTH, behind: 1, torn: 0.6, seed: 7,
     anchor: (u) => local(lerp(-0.17, 0.17, u), joints.pelvis.y + 0.02, 0.24, 'pelvis') });
-  scene.add(cloak.mesh, tabard.mesh);
+  const skirt = createCloth({ across: 29, down: 8, wide: 4.3, long: 1.3, color: RED_CLOTH, behind: 0, torn: 0.35, seed: 11, round: [0.52, 0.4], plates: true,
+    anchor: (u) => local(Math.sin(u * Math.PI * 2) * 0.37, joints.pelvis.y + 0.06, Math.cos(u * Math.PI * 2) * 0.28, 'pelvis') });
+  scene.add(cloak.mesh, tabard.mesh, skirt.mesh);
 
   // ---- Movement ----
   const wide = file.bones.length * 4;
@@ -456,7 +474,7 @@ export function createRajaShape(scene, file) {
   }
 
   return {
-    root, mesh, joints, parts, bones: by, cloak, tabard, wings, flame,
+    root, mesh, joints, parts, bones: by, cloak, skirt, tabard, wings, flame,
     pieces: parts.map((p) => p.piece),
     paint: paint.uniforms,
     get form() { return form; },
@@ -510,7 +528,8 @@ export function createRajaShape(scene, file) {
       flame.visible = sword.isWorn;
       const body = { at, yaw, floor };
       boneWorld.copy(by.spine_03.matrixWorld);
-      cloak.mesh.visible = tabard.mesh.visible = root.visible;
+      cloak.mesh.visible = tabard.mesh.visible = skirt.mesh.visible = root.visible;
+      skirt.update(dt, by.pelvis.matrixWorld, body, { wind: 0, lift: lift * 0.25 });
       cloak.update(dt, boneWorld, body, { wind, lift });
       tabard.update(dt, by.pelvis.matrixWorld, body, { wind: wind * 0.4, lift: lift * 0.4 });
     },
@@ -551,12 +570,12 @@ export function createRajaShape(scene, file) {
 
     set isVisible(value) {
       root.visible = value;
-      if (!value) cloak.mesh.visible = tabard.mesh.visible = false;
+      if (!value) cloak.mesh.visible = tabard.mesh.visible = skirt.mesh.visible = false;
     },
     get isVisible() { return root.visible; },
 
     dispose() {
-      scene.remove(root, cloak.mesh, tabard.mesh);
+      scene.remove(root, cloak.mesh, tabard.mesh, skirt.mesh);
       mesh.geometry.dispose();
     },
   };

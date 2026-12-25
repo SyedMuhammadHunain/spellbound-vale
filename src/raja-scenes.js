@@ -3,7 +3,7 @@
 import { RAJA } from './words.js';
 
 export const ENTRANCE = { long: 9, again: 2.2, torches: 3, head: 3.2, lines: [4, 5.8], rises: 7 }; // seconds
-export const END = { line: 0.5, silence: 1.7, bursts: 2.9, fire: 3.4, knees: 3.8, laughs: 5.6, red: 6.2, long: 9.5 };
+export const END = { line: 0.9, silence: 2.1, bursts: 3.3, fire: 3.9, knees: 6.2, laughs: 7.6, red: 8.6, long: 12.4 };
 // Time stops and the world is purple. See SCENES in scenes.js.
 export const PURPLE_STOP = {
   dark: '#07000f', light: '#6d2bb4',
@@ -70,7 +70,7 @@ export function createLastBlow({ say, on }) {
       age += dt;
       if (age < END.bursts) on.line(clamp((age - END.line) / (END.silence - END.line)));
       if (passes(before, age, END.bursts)) on.bursts();
-      if (age > END.fire && age < END.red) on.fire(clamp((age - END.fire) / (END.red - END.fire)));
+      if (age > END.fire && age < END.knees) on.fire(clamp((age - END.fire) / (END.knees - END.fire)));
       if (passes(before, age, END.knees)) {
         on.knees();
         say(RAJA.falls, 2);

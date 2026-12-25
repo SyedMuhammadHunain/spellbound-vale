@@ -34,7 +34,7 @@ const FIRE_SHADER = {
       } else if (sort == 2.0) {
         color = edge < 0.25 ? vec3(1.3, 1.8, 2.2) : vec3(0.35, 0.65, 0.95);
       } else if (sort == 3.0) {
-        color = vec3(2.6, 1.9, 0.6);
+        color = vec3(1.7, 1.25, 0.4);
       } else {
         color = edge < 0.14 ? vec3(2.2, 0.5, 2.6) : edge < 0.32 ? vec3(0.45, 0.05, 0.8) : vec3(0.035, 0.005, 0.07);
         solid *= 0.94;
@@ -62,7 +62,12 @@ function createFire(scene) {
   const corners = new Float32Array(4 * 3);
   const marks = new Float32Array(4 * 4);
 
+  let walls = null;
   function corner(i, x, y, z, along, across, sort, much) {
+    if (walls) { // nothing of it shows outside a hall
+      x = THREE.MathUtils.clamp(x, walls.x0, walls.x1);
+      z = THREE.MathUtils.clamp(z, walls.z0, walls.z1);
+    }
     corners[i * 3] = x;
     corners[i * 3 + 1] = y;
     corners[i * 3 + 2] = z;
@@ -84,6 +89,7 @@ function createFire(scene) {
 
   return {
     mesh,
+    set walls(box) { walls = box; },
     begin(dt) {
       uniforms.clock.value += dt;
       count = 0;

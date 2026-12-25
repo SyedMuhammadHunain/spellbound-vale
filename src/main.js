@@ -51,6 +51,7 @@ import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
 import { createCombat } from './combat.js';
+import { createRaja } from './raja-boss.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
@@ -291,6 +292,14 @@ const combat = createCombat({
     girl?.reactions.react('dance');
   },
 });
+
+// The Demon Raja, on the throne of the black castle
+const raja = createRaja({
+  scene, world, effects, fight: combat.fight, combat, scenes, player, camera, forget, say: (text, seconds) => hint.say(text, seconds),
+  clock: () => pause.now(), wand: () => magicHand.fingertip.position, girl: () => girl, isCalm: () => view.isCalm,
+  kept: story.quests.story.raja, keep: (record) => story.quests.keep('raja', record),
+});
+const enterHall = { onWon: () => story.quests.happened('raja') };
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
 const things = [story.talk, combat.stone];
@@ -632,7 +641,7 @@ function updateView(dt, now) {
   const isCasting = caster.isHolding || slasher.line || mouseLine || spells.isGrowing || now - lastCast < CAST_TIME;
   player.face(dt, !view.isBehind || isCasting);
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
-  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake });
+  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake, sink: raja.sink });
   windLines.update(dt, player.eyes, player.velocity, player.rush);
   const { rain, snow } = lookAround(dt);
   girl?.damp.update(dt, { rain, snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
@@ -765,6 +774,7 @@ renderer.setAnimationLoop(() => {
   const worldDt = dt * scenes.world * combat.fight.pace; // slower too after a leap at the last moment
   const magicDt = dt * scenes.magic * combat.fight.pace;
   spells.update(dt, now, { world: worldDt, magic: magicDt });
+  if (isPlaying) raja.watch(player.feet, enterHall);
   combat.update(worldDt, dt, { hasCamera, isCalm: view.isCalm });
   dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
   updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
@@ -810,18 +820,12 @@ renderer.setAnimationLoop(() => {
 
 if (import.meta.env.DEV) {
   window.game = { combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
-  // The Demon Raja on open ground, for scripts only: game.raja.start(). The castle will call him in its hall.
-  import('./raja-boss.js').then(({ createRaja }) => {
-    const boss = createRaja({
-      scene, world, effects, fight: combat.fight, scenes, player, forget, say, clock: () => pause.now(),
-      wand: () => magicHand.fingertip.position, girl: () => girl, isCalm: () => view.isCalm,
-    });
-    window.game.raja = Object.assign(boss, {
-      meetHere(options = {}) {
-        const middle = player.feet.clone().add(new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).multiplyScalar(11));
-        middle.y = groundHeight(middle.x, middle.z);
-        return boss.start(combat, { place: { middle, radius: 17, stones: [], endsAt: 34, endsAbove: 30, tidy() {} }, ...options });
-      },
-    });
+  // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
+  window.game.raja = Object.assign(raja, {
+    meetHere(options = {}) {
+      const middle = player.feet.clone().add(new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).multiplyScalar(11));
+      middle.y = groundHeight(middle.x, middle.z);
+      return raja.start(combat, { place: { middle, radius: 17, stones: [], endsAt: 34, endsAbove: 30, tidy() {} }, ...options });
+    },
   });
 }

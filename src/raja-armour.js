@@ -136,6 +136,16 @@ export function slab(outline, thick, { color = BLACK, edge = IRON, crack = 1, sh
   return faces(list);
 }
 
+// The mark on his chest: a jagged crack that runs down and aside, with one cut stone in it
+function chestMark(cy, z) {
+  const ran = [[[-0.19, 0.22], [-0.08, 0.15], [-0.11, 0.09], [0, 0.04], [0.07, -0.06], [0.03, -0.09], [0.11, -0.17]], [[0, 0.04], [0.09, 0.09], [0.08, 0.14], [0.17, 0.19]]];
+  const at = ([x, y]) => [x, cy + y, z - 0.9 * x * x];
+  return [
+    ...ran.flatMap((line) => line.slice(1).map((end, i) => spike([at(line[i]), at([(line[i][0] + end[0]) / 2, (line[i][1] + end[1]) / 2]), at(end)], 0.014, { color: PURPLE, sides: 4, shine: 3 }))),
+    gem([0, cy + 0.04, z + 0.008], [0.045, 0.075, 0.035], { shine: 2.6 }),
+  ];
+}
+
 // A cut stone
 export function gem(at, [w, h, d], { color = PURPLE, shine = 2.2 } = {}) {
   const p = [V(w, 0, 0), V(0, h, 0), V(-w, 0, 0), V(0, -h, 0), V(0, 0, d), V(0, 0, -d)].map((v) => v.add(V(...at)));
@@ -179,14 +189,12 @@ export function armour(joints) {
   // The great breastplate: broad at the top, narrowing to the waist, with a sharp keel
   add('cuirass', 'spine_03', merge(
     shell([[cy - 0.2, 0.28, 0.215, 0, -0.02], [cy - 0.02, 0.37, 0.27, 0, -0.01], [cy + 0.17, 0.43, 0.285, 0, -0.03], [cy + 0.3, 0.33, 0.22, 0, -0.06]], { keel: 0.08, square: 0.72, around: 24, thick: 0.035 }),
-    gem([0, cy + 0.06, 0.36], [0.055, 0.095, 0.05]),
-    ...[-1, 1].map((s) => spike([[s * 0.06, cy + 0.04, 0.33], [s * 0.17, cy + 0.12, 0.31], [s * 0.3, cy + 0.24, 0.23]], 0.022, { color: GOLD, sides: 4 })),
-    ...[-1, 1].map((s) => spike([[s * 0.05, cy - 0.01, 0.33], [s * 0.15, cy - 0.08, 0.28], [s * 0.24, cy - 0.04, 0.22]], 0.018, { color: GOLD, sides: 4 })),
+    ...chestMark(cy, 0.355),
   ));
   // Under it, what stays when it bursts
   add('harness', 'spine_03', merge(
     shell([[cy - 0.19, 0.25, 0.185, 0, -0.02], [cy + 0.02, 0.32, 0.22, 0, -0.01], [cy + 0.2, 0.36, 0.23, 0, -0.03], [cy + 0.27, 0.28, 0.18, 0, -0.05]], { around: 18, color: DARK, trim: GOLD, crack: 1.6, keel: 0.03 }),
-    gem([0, cy + 0.05, 0.25], [0.04, 0.07, 0.04], { shine: 3 }),
+    ...chestMark(cy, 0.265),
   ), { isInner: true });
   add('belly', 'spine_02', merge(
     ...[0, 1, 2].map((i) => shell([[cy - 0.43 + i * 0.1, 0.255 + i * 0.014, 0.19 + i * 0.012], [cy - 0.29 + i * 0.1, 0.237 + i * 0.016, 0.172 + i * 0.012]], { keel: 0.04, around: 18, square: 0.75 })),

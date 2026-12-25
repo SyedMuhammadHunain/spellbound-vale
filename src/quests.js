@@ -91,6 +91,11 @@ export function createQuests(save) {
     // She has listened to the last page.
     heard(person, quest) { if (isActive(quest) && stepOf(quest).talk === person) goOn(quest); },
 
+    // Something else that has to be kept, see save.js
+    keep(name, value) {
+      story[name] = value;
+      changed({});
+    },
     // Something of the story has happened. name: which one, when there are several
     happened(event, name = event) {
       if (haveOf(event).includes(name)) return;

@@ -6,7 +6,8 @@ const BEGINS = 15; // how quickly a movement comes
 const ENDS = 18; // and how quickly it is gone when a key was pressed
 const FOLLOWS = 18; // how quickly she goes from one pose of a spell to the next
 const HOP = 0.13; // metres
-const NAMES = ['wand', 'shake', 'hat', 'jump', 'breathe', 'dust', 'stagger', 'shrink', 'fist', 'dance', 'point', 'wave', 'rub', 'catch', 'pull', 'yawn', 'sway', 'greet', 'cast'];
+const KNEELS = 0.42; // metres that she is lower on her knees
+const NAMES = ['wand', 'shake', 'hat', 'jump', 'breathe', 'dust', 'stagger', 'shrink', 'fist', 'dance', 'point', 'wave', 'rub', 'catch', 'pull', 'yawn', 'sway', 'greet', 'cast', 'kneel'];
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -103,6 +104,17 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
         root.position.y += hop;
         root.updateMatrixWorld(true);
       }
+      if (w.kneel) { // she sinks to her knees: her shins go back along the ground
+        root.position.y -= KNEELS * w.kneel;
+        root.updateMatrixWorld(true);
+        for (const leg of ['l', 'r']) {
+          turn(bone[`thigh_${leg}`], side, -0.12 * w.kneel);
+          bone[`thigh_${leg}`].updateMatrixWorld(true);
+          turn(bone[`calf_${leg}`], side, 1.75 * w.kneel);
+          bone[`calf_${leg}`].updateMatrixWorld(true);
+        }
+        lean(later(0.34, 0.22, -0.12 + 0.05 * Math.sin(time * 13)) * w.kneel);
+      }
       if (w.hat) lean(0.16 * w.hat * later(0.42, 1, -0.4));
       if (w.jump) lean(-0.12 * w.jump);
       if (w.breathe) lean((-0.05 - 0.09 * Math.sin(along * 14)) * w.breathe);
@@ -125,6 +137,7 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
       // Seen from behind, she turns her face to the camera a little when there is something to see in it.
       headTurn += -0.6 * w.wand - 0.55 * w.shake + later(0.42, 0.1, -0.75) * w.hat - 0.5 * w.breathe + Math.sin(time * 9) * 0.3 * w.dust - 0.5 * w.fist + 0.4 * Math.sin(time * 3.5) * w.dance - 0.4 * w.yawn;
       headUp += -0.22 * w.wand - 0.25 * w.shake + later(0.42, -0.35, 0.3) * w.hat + 0.15 * w.breathe - 0.15 * w.dust - 0.3 * w.shrink - 0.12 * w.rub - 0.3 * w.pull + 0.12 * w.yawn - 0.22 * w.sway + later(0.62, 0.45, -0.2) * w.catch;
+      if (w.kneel) headUp += later(0.34, -0.35, 0.4 + 0.08 * Math.sin(time * 13)) * w.kneel; // then she laughs
       headTilt += 0.24 * w.shake + 0.16 * Math.sin(time * 1.9) * w.sway + 0.12 * w.wave + 0.12 * w.greet;
       if (w.cast) { // she looks where the spell goes, however her body turns
         headTurn -= 0.9 * pose.turn * w.cast;
@@ -158,6 +171,9 @@ export function createActs({ bone, root, moveHand, turnInWorld, bend, onBone, pl
         const beat = Math.sin(time * 7) * 0.18;
         hand('l', w.dance, fromShoulder('l', 0.35, 0.55 + beat, 0.25), [0.2, 1, 0], [1, -0.4, 0]);
         hand('r', w.dance, fromShoulder('r', -0.35, 0.55 - beat, 0.25), [-0.2, 1, 0], [-1, -0.4, 0]);
+      }
+      if (w.kneel) {
+        hand('l', w.kneel, at('chest'), [-0.4, 0.8, 0.2], [1, -0.6, 0]);
       }
       if (w.wand || w.shake) {
         const share = w.wand + w.shake;

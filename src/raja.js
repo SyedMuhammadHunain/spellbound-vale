@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { KINDS } from './creatures.js';
 
-export const LIFE = KINDS.giant.life * 5;
+export const LIFE = KINDS.giant.life * 18; // so that the fight takes two to four minutes, see tests/raja-bot.test.js
 
 // announces: seconds of warning (longer with the camera); lasts: of the attack itself; life: what it takes from her
 export const ATTACKS = {
@@ -42,6 +42,8 @@ const RESTS = { 1: 1.5, 2: 1.3 }; // seconds after an attack; in the second form
 const PACE = { 1: 3.2, 2: 6 }; // metres a second
 export const FLOATS = 0.9; // metres in the second form
 const NEAR = 4; // metres: from there he cuts
+export const ALOOF = 5.5; // metres beside her that he keeps while he floats: nobody has to look up between his legs
+const BESIDE = 2.6; // the star comes down this far from her, on his side
 const CUT = { out: 2.3, reach: 2.5, lunge: 3.2, short: 0.6, high: 3, strikes: 0.55 };
 export const LINES = { count: 5, apart: 3.4, half: 0.75, long: 34, pace: 34, high: 2.2 };
 export const ARROWS = { count: 8, ring: 2.3, up: 2.6, apart: 0.17, pace: 17, reach: 0.75, lasts: 3, back: 26, hurts: 30 };
@@ -55,7 +57,8 @@ const turnTo = (from, to, most) => from + clamp(Math.atan2(Math.sin(to - from), 
 const way = new THREE.Vector3();
 export const aheadOf = (facing, out = new THREE.Vector3()) => out.set(-Math.sin(facing), 0, -Math.cos(facing));
 
-// arena: { middle, radius, stones }. fight: see fight.js. random: from 0 to 1. tell(what, more) for pictures.
+// arena: { middle, radius, stones, box, blocked }. box: walls that he and his magic stay inside: { x0, x1, z0, z1 }.
+// blocked(a, b): whether something stands between two places. Both may be left out. fight: see fight.js. random: from 0 to 1. tell(what, more) for pictures.
 // losses: fights that she has lost to him.
 export function createRaja({ arena, fight, floorAt, random = Math.random, tell = () => {}, losses = 0 }) {
   const soft = losses >= 3 ? SOFT : 1;
@@ -96,7 +99,7 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
     broken,
     soft,
     get isAlive() { return raja.life > 0; },
-    get pull() { return raja.sun ? SUN.pull * Math.min(1, raja.sun.r) : 0; },
+    get pull() { return raja.sun && !raja.sun.isHidden ? SUN.pull * Math.min(1, raja.sun.r) : 0; },
 
     begin() {
       if (raja.state !== 'waiting') return;
@@ -248,6 +251,27 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
   }
 
   // ---- Moving ----
+  const inBox = (place, margin = 1.6) => {
+    const { box } = arena;
+    if (!box) return place;
+    place.x = clamp(place.x, box.x0 + margin, box.x1 - margin);
+    place.z = clamp(place.z, box.z0 + margin, box.z1 - margin);
+    return place;
+  };
+  const isOutside = ({ x, z }) => Boolean(arena.box) && (x < arena.box.x0 || x > arena.box.x1 || z < arena.box.z0 || z > arena.box.z1);
+  const isBlocked = (a, b) => Boolean(arena.blocked?.(a, b));
+  // How far a line runs before a wall or a pillar ends it
+  function freeLength(start, ahead, long) {
+    if (!arena.box && !arena.blocked) return long;
+    const at = new THREE.Vector3();
+    const before = start.clone();
+    for (let d = 0.5; d <= long; d += 0.5) {
+      at.copy(start).addScaledVector(ahead, d);
+      if (isOutside(at) || isBlocked(before, at)) return d - 0.5;
+      before.copy(at);
+    }
+    return long;
+  }
   function keepIn() {
     const { middle, radius, stones } = arena;
     const { at } = raja;
@@ -256,7 +280,8 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
       at.x = middle.x + ((at.x - middle.x) / out) * radius;
       at.z = middle.z + ((at.z - middle.z) / out) * radius;
     }
-    if (raja.form === 1) for (const stone of stones) { // floating, he goes over them
+    inBox(at);
+    if (raja.form === 1 || arena.box) for (const stone of stones) { // in the open he floats over them
       const apart = Math.hypot(at.x - stone.x, at.z - stone.z);
       const room = stone.r + 0.9;
       if (apart >= room || apart < 0.01) continue;
@@ -293,6 +318,14 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
     BEGIN[name]?.(her);
   }
 
+  function beside(her, out) {
+    way.subVectors(raja.at, her.feet).setY(0);
+    if (way.lengthSq() < 0.01) way.set(0, 0, -1);
+    out.copy(her.feet).addScaledVector(way.normalize(), BESIDE);
+    inBox(out);
+    return out.setY(floorAt(out.x, out.z));
+  }
+
   const BEGIN = {
     lines(her) {
       aheadOf(Math.atan2(raja.at.x - her.feet.x, raja.at.z - her.feet.z), way);
@@ -302,8 +335,9 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
       const under = (her.feet.x - raja.at.x) * sx + (her.feet.z - raja.at.z) * sz;
       raja.lines = Array.from({ length: LINES.count }, (_, i) => {
         const aside = under + (i - (LINES.count - 1) / 2) * LINES.apart;
-        return { from: new THREE.Vector3(raja.at.x + sx * aside, raja.at.y, raja.at.z + sz * aside), ahead, long: LINES.long, isFrozen: false, isDone: false };
-      });
+        const start = new THREE.Vector3(raja.at.x + sx * aside, raja.at.y, raja.at.z + sz * aside);
+        return { from: start, ahead, long: freeLength(start, ahead, LINES.long), isFrozen: false, isDone: false };
+      }).filter((line) => line.long > 1);
     },
     arrows() {
       const count = ARROWS.count - horns() * 2;
@@ -311,10 +345,10 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
       shot = 0;
       placeArrows();
     },
-    star(her) { raja.star = { at: her.feet.clone().setY(floorAt(her.feet.x, her.feet.z)), r: 0 }; },
+    star(her) { raja.star = { at: beside(her, new THREE.Vector3()), r: 0 }; },
     sun(her) {
       way.subVectors(her.feet, raja.at).setY(0).normalize();
-      const at = raja.at.clone().addScaledVector(way, SUN.out);
+      const at = inBox(raja.at.clone().addScaledVector(way, SUN.out), 1.6);
       at.y = floorAt(at.x, at.z) + SUN.up;
       raja.sun = { at, fed: 0, r: 0 };
     },
@@ -379,7 +413,7 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
       const { sun } = raja;
       if (!sun || raja.share < 1) return;
       tell('sun breaks', sun);
-      strike({ at: sun.at.clone().setY(sun.at.y - SUN.up), reach: SUN.reach, life: ATTACKS.sun.life }, her.feet);
+      if (!isBlocked(sun.at, her.feet)) strike({ at: sun.at.clone().setY(sun.at.y - SUN.up), reach: SUN.reach, life: ATTACKS.sun.life }, her.feet);
       raja.sun = null;
     },
   };
@@ -407,7 +441,12 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
         // It finds its way back when she throws it about his way.
         if (way.angleTo(arrow.velocity) < 0.9) arrow.velocity.lerp(way.setLength(ARROWS.back), 1 - Math.exp(-dt * 8)).setLength(ARROWS.back);
       }
+      way.copy(arrow.at);
       arrow.at.addScaledVector(arrow.velocity, dt);
+      if (isOutside(arrow.at) || (!arrow.isSent && isBlocked(way, arrow.at))) {
+        raja.endArrow(arrow);
+        continue;
+      }
       if (!arrow.isSent) {
         const result = strike({ at: way.copy(arrow.at).setY(arrow.at.y - HER_MIDDLE).clone(), reach: ARROWS.reach, life: ATTACKS.arrows.life * (1 - horns() * 0.25) }, her.feet);
         if (result === 'hurt') {
@@ -469,16 +508,24 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
     slowed -= dt;
     frost = Math.max(0, frost - dt);
     const isOver = raja.age >= lasts;
-    if (raja.form === 2 && !raja.star && raja.isAlive) raja.up += (FLOATS - raja.up) * (1 - Math.exp(-dt * 1.5));
+    // He floats only well away from her; to cut, or when she runs under him, he comes down.
+    if (raja.form === 2 && !raja.star && raja.isAlive && raja.state !== 'changing') {
+      const gap = Math.hypot(her.feet.x - raja.at.x, her.feet.z - raja.at.z);
+      const isDown = raja.attack === 'cuts' && ['announcing', 'attacking', 'open'].includes(raja.state) || gap < ALOOF;
+      raja.up += ((isDown ? 0 : FLOATS) - raja.up) * (1 - Math.exp(-dt * (isDown ? 12 : 1.5)));
+    } else if (raja.state === 'changing') raja.up += (FLOATS - raja.up) * (1 - Math.exp(-dt * 1.5));
     updateArrows(dt, her);
     updateRings(dt, her);
-    if (raja.sun) raja.sun.r = Math.min(1.5, raja.sun.r + dt * 0.8);
+    if (raja.sun) {
+      raja.sun.r = Math.min(1.5, raja.sun.r + dt * 0.8);
+      raja.sun.isHidden = isBlocked(raja.sun.at, her.feet);
+    }
     if (raja.star) raja.star.r = STAR.reach * Math.min(1, raja.state === 'announcing' ? raja.share / STAR.fixes : 1);
     switch (raja.state) {
       case 'roaming': {
         const name = attackNow();
         const gap = Math.hypot(her.feet.x - raja.at.x, her.feet.z - raja.at.z);
-        walk(dt, her, name === 'cuts' ? NEAR : 8);
+        walk(dt, her, name === 'cuts' ? NEAR : raja.form === 2 ? 8.5 : 8);
         look(dt, her, 3);
         waits -= dt;
         if (name === 'cuts' && gap > 9 && raja.age > 3.5) next += 1; // she keeps away from his sword
@@ -497,7 +544,7 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
         if (name === 'star') {
           const { star } = raja;
           raja.up = STAR.rises * Math.sin(Math.min(1, raja.share * 1.4) * Math.PI / 2);
-          if (raja.share < STAR.fixes) star.at.set(her.feet.x, floorAt(her.feet.x, her.feet.z), her.feet.z);
+          if (raja.share < STAR.fixes) beside(her, star.at);
         }
         if (name === 'cuts') { // he comes near while he draws back
           const gap = Math.hypot(her.feet.x - raja.at.x, her.feet.z - raja.at.z);

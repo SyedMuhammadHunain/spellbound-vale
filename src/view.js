@@ -59,8 +59,8 @@ export function createView(camera, physics) {
 
     // speed: how fast she flies. turned: how far the camera is round her, from 0 behind her to 1 in front.
     // pull (degrees) and quake (radians): from the scene of a spell, see scenes.js
-    update(dt, newEyes, yaw, pitch, { speed = 0, turned = 0, pull = 0, quake = 0 } = {}) {
-      eyes.copy(newEyes);
+    update(dt, newEyes, yaw, pitch, { speed = 0, turned = 0, pull = 0, quake = 0, sink = 0 } = {}) {
+      eyes.copy(newEyes).y -= sink; // she is on her knees
       const shaking = shakeSize * (shakeLeft / SHAKE_TIME) ** 2;
       quakeTime = quake > 0 ? quakeTime + dt : 0;
       camera.rotation.set(pitch + shaking * Math.sin(shakeLeft * 48) + quake * Math.sin(quakeTime * 71), yaw + shaking * 0.6 * Math.cos(shakeLeft * 37) + quake * 0.7 * Math.sin(quakeTime * 53), 0);

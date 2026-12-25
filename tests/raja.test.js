@@ -10,13 +10,14 @@ import { SPELLS } from '../src/gestures.js';
 const DT = 1 / 60;
 
 // He on flat ground, she 8 m in front of him, a fight going on
-function meet({ far = 8, hasCamera = false, losses = 0 } = {}) {
+function meet({ far = 8, hasCamera = false, losses = 0, arena: shaped = (a) => a } = {}) {
   const hurts = [];
   const told = [];
   let time = 0;
   const fight = createFight({ onHurt: (blow) => hurts.push({ time, ...blow }) });
   fight.hasCamera = hasCamera;
   const arena = { middle: new THREE.Vector3(), radius: 30, stones: [] };
+  shaped(arena);
   const her = { feet: new THREE.Vector3(0, 0, far), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, -1) };
   const raja = createRaja({ arena, fight, floorAt: () => 0, random: () => 0.5, losses, tell: (what, more) => told.push({ what, time, more, state: raja?.state, attack: raja?.attack }) });
   raja.facing = Math.PI;
@@ -43,11 +44,11 @@ function meet({ far = 8, hasCamera = false, losses = 0 } = {}) {
     assert.equal(raja.form, 2);
     until(() => raja.state !== 'changing');
   };
-  return { raja, fight, her, hurts, told, run, until, announces, toSecondForm, get time() { return time; } };
+  return { raja, fight, arena, her, hurts, told, run, until, announces, toSecondForm, get time() { return time; } };
 }
 
-test('he has 5 times the life of a giant', () => {
-  assert.equal(LIFE, KINDS.giant.life * 5);
+test('he has 18 times the life of a giant', () => {
+  assert.equal(LIFE, KINDS.giant.life * 18);
 });
 
 test('he does nothing before the fight begins', () => {
@@ -252,4 +253,42 @@ test('he dies only at the end of the second form', () => {
   assert.ok(!m.raja.isAlive);
   assert.equal(m.raja.state, 'dead');
   assert.equal(m.raja.arrows.length + m.raja.lines.length + m.raja.rings.length, 0);
+});
+
+// ---- In his hall: walls, pillars, and the view ----
+
+const inHall = (arena) => Object.assign(arena, { box: { x0: -11, x1: 11, z0: -13, z1: 13 }, stones: [], blocked: () => false });
+
+test('in a hall he stays inside the walls', () => {
+  const m = meet({ arena: inHall });
+  m.until(() => m.raja.state !== 'waiting');
+  m.her.feet.set(30, 0, 30); // as if she were behind the wall
+  m.run(12, () => assert.ok(Math.abs(m.raja.at.x) <= 11 && Math.abs(m.raja.at.z) <= 13));
+});
+
+test('a pillar between them stops his lines of fire', () => {
+  const m = meet({ arena: inHall });
+  m.until(() => m.raja.state !== 'waiting');
+  m.arena.blocked = (a, b) => Math.hypot(b.x - m.raja.at.x, b.z - m.raja.at.z) > 4; // all beyond 4 m is behind a pillar
+  m.announces('lines');
+  m.run(0.1);
+  for (const line of m.raja.lines) assert.ok(line.long <= 4.5, `${line.long}`);
+});
+
+test('in the second form he never floats close over her', () => {
+  const m = meet({ arena: inHall });
+  m.toSecondForm();
+  m.run(60, () => {
+    const gap = Math.hypot(m.raja.at.x - m.her.feet.x, m.raja.at.z - m.her.feet.z);
+    if (m.raja.up > 0.5 && m.raja.state !== 'changing' && m.raja.attack !== 'star') assert.ok(gap > 4.5, `${gap} at ${m.raja.up}`);
+  });
+});
+
+test('the falling star comes down beside her, not on her', () => {
+  const m = meet({ arena: inHall });
+  m.toSecondForm();
+  m.announces('star');
+  m.run(0.5);
+  const apart = Math.hypot(m.raja.star.at.x - m.her.feet.x, m.raja.star.at.z - m.her.feet.z);
+  assert.ok(apart > 2 && apart < 3.2, `${apart}`);
 });
