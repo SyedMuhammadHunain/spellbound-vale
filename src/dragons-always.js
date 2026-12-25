@@ -12,6 +12,7 @@ export const STROKE_WORDS = 'Stroke the dragon';
 export const WAKE_WORDS = 'Wake the Storm Wyrm';
 const WAKES_WITHIN = 18; // metres of the middle of the top
 const FAR_OFF = 110; // metres from the top
+const OVER = 11; // metres over the top, clear of its rocks
 
 // What a fight in the air needs to know of him now, or null
 function him(kit) {
@@ -19,7 +20,7 @@ function him(kit) {
   const shape = kit.bosses.shape;
   if (!rules || !shape || !rules.data.wings) return null;
   const structure = kit.structures?.find((one) => one.pieces.includes(shape.pieces[0]));
-  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing' };
+  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing', least: rules.arena.middle.y + OVER };
 }
 
 export function build(kit) {
