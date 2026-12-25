@@ -224,3 +224,49 @@ test('the roof that flies off wakes nothing and knocks nothing down', () => {
   const hurt = structures.filter((s) => !s.site.isRoof && s.pieces.some((p) => p.state !== 'solid')).map((s) => s.site.part);
   assert.deepEqual(hurt, []);
 });
+
+// What the castle is now: for every part its pieces, where they are and whether magic can touch them.
+function picture({ sites }) {
+  const at = (v) => v.toArray().map((n) => Math.round(n * 1000) / 1000).join();
+  return sites.map((site) => {
+    const { pieces } = site.structure ?? site.create();
+    return [site.part, Boolean(site.isWarded), Boolean(site.isHidden), pieces.map((p) => [p.state, Boolean(p.isFixed), at(p.position), at(p.scale), at(p.home.position), at(p.home.scale)].join(' '))];
+  });
+}
+
+test('close shuts and wards the gate at once, grows the thorns and makes the outer parts whole', () => {
+  for (const isAllAwake of [true, false]) {
+    const world = setup({ isAllAwake });
+    const { sites, sleepers, structures, castle, play } = world;
+    const fresh = picture(world);
+    castle.gate.open();
+    play(1); // half open, the thorns half gone
+    castle.gate.close();
+    assert.equal(castle.gate.isOpen, false);
+    assert.deepEqual(picture(world), fresh, `half open, awake ${isAllAwake}`);
+    castle.gate.open();
+    play(3);
+    const open = picture(world);
+    for (const site of sites.filter((s) => ['wall', 'gate', 'thorns'].includes(s.part))) sleepers.wake({ site });
+    for (const s of structures) if (['wall', 'gate'].includes(s.site.part)) explode([s], s.center.clone().setY(LEVEL + 2), 6, 8, false);
+    play(0.5);
+    castle.gate.close();
+    for (const s of structures) if (s.site.isOuter) assert.ok(s.pieces.every((p) => p.state === 'solid' && p.isFixed), `${s.site.part} is whole and warded`);
+    if (isAllAwake) assert.deepEqual(picture(world), fresh, 'all broken, then closed');
+    const thorn = sites.find((s) => s.part === 'thorns');
+    assert.ok(!thorn.isHidden && thorn.structure.pieces.length > 10 && thorn.structure.pieces.every((p) => p.scale.x > 0.05));
+    castle.gate.open();
+    play(3);
+    if (isAllAwake) assert.deepEqual(picture(world), open, 'open again is as open');
+    assert.ok(castle.gate.isOpen && thorn.isHidden);
+  }
+});
+
+test('opened at once, closed and opened again is the same as opened', () => {
+  const world = setup();
+  world.castle.gate.open(true);
+  const open = picture(world);
+  world.castle.gate.close();
+  world.castle.gate.open(true);
+  assert.deepEqual(picture(world), open);
+});
