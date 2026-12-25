@@ -41,7 +41,7 @@ const glow = new THREE.Color();
 export function hitFoes(structures, point, radius, spell, seconds = null) {
   let count = 0;
   for (const { foe, pieces, center } of [...structures]) {
-    if (!foe?.isAlive || foe.isOnlyCold || center.distanceTo(point) > radius + 12) continue;
+    if (!foe?.isAlive || foe.isOnlyCold || center.distanceTo(point) > radius + (foe.reach ?? 12)) continue;
     let nearest = Infinity;
     for (const { state, position, radius: half } of pieces) if (state === 'solid') nearest = Math.min(nearest, position.distanceTo(point) - half);
     if (nearest > radius) continue;

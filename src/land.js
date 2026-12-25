@@ -5,7 +5,7 @@ import { pathAt } from './paths.js';
 import { ringAt } from './ring-place.js';
 import { bigAt, edgeAt } from './mountains.js';
 import { REGIONS as LANDS } from './region-list.js';
-import { castleAt, chance, ditchAt, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight, growAt } from './ground.js';
+import { castleAt, chance, ditchAt, duneShade, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight, growAt } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
 export const TILE = 64; // cells
@@ -20,6 +20,8 @@ const COLORS = Object.fromEntries(Object.entries({
 
 // The colours the regions give their land, see ground in region-list.js
 const PAINT = LANDS.flatMap((region) => (region.ground ?? []).map((disc) => ({ x: region.x, z: region.z, soft: 20, ...disc, color: new THREE.Color(disc.color) })));
+
+const DUNE_LIGHT = 0.045; // so much lighter is a crest of sand, and darker a hollow
 
 function paintRegions(x, z, color) {
   for (const { x: cx, z: cz, r, soft, color: own } of PAINT) {
@@ -53,6 +55,7 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   color.lerp(COLORS.pit, ditchAt(x, z));
   color.lerp(COLORS.moss, ringAt(x, z) * (0.55 + 0.4 * noise(x / 5, z / 5, 86)));
   paintRegions(x, z, color);
+  color.offsetHSL(0, 0, DUNE_LIGHT * duneShade(x, z));
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   const river = riverAt(x, z);
   if (river) {
