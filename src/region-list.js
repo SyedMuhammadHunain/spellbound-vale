@@ -22,6 +22,7 @@
 //                                                        // To know the floor anywhere: floorAt(x, z, y) of ground.js
 //     // Air and light: tint pulls all colours of sky and light to it (their brightness stays), haze and power multiply.
 //     air:    { r, soft: 60, tint: '#ffb070', amount: 0.35, haze: 1, power: 1 },
+//     path:   [{ x, z }, ...],                           // a trodden path through these places; it joins the paths of the world
 //     far:    ({ createPaint }) => object3d,             // a few far shapes, seen always
 //     // The story
 //     quest: {                                           // its id is the region's id
@@ -69,7 +70,7 @@ const isDo = (value) => typeof value === 'function';
 export function checkRegion(region) {
   const wrong = [];
   const need = (isGood, what) => isGood || wrong.push(`${region.id}: ${what}`);
-  const { id, x, z, r, level = [], clear = [], ground = [], grows = [], dunes, pond, dry, floor = [], air, quest, people = {}, secrets = {} } = region;
+  const { id, x, z, r, level = [], clear = [], ground = [], grows = [], dunes, pond, dry, floor = [], air, path, quest, people = {}, secrets = {} } = region;
   need(/^[a-z]+(-[a-z]+)*$/.test(id), 'id is small letters and -');
   need(isNumber(x) && isNumber(z) && r > 0, 'x, z, r');
   for (const name of ['content', 'always', 'far']) need(region[name] === undefined || isDo(region[name]), `${name} is a function`);
@@ -81,6 +82,7 @@ export function checkRegion(region) {
   if (dunes) need(isDisc(dunes) && dunes.high > 0 && dunes.high / (dunes.wide ?? 24) <= STEEPEST, 'dunes: too steep to walk');
   if (pond) need(pond.r > 0 && isNumber(pond.x) && isNumber(pond.z) && !pond.wobble && pond.level === undefined, 'pond: x, z, r only');
   if (dry) need(isDisc(dry), 'dry: r');
+  if (path) need(path.length > 1 && path.every((p) => isNumber(p.x) && isNumber(p.z)), 'path: two places { x, z } or more');
   if (air) need((air.r ?? r) > 0 && isShare(air.amount), 'air: r, amount');
 
   if (quest) {

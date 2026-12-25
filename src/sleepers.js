@@ -77,7 +77,10 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
     return site.structure;
   }
 
+  let isFrozen = false; // while she is away from the land, see realm.js
+
   function wake(site) {
+    if (isFrozen) return;
     if (site.isAwake) return;
     structureOf(site);
     ready.delete(site);
@@ -113,9 +116,10 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
     add: (more) => more.forEach(take),
     remove: (some) => some.forEach(drop),
     get awake() { return awake.size; },
+    set isFrozen(value) { isFrozen = value; },
 
     // The pieces of the sleepers here, to look at. They stay asleep.
-    asleepNear: (point, reach) => sleepersNear(point, reach).map(structureOf),
+    asleepNear: (point, reach) => (isFrozen ? [] : sleepersNear(point, reach).map(structureOf)),
     wakeNear(point, reach) { sleepersNear(point, reach).forEach(wake); },
     // A tree that heal has grown has a site too, but was never asleep.
     wake({ site }) { if (site?.create) wake(site); },

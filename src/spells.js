@@ -37,6 +37,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
 // onMagic(point, radius) is called where a new spell works without one: birds are afraid of it.
+// onReach(point, radius, spell) is called where slash and telekinesis act, which make no noise: a region hears it too.
 // onBallFlies() is called when the purple ball leaves the wand.
 // onHeal(point) returns whether it has healed her. onThrow(pieces) is called when she throws what she held.
 // onPull(point, reach, dt) is called for every picture while a black hole is open.
@@ -47,7 +48,7 @@ const GREAT_BOLT = { thick: [1, 2.6], thicker: 1 / 11, branches: 13 }; // thicke
 const GREAT_LIGHT = 60; // softer than the usual one, because the land is dark
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {}, scenes = NO_SCENES }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {}, onReach = () => {}, scenes = NO_SCENES }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
@@ -216,6 +217,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function castTelekinesis() {
     const { point, piece, structure } = aim();
+    onReach(point.clone(), 1, 'telekinesis');
     if (!piece || piece.isFixed) return;
     const { foe } = structure;
     const taken = foe?.isAlive ? foe.lift(point, piece) : null;
@@ -406,6 +408,19 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       if (Math.random() < 0.3) effects.puff(piece.position, 1, 0.5, 1.2);
     }
     if (touched.length > 0) effects.light(touched[0].position, SPELLS.slash.color, 250);
+    reachSlash(eyes, from, to, nearest, touched);
+  }
+
+  // The middle of the line, as far away as what she cuts or looks at; half of the line is its radius.
+  function reachSlash(eyes, from, to, nearest, touched) {
+    const middle = from.clone().add(to).multiplyScalar(0.5);
+    const way = middle.clone().sub(eyes);
+    const near = way.length();
+    way.divideScalar(near);
+    let far = touched[0]?.position.distanceTo(eyes) ?? nearest;
+    const point = eyes.clone().addScaledVector(way, far);
+    while (touched.length === 0 && far < AIM_RANGE && point.y > groundHeight(point.x, point.z)) point.addScaledVector(way, 0.4), far += 0.4;
+    onReach(point, Math.max(1, (from.distanceTo(to) / 2) * (far / near)), 'slash');
   }
 
   const casts = {
