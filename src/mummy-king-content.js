@@ -29,21 +29,24 @@ export function build(kit) {
   kit.bosses?.add(BOSS);
   let wake = 0;
   let isWoken = false;
+  let wasInside = false;
 
   return {
     update(dt, now) {
       const { feet, night } = now;
-      for (const happened of play.update(dt, { feet, night })) {
+      for (const happened of play.update(dt, { feet, night, camera: now.camera?.position ?? now.camera })) {
         if (happened.what === 'solved') kit.say(SAYS.solved, 4);
         else {
           kit.player.feet.copy(happened.back);
+          kit.player.eyes.set(happened.back.x, happened.back.y + 1.4, happened.back.z);
           kit.say(SAYS.caught, 3);
         }
       }
       const isInside = pyramid.isInside(feet);
-      if (isInside && kit.player.flightMode !== 'walk') {
-        kit.player.changeFlight();
-        kit.say(SAYS.noFlying, 3);
+      if (isInside !== wasInside) {
+        wasInside = isInside;
+        kit.player.noFly = isInside; // set only when she comes or goes: a fight has its own say
+        if (isInside) kit.say(SAYS.noFlying, 3);
       }
       // He sleeps until she stands before him.
       const throne = BOSS.arena.statues;

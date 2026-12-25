@@ -377,6 +377,8 @@ export function createRaniShape(scene, file) {
       if (!hand.isPlaced) hand.at.copy(want);
       hand.isPlaced = true;
       hand.at.lerp(want, 1 - Math.exp(-dt * (asked?.fast ?? 3)));
+      hand.grow = THREE.MathUtils.lerp(hand.grow ?? 1, asked?.grow ?? 1, 1 - Math.exp(-dt * 3)); // larger when it falls on her
+      by[`hand_${hand.L}`].scale.setScalar(hand.grow);
       hand.curl += ((asked?.curl ?? (pose.shield ? 0.15 : 0.38)) - hand.curl) * (1 - Math.exp(-dt * 4));
       reach(hand.s, hand.L, hand.at, hand.fingers, hand.up, hand.curl);
     }

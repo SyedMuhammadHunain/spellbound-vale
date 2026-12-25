@@ -61,6 +61,7 @@ export function createPlayer(camera, physics) {
   const leapWay = new THREE.Vector3();
   let leapAge = Infinity; // seconds since the last leap began
   let isHeldDown = false; // she has swooned, and lies until standAt()
+  let pulledTo = null; // while the world is upside down, see realm.js
   let noFly = false; // inside a building
   let isSteady = false; // in a fight in the sky: nothing knocks her off
   let slow = 1; // share of her pace, while something holds her
@@ -127,7 +128,7 @@ export function createPlayer(camera, physics) {
     const own = move.lengthSq() === 0 && api.autoFly?.(feet); // in a sky fight the broom goes by itself, see sky-fight.js
     if (own) move.copy(own);
     const height = flight.mode === 'land' ? physics.heightOver(feet) : 0;
-    const motion = flight.update(dt, { wish: move.multiplyScalar(slow), isFast: isFast(), place: feet, height });
+    const motion = flight.update(dt, { wish: move.multiplyScalar(slow), isFast: isFast(), place: feet, height, pulledTo });
     const high = feet.y;
     const { moved, isOnGround } = walker.fly(motion, dt);
     eyes.y += moved.y;
@@ -176,7 +177,7 @@ export function createPlayer(camera, physics) {
 
     get flightMode() { return flight.mode; }, // see flight.js
     get lean() { return flight.lean; }, // to her right, on the broom
-    changeFlight() { if (this.isUp && !cloud.isOn && !(noFly && !flight.isFlying)) flight.next(); },
+    changeFlight() { if (this.isUp && !cloud.isOn && pulledTo === null && !(noFly && !flight.isFlying)) flight.next(); },
     // Into the air, as after a fall in a fight in the sky
     takeOff() { if (!noFly && !flight.isFlying) flight.next(); },
     get noFly() { return noFly; },
@@ -197,6 +198,13 @@ export function createPlayer(camera, physics) {
       flight.stop();
       velocity.set(0, 0, 0);
     },
+    // The world upside down draws her up to this height; null: it is over, and she comes down softly.
+    setPull(height) {
+      if (height !== null && this.isUp) {
+        if (flight.mode === 'walk' || flight.mode === 'land') flight.next();
+      } else if (height === null && pulledTo !== null) flight.comeDown();
+      pulledTo = height;
+    },
     get isPushed() { return cloud.isOn; }, // by the storm cloud, see dark-cloud.js
     set rider(value) { rider = value; },
     get rider() { return rider; },
@@ -206,7 +214,7 @@ export function createPlayer(camera, physics) {
     changePace() { return (isStrolling = !isStrolling); },
 
     get isUp() { return !body && rise === 1; },
-    get canFall() { return this.isUp && safeFor <= 0 && !(isSteady && flight.isFlying); },
+    get canFall() { return this.isUp && safeFor <= 0 && pulledTo === null && !(isSteady && flight.isFlying); },
     // How far down she is, or null while she stands
     get fall() { return this.isUp ? null : { body, rise }; },
 

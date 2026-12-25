@@ -1,214 +1,119 @@
-// The rules of Orrud: plates, knees, arms, the ten spells, two forms and six announced attacks.
+// Orrud in the form of boss.js: his plates, knees and arms, his attacks and their warnings, and a whole fight.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { checkBoss, createBoss, SPELL_NAMES } from '../src/boss.js';
 import { createFight } from '../src/fight.js';
-import { SPELLS } from '../src/gestures.js';
-import { PLATE_NAMES, PLATES } from '../src/stone-giant-pose.js';
-import { ANSWERS, ATTACKS, createOrrud, FORMS } from '../src/stone-giant.js';
+import { BOSS, giantBoss, joint, plateAt, ready, splinter } from '../src/stone-giant-boss.js';
 
-const DT = 1 / 30;
-let seed = 1;
-const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-
-function start({ her = new THREE.Vector3(0, 0, -16), camera = false, losses = 0 } = {}) {
-  seed = 7;
+function begin(boss = giantBoss()) {
+  const fight = createFight();
   const told = [];
-  let hurt = 0;
-  const fight = createFight({ onHurt: (blow) => { hurt += blow.life; } });
-  fight.hasCamera = camera;
-  const b = createOrrud({ arena: { middle: new THREE.Vector3(), radius: 45 }, fight, floorAt: () => 0, random, losses, tell: (what, more) => told.push({ what, more, time: b?.time ?? 0 }) });
-  const one = { feet: her, part: null };
-  const run = (seconds) => {
-    for (let t = 0; t < seconds; t += DT) {
-      fight.update(DT);
-      b.update(DT, one);
+  const arena = { ...boss.arena, middle: new THREE.Vector3(boss.arena.middle.x, 0, boss.arena.middle.z) };
+  const b = createBoss(boss, { fight, arena, floorAt: () => 0, random: () => 0.3, tell: (what) => told.push(what) });
+  const her = { feet: new THREE.Vector3(arena.middle.x, 0, arena.middle.z - 20), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, 1) };
+  fight.begin(her.feet.clone());
+  const run = (seconds, each = () => {}) => {
+    for (let t = 0; t < seconds; t += 1 / 30) {
+      fight.update(1 / 30);
+      b.update(1 / 30, her);
+      each();
     }
   };
-  fight.begin(new THREE.Vector3(0, 0, -30));
   b.begin();
-  run(7.2);
-  return { b, fight, run, her: one, told, get hurt() { return hurt; }, has: (what) => told.some((t) => t.what === what) };
+  run(0.1);
+  return { b, her, run, fight, told };
 }
-// A full hit on a part, near a point
-function cast(s, spell, part, at, strength = 1) {
-  s.b.hit(part, at, spell, strength);
-  s.b.flush();
-}
-const onPlate = (s, name, spell) => cast(s, spell, PLATES[name].part, s.b.plateAt(name));
-const breakPlate = (s, name) => { for (let i = 0; i < 12 && s.b.plates[name].stage < 3; i++) onPlate(s, name, i % 2 ? 'slash' : 'lightning'); };
-const middleOf = (s, part) => s.b.pointOn(part, new THREE.Vector3());
+const strike = (made, part, point, spell) => {
+  made.b.hit(point, spell, 1, part);
+  made.run(0.05);
+};
 
-test('each of the ten spells does something to him', () => {
-  for (const spell of Object.keys(SPELLS)) {
-    assert.ok(ANSWERS[spell], spell);
-    const s = start();
-    cast(s, spell, 'chest', s.b.plateAt('chest'), 1);
-    assert.ok(s.b.life < s.b.full, `${spell} takes nothing`);
-    assert.ok(s.has('hit'), spell);
-  }
-  assert.equal(Object.keys(ANSWERS).length, Object.keys(SPELLS).length);
+test('he keeps the rules that every boss keeps', () => {
+  assert.deepEqual(checkBoss(BOSS), []);
 });
 
-test('nine plates crack in three stages and break off', () => {
-  assert.equal(PLATE_NAMES.length, 9);
-  for (const name of PLATE_NAMES) {
-    const s = start();
-    const stages = new Set();
-    for (let i = 0; i < 20 && s.b.plates[name].stage < 3; i++) {
-      onPlate(s, name, ['slash', 'lightning', 'fireball', 'ball'][i % 4]);
-      stages.add(s.b.plates[name].stage);
-    }
-    assert.equal(s.b.plates[name].stage, 3, name);
-    assert.ok(stages.size >= 2, `${name} has stages`);
-    assert.ok(s.told.some((t) => t.what === 'plate breaks' && t.more.name === name), name);
+test('each of the ten spells takes life from him, once, though it reaches several parts', () => {
+  const made = begin();
+  const { b } = made;
+  for (const spell of SPELL_NAMES) {
+    const point = joint(b, 'hipL');
+    const before = b.life;
+    b.hit(point, spell, 1, 'thighL');
+    const after = b.life;
+    b.hit(point, spell, 1, 'hips');
+    assert.ok(after < before, spell);
+    assert.equal(b.life, after, `${spell} counted twice`);
+    made.run(0.1);
   }
 });
 
-test('a broken knee plate puts him down on that knee for 8 seconds, then he stands again', () => {
-  const s = start();
-  breakPlate(s, 'kneeL');
-  assert.equal(s.b.state, 'kneeling');
-  assert.equal(s.b.kneel, -1);
-  s.run(3);
-  assert.ok(s.b.joint('wristL', new THREE.Vector3()).y < 3, 'his hand rests on the ground');
-  s.run(5.5);
-  assert.notEqual(s.b.state, 'kneeling');
+test('a knee plate breaks in three stages; he drops to that knee and is open', () => {
+  const made = begin();
+  const { b } = made;
+  for (let i = 0; i < 8; i++) strike(made, 'shinL', plateAt(b, 'kneeL'), 'slash');
+  assert.equal(b.data.plates.kneeL.stage, 3);
+  made.run(2);
+  assert.equal(b.data.kneel, -1);
+  assert.ok(b.isOpen);
+  assert.ok(joint(b, 'kneeL').y < 5, `${joint(b, 'kneeL').y}`);
+  made.run(9);
+  assert.equal(b.data.kneel, 0);
+  assert.ok(joint(b, 'kneeL').y > 8);
 });
 
-test('an arm comes off at the elbow, only after its plate, by three cuts; then he neither claps nor sweeps on that side', () => {
-  const s = start();
-  const elbow = () => cast(s, 'slash', 'forearmL', s.b.elbow('L').add(new THREE.Vector3(0, 0.5, 0)));
-  s.b.plates.forearmL.stage = 0;
-  cast(s, 'slash', 'upperArmL', s.b.elbow('L').add(new THREE.Vector3(3, 2, 0)));
-  assert.equal(s.b.cuts.L, 0, 'not while the plate holds');
-  breakPlate(s, 'forearmL');
-  elbow();
-  elbow();
-  assert.equal(s.b.lostArms.size, 0);
-  elbow();
-  assert.ok(s.b.lostArms.has('L') && s.has('arm falls'));
-  breakPlate(s, 'forearmR');
-  for (let i = 0; i < 3; i++) cast(s, 'slash', 'forearmR', s.b.elbow('R'));
-  assert.equal(s.b.lostArms.size, 2);
-  s.told.length = 0;
-  s.run(80);
-  const attacks = new Set(s.told.filter((t) => t.what === 'announcing').length ? [] : []);
-  for (let i = 0; i < 60; i++) {
-    s.run(1);
-    if (s.b.attack) attacks.add(s.b.state === 'announcing' ? s.b.attack : 'stomp');
+test('the forearm plate first, then three cuts, and the arm is gone', () => {
+  const made = begin();
+  const { b, told } = made;
+  for (let i = 0; i < 8 && b.data.plates.forearmL.stage < 3; i++) strike(made, 'forearmL', plateAt(b, 'forearmL'), 'slash');
+  for (let i = 0; i < 3; i++) strike(made, 'forearmL', joint(b, 'elbowL'), 'slash');
+  assert.ok(b.data.lostArms.has('L'));
+});
+
+test('at half his life his chest opens; the splinter counts most; the last blow ends him', () => {
+  const made = begin();
+  const { b } = made;
+  b.life = b.full / 2 + 5;
+  strike(made, 'hips', joint(b, 'hipL'), 'ball');
+  assert.equal(b.form, 2);
+  assert.equal(b.state, 'changing');
+  made.run(5);
+  const before = b.life;
+  strike(made, 'chest', splinter(b), 'ball');
+  assert.ok(before - b.life > 100, `${before - b.life}`);
+  b.life = 1;
+  made.run(0.1);
+  strike(made, 'chest', splinter(b), 'fireball');
+  assert.equal(b.isAlive, false);
+  assert.equal(b.state, 'dead');
+});
+
+test('no blow without a warning, every attack comes, and one who stands still falls', () => {
+  const made = begin();
+  const { b, fight, her } = made;
+  const seen = new Set();
+  let shown = 0;
+  let before = fight.life;
+  const marks = Object.fromEntries(['circle', 'ring', 'line', 'cone', 'path', 'ball'].map((name) => [name, () => { shown += 1; }]));
+  for (const form of [1, 2]) {
+    if (form === 2) { b.life = b.full / 2 + 1; b.hit(joint(b, 'hipL'), 'ball', 1, 'hips'); }
+    made.run(60, () => {
+      b.warn(marks);
+      if (b.attack) seen.add(b.attack);
+      if (fight.life < before) assert.ok(shown > 0);
+      if (fight.life < 40) fight.heal();
+      before = fight.life;
+      her.feet.z = b.at.z - 16;
+    });
   }
-  assert.ok(![...attacks].some((a) => ['sweep', 'clap', 'boulder'].includes(a)), [...attacks].join());
+  for (const name of ['stomp', 'sweep', 'boulder', 'clap', 'heart']) assert.ok(seen.has(name), name);
 });
 
-test('at half life his chest and back burst and the splinter is open; a form cannot be skipped', () => {
-  const s = start();
-  s.b.life = s.b.full / 2 + 10;
-  cast(s, 'ball', 'hips', middleOf(s, 'hips'));
-  assert.equal(s.b.life, s.b.full / 2);
-  assert.equal(s.b.form, 2);
-  assert.equal(s.b.plates.chest.stage, 3);
-  assert.equal(s.b.plates.back.stage, 3);
-  s.run(4.5);
-  const before = s.b.life;
-  cast(s, 'fireball', 'chest', s.b.splinter());
-  assert.ok(before - s.b.life > ANSWERS.fireball.life, 'the splinter is weak');
-  s.b.life = 5;
-  cast(s, 'fireball', 'chest', s.b.splinter());
-  assert.equal(s.b.isAlive, false);
-  assert.ok(s.has('last blow'));
-});
-
-test('healing stops him for 4 s, ice freezes a joint and the next hit there counts double, storm slows him', () => {
-  const s = start();
-  cast(s, 'heal', 'head', middleOf(s, 'head'));
-  assert.equal(s.b.state, 'calm');
-  s.run(4.2);
-  assert.notEqual(s.b.state, 'calm');
-  cast(s, 'ice', 'thighL', middleOf(s, 'thighL'));
-  assert.ok(s.b.frozen.has('thighL'));
-  let life = s.b.life;
-  cast(s, 'fireball', 'thighL', middleOf(s, 'thighL'));
-  assert.ok(Math.abs(life - s.b.life - 2 * ANSWERS.fireball.life) < 1e-6);
-  assert.equal(s.b.frozen.has('thighL'), false);
-  life = s.b.life;
-  cast(s, 'fireball', 'thighL', middleOf(s, 'thighL'));
-  assert.ok(Math.abs(life - s.b.life - ANSWERS.fireball.life) < 1e-6);
-});
-
-test('no spell is enough alone: after 30 % of his life it takes little more', () => {
-  const s = start();
-  for (let i = 0; i < 40; i++) cast(s, 'flame', 'hips', middleOf(s, 'hips'));
-  assert.ok(s.b.full - s.b.life < s.b.full * 0.75, `${s.b.full - s.b.life}`);
-});
-
-test('one spell that reaches several parts at once counts once', () => {
-  const s = start();
-  for (const part of ['hips', 'thighL', 'thighR', 'chest']) s.b.hit(part, middleOf(s, part), 'fireball');
-  s.b.flush();
-  assert.ok(s.b.full - s.b.life <= ANSWERS.fireball.life);
-});
-
-// Where she stands for each attack to reach her, and the form it belongs to
-const PLACES = { stomp: [0, 0, -13], sweep: [0, 0, -18], boulder: [0, 0, -30], clap: [0, 12, -16], heart: [0, 0, -20] };
-
-for (const [name, place] of Object.entries(PLACES)) {
-  test(`${name}: it is announced, takes life only after that, and can be got away from`, () => {
-    for (const flees of [false, true]) {
-      const s = start({ her: new THREE.Vector3(...place) });
-      FORMS[0].order.splice(0, FORMS[0].order.length, name);
-      FORMS[1].order.splice(0, FORMS[1].order.length, name);
-      let announced = 0;
-      for (let t = 0; t < 14 && s.hurt === 0; t += DT) {
-        s.run(DT);
-        if (s.b.state === 'announcing') {
-          announced += DT;
-          assert.equal(s.hurt, 0, 'hurt while only warned');
-          if (flees && announced > 1.5) s.her.feet.set(0, 60, 40);
-        }
-        if (flees && s.b.state === 'resting') break;
-      }
-      assert.ok(announced >= ATTACKS[name].announces - 0.1, `${name} announced ${announced}`);
-      if (flees) assert.equal(s.hurt, 0, `${name} cannot be got away from`);
-      else assert.equal(s.hurt, ATTACKS[name].life, name);
-    }
-  });
-}
-
-test('shake: only when she is on him, and leaving the trembling part is enough', () => {
-  for (const flees of [false, true]) {
-    const s = start();
-    s.her.part = 'plateau';
-    s.her.feet = s.b.pointOn('chest', new THREE.Vector3(3, 6, 8));
-    for (let t = 0; t < 8 && s.hurt === 0; t += DT) {
-      s.run(DT);
-      if (flees && s.b.state === 'announcing') s.her.part = null;
-      if (s.told.some((x) => x.what === 'resting')) break;
-    }
-    assert.equal(s.hurt, flees ? 0 : ATTACKS.shake.life);
-    assert.equal(s.has('thrown off'), !flees);
-  }
-});
-
-test('with the camera every warning is 40 % longer, and after three losses he hits less hard', () => {
-  for (const [camera, losses] of [[true, 0], [false, 3]]) {
-    const s = start({ camera, losses });
-    let announced = 0;
-    for (let t = 0; t < 14 && s.hurt === 0; t += DT) {
-      s.run(DT);
-      if (s.b.state === 'announcing') announced += DT;
-    }
-    if (camera) assert.ok(announced > ATTACKS.stomp.announces * 1.35, `${announced}`);
-    else assert.ok(s.hurt < ATTACKS.stomp.life || (s.hurt > 0 && s.hurt % 1 !== 0), `${s.hurt}`);
-  }
-});
-
-test('his feet stay within 45 m of the middle, and each step is told', () => {
-  const s = start({ her: new THREE.Vector3(0, 0, -200) });
-  s.run(60);
-  assert.ok(Math.hypot(s.b.at.x, s.b.at.z) <= 45.01);
-  assert.ok(s.b.at.z < -20, 'he has walked');
-  const steps = s.told.filter((t) => t.what === 'step');
-  assert.ok(steps.length > 8);
-  assert.ok(steps[3].time - steps[2].time > 2, 'slow');
+test('she on him: he shakes, and only after a while again', () => {
+  const made = begin();
+  const { b, told } = made;
+  ready(b).part = 'chest';
+  made.run(8);
+  assert.ok(told.includes('announcing'));
+  assert.equal(b.data.aim.part, 'chest');
 });

@@ -7,7 +7,7 @@ export function stand({ form = 1, seed = 1, minions = 0, arena = raniArena(creat
   let n = seed;
   const b = {
     arena, form, age: 0, share: 0, announce: 0, state: 'roaming', data: {}, running: [], hazards: [], shots: [], broken: new Set(),
-    at: arena.middle.clone(), soft: 1, struck: [], told: [], summoned: [],
+    at: arena.middle.clone(), struck: [], told: [], summoned: [],
     random: () => ((n = (n * 48271) % 2147483647) / 2147483647),
     minions: () => minions,
     lose: (group) => b.broken.add(group),

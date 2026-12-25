@@ -3,7 +3,7 @@
 // The rules are in goddess.js; this only draws what stands in them. All light, five drawings.
 import * as THREE from 'three';
 import { chance } from './noise.js';
-import { HALOS, morningWay, SHARDS } from './goddess.js';
+import { HALOS, morningWay, SHARDS, mirrorsOf } from './goddess.js';
 import { FLOOR } from './sky-temple.js';
 
 const BEAMS = 90;
@@ -98,7 +98,7 @@ export function createGoddessMagic(scene) {
 
   const DRAW = {
     lance(b) {
-      const { way: points } = b.own.lance;
+      const { way: points } = b.data.lance;
       if (b.state === 'announcing') {
         thin(points, 0.55 + 0.45 * b.share);
         for (let i = 1; i < points.length - 1; i++) flare(points[i], 1.6 + b.share, WARN, 0.6 * b.share);
@@ -110,7 +110,7 @@ export function createGoddessMagic(scene) {
       }
     },
     mornings(b) {
-      const { images, aim } = b.own.mornings;
+      const { images, aim } = b.data.mornings;
       for (const image of images) {
         if (image.isGone) continue;
         const points = morningWay(image, aim);
@@ -121,7 +121,7 @@ export function createGoddessMagic(scene) {
       }
     },
     wind(b) {
-      const { from, ahead } = b.own.wind;
+      const { from, ahead } = b.data.wind;
       const blows = b.state === 'attacking';
       const strength = blows ? sin(Math.min(1, b.share) * PI) ** 0.4 : b.share * 0.6;
       for (let i = 0; i < 44; i++) {
@@ -135,7 +135,7 @@ export function createGoddessMagic(scene) {
       }
     },
     ring(b) {
-      const { ring } = b.own;
+      const { ring } = b.data;
       const spins = b.state === 'announcing' && b.share < SHARDS.fixes ? (SHARDS.fixes - b.share) * 5 : 0;
       const r = ring.r;
       const grows = b.state === 'announcing' ? Math.min(1, b.share * 2.5) : 1;
@@ -156,8 +156,8 @@ export function createGoddessMagic(scene) {
       beam(a, c, 0.06, GOLD, 0.8 * grows);
     },
     halos(b) {
-      const at = b.own.haloAt;
-      for (const halo of b.own.halos) {
+      const at = b.data.haloAt;
+      for (const halo of b.data.halos) {
         const isOut = b.state === 'attacking' && b.age > (halo.isHigh ? HALOS.later : 0);
         if (b.state === 'attacking' && !isOut) continue;
         const r = isOut ? halo.r : halo.r * (0.5 + 0.5 * b.share) + 0.8;
@@ -166,7 +166,7 @@ export function createGoddessMagic(scene) {
       }
     },
     statues(b) {
-      b.own.statues.places.forEach((p, i) => { // their eyes light one after the other
+      b.data.statues.places.forEach((p, i) => { // their eyes light one after the other
         const lit = THREE.MathUtils.smoothstep(b.state === 'attacking' ? 1 : b.share, i * 0.4, i * 0.4 + 0.3);
         if (lit <= 0) return;
         beam(a.copy(p), c.copy(p).setY(p.y + 9), 0.7 * lit, GOLD, 0.22);
@@ -197,8 +197,8 @@ export function createGoddessMagic(scene) {
       eye = camera;
       for (const mesh of this.things) mesh.count = 0;
       const attack = b.state === 'announcing' || b.state === 'attacking' ? b.attack : null;
-      if (attack && b.own[attack]) DRAW[attack](b);
-      for (const m of b.arena.mirrors) {
+      if (attack && b.data[attack]) DRAW[attack](b);
+      for (const m of mirrorsOf(b)) {
         if (m.broken) continue;
         if (m.frozen > 0) flare(m.at, 3.4, MOON, 0.8);
         else if (night > 0) flare(m.at, 4.6 + 0.25 * sin(time * 2 + m.n), m.n % 2 ? MOON : [1.2, 1.4, 2.2], night * 0.8);

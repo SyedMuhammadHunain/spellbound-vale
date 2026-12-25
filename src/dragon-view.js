@@ -8,7 +8,7 @@ import { createPaint } from './paint.js';
 export const NEAR = 70; // metres; nearer ones are drawn finely
 export const NEAR_MOST = 3;
 export const FAR_MOST = 700; // farther they are not drawn
-const ROOM = 16; // for so many dragons
+const ROOM = 24; // for so many dragons
 export const BUILD_NAMES = ['long', 'round', 'broad'];
 
 // skin, belly, wing skin, horn, crest, eye, pupil, spark of light
@@ -21,6 +21,9 @@ export const COLORS = {
   snow: ['#e9eef8', '#fbf6ea', '#cfdcf8', '#d9b877', '#8fa8d8', '#3f9df0', '#14233f', '#ffffff'],
 };
 export const COLOR_NAMES = Object.keys(COLORS);
+// and one more, only for the very old one that looks like a ridge of rock
+export const MOSSY = COLOR_NAMES.length;
+const MOSS = ['#77806a', '#a4a488', '#6c7458', '#b9b39a', '#57703f', '#e8b43a', '#20180c', '#ffffff'];
 
 const PARTS = { body: 0, neck: 1, head: 2, jaw: 3, tail: 4, leg: 5, wing: 6 };
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
@@ -160,7 +163,7 @@ const HEAD = `
   }`;
 
 const PAINT_HEAD = `
-  uniform vec3 palette[48];
+  uniform vec3 palette[56];
   varying vec3 vPaint;
   varying vec3 vRest;
   varying float vSlot;`;
@@ -184,7 +187,7 @@ function createMaterial(uniforms) {
       .replace('#include <beginnormal_vertex>', `vec3 objectNormal; poseDragon(posed, objectNormal);${PAINT}`)
       .replace('#include <begin_vertex>', 'vec3 transformed = posed;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>${PAINT_HEAD.replace('uniform vec3 palette[48];', '')}`)
+      .replace('#include <common>', `#include <common>${PAINT_HEAD.replace('uniform vec3 palette[56];', '')}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb = vPaint;
         int slot = int(vSlot + 0.5);
@@ -249,7 +252,7 @@ function createLevel(detail, palette, hasShadow) {
 export const lengthOf = (frame) => frame.nose.z - frame.spine[0].z;
 
 export function createDragonView(scene) {
-  const palette = Object.values(COLORS).flat().map((c) => new THREE.Color(c));
+  const palette = [...Object.values(COLORS), MOSS].flat().map((c) => new THREE.Color(c));
   const near = createLevel(DETAIL.near, palette, true);
   const far = createLevel(DETAIL.far, palette, false);
   scene.add(near.mesh, far.mesh);
