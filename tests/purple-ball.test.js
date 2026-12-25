@@ -160,7 +160,7 @@ test('a foe that keeps all its pieces is still hit, once, when it says it is who
   const at = new THREE.Vector3(0, groundHeight(0, -6) + 1.5, -6);
   const hits = [];
   const foe = { isAlive: true, isWhole: true, keeps: () => true, hit: (point, spell) => hits.push(spell) };
-  const piece = createPiece({ position: at.clone(), scale: new THREE.Vector3(1, 1, 1), color: '#000000' });
+  const piece = createPiece({ position: at.clone(), scale: new THREE.Vector3(1, 1, 1), color: '#000000', shape: 'box' });
   world.structures.push({ kind: 'creature', center: at, pieces: [piece], site: {}, foe });
   world.aimAt(at.x, at.y, at.z);
   world.spells.cast('ball');
