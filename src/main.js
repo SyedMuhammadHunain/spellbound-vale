@@ -321,7 +321,7 @@ const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantS
 const raja = createRaja({
   scene, world, effects, fight: combat.fight, combat, scenes, player, camera, forget, say: (text, seconds) => hint.say(text, seconds),
   clock: () => pause.now(), wand: () => magicHand.fingertip.position, girl: () => girl, isCalm: () => view.isCalm,
-  kept: story.quests.story.raja, keep: (record) => story.quests.keep('raja', record),
+  kept: () => story.quests.story.raja, keep: (record) => story.quests.keep('raja', record),
 });
 const enterHall = { onWon() {} }; // the story hangs what follows on this
 

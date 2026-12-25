@@ -69,15 +69,18 @@ export function crosses(a, b, { x, z, r }) {
 }
 
 // combat.fight comes in as `fight`. clock(): the time of the game. wand(): the tip of her wand. girl(): her body, or null.
-// kept: { lost, beaten } from the saved story; keep(record) saves it.
+// kept(): { lost, beaten } of the saved story as it is now, so that a new story begins with him; keep(record) saves it.
 export function createRaja({ scene, world, effects, fight, scenes, combat = null, place = null, hall = null, player, camera = null, forget = () => {}, say = () => {}, clock, wand = null, girl = () => null, isCalm = () => false, losses = 0, random = Math.random, kept = null, keep = () => {} }) {
   let file = null;
   const ready = loadRaja().then((loaded) => { file = loaded; });
   let now = null; // all of one fight
-  let lost = kept?.lost ?? losses;
-  let isBeaten = kept?.beaten ?? false;
+  let memory = { lost: losses, beaten: false }; // used when nothing is saved
+  const saved = () => (kept ? kept() ?? { lost: 0, beaten: false } : memory);
   let sink = 0; // metres that her eyes are lower, while she kneels
-  const record = () => keep({ lost, beaten: isBeaten });
+  function record(change) {
+    memory = { ...saved(), ...change };
+    keep(memory);
+  }
   const bar = createBossBar(document);
   const way = new THREE.Vector3();
   const to = new THREE.Vector3();
@@ -154,7 +157,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
   function build(here, onWon, inHall) {
     const hall = inHall;
     const arena = hall ? { ...here, middle: BEFORE_THRONE } : here;
-    const rules = createRules({ arena, fight, floorAt: groundHeight, random, tell: (what, more) => tell(what, more), losses: lost });
+    const rules = createRules({ arena, fight, floorAt: groundHeight, random, tell: (what, more) => tell(what, more), losses: saved().lost });
     rules.facing = Math.atan2(rules.at.x - player.feet.x, rules.at.z - player.feet.z);
     const shape = createRajaShape(scene, file);
     const structure = { kind: 'creature', center: rules.at.clone(), pieces: shape.pieces, site: {} };
@@ -175,7 +178,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
     world.structures.push(structure);
     self.entrance = createEntrance({
       say,
-      isShort: lost > 0,
+      isShort: saved().lost > 0,
       on: {
         torches(share) {
           if (hall) hall.torches.forEach((torch, i) => torch.light(THREE.MathUtils.clamp(share * hall.torches.length - i, 0, 1)));
@@ -707,10 +710,8 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
       if (self.end?.isDone) {
         now = null;
         for (const type of ['keydown', 'mousedown']) removeEventListener(type, skip);
-        lost = 0;
         sink = 0;
-        isBeaten = true;
-        record();
+        record({ lost: 0, beaten: true });
         leftOver = self;
         setTimeout(clearLeftOver, 6000);
       }
@@ -720,10 +721,9 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
       if (!now) return;
       const { rules, onWon } = now;
       const isDead = !rules.isAlive;
-      if (!isDead && fight.hasFallen) lost += 1;
-      if (isDead) isBeaten = true;
+      const change = isDead ? { beaten: true } : fight.hasFallen ? { lost: saved().lost + 1 } : {};
       sink = 0;
-      record();
+      record(change);
       remove();
       if (isDead) onWon([]);
     },
@@ -754,14 +754,14 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
     },
     // For every picture: the fight in the hall begins when she comes in through its doors, once the gate is open.
     watch(feet, options) {
-      if (now || isBeaten || !world.castle.gate.isOpen) return false;
+      if (now || saved().beaten || !world.castle.gate.isOpen) return false;
       const isInside = Math.abs(feet.x - HALL.x) < HALL.wide / 2 - 1 && feet.z < HALL.doors.z - 1.5 && feet.z > BOX.z0 && Math.abs(feet.y - LEVEL) < 3;
       return isInside && boss.enter(options);
     },
     get sink() { return sink; },
-    get isBeaten() { return isBeaten; },
+    get isBeaten() { return saved().beaten; },
     get fight() { return now; }, // for scripts: rules, shape
-    get losses() { return lost; },
+    get losses() { return saved().lost; },
     bar,
   }));
 }
