@@ -51,7 +51,7 @@ const FINGERS = [-1.6, -0.55, 0.55, 1.6].flatMap((x) => [{ at: [x, -2.5, -0.3], 
 export const PLATEAU = { on: 'chest', at: [3.4, 3.8, 9.4], wide: 10, deep: 9 };
 const HUT = [3.3, 3.2]; // on the garden: to its right and back
 export const TREES = [
-  { on: 'chest', at: [-7.6, 6.6, 2.4], high: 6.5 }, { on: 'chest', at: [-4, 3, 8.4], high: 5 }, { on: 'chest', at: [10.2, 5.4, -0.6], high: 5 },
+  { on: 'chest', at: [-7.6, 6.6, 2.4], high: 6.5 }, { on: 'chest', at: [-7.4, 2.4, 7.4], high: 5 }, { on: 'chest', at: [10.2, 5.4, -0.6], high: 5 },
   { on: 'chest', at: [-9.4, 5.6, -1.4], high: 4 }, { on: 'back', at: [-2.4, -3.4, 3.4], high: 4.4 }, { on: 'chest', at: [-8.6, 1.6, 6], high: 3.8 },
 ];
 
