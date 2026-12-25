@@ -6,7 +6,7 @@ import { createBeastShape, PEOPLE, readBeast } from '../src/beast-shape.js';
 
 const bytes = fs.readFileSync(new URL('../public/models/beast.bin', import.meta.url));
 const file = readBeast(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-const MOST = { hesk: 17000, sorrel: 17000, odran: 26000 };
+const MOST = { tuva: 17000, hesk: 17000, sorrel: 17000, odran: 26000 };
 
 for (const who of Object.keys(PEOPLE)) {
   test(`${who} is one drawing, with a tail that swings`, () => {
