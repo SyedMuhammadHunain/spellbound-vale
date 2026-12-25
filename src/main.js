@@ -56,6 +56,7 @@ import { LANDING } from './dark-forest.js';
 import { HALL } from './dark-places.js';
 import { createDarkGroups } from './dark-groups.js';
 import { createRaja } from './raja-boss.js';
+import { createLooseLimit } from './loose-limit.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
@@ -318,6 +319,8 @@ const combat = createCombat({
 });
 
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
+// So that a long fire does not make the game stutter, see loose-limit.js
+const looseLimit = createLooseLimit(world.structures, { onCrumble: (point) => effects.puff(point, 3, 0.5, 0.8) });
 // The Demon Raja, on the throne of the black castle
 const raja = createRaja({
   scene, world, effects, fight: combat.fight, combat, scenes, player, camera, forget, say: (text, seconds) => hint.say(text, seconds),
@@ -824,6 +827,7 @@ renderer.setAnimationLoop(() => {
   darkGroups.update(worldDt);
   dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
   updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
+  looseLimit.update(worldDt);
   physics.update(worldDt);
   if (isPlaying) day.update(worldDt);
   updateThunder(isPlaying ? worldDt : 0);
@@ -865,7 +869,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { looseLimit, unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
   // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
   window.game.raja = Object.assign(raja, {
     meetHere(options = {}) {
