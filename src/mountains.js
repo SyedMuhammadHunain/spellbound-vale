@@ -86,7 +86,7 @@ export function edgeAt(x, z) {
 // The big mountain that she can climb. A path winds up around it to a level place on the top.
 export const BIG = { x: 130, z: 330, r: 150, height: 130 };
 const SHAPE = 1.5; // more than 1: steep above, gentle below
-const TOP = 8; // metres, half of the level place
+export const TOP = 22; // metres, half of the level place; wide enough for Vorrak, see SPEC-dragons.md
 const TRAIL = { from: -1.78, turns: 1.45, low: 5, wide: 2.6, edge: 4.5 }; // from: the angle where it begins, beside the waterfall
 const TRAIL_HIGH = BIG.height * (1 - TOP / BIG.r) ** SHAPE;
 
@@ -137,6 +137,12 @@ export const TRAIL_PLACES = Array.from({ length: 91 }, (_, i) => {
   return [BIG.x + Math.cos(TRAIL.from - way) * away, BIG.z + Math.sin(TRAIL.from - way) * away];
 });
 
+// The rolling of the land under the mountain (see hills() in ground.js). On the top it is taken out again, so that
+// the wide place is really level.
+const roll = (x, z) => Math.sin(x * 0.09) * 1.5 + Math.cos(z * 0.08) * 1.5 + Math.sin((x + z) * 0.05) * 1.3 + noise(x / 130, z / 130, 1) * 6;
+const ROLL_TOP = roll(BIG.x, BIG.z);
+const EVENS = 9; // metres beyond the top, over which the rolling comes back
+
 const onBig = { height: 0, fold: 0, plain: 0 }; // plain: the height without ridges, steps and path
 
 // The big mountain, on top of the land that is there: ridges and rock steps, and a level strip where the path runs.
@@ -161,6 +167,7 @@ export function bigAt(x, z) {
   const [out, side] = [dx * Math.cos(FALL_TURN) + dz * Math.sin(FALL_TURN), dz * Math.cos(FALL_TURN) - dx * Math.sin(FALL_TURN)];
   const carries = smooth((15 - Math.abs(side)) / 7) * smooth((out - 74) / 8) * smooth((FALL.lip + 5 - out) / 3);
   if (carries > 0) height = Math.max(height, height + (FALL.top - 4.6 - height) * carries);
+  if (away < TOP + EVENS) height -= (roll(x, z) - ROLL_TOP) * smooth((TOP + EVENS - away) / EVENS);
   onBig.height = height;
   onBig.plain = plain;
   onBig.fold = (1 - ridge) * rugged;

@@ -35,8 +35,14 @@ export function createView(camera, physics) {
   let quakeTime = 0;
 
   // Moves as far as nothing is in the way.
+  let blocker = null; // (from, direction, distance) → how far the camera may go past a moving body
+
+  function freeWay(from, direction, distance) {
+    const free = physics.freeWay(from, direction, distance, CAMERA_SIZE);
+    return blocker ? Math.min(free, blocker(from, direction, distance)) : free;
+  }
   function moveFreely(from, direction, distance, to) {
-    return to.copy(from).addScaledVector(direction, physics.freeWay(from, direction, distance, CAMERA_SIZE));
+    return to.copy(from).addScaledVector(direction, freeWay(from, direction, distance));
   }
 
   return {
@@ -44,6 +50,7 @@ export function createView(camera, physics) {
     get isInEyes() { return share === 0; },
     get isGirlVisible() { return camera.position.distanceTo(eyes) > TOO_CLOSE; },
     toggle() { isBehind = !isBehind; },
+    set blocker(value) { blocker = value; },
     isCalm: false, // true: no shaking, and the picture does not widen
 
     // A blast nearby, seen through her eyes. speed is how hard it pushes.
@@ -81,7 +88,7 @@ export function createView(camera, physics) {
         const sideways = way.length();
         moveFreely(eyes, way.normalize(), sideways, shoulder);
         way.set(0, 0, 1).applyEuler(camera.rotation);
-        const free = physics.freeWay(shoulder, way, wanted, CAMERA_SIZE);
+        const free = freeWay(shoulder, way, wanted);
         back = Math.min(free, back + (wanted - back) * (1 - Math.exp(-dt * 8))); // in at once, out softly
         behind.copy(shoulder).addScaledVector(way, back);
         camera.position.lerp(behind, THREE.MathUtils.smoothstep(share, 0, 1));
