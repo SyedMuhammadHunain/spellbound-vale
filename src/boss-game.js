@@ -1,7 +1,8 @@
-// Puts the bosses into the game, so that main.js needs only a few lines: the bosses of the regions
-// (boss-world.js), fighting one once more from the book, and the line for "no flying here".
+// Puts the bosses and the gifts into the game, so that main.js needs only a few lines: the bosses of the regions
+// (boss-world.js), fighting one once more from the book, the gifts (rewards.js), and the line for "no flying here".
 import { createBosses } from './boss-world.js';
 import { groundHeight } from './ground.js';
+import { createGifts } from './rewards.js';
 import { FIGHT } from './words.js';
 
 const FROM_MIDDLE = 0.7; // of the radius: there she stands when she comes to fight once more
@@ -10,12 +11,14 @@ const FROM_MIDDLE = 0.7; // of the radius: there she stands when she comes to fi
 // rewards: createRewards of save.js. isPlaying(): the book is closed.
 export function createBossGame({ kit, scene, rewards, regions, isPlaying = () => true, document = globalThis.document, target = globalThis }) {
   const { combat, player, quests, say } = kit;
+  let gifts = null;
   let isComing = false;
   const bosses = createBosses({
     ...kit, scene, document, kept: (id) => quests.boss(id), keep: (id, record) => quests.keepBoss(id, record),
-    onReward: (reward) => rewards.unlock(`gift-${reward.id}`), // kept for good
+    onReward: (reward) => gifts.win(reward.id),
   });
   Object.assign(kit, { bosses, scene });
+  gifts = createGifts({ store: rewards, kit });
 
   target.addEventListener?.('keydown', (event) => {
     if (event.code !== 'KeyF' || event.repeat || !player.noFly || !isPlaying()) return;
@@ -53,6 +56,9 @@ export function createBossGame({ kit, scene, rewards, regions, isPlaying = () =>
 
   return {
     bosses,
+    gifts,
     again,
+    // dt: the world's; now: { feet, velocity, isPlaying, night, realDt }
+    update(dt, now) { gifts.update(dt, now); },
   };
 }

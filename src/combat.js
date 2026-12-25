@@ -231,9 +231,10 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     },
 
     // Q. Returns whether she could.
-    leap() {
+    // isAgain: without waiting for the last one, for a gift, see rewards.js
+    leap(isAgain = false) {
       const from = player.feet.clone();
-      if (!player.leap()) return false;
+      if (!player.leap(isAgain)) return false;
       fight.leap(from);
       effects.puff(from.setY(from.y + 0.1), 5, 0.4, 0.8);
       return true;
