@@ -45,11 +45,12 @@
 
 import dragons from './region-dragons.js';
 import goblinKing from './region-goblin-king.js';
+import beastPeople from './region-beast-people.js';
 import stoneGiant from './region-stone-giant.js';
 import mummyKing from './region-mummy-king.js';
 import demonRani from './region-demon-rani.js';
 
-export const REGIONS = [dragons, goblinKing, stoneGiant, mummyKing, demonRani];
+export const REGIONS = [dragons, goblinKing, beastPeople, stoneGiant, mummyKing, demonRani];
 
 // The order of the story. A quest opens when the nearest one before it that is built is done, the first after quest 6.
 export const STORY_ORDER = ['dragons', 'goddess', 'goblin-king', 'beast-people', 'stone-giant', 'mummy-king', 'demon-rani'];
