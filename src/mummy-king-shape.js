@@ -327,7 +327,7 @@ function createRibbons(joints) {
   STRIPS.forEach((strip, s) => {
     for (let j = 0; j < RIBBON; j++) for (let side = 0; side < 2; side++) {
       const n = (s * RIBBON + j) * 2 + side;
-      if (strip[6]) tone.set(j > RIBBON - 3 ? GOLD : strip[6]);
+      if (strip[6]) tone.set(j > RIBBON - 3 || j % 4 === 3 ? GOLD_DEEP : strip[6]).multiplyScalar(0.85 + 0.3 * chance(j, s, 82));
       else tone.set(LINEN).multiplyScalar(0.72 + 0.34 * chance(j, s, 81) - (j > RIBBON - 3 ? 0.18 : 0));
       tone.toArray(colors, n * 3);
     }

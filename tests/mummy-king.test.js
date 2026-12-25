@@ -113,3 +113,18 @@ test('the desert: dunes one can walk on, a level place under the pyramid, dry in
   assert.ok(region.dry.r > DESERT.bare && region.dry.r < DESERT.rim);
   assert.ok(region.grows[0].small === 0 && region.grows.every((g, i, all) => i === 0 || g.trees <= all[i - 1].trees));
 });
+
+test('the story: three lenses, two doors of light, the king, and people with something to say', async () => {
+  const { default: region, LENSES, DESERT } = await import('../src/region-mummy-king.js');
+  const { checkRegion } = await import('../src/region-list.js');
+  assert.deepEqual(checkRegion(region), []);
+  assert.equal(region.quest.steps[1].count, LENSES.length);
+  assert.ok(LENSES.every((l) => Math.hypot(l.x - DESERT.x, l.z - DESERT.z) < DESERT.rim));
+  assert.ok(region.quest.steps.some((s) => s.beat === region.id));
+});
+
+test('its words fit the strips of parchment', async () => {
+  const { default: region } = await import('../src/region-mummy-king.js');
+  const pages = [...region.quest.words.steps.flatMap((s) => [s.goal, ...(s.say ?? [])]), ...Object.values(region.people).flatMap((p) => Object.values(p.chats).flat())];
+  for (const page of pages) assert.ok(page.length < 100, page);
+});
