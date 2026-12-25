@@ -1,7 +1,7 @@
 // The land as the physics engine feels it. Only what is needed stands there: around
 // the player and under everything that moves. Squares nobody needs are taken away.
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CASTLE, groundHeight, HOUSES, LAND_CELL, riverAt, TOWERS, TOWN_GROUND, VILLAGES } from './ground.js';
+import { CASTLE, FLOORS, groundHeight, HOUSES, LAND_CELL, riverAt, TOWERS, TOWN_GROUND, VILLAGES } from './ground.js';
 
 const CELLS = 5; // each square is this many land cells wide
 const SQUARE = CELLS * LAND_CELL;
@@ -21,6 +21,20 @@ export function createLandBlocks(add, remove) {
   const squares = new Map(); // by number: { colliders, neededAt }
   const waiting = [];
   let time = 0;
+  const floors = new Map(); // the floors in the air that are solid now, see ground.js: floor → collider
+
+  function keepFloors() {
+    for (const floor of FLOORS) {
+      if (floors.has(floor)) continue;
+      const { x, z, r, y } = floor;
+      floors.set(floor, add(RAPIER.ColliderDesc.cylinder(DEPTH / 2, r).setTranslation(x, y - DEPTH / 2, z)));
+    }
+    for (const [floor, collider] of floors) {
+      if (FLOORS.has(floor)) continue;
+      remove(collider);
+      floors.delete(floor);
+    }
+  }
 
   function build(i, j) {
     const colliders = [];
@@ -65,6 +79,15 @@ export function createLandBlocks(add, remove) {
   return {
     get count() { return squares.size; },
 
+    // The ground is another one now: nothing of the old one may stay.
+    clear() {
+      for (const { colliders } of squares.values()) colliders.forEach(remove);
+      for (const collider of floors.values()) remove(collider);
+      squares.clear();
+      floors.clear();
+      waiting.length = 0;
+    },
+
     // There must be land within reach of this place, now.
     need(x, z, reach) {
       forSquares(x, z, reach, (i, j, number) => {
@@ -85,6 +108,7 @@ export function createLandBlocks(add, remove) {
 
     update(dt) {
       time += dt;
+      keepFloors();
       const next = waiting.shift();
       if (next && !squares.has(next.number)) squares.set(next.number, build(next.i, next.j));
     },

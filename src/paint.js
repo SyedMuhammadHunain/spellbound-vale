@@ -1,6 +1,6 @@
 // The anime look: every surface has two clean tones, lit and in shadow, with a soft edge.
 import * as THREE from 'three';
-import { chance, LAND_SIZE } from './ground.js';
+import { chance, DRY_PLACES, LAND_SIZE } from './ground.js';
 
 const TONES = 64;
 const SHADOW = 0.1; // how much sunlight is left on the side turned away
@@ -97,6 +97,12 @@ const ICE = `
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.83, 0.96) * (0.72 + 0.7 * min(light, 0.6)), ice * 0.92);
     }`;
 
+// In the dry places of the regions nothing gets wet or white, see dry in region-list.js
+const OPEN = DRY_PLACES.map(({ x, z, from, to }) => `openSky *= smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, length(spotAt.xz - vec2(${x.toFixed(1)}, ${z.toFixed(1)})));`).join(' ');
+const underDrySky = (code) => (OPEN ? `float openSky = 1.0; ${OPEN}
+      float wetHere = wet * openSky; float poolsHere = pools * openSky; float whiteHere = white * openSky;
+      ${code.replace(/\b(wet|pools|white)\b/g, '$1Here')}` : code);
+
 // Lets the shader of a painted material get wet and white. Not used for her, her hand and her broom.
 export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) {
   const isLand = hasPuddles || isGrass;
@@ -106,13 +112,14 @@ export function weathered(shader, { hasPuddles = false, isGrass = false } = {}) 
       vec3 spotAt = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
       float upward = (vec4(normal, 0.0) * viewMatrix).y;
       float flatness = pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 4.0);
-      ${WET}
+      ${underDrySky(`
+  ${WET}
       ${hasPuddles ? PUDDLES : ''}
       float looksOut = ${isGrass ? TUFTS : !hasPuddles ? '0.0' : '0.45 * soil.x * (1.0 - soil.y) * smoothstep(1.0, 0.8, white)'};
       if (white > 0.0) {
         ${isLand ? 'float crowns = texture2D(heightMap, onMap(spotAt.xz)).g;' : ''}
         ${SNOW.replace('SHARE', isLand ? LATE : 'white')}
-      }
+      }`)}
     }${isLand ? ICE : ''}
     #include <lights_toon_fragment>`);
 }

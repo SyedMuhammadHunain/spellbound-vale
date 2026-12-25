@@ -12,6 +12,8 @@ const CHANGE_TIME = 0.3; // seconds from one view to the other
 const CAMERA_SIZE = 0.22; // kept free around the camera
 const SHAKE_TIME = 0.4; // seconds
 const SHAKE_MOST = 0.022; // radians
+const PULL_UP = 0.3; // metres higher for each metre that a giant's fight pulls the camera back
+const PULLS = 1.2; // how quickly it goes back and comes again
 const TOO_CLOSE = 0.85; // nearer than this she would fill the screen
 
 export function createView(camera, physics) {
@@ -24,6 +26,7 @@ export function createView(camera, physics) {
   let isBehind = false;
   let share = 0; // 0 is in her eyes, 1 is behind her
   let back = 0;
+  let pulled = 0; // metres further back, for what is very big
   let side = CAMERA_SIDE;
   let fast = 0;
   const { fov } = camera;
@@ -32,8 +35,14 @@ export function createView(camera, physics) {
   let quakeTime = 0;
 
   // Moves as far as nothing is in the way.
+  let blocker = null; // (from, direction, distance) → how far the camera may go past a moving body
+
+  function freeWay(from, direction, distance) {
+    const free = physics.freeWay(from, direction, distance, CAMERA_SIZE);
+    return blocker ? Math.min(free, blocker(from, direction, distance)) : free;
+  }
   function moveFreely(from, direction, distance, to) {
-    return to.copy(from).addScaledVector(direction, physics.freeWay(from, direction, distance, CAMERA_SIZE));
+    return to.copy(from).addScaledVector(direction, freeWay(from, direction, distance));
   }
 
   return {
@@ -41,6 +50,7 @@ export function createView(camera, physics) {
     get isInEyes() { return share === 0; },
     get isGirlVisible() { return camera.position.distanceTo(eyes) > TOO_CLOSE; },
     toggle() { isBehind = !isBehind; },
+    set blocker(value) { blocker = value; },
     isCalm: false, // true: no shaking, and the picture does not widen
 
     // A blast nearby, seen through her eyes. speed is how hard it pushes.
@@ -59,23 +69,26 @@ export function createView(camera, physics) {
 
     // speed: how fast she flies. turned: how far the camera is round her, from 0 behind her to 1 in front.
     // pull (degrees) and quake (radians): from the scene of a spell, see scenes.js
-    update(dt, newEyes, yaw, pitch, { speed = 0, turned = 0, pull = 0, quake = 0, sink = 0 } = {}) {
+    // away: metres that the camera goes back in a fight with a giant, also from her eyes (arena.pull, see boss.js)
+    update(dt, newEyes, yaw, pitch, { speed = 0, turned = 0, pull = 0, quake = 0, sink = 0, away = 0 } = {}) {
       eyes.copy(newEyes).y -= sink; // she is on her knees
       const shaking = shakeSize * (shakeLeft / SHAKE_TIME) ** 2;
       quakeTime = quake > 0 ? quakeTime + dt : 0;
       camera.rotation.set(pitch + shaking * Math.sin(shakeLeft * 48) + quake * Math.sin(quakeTime * 71), yaw + shaking * 0.6 * Math.cos(shakeLeft * 37) + quake * 0.7 * Math.sin(quakeTime * 53), 0);
       shakeLeft = Math.max(0, shakeLeft - dt);
       camera.position.copy(eyes);
-      share = THREE.MathUtils.clamp(share + (isBehind ? dt : -dt) / CHANGE_TIME, 0, 1);
+      pulled += (away - pulled) * (1 - Math.exp(-dt * PULLS));
+      if (away === 0 && pulled < 0.05) pulled = 0;
+      share = THREE.MathUtils.clamp(share + (isBehind || pulled > 0 ? dt : -dt) / CHANGE_TIME, 0, 1);
       if (share > 0) {
         fast += (THREE.MathUtils.smoothstep(speed, ...FAST) - fast) * (1 - Math.exp(-dt * 3));
         side += (THREE.MathUtils.lerp(CAMERA_SIDE, CAMERA_ROUND, turned) - side) * (1 - Math.exp(-dt * 8));
-        const wanted = CAMERA_BACK + FAST_BACK * fast;
-        way.set(side, CAMERA_UP, 0).applyEuler(camera.rotation);
+        const wanted = CAMERA_BACK + FAST_BACK * fast + pulled;
+        way.set(side, CAMERA_UP + pulled * PULL_UP, 0).applyEuler(camera.rotation);
         const sideways = way.length();
         moveFreely(eyes, way.normalize(), sideways, shoulder);
         way.set(0, 0, 1).applyEuler(camera.rotation);
-        const free = physics.freeWay(shoulder, way, wanted, CAMERA_SIZE);
+        const free = freeWay(shoulder, way, wanted);
         back = Math.min(free, back + (wanted - back) * (1 - Math.exp(-dt * 8))); // in at once, out softly
         behind.copy(shoulder).addScaledVector(way, back);
         camera.position.lerp(behind, THREE.MathUtils.smoothstep(share, 0, 1));

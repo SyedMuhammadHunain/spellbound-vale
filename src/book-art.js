@@ -40,7 +40,7 @@ const SIGNS = {
   slash: [108, `${PINCH}${SPARK(7, 19)}<path stroke="#c98a1c" stroke-width="2.2" stroke-dasharray="4 4" d="M16 9C30 1 44 3 58 10"/><g transform="translate(60 0)">${OPEN}</g>`],
   ice: [48, hand({ up: ['index', 'little'], thumb: 'out' })],
   hole: [48, `<g transform="translate(0 48) scale(1 -1)">${THUMB_UP}</g>`],
-  flame: [48, `${OPEN}<path class="bob" fill="#2a0840" stroke="#8a2be2" stroke-width="1.8" stroke-linejoin="round" d="M26.500 41c-6 0-8-5-5.500-9 0 2 1.500 3 2.500 3-2-5 1-9 4.500-12-1 4 0 6 2 8 1-1 1.500-2 1.500-3.500 3 4 3.500 7 2.500 9.500-1 3-4 4-7.500 4z"/><path fill="#e8a0ff" d="M26.500 38.500c-2.500 0-3-2.500-1-5 .5 2 2 1.500 2.500-1 2 2.500 1.500 6-1.500 6z"/>`],
+  flame: [48, `${hand({ up: ['index', 'middle', 'ring'] })}<path class="bob" fill="#2a0840" stroke="#8a2be2" stroke-width="1.8" stroke-linejoin="round" d="M26.500 41c-6 0-8-5-5.500-9 0 2 1.500 3 2.500 3-2-5 1-9 4.500-12-1 4 0 6 2 8 1-1 1.500-2 1.500-3.500 3 4 3.500 7 2.500 9.500-1 3-4 4-7.500 4z"/><path fill="#e8a0ff" d="M26.500 38.500c-2.500 0-3-2.500-1-5 .5 2 2 1.500 2.500-1 2 2.500 1.500 6-1.500 6z"/>`],
   ball: [48, `${OPEN}<circle class="bob" cx="26" cy="33" r="6.5" fill="#b13fe0" stroke="${INK}" stroke-width="1.3"/><path fill="#fff" opacity=".8" d="M22.500 31c.5-2 2-3 3.5-3-1 1-2 2-3.5 3z"/>`],
 };
 export const handDrawing = (id) => drawing(SIGNS[id][0], 48, group(SIGNS[id][1]), 'sign');
