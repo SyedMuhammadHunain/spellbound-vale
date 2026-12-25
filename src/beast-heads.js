@@ -18,15 +18,15 @@ const LOOKS = {
     iris: ['#ffd25a', '#d8781a'], pupil: [0.0076, 0.0076], irisR: 0.0182,
     skull: [[0, 0.122, -0.004], [0.11, 0.105, 0.114]],
     cheek: [[0.06, 0.078, 0.03], [0.064, 0.058, 0.068]],
-    muzzle: [[0, 0.09, 0.064], [0, 0.077, 0.212], 0.058, 0.03],
-    bridge: [[0, 0.122, 0.082], [0, 0.097, 0.208], 0.027, 0.018],
-    pads: [[0.017, 0.071, 0.207], [0.027, 0.022, 0.027]],
+    muzzle: [[0, 0.09, 0.064], [0, 0.078, 0.214], 0.049, 0.025],
+    bridge: [[0, 0.122, 0.082], [0, 0.096, 0.21], 0.023, 0.015],
+    pads: [[0.014, 0.072, 0.209], [0.022, 0.019, 0.025]],
     brow: [[0.017, 0.147, 0.1], [0.086, 0.165, 0.064], 0.023, 0.012],
     socket: [[0.054, 0.12, 0.128], 0.024],
     mouth: 0.06, corner: 0.092,
-    jaw: [[0, 0.052, 0.062], [0, 0.052, 0.192], 0.038, 0.017],
+    jaw: [[0, 0.054, 0.062], [0, 0.054, 0.194], 0.031, 0.014],
     noseAt: [0, 0.088, 0.234], noseSize: [0.024, 0.017, 0.018],
-    eye: { x: 0.052, y: 0.121, look: [0.46, 0.04, 1], wide: 0.033, up: 0.0195, down: 0.0132, tilt: 0.0078 },
+    eye: { x: 0.052, y: 0.121, look: [0.46, 0.04, 1], wide: 0.033, up: 0.0208, down: 0.0136, tilt: 0.0096 },
     ear: { at: [0.07, 0.196, -0.012], way: [0.34, 1, -0.1], long: 0.138, wide: 0.082, tip: 0.35 },
   },
   fox: {
@@ -42,7 +42,7 @@ const LOOKS = {
     mouth: 0.061, corner: 0.082,
     jaw: [[0, 0.055, 0.058], [0, 0.056, 0.196], 0.03, 0.01],
     noseAt: [0, 0.078, 0.231], noseSize: [0.015, 0.012, 0.012],
-    eye: { x: 0.049, y: 0.117, look: [0.5, 0.05, 1], wide: 0.033, up: 0.0145, down: 0.0112, tilt: 0.0105 },
+    eye: { x: 0.049, y: 0.117, look: [0.5, 0.05, 1], wide: 0.035, up: 0.0128, down: 0.0106, tilt: 0.0135 },
     ear: { at: [0.062, 0.19, -0.012], way: [0.36, 1, -0.08], long: 0.19, wide: 0.104, tip: 0.55 },
   },
   lion: {
@@ -347,8 +347,8 @@ const FUR = {
     const head = [];
     for (const s of BOTH) {
       // cheek fur, swept back and down in two layers
-      [[[0.1, 0.1, 0.03], [0.62, -0.1, -0.75], 0.1, 0.022, fur, fur], [[0.102, 0.075, 0.035], [0.7, -0.42, -0.55], 0.115, 0.025, pale, pale],
-        [[0.085, 0.05, 0.045], [0.55, -0.62, -0.5], 0.1, 0.024, pale, pale], [[0.065, 0.036, 0.035], [0.3, -0.85, -0.45], 0.082, 0.021, pale, pale],
+      [[[0.1, 0.1, 0.03], [0.62, -0.1, -0.75], 0.1, 0.022, fur, fur], [[0.102, 0.075, 0.035], [0.72, -0.25, -0.65], 0.09, 0.021, pale, pale],
+        [[0.085, 0.058, 0.04], [0.6, -0.35, -0.7], 0.068, 0.018, pale, pale],
         [[0.1, 0.128, -0.02], [0.45, 0.05, -0.9], 0.11, 0.022, dark, fur], [[0.095, 0.055, -0.01], [0.62, -0.55, -0.55], 0.12, 0.028, fur, pale],
       ].forEach(([near, way, long, wide, from, to]) => head.push(tuft(f, s, near, way, long, wide, from, to, { out: mirror([0.8, 0.1, 0.55], s), bend: [s * 0.3, -1, -0.2] })));
       head.push(tuft(f, s, [0.062, 0.19, 0.03], [0.55, 0.15, -0.82], 0.11, 0.021, dark, fur, { bend: [0, -1, 0], out: [s * 0.5, 1, 0.3] }));
@@ -470,15 +470,16 @@ export function createHead(kind) {
   const face = [head, ...noseParts(own), ...mouthLine(f, own), ...teeth(own, true), ...(kind === 'lion' ? creases(f, own) : []), ...fur.head];
   // The neck: thick, and lost in fur
   const thick = kind === 'lion' ? 0.088 : kind === 'fox' ? 0.056 : 0.064;
-  const neckF = solid([[cone([0, 0.085, -0.02], [0, -0.09, -0.015], thick, thick * 1.02), 0]]);
-  const neck = skin(neckF, [[-0.11, -0.2, -0.13], [0.11, 0.19, 0.09]], 0.033, (p, n) => c.copy(own.fur).lerp(own.pale, smoothstep(p.z, 0.012, 0.03) * (kind === 'lion' ? 0 : 1)));
+  // (short, and drawn back under the chin: longer, it hangs out of the collar like a bag)
+  const low = kind === 'lion' ? [0, -0.09, -0.015] : [0, -0.02, -0.045];
+  const neckF = solid([[cone([0, 0.085, -0.025], low, thick * 0.92, thick), 0]]);
+  const neck = skin(neckF, [[-0.11, -0.2, -0.13], [0.11, 0.19, 0.09]], 0.033, (p, n) => c.copy(own.fur).lerp(own.pale, smoothstep(p.z, 0.036, 0.056) * (kind === 'lion' ? 0 : 0.7)));
   const ruff = [];
   if (kind !== 'lion') {
-    // the bib on the chest and the fur round the neck
-    for (let i = -3; i <= 3; i++) ruff.push(lock({ root: v(i * 0.017, 0.012 - Math.abs(i) * 0.002, thick * 0.78 - i * i * 0.0035), way: [i * 0.14, -1, 0.24], bend: [0, -1, -0.5], out: [i * 0.25, 0.3, 1], long: (kind === 'fox' ? 0.125 : 0.14) - Math.abs(i) * 0.014, wide: 0.022, from: own.pale.clone().multiplyScalar(0.86), to: own.pale }));
+    // a short, neat ruff round the neck; nothing hangs from the chin
     for (const s of BOTH) for (let i = 0; i < 5; i++) {
       const a = 0.75 + i * 0.52;
-      ruff.push(lock({ root: v(s * Math.sin(a) * thick * 0.85, 0.03, Math.cos(a) * thick * 0.85 - 0.015), way: [s * Math.sin(a) * 0.55, -1, Math.cos(a) * 0.55], bend: [s * 0.2, -1, -0.2], out: [s * Math.sin(a), 0.3, Math.cos(a)], long: 0.115, wide: 0.027, from: own.dark, to: i < 1 ? own.pale : own.fur }));
+      ruff.push(lock({ root: v(s * Math.sin(a) * thick * 0.85, 0.03, Math.cos(a) * thick * 0.85 - 0.015), way: [s * Math.sin(a) * 0.55, -1, Math.cos(a) * 0.55], bend: [s * 0.2, -1, -0.2], out: [s * Math.sin(a), 0.3, Math.cos(a)], long: 0.066, wide: 0.022, from: own.dark, to: own.fur }));
     }
   }
   const at = frameOf(f, own.eye, 1).middle;

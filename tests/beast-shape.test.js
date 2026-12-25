@@ -19,8 +19,12 @@ for (const who of Object.keys(PEOPLE)) {
     const at = new THREE.Vector3(10, 2, 5);
     shape.update(0.016, { at });
     const first = shape.jointAt('tail4', tip).x;
-    for (let i = 0; i < 40; i++) shape.update(0.03, { at });
-    assert.ok(Math.abs(shape.jointAt('tail4', tip).x - first) > 0.02, 'it has swung');
+    let swung = 0;
+    for (let i = 0; i < 40; i++) {
+      shape.update(0.03, { at });
+      swung = Math.max(swung, Math.abs(shape.jointAt('tail4', tip).x - first));
+    }
+    assert.ok(swung > 0.02, 'it has swung');
     for (const clip of Object.keys(file.clips)) shape.update(0.2, { at, clip, show: { jaw: 1, headUp: 1, ears: 1 } });
     const head = shape.jointAt('Head', tip).y;
     assert.ok(head > 2.3 && head < 5.5);

@@ -20,7 +20,7 @@ const BOTH = [['l', 1], ['r', -1]];
 
 // Who is who. size: how much larger than the body in the file. broad: how much wider.
 export const PEOPLE = {
-  hesk: { head: 'wolf', isFemale: true, size: 1.05, broad: 1.02, headSize: 1.08 },
+  hesk: { head: 'wolf', isFemale: true, size: 1.05, broad: 0.93, headSize: 1.08 },
   sorrel: { head: 'fox', size: 1.02, broad: 0.96, headSize: 1.06 },
   odran: { head: 'lion', size: 1.33, broad: 1.2, headSize: 1.13 },
 };
@@ -464,7 +464,7 @@ function createBeastPaint() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * (max(vShine, 0.0) + 0.06) + vec3(0.2, 0.17, 0.12) * edge * rim;
-        totalEmissiveRadiance += max(-vShine, 0.0) * mane * (diffuseColor.rgb * vec3(1.5, 1.05, 0.35) + vec3(0.5, 0.3, 0.05) * edge);`);
+        totalEmissiveRadiance += max(-vShine, 0.0) * mane * (diffuseColor.rgb * vec3(0.12, 0.08, 0.02) + vec3(0.7, 0.45, 0.08) * edge * edge);`);
   };
   material.customProgramCacheKey = () => 'beast';
   return { material, uniforms };
@@ -617,7 +617,7 @@ export function createBeastShape(scene, file, who) {
   let blinks = 2;
   let held = 1;
   const [wantedWay, wantedWay2] = [v(0, 0, 0), v(0, 0, 0)];
-  const face = { jaw: 0, lids: 0, ears: 0, headUp: 0, headTurn: 0, chest: 0 };
+  const face = { jaw: 0, lids: 0, ears: 0, headUp: 0, headTurn: 0, chest: 0, upright: 0 };
   const AXIS = { x: v(1, 0, 0), y: v(0, 1, 0), z: v(0, 0, 1) };
   const spin = (name, axis, angle) => by[name].quaternion.multiply(turn.setFromAxisAngle(AXIS[axis], angle));
   const [place, rotation, scale] = [v(0, 0, 0), new THREE.Quaternion(), v(0, 0, 0)];
@@ -663,6 +663,9 @@ export function createBeastShape(scene, file, who) {
       blinks -= dt;
       if (blinks < -0.16) blinks = 2 + Math.random() * 3.5;
       const blink = blinks < 0 ? Math.sin((-blinks / 0.16) * Math.PI) : 0;
+      // a back that is straightened out of what the movement does
+      spin('spine_01', 'x', -0.3 * face.upright);
+      spin('spine_02', 'x', -0.25 * face.upright);
       spin('spine_03', 'x', -0.16 * face.chest);
       spin('neck_01', 'x', -0.28 * face.headUp);
       spin('neck_01', 'y', 0.45 * face.headTurn);
