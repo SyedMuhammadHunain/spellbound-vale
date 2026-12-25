@@ -37,12 +37,13 @@ import { createPeople } from './people.js';
 import { createStory } from './quest-game.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
+import { createRewards } from './save.js';
 import { createGusts } from './gusts.js';
 import { createHint } from './hint.js';
 import { createBook } from './book.js';
 import { createPause } from './pause.js';
 import { createSettings, lookSpeed } from './settings.js';
-import { HINTS, SKY_NAMES } from './words.js';
+import { HINTS, SKY_NAMES, REWARD } from './words.js';
 import { handSign } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createThunder, darkness } from './storm.js';
@@ -194,7 +195,17 @@ const sceneView = createSceneView(scene, effects, camera.position);
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
 const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
 let lastCast = -Infinity;
+// What she has won for good: unlock('flame') once the Demon Raja is beaten.
+const rewards = createRewards(localStorageOrNone());
+const hasSpell = (id) => !SPELLS[id].isReward || rewards.has(id);
+function unlock(name) {
+  if (!rewards.unlock(name)) return;
+  menu.add(name);
+  book.write('spells', { has: hasSpell });
+  hint.say(REWARD, 6);
+}
 const caster = createCaster({
+  has: hasSpell,
   cast(spell) {
     girl?.reactions.stop();
     lastCast = pause.now();
@@ -266,7 +277,8 @@ const pause = createPause({
 const menu = createMenu($('#menu'), (spell) => {
   caster.select(spell);
   if (pause.isPlaying) pause.takeMouse();
-});
+}, hasSpell);
+book.write('spells', { has: hasSpell });
 
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime });
 
@@ -810,5 +822,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

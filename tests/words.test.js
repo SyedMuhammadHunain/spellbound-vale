@@ -41,7 +41,7 @@ test('every spell has a name, a text, a hint for hand and keys, and the name of 
     assert.equal(spell.hints, hints);
   }
   const names = Object.values(SPELLS).map(({ name }) => name);
-  assert.deepEqual(names, ['Fireball', 'Lightning', 'Telekinesis', 'Storm', 'Heal', 'Slash', 'Ice', 'Black Hole', 'Purple Ball']);
+  assert.deepEqual(names, ['Fireball', 'Lightning', 'Telekinesis', 'Storm', 'Heal', 'Slash', 'Ice', 'Black Hole', 'Purple Ball', 'Black Flame']);
 });
 
 test('the makers are named in the file that is delivered with the models', () => {

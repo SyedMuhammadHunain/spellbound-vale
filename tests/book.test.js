@@ -8,7 +8,7 @@ import { BOOK, SPELL_WORDS } from '../src/words.js';
 import { PAGES, pageHtml } from '../src/book-pages.js';
 import { bend, STRIPS } from '../src/book.js';
 
-const both = (name) => pageHtml(name).join('');
+const both = (name, now) => pageHtml(name, now).join('');
 
 test('the book has five pages, each with a left and a right side', () => {
   assert.deepEqual(PAGES, ['play', 'quests', 'spells', 'controls', 'settings']);
@@ -26,7 +26,7 @@ test('the first page has both ways to play, and the camera sentence right after 
 });
 
 test('every spell is on its page with icon, name, text, key and a drawing of its sign', () => {
-  const html = both('spells');
+  const html = both('spells', { has: () => true });
   const entries = html.match(/<article[^]*?<\/article>/g);
   assert.equal(entries.length, Object.keys(SPELLS).length);
   const signs = new Set();
@@ -55,7 +55,7 @@ test('every setting can be changed, and all can be set back', () => {
 
 test('the book loads nothing from anywhere else', () => {
   const css = readFileSync(new URL('../src/book.css', import.meta.url), 'utf8');
-  for (const text of [...PAGES.map(both), css]) assert.doesNotMatch(text, /https?:|@import/);
+  for (const text of [...PAGES.map((name) => both(name)), css]) assert.doesNotMatch(text, /https?:|@import/);
 });
 
 test('a page lies flat, bends while it turns, and lies flat again on the other side', () => {

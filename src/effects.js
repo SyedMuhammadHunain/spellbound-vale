@@ -5,6 +5,7 @@ import { CASTLE, groundHeight } from './ground.js';
 import { createIceView } from './ice.js';
 import { createLightning, createMarks } from './lightning.js';
 import { createBallView } from './purple-ball.js';
+import { createDragonView } from './black-flame-view.js';
 import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
@@ -96,6 +97,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
   const marks = createMarks(scene);
   const ice = createIceView(scene);
   const ball = createBallView(scene);
+  const dragon = createDragonView(scene);
   const hole = createHoleView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
   let glare = 0;
@@ -317,6 +319,8 @@ export function createEffects(scene, storm, daylight, eyes = null) {
     showHole: hole.show,
     track: ball.lay,
     showBall: ball.show,
+    showDragon: dragon.show,
+    darkFlame: dragon.flame,
 
     // Strokes that run round something that is held in the air
     grip(center, radius, dt) {
@@ -475,6 +479,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
       marks.update(dt);
       ice.update();
       ball.update(dt);
+      dragon.update(dt);
       hole.update(dt);
       flashes = flashes.map((age) => age + realDt).filter((age) => age <= 1);
     },
