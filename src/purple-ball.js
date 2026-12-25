@@ -95,16 +95,21 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
       if (structure.center.distanceTo(position) > 45) continue;
       let isHurt = false;
       const { foe } = structure;
+      const touch = (point) => {
+        if (ball.touched.has(foe)) return;
+        ball.touched.add(foe);
+        foe.hit(point, 'ball');
+      };
       for (const piece of structure.pieces) {
         if (piece.isFixed || piece.state === 'held' || piece.state === 'gone' || distanceTo(piece, position) > radius) continue;
-        if (foe?.isAlive && foe.keeps(piece)) continue;
+        if (foe?.isAlive && foe.keeps(piece)) {
+          if (foe.isWhole) touch(piece.position); // it loses nothing, but it is hit
+          continue;
+        }
         if (piece.frozen > 0) crack(structure, piece.position);
         if (sparks-- > 0) effects.erased(piece.position, ball.velocity);
         vanish(piece);
-        if (foe?.isAlive && !ball.touched.has(foe)) {
-          ball.touched.add(foe);
-          foe.hit(piece.position, 'ball');
-        }
+        if (foe?.isAlive) touch(piece.position);
         isHurt = structure.kind !== 'fruit';
       }
       if (isHurt) collapse(structure);

@@ -154,3 +154,17 @@ test('a frozen tree bursts when it is touched, and the ball flies off at once wh
   world.run(3);
   assert.ok(states(tree, 'gone') > all * 0.9, `${states(tree, 'gone')} of ${all}`);
 });
+
+test('a foe that keeps all its pieces is still hit, once, when it says it is whole', () => {
+  const world = magicWorld({ at: [0, 8] });
+  const at = new THREE.Vector3(0, groundHeight(0, -6) + 1.5, -6);
+  const hits = [];
+  const foe = { isAlive: true, isWhole: true, keeps: () => true, hit: (point, spell) => hits.push(spell) };
+  const piece = createPiece({ position: at.clone(), scale: new THREE.Vector3(1, 1, 1), color: '#000000' });
+  world.structures.push({ kind: 'creature', center: at, pieces: [piece], site: {}, foe });
+  world.aimAt(at.x, at.y, at.z);
+  world.spells.cast('ball');
+  world.run(3);
+  assert.deepEqual(hits, ['ball']);
+  assert.equal(piece.state, 'solid');
+});

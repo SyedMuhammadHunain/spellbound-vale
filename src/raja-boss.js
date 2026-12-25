@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { createBossBar } from './boss-bar.js';
 import { HALL } from './dark-places.js';
-import { collapse, createPiece, freeze, loosen } from './debris.js';
+import { collapse, createPiece, freeze, loosen, vanish } from './debris.js';
 import { CASTLE, groundHeight } from './ground.js';
 import { BLACK_FIRE, COLD, createRajaMagic, createSeat, GOLD, WARNING } from './raja-magic.js';
 import { createEntrance, createLastBlow, END, PURPLE_STOP } from './raja-scenes.js';
@@ -33,7 +33,24 @@ const BEFORE_THRONE = new THREE.Vector3(HALL.x, LEVEL, HALL.throne.z + 4.5); // 
 const DOORS = new THREE.Vector3(HALL.x, LEVEL + 0.1, HALL.doors.z + 1); // where she stands up again
 const BOX = { x0: HALL.x - HALL.wide / 2, x1: HALL.x + HALL.wide / 2, z0: HALL.z - HALL.long / 2, z1: HALL.z + HALL.long / 2 };
 const PILLAR_BREAKS = 5; // metres of a pillar that his blow knocks out
-const FLARE_IN_HALL = 0.62; // so high that the red light is seen above the walls
+const FLARE_IN_HALL = 0.62;
+const SWEPT_EVERY = 1.5; // seconds: what is broken off the hall is gone after one to two of these
+const BROKEN_OFF = ['loose', 'resting', 'joined']; // so high that the red light is seen above the walls
+
+// Thousands of loose stones would stop the game, so what she and he break in the fight does not stay.
+// seen: the pieces that already lay loose at the sweep before.
+export function sweepHall(structures, seen) {
+  for (const { foe, pieces } of structures) {
+    if (foe) continue;
+    for (const piece of pieces) {
+      if (!BROKEN_OFF.includes(piece.state)) seen.delete(piece);
+      else if (seen.has(piece)) {
+        vanish(piece);
+        seen.delete(piece);
+      } else seen.add(piece);
+    }
+  }
+}
 
 // Whether the way from a to b, on the floor, goes through a circle
 export function crosses(a, b, { x, z, r }) {
@@ -83,7 +100,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
   function enter({ onWon = () => {} } = {}) {
     const inHall = world.castle.hall;
     const here = {
-      middle: new THREE.Vector3(HALL.x, LEVEL, HALL.z), radius: 20, endsAt: 19, endsAbove: 14, stones: [], box: BOX,
+      middle: new THREE.Vector3(HALL.x, LEVEL, HALL.z), radius: 20, endsAt: 26, endsAbove: 14, stones: [], box: BOX,
       blocked: (a, b) => here.stones.some((s) => crosses(a, b, s)),
       tidy() { inHall.mend(); },
     };
@@ -142,7 +159,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
       seat.rotation.y = rules.facing;
     }
     const self = {
-      here, hall, onWon, rules, shape, structure, magic, seat,
+      here, hall, onWon, rules, shape, structure, magic, seat, sweepIn: 0, swept: new Set(),
       arrows: new Map(), lines: new Map(), sun: null, thrown: null,
       time: 0, clipTime: 0, clip: 'idle', hurtFor: 0, burnsFor: 0, lastAt: clock(), end: null, entrance: null,
     };
@@ -183,6 +200,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
       get announce() { return rules.announce; },
       get middle() { return shape.jointAt('spine_02', new THREE.Vector3()); },
       keeps: () => true,
+      isWhole: true,
       hit(point, spell, strength = 1) {
         if (!rules.isAlive) return null;
         const form = rules.form;
@@ -648,7 +666,13 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
       const { rules, magic } = self;
       scenes.isCalm = isCalm();
       self.entrance.update(real);
-      if (self.hall) standing(self.hall, self.here.stones);
+      if (self.hall) {
+        standing(self.hall, self.here.stones);
+        if ((self.sweepIn -= real) <= 0) {
+          self.sweepIn = SWEPT_EVERY;
+          sweepHall(world.structures, self.swept);
+        }
+      }
       if (self.entrance.isDone) rules.update(dt, her);
       updateArrows(self);
       updateLines(self);

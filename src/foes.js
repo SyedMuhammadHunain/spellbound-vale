@@ -5,6 +5,7 @@
 //   isAlive, state, announce,        // announce: 0, or how far its announcement is, up to 1
 //   middle,                          // where one aims at it
 //   keeps(piece),                    // whether the purple ball has to leave this piece
+//   isWhole,                         // may be left out: it is hit by the ball even where it keeps its pieces
 //   hit(point, spell, strength),     // strength is 1 for a full hit, or seconds for what lasts
 //   freeze(point),                   // ice: returns the pieces that are frozen now
 //   cut(plane, push),                // slash: returns the pieces it went through
