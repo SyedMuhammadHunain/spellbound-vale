@@ -217,8 +217,8 @@ export function createPlayer(camera, physics) {
       else walker.move(dx, dz, dt);
     },
     // A quick leap to where she runs or flies, else backwards. Returns whether she could.
-    leap() {
-      if (!this.isUp || leapAge < LEAP.again) return false;
+    leap(isAgain = false) {
+      if (!this.isUp || (!isAgain && leapAge < LEAP.again)) return false;
       readKeys();
       if (move.lengthSq() === 0) leapWay.set(Math.sin(facing), 0, Math.cos(facing));
       else if (flight.isFlying) leapWay.copy(move).applyEuler(direction.set(pitch, yaw, 0)).normalize();

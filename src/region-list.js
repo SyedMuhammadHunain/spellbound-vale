@@ -41,6 +41,7 @@
 //
 // A BOSS is src/<id>-boss.js with `export const BOSS = {...}`: its whole form is at the top of boss.js.
 // checkBoss(BOSS) of boss.js must give [] (put that in your test).
+// GIFTS that work everywhere once their boss is beaten: `gifts: [...]` in the data of the region, see rewards.js.
 // Inside a building the region sets player.noFly = true (or a line to say) and false again outside.
 
 export const REGIONS = [];

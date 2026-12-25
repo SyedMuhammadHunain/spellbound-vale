@@ -303,7 +303,7 @@ let bossGame = null; // made with the regions, below
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
   meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns,
   openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), fightRaja: () => fightRaja(), regionPlace: (event, feet) => regions.placeOf(event, feet),
-  fightAgain: (id) => bossGame.again(id), closeGate() {
+  fightAgain: (id) => bossGame.again(id), gifts: () => bossGame?.gifts.won() ?? [], closeGate() {
     world.castle.gate.close();
     // Not shut in: she stands before the gate again
     if (Math.hypot(player.feet.x - CASTLE.x, player.feet.z - CASTLE.z) < CASTLE.r) player.feet.set(LANDING.x, groundHeight(LANDING.x, LANDING.z), LANDING.z);
@@ -335,7 +335,7 @@ const combat = taken(() => createCombat({
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 // Away from the land, see realm.js
 const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => spells.letGo() });
-// What a region's content gets, see region-loader.js
+// What a region's content and a gift get, see region-loader.js and rewards.js
 const kit = {
   realm, world, effects, combat, fight: combat.fight, player, camera, spells, quests: story.quests, day, scenes, forget, unlock,
   say: (text, seconds) => hint.say(text, seconds), clock: () => pause.now(), isCalm: () => view.isCalm,
@@ -348,6 +348,7 @@ const regions = createRegionLoader({
   compile: (group) => renderer.compileAsync(group, camera, scene), isFighting: () => combat.fight.isOn, dropPerson: (id) => crowd?.drop(id),
   kit,
 });
+bossGame.gifts.start().then(() => story.write());
 day.shade = (look) => {
   world.darkAir.shade(look);
   regions.shade(look);
@@ -895,6 +896,7 @@ renderer.setAnimationLoop(() => {
   if (isHome) world.draw(camera);
   else world.drawAloft(camera);
   regions.draw(camera);
+  bossGame.update(dt * scenes.world, { feet: player.feet, velocity: player.velocity, isPlaying, night: day.look.stars, realDt: dt });
   if (isHome) {
     leavesView.draw();
     updateParrots(worldDt);
