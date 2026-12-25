@@ -18,12 +18,12 @@ function heap(amount, extra = {}) {
 test('the steps grow longer only when many pieces move and the pictures are slow', () => {
   assert.equal(stepFor(50, 1 / 30), 1 / 60);
   assert.equal(stepFor(150, 1 / 60), 1 / 60);
-  assert.equal(stepFor(150, 1 / 30), 1 / 30);
+  assert.equal(stepFor(150, 1 / 30), 1 / 40);
   assert.equal(stepFor(350, 1 / 60), 1 / 40);
   assert.equal(stepFor(450, 1 / 60), 1 / 30);
 });
 
-test('with long steps the pieces still come to rest on the ground, not in it', () => {
+test('with slow pictures the pieces still come to rest on the ground, not in it', () => {
   const tree = heap(250);
   const physics = createPhysics([tree]);
   for (const piece of tree.pieces) loosen(piece, new THREE.Vector3(0, 0, 0));

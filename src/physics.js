@@ -39,10 +39,10 @@ const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
 const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
-const BUSY = 100; // moving pieces; with more of them and slow pictures, one long step for each picture
+const BUSY = 100; // moving pieces; with more of them and slow pictures, longer steps (1/30 would keep rubble trembling)
 const SLOW = 1 / 45; // seconds; a picture that takes longer is slow
 const CROWD = 300; // from so many pieces in motion on, steps are longer and what is calm sleeps at once, or the picture stutters
-export const stepFor = (awake, dt) => (awake > CROWD + 100 || (awake > BUSY && dt > SLOW) ? 1 / 30 : awake > CROWD ? 1 / 40 : STEP);
+export const stepFor = (awake, dt) => (awake > CROWD + 100 ? 1 / 30 : awake > CROWD || (awake > BUSY && dt > SLOW) ? 1 / 40 : STEP);
 const MANY = 300; // pieces moving at once; then the engine works a little less exactly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
