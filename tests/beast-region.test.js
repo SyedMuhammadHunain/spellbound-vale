@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { checkRegion, REGIONS } from '../src/region-list.js';
 import region from '../src/region-beast-people.js';
 import { ODRAN } from '../src/lion.js';
-import { STORY } from '../src/beast-story.js';
 import { FLOORS } from '../src/beast-places.js';
 import { groundHeight } from '../src/ground.js';
 
@@ -25,10 +24,10 @@ test('its content brings the buildings and the two wild kinds', async () => {
   const added = [];
   const content = build({
     sites: (list) => sites.push(...list), add: (o) => (added.push(o), o), combat: {}, player: { feet: { x: 0, y: 0, z: 0 } },
-    world: { plantSites: [] }, structures: [], isTalking: () => false,
+    world: { plantSites: [] }, structures: [], isTalking: () => false, person: (p) => p,
   });
   assert.ok(sites.length > 10);
-  assert.equal(added.length, 5, 'two groups asleep and three lamps');
+  assert.equal(added.length, 7, 'camp floor, feast, two groups asleep and three lamps');
   content.dispose();
 });
 
@@ -45,7 +44,29 @@ test('the three are stood before in their order, each in its own arena', async (
   }
 });
 
-test('the quest and the secrets, ready to be taken in, keep the rules of a region', () => {
-  assert.deepEqual(checkRegion({ ...region, ...STORY }), []);
-  assert.deepEqual(STORY.quest.steps.filter((s) => s.beat).map((s) => s.beat), [ODRAN.before[0].id, ODRAN.before[1].id, ODRAN.id]);
+test('the quest asks for the three, and the people and secrets are the region\'s own', () => {
+  assert.deepEqual(region.quest.steps.filter((s) => s.beat).map((s) => s.beat), [ODRAN.before[0].id, ODRAN.before[1].id, ODRAN.id]);
+  assert.equal(Object.keys(region.people).length, 2);
+  assert.equal(Object.keys(region.secrets).length, 3);
+});
+
+test('who has stood before the king finds the feast, and has a friend to call', async () => {
+  const { build } = await region.content();
+  const added = [];
+  const helpers = [];
+  let beaten = false;
+  const content = build({
+    sites: () => {}, add: (o) => (added.push(o), o), person: (p) => p, combat: { fight: { isOn: false } }, player: { feet: { x: 0, y: 0, z: 0 } },
+    world: { plantSites: [] }, structures: [], isTalking: () => false,
+    bosses: { add() {}, addHelper: (h) => helpers.push(h), record: () => ({ beaten }), isBusy: false, current: null },
+  });
+  const feast = added.find((o) => o.isGroup && o.children.length === 4);
+  content.update(0.1, { night: 0 });
+  assert.equal(feast.visible, false);
+  assert.equal(helpers[0].isReady(), false);
+  beaten = true;
+  content.update(0.1, { night: 0 });
+  assert.equal(feast.visible, true);
+  assert.equal(helpers[0].isReady(), true);
+  content.dispose();
 });
