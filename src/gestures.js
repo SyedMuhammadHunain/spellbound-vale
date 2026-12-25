@@ -22,12 +22,13 @@ const SHORTCUTS = {
   Thumb_Up: 'heal',
   ILoveYou: 'ice', // thumb, index and little finger up
   Thumb_Down: 'hole',
+  Three_Up: 'flame', // index, middle and ring finger up, see hand.js; only when the flame is hers
 };
 
 const HOLD_TIME = 0.2; // a gesture must last this long before it counts
 const QUIET_TIME = 1; // after a pinch, the opening hand must not cast
 // An opening hand can look like these for a moment. So they must last longer, and do not count after a pinch or a throw.
-const CAREFUL = ['ILoveYou', 'Thumb_Down'];
+const CAREFUL = ['ILoveYou', 'Thumb_Down', 'Three_Up'];
 const CAREFUL_TIME = 0.35;
 const holdTime = (gesture) => (CAREFUL.includes(gesture) ? CAREFUL_TIME : HOLD_TIME);
 
@@ -111,7 +112,8 @@ export function createCaster({ cast, release, refuse = () => {}, has = () => tru
       return Math.min(1, (now - candidateSince) / holdTime(candidate));
     },
 
-    update(seenGesture, buttonDown, now) {
+    update(seenGesture, buttonDown, now, isThreeUp = false) {
+      if (isThreeUp && has('flame')) seenGesture = 'Three_Up';
       if (seenGesture === 'Pinch') lastPinch = now;
       if (seenGesture !== candidate) {
         candidate = seenGesture;
