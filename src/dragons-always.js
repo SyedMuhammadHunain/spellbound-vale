@@ -2,6 +2,7 @@
 // See region-loader.js for what a region's content is given and gives back.
 import * as THREE from 'three';
 import { createDragonSky } from './dragon-sky.js';
+import { createDragonStory } from './dragon-story.js';
 import { BOSS } from './dragons-boss.js';
 import { createLair } from './dragon-lair.js';
 import { createDragonView } from './dragon-view.js';
@@ -10,6 +11,7 @@ import { createSkyFight } from './sky-fight.js';
 export const STROKE_WORDS = 'Stroke the dragon';
 export const WAKE_WORDS = 'Wake the Storm Wyrm';
 const WAKES_WITHIN = 18; // metres of the middle of the top
+const FAR_OFF = 110; // metres from the top
 
 // What a fight in the air needs to know of him now, or null
 function him(kit) {
@@ -25,6 +27,7 @@ export function build(kit) {
   const view = createDragonView({ add: (...meshes) => meshes.forEach((mesh) => kit.add(mesh)), remove() {} });
   const sky = createDragonSky({ nosePlace: (dragon) => view.placeOf(dragon, 'nose', new THREE.Vector3()) });
   const lair = createLair((...meshes) => meshes.forEach((mesh) => kit.add(mesh)));
+  const story = createDragonStory(kit);
   let time = 0;
   let skyFight = null;
   kit.bosses?.add(BOSS);
@@ -39,8 +42,11 @@ export function build(kit) {
       lair.update((time += dt));
       const { player } = kit;
       sky.update(dt, { place: feet, yaw: player.yaw, isFlying: player.flightMode !== 'walk' });
-      view.draw(sky.dragons, camera.position);
       const isFought = Boolean(kit.bosses && him(kit));
+      story.update(dt, feet, isFought);
+      // in a fight the good dragons keep far off
+      const others = isFought ? sky.dragons.filter((d) => Math.hypot(d.x - x, d.z - z) > FAR_OFF) : sky.dragons;
+      view.draw([...others, ...story.dragons], camera.position);
       if (isFought && !skyFight) skyFight = createSkyFight({ player, spells: kit.spells, combat: kit.combat, camera: kit.camera, him: () => him(kit) });
       if (!isFought && skyFight) {
         skyFight.end();
@@ -48,8 +54,12 @@ export function build(kit) {
       }
       skyFight?.update(dt);
     },
-    // the kit does not say which spell it was; a blast startles them, anything gentle makes them dance
-    hear(point, radius, isBlast) { sky.magic(point, isBlast ? 'fireball' : 'heal'); },
+    // a blast startles them, a Heal makes them dance
+    hear(point, radius, isBlast, spell = isBlast ? 'fireball' : 'heal') {
+      sky.magic(point, spell);
+      if (spell === 'heal') story.heal(point);
+    },
+    placeOf: (event) => story.placeOf(event),
     things: [{ isNear: (feet) => Boolean(sky.strokable(feet)), use: () => sky.stroke(kit.player.feet), words: STROKE_WORDS }, wake],
     dispose() {
       skyFight?.end();
