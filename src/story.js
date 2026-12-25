@@ -296,7 +296,7 @@ export const STORY = {
   again: 'Fight him again',
 };
 
-// Ten lost pages of her book. clue: stands in the book until it is found
+// Twelve lost pages of her book. clue: stands in the book until it is found
 export const SECRET_WORDS = {
   pond: { name: 'The first pond', clue: 'Right where you began. Did you look?', text: 'A frog with a crown. He says he is only visiting.' },
   waterfall: { name: 'Behind the water', clue: 'Where water hides a door', text: 'Somebody painted a hand on this rock. It is as small as yours.' },
@@ -308,4 +308,6 @@ export const SECRET_WORDS = {
   scarecrow: { name: 'The scarecrow’s pocket', clue: 'He waits in a field with open arms', text: 'A love letter from a crow. So he is not very good at his job.' },
   ruin: { name: 'The last knight', clue: 'In the fort that nobody guards', text: 'A helmet, with a nest in it. Now it guards three eggs.' },
   chapel: { name: 'Behind the chapel', clue: 'On the hill, where nobody goes to pray', text: 'A cat asleep on warm stones. She has been here longer than the chapel.' },
+  glade: { name: 'The hidden glade', clue: 'Follow what is white, and softly', text: 'Flowers that open in the dark. The deer bows, as to an old friend.' },
+  tower: { name: 'The broken tower', clue: 'One tower of the black castle fell', text: 'A drawing of a young king with no horns at all. He is smiling.' },
 };

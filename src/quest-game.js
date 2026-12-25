@@ -18,6 +18,7 @@ import { QUEST_WORDS, SECRET_WORDS, STORY } from './story.js';
 import { createStoryView } from './story-view.js';
 import { createTalk } from './talk.js';
 import { waveHeight } from './waves.js';
+import { createWhiteDeer, createWhiteDeerView } from './white-deer.js';
 
 // meet, isFighting: see combat.js. isFrozenAt: see spells.js. lanterns: see sky-lanterns.js
 // openGate(isAtOnce), closeGate(): of the castle. fightRaja(): starts the fight with him once more
@@ -40,6 +41,8 @@ export function createStory({ scene, store, world, people, player, day, camera, 
   const dark = createDarkStory({ quests, say, meet, isFighting, isFrozenAt, openGate, closeGate, lanterns });
   const flamesView = createPurpleFlamesView(scene, dark.flames, effects, dark.isOut);
   const rolf = createRolf({ quests, people, tree: world.buildingSites.find(({ kind }) => kind === 'hollowTree') });
+  const deer = createWhiteDeer({ onArrive: () => quests.happened('glade') });
+  const deerView = createWhiteDeerView(scene, deer, effects);
   const light = createGuideLight(scene);
   const view = createStoryView();
   const isNight = () => day.look.stars > 0.35;
@@ -111,8 +114,16 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     flames: dark.flames,
     flame: dark.flame, // for the key E
     get quiet() { return dark.quiet; }, // where she stands up again in the forest
-    blast: (point, radius) => dark.flames.blast(point, radius),
-    cast: (spell) => dark.flames.cast(spell, camera.position, camera.getWorldDirection(way)),
+    deer,
+    // A fireball or lightning bursts, and she casts: the flames answer, and the white deer is afraid.
+    blast(point, radius) {
+      dark.flames.blast(point, radius);
+      deer.scare(point, radius);
+    },
+    cast(spell) {
+      dark.flames.cast(spell, camera.position, camera.getWorldDirection(way));
+      deer.scare(player.feet, 6);
+    },
     // The colour she has chosen for the light of her wand, or nothing
     get wandLight() { return quests.story.colors.light || null; },
     update(dt, isPlaying) {
@@ -122,6 +133,7 @@ export function createStory({ scene, store, world, people, player, day, camera, 
         talk.update(dt, feet);
         things.update(dt, { feet, storm: world.wind.storm, isNight: isNight() });
         secrets.update(feet);
+        deer.update(dt, { feet, speed: Math.hypot(player.velocity.x, player.velocity.z) });
         dark.update(dt, { feet, storm: world.wind.storm, isNight: isNight() });
         const goal = quests.goal();
         view.update(dt, talk, goal);
@@ -130,6 +142,7 @@ export function createStory({ scene, store, world, people, player, day, camera, 
       rolf.update(isPlaying ? dt : 0, { feet, isFighting: isFighting() });
       flamesView.update(dt, camera.position, { night: day.look.stars, isCalm: settings.get('calm') });
       secretsView.update(dt, camera.position);
+      deerView.update(isPlaying ? dt : 0, camera.position, day.look.stars);
       dressPim();
       thingsView.update(dt, camera.position, day.look.stars, (x, z) => {
         const water = waterAt(x, z);

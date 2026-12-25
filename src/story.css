@@ -34,7 +34,7 @@ body:has(#start:not(.hidden)) :is(#talk, #goal) { visibility: hidden; }
 .quests .follow { padding: .3rem .8rem .4rem; border: .09rem solid #3b2312; border-radius: .4rem .5rem .42rem .55rem; background: #fff8e0aa; color: var(--ink-red); font: 700 1rem/1.2 var(--serif); cursor: pointer; }
 .quests .follow:is(:hover, :focus-visible) { background: #ffe9a8; outline: none; }
 .quests .shown { width: 6.6rem; font: italic .95rem/1.15 var(--serif); text-align: center; color: #96650f; }
-.secrets { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem .3rem; margin-top: .5rem; }
+.secrets { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem .25rem; margin-top: .5rem; }
 .secrets figure { text-align: center; }
 .secrets :is(svg, i) { display: block; width: 100%; height: 4.5rem; }
 .secrets i { font: 700 2.6rem/4.5rem var(--serif); color: #3b2312; opacity: .28; }
