@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { groundHeight, WALK_RADIUS } from '../src/ground.js';
+import { CASTLE, groundHeight, WALK_RADIUS } from '../src/ground.js';
 import { createLivingSky } from '../src/living-sky.js';
 
 const LOOK = { light: new THREE.Color(), stars: 1, cover: 0, rain: 0, snow: 0, storm: 0, fog: 0, white: 0, wind: 0, wet: 0 };
@@ -41,4 +41,10 @@ test('at the edge of the land clouds blow against her, and nowhere else', () => 
   for (let i = 0; i < 100; i++) living.update(0.05, at(-edge, 0));
   assert.ok(strokes.length > 20 && strokes.length < 200, `${strokes.length}`);
   for (const { position, velocity } of strokes) assert.ok(position.x < -edge && velocity.x > 0, 'from outside, inwards');
+});
+
+test('no torn clouds blow through the black castle, though it stands near the edge', () => {
+  const { living, strokes, at } = setUp();
+  for (let i = 0; i < 400; i++) living.update(0.05, at(CASTLE.x, CASTLE.z - 10));
+  assert.equal(strokes.length, 0);
 });

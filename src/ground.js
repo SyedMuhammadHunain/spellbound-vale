@@ -36,6 +36,16 @@ export const VILLAGES = {
 };
 // The level place of the black castle in the great forest. Its gate looks to z and up, where the way from Edwin comes.
 export const CASTLE = { x: 255, z: -365, r: 36, edge: 22 };
+// The ditch before the gate of the castle: across the way, with a slope up at each end, so that one can climb out.
+export const DITCH = { x: 255, z: -329, deep: 4, floor: 1, side: 2, long: 20, ramp: 9 }; // metres; floor and long: half of them
+export function ditchAt(x, z) {
+  const across = Math.abs(z - DITCH.z) - DITCH.floor;
+  const along = Math.abs(x - DITCH.x) - DITCH.long;
+  if (across >= DITCH.side || along >= DITCH.ramp) return 0;
+  return Math.min(1, 1 - across / DITCH.side) * Math.min(1, 1 - along / DITCH.ramp);
+}
+// How much a place is part of the black castle, from 0 to 1: there the ground is dark stone and nothing grows.
+export const castleAt = (x, z) => smooth((CASTLE.r + 5 - Math.hypot(x - CASTLE.x, z - CASTLE.z)) / 7);
 // Level places for the new town at the canal, see town.js. y: how high; each one hides those before it.
 // The bank of the canal stays as it is.
 export const TOWN_GROUND = [
@@ -76,6 +86,7 @@ export function groundHeight(x, z) {
     const distance = Math.hypot(x - site.x, z - site.z);
     if (distance < site.r + site.edge) height = site.height + (height - site.height) * smooth((distance - site.r) / site.edge);
   }
+  height -= DITCH.deep * ditchAt(x, z);
   const running = riverAt(x, z) ?? null; // looked up only once, because this is asked very often
   height = levelTown(x, z, height, running);
   const pond = pondAt(x, z);

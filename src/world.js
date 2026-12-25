@@ -31,6 +31,7 @@ import { villageSites } from './villages.js';
 import { createVillageView } from './village-view.js';
 import { fieldSites } from './field-things.js';
 import { canalSites } from './canal.js';
+import { castleSites, createCastle } from './castle.js';
 import { townSites } from './town.js';
 import { ringSites } from './stone-ring.js';
 
@@ -79,10 +80,11 @@ export function createWorld(scene, look) {
   let onMown = () => {};
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
-  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites()];
+  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites(), ...castleSites()];
   const darkGrowth = growthSites(plantSites);
   const sleepers = createSleepers(structures, [...plantSites, ...darkGrowth, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
+  const castle = createCastle(buildingSites.filter((site) => site.village === 'castle'), { sleepers, scene });
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
   const forestView = createForestView(scene, [...plantSites, ...darkGrowth], createFoliage(pictures, wind, true));
   const darkAir = createDarkAir(scene, look, plantSites);
@@ -118,6 +120,7 @@ export function createWorld(scene, look) {
     plantSites,
     buildingSites,
     sleepers,
+    castle, // see castle.js
     pieceMaterials,
     groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
@@ -181,6 +184,7 @@ export function createWorld(scene, look) {
       wind.time.value += dt * (1 + 0.5 * look.wind); // everything sways and flows quicker
       wind.storm.value.z = look.wind;
       sleepers.update(dt, playerPosition, playerVelocity);
+      castle.update(dt, playerPosition);
       updateMotion(movingSites, dt);
       houseLife.update(dt, playerPosition, wind.storm.value);
       darkAir.update(dt, playerPosition);

@@ -1,7 +1,7 @@
 // Where the thousands of trees and stones stand. They sleep until something comes near, see sleepers.js.
 import * as THREE from 'three';
 import { darkGrowthSites, darkTreeSites, inDark, isKept } from './dark-forest.js';
-import { CASTLE, chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { CASTLE, chance, ditchAt, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
 import { BIG, FALL } from './mountains.js';
 import { fieldSites } from './field-things.js';
 import { fieldAt } from './fields.js';
@@ -85,7 +85,8 @@ function isClear(x, z, room) {
   if (Math.hypot(x, z) > WALK_RADIUS + 25) return false;
   if ([...TOWERS, ...HOUSES].some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 4 + room)) return false;
   if (Object.values(VILLAGES).some((v) => Math.hypot(v.x - x, v.z - z) < v.r + Math.max(0, room))) return false;
-  if (Math.hypot(CASTLE.x - x, CASTLE.z - z) < CASTLE.r + 2 + room) return false;
+  if (Math.hypot(CASTLE.x - x, CASTLE.z - z) < CASTLE.r + 2 + room || ditchAt(x, z) > 0) return false;
+  if (Math.abs(x - CASTLE.x) < 7 + room && z > CASTLE.z && z < CASTLE.z + 66) return false; // one sees the gate from the way
   if (FIELD_SITES.some((s) => Math.hypot(s.x - x, s.z - z) < s.reach + 1.8 + room)) return false;
   if ([...FRUIT_TREES, ...TOWN_TREES].some(([, tx, tz]) => Math.hypot(tx - x, tz - z) < 5 + room)) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
