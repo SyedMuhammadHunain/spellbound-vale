@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { alongPath, BODY } from './black-flame.js';
 
-const RINGS = 96; // along the body
+const RINGS = 120; // along the body
 const AROUND = 12;
-const THICK = 0.75; // metres, half as wide as the thickest place
-const HEAD = 1.45; // how big the head is
-const FLAMES = 1400; // at once
-const FINS = 46;
+const THICK = 1.05; // metres, half as wide as the thickest place
+const HEAD = 2.9; // how big the head is
+const FLAMES = 1800; // at once
+const FINS = 52;
 const LEGS = [0.17, 0.2, 0.5, 0.53]; // shares of the body where its four claws grow
 
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
@@ -26,7 +26,7 @@ const NOISE = `
   }`;
 
 // How thick the body is at a share of its length, from the neck to the tail
-export const thickness = (share) => THICK * (share < 0.22 ? lerp(0.62, 1, smoothstep(share, 0, 0.22)) : 1 - 0.95 * ((share - 0.22) / 0.78) ** 1.3);
+export const thickness = (share) => THICK * (share < 0.22 ? lerp(0.5, 1, smoothstep(share, 0, 0.22)) : 1 - 0.95 * ((share - 0.22) / 0.78) ** 1.3);
 
 // Black scales with a purple edge, veins of fire that run to the tail, and a glowing belly
 function skinMaterial(clock) {
@@ -59,12 +59,14 @@ function skinMaterial(clock) {
         cell.y += mod(floor(cell.x), 2.0) * 0.5;
         vec2 scale = fract(cell) - 0.5;
         float edge = length(vec2(scale.x + 0.25, scale.y));
-        vec3 color = edge > 0.62 ? vec3(0.13, 0.015, 0.27) : vec3(0.012, 0.0, 0.028) + 0.03 * max(belly, 0.0) * vec3(0.7, 0.2, 1.0);
+        vec3 color = edge > 0.66 ? vec3(0.055, 0.008, 0.11) : vec3(0.004, 0.0, 0.009) + 0.012 * max(belly, 0.0) * vec3(0.7, 0.2, 1.0);
         float vein = noise(vec2(at.x * 1.1 - clock * 7.0, at.y * 2.4));
         vein = noise(vec2(at.x * 0.7 - clock * 5.0 + vein * 2.0, at.y * 3.0));
-        if (vein > 0.69) color = vein > 0.79 ? vec3(1.7, 0.55, 1.9) : vec3(0.62, 0.05, 1.05);
-        if (belly < -0.62) color = fract(at.x * 2.1) < 0.2 ? vec3(0.08, 0.0, 0.16) : mix(vec3(0.5, 0.04, 0.85), vec3(1.4, 0.3, 1.5), smoothstep(-0.8, -1.0, belly));
-        if (facing < 0.42) color = facing < 0.22 ? vec3(1.5, 0.5, 2.2) : vec3(0.38, 0.03, 0.8);
+        if (vein > 0.75) color = vein > 0.83 ? vec3(1.6, 0.5, 1.9) : vec3(0.3, 0.02, 0.6);
+        if (belly < -0.7) color = fract(at.x * 1.5) < 0.22 ? vec3(0.02, 0.0, 0.05) : mix(vec3(0.16, 0.008, 0.32), vec3(0.75, 0.09, 1.1), smoothstep(-0.82, -1.0, belly));
+        // A purple edge. It is torn into tongues, so that the body seen along its length is no bright disc.
+        float torn = noise(vec2(at.x * 2.3 - clock * 8.0, at.y * 5.0));
+        if (facing < 0.28 && torn > 0.42) color = facing < 0.15 && torn > 0.6 ? vec3(1.3, 0.4, 2.0) : vec3(0.24, 0.015, 0.55);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -103,9 +105,9 @@ function mantleMaterial(clock) {
         float facing = abs(dot(normalize(way), normalize(seen)));
         float drawn = floor(clock * 16.0) / 16.0;
         float tongue = noise(vec2(at.x * 2.4 - drawn * 14.0 + at.y * 0.8, at.y * 4.5)) * 0.65 + noise(vec2(at.x * 6.0 - drawn * 22.0, at.y * 9.0)) * 0.35;
-        float left = tongue - 0.52 + facing * 0.55;
+        float left = tongue - 0.54 + facing * 0.55;
         if (left < 0.12) discard;
-        vec3 color = left < 0.19 ? vec3(1.25, 0.28, 1.9) : left < 0.3 ? vec3(0.42, 0.03, 0.85) : vec3(0.035, 0.0, 0.075);
+        vec3 color = left < 0.155 ? vec3(1.0, 0.18, 1.7) : left < 0.2 ? vec3(0.26, 0.015, 0.6) : vec3(0.008, 0.0, 0.018);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -146,7 +148,7 @@ function hornMaterial() {
         vec3 color = paint;
         if (max(paint.r, paint.b) < 0.99) {
           color *= high > 0.45 ? 1.5 : high > -0.2 ? 1.0 : 0.6;
-          if (facing < 0.36) color = mix(color, vec3(0.9, 0.22, 1.7), facing < 0.2 ? 1.0 : 0.5);
+          if (facing < 0.26) color = mix(color, vec3(0.8, 0.18, 1.6), facing < 0.14 ? 1.0 : 0.45);
         }
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
@@ -219,7 +221,7 @@ const both = (make) => [-1, 1].map(make);
 // The head looks along -z; its neck is at the origin.
 function headGeometry() {
   const skull = loft([[0.35, 0.32, 0.3, 0.26], [0, 0.5, 0.44, 0.2], [-0.45, 0.56, 0.4, 0.12], [-0.78, 0.36, 0.22, 0.1], [-1.2, 0.3, 0.2, 0.08], [-1.62, 0.33, 0.27, 0.08], [-1.85, 0.2, 0.16, 0.06]], 12);
-  paintBy(skull, ({ y, z }) => color(y > 0.2 && z > -0.6 ? '#1d0830' : y < 0 ? '#3a0c52' : '#12041f'));
+  paintBy(skull, ({ y, z }) => color(y > 0.2 && z > -0.6 ? '#130521' : y < 0 ? '#2a0840' : '#0a0213'));
   const parts = [skull];
   for (const s of [-1, 1]) {
     // Two great horns that sweep back and curl up, two smaller ones below them
@@ -230,8 +232,8 @@ function headGeometry() {
     parts.push(spike([[s * 0.16, 0.27, -0.92], [s * 0.36, 0.45, -0.68], [s * 0.53, 0.44, -0.34], [s * 0.72, 0.62, 0.15]], 0.1, '#14051f', '#9d5ae0'));
     // Burning eyes, slanted like a hunter's
     const eye = clean(new THREE.SphereGeometry(1, 10, 8));
-    eye.scale(0.07, 0.075, 0.2).rotateX(0.16).rotateY(s * 0.22).translate(s * 0.45, 0.24, -0.66);
-    parts.push(paintBy(eye, () => [3.4, 1.5, 3.2]));
+    eye.scale(0.085, 0.095, 0.23).rotateX(0.16).rotateY(s * 0.22).translate(s * 0.45, 0.24, -0.66);
+    parts.push(paintBy(eye, () => [2.3, 1.1, 2.2]));
     const pupil = clean(new THREE.SphereGeometry(1, 8, 6));
     pupil.scale(0.035, 0.085, 0.035).translate(s * 0.515, 0.24, -0.68);
     parts.push(paintBy(pupil, () => [0.05, 0, 0.12]));
@@ -252,15 +254,15 @@ function headGeometry() {
   for (let i = 0; i < 3; i++) parts.push(spike([[0, 0.38, -0.3 + i * 0.28], [0, 0.72 - i * 0.05, -0.05 + i * 0.3], [0, 0.85 - i * 0.08, 0.35 + i * 0.3]], 0.09 - i * 0.012, '#24093a', '#b866ff', 1.3));
   // The fire deep in its throat
   const throat = clean(new THREE.SphereGeometry(1, 10, 8));
-  throat.scale(0.2, 0.09, 0.3).translate(0, -0.08, -0.45);
-  parts.push(paintBy(throat, () => [2.6, 0.7, 2.4]));
+  throat.scale(0.12, 0.05, 0.22).translate(0, -0.06, -0.55);
+  parts.push(paintBy(throat, () => [1.5, 0.3, 1.5]));
   return mergeGeometries(parts);
 }
 
 // The lower jaw, hung at the back of the head
 function jawGeometry() {
   const jaw = loft([[0.15, 0.3, 0.06, 0.2], [-0.35, 0.34, 0.05, 0.22], [-0.9, 0.22, 0.05, 0.14], [-1.4, 0.19, 0.05, 0.12], [-1.66, 0.08, 0.04, 0.07]]);
-  paintBy(jaw, ({ y }) => (y > 0.02 ? color('#8a1c9c', 1.6) : color('#14041f')));
+  paintBy(jaw, ({ y }) => color(y > 0.02 ? '#3c0a58' : '#0c0214'));
   const parts = [jaw];
   for (const s of [-1, 1]) {
     for (const [z, long] of [[-1.55, 0.26], [-1.3, 0.14], [-1.06, 0.13], [-0.84, 0.15]]) {
@@ -332,6 +334,7 @@ function createFlames(clock) {
         vec3 place = start.xyz + speed * past * (1.0 - 0.4 * age) + vec3(0.0, past * past * 1.6, 0.0);
         float size = start.w * smoothstep(0.0, 0.12, age) * (1.0 - age * age * 0.8);
         vec4 view = viewMatrix * vec4(place, 1.0);
+        size *= clamp(-view.z / 11.0, 0.25, 1.0); // before her eyes they would hide the world
         view.xy += position.xy * size * vec2(0.75, 1.5);
         gl_Position = projectionMatrix * view;
       }`,
@@ -347,8 +350,8 @@ function createFlames(clock) {
         float inside = 0.95 * sqrt(min(high * 2.6, 1.0)) * pow(1.0 - high, 0.7) - abs(at.x + sway);
         inside -= noise(at * 3.5 + vec2(seed * 40.0, -drawn * 9.0)) * (0.18 + age * 0.75);
         if (inside < 0.0) discard;
-        vec3 rim = age < 0.25 ? vec3(1.8, 0.62, 2.0) : age < 0.6 ? vec3(1.05, 0.2, 1.75) : vec3(0.46, 0.04, 0.95);
-        vec3 color = inside < 0.11 ? rim : inside < 0.2 ? vec3(0.3, 0.02, 0.6) : vec3(0.025, 0.0, 0.055);
+        vec3 rim = age < 0.2 ? vec3(1.6, 0.5, 1.9) : age < 0.6 ? vec3(0.8, 0.12, 1.5) : vec3(0.3, 0.02, 0.7);
+        vec3 color = inside < 0.08 ? rim : inside < 0.15 ? vec3(0.17, 0.01, 0.4) : vec3(0.008, 0.0, 0.018);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -431,7 +434,7 @@ export function createDragonView(scene) {
       const phase = share * 17 - age * 9;
       ring.at.addScaledVector(ring.side, Math.sin(phase) * 0.42 * wave).addScaledVector(ring.up, Math.cos(phase) * 0.24 * wave);
       const isThere = metres > 0.05 && metres < length;
-      ring.thick = isThere ? thickness(share) * smoothstep(metres, 0, 5) * smoothstep(length - metres, 0, 1.2) : 0;
+      ring.thick = isThere ? thickness(share) * smoothstep(metres, 0, 9) * smoothstep(length - metres, 0, 1.2) : 0;
     });
   }
 
@@ -490,7 +493,7 @@ export function createDragonView(scene) {
   function placeHead({ s, length, age }) {
     const neck = spine[0];
     // It comes out of the wand small, and is gone in the burst at the end.
-    const size = HEAD * lerp(0.15, 1, smoothstep(s, 0, 7)) * (s > length ? Math.max(0, 1 - (s - length) / 1.5) : 1);
+    const size = HEAD * lerp(0.15, 1, smoothstep(s, 0, 11)) * (s > length ? Math.max(0, 1 - (s - length) / 1.5) : 1);
     head.visible = size > 0.01;
     head.scale.setScalar(Math.max(size, 0.001));
     back.copy(neck.on).negate();
@@ -505,14 +508,14 @@ export function createDragonView(scene) {
   // Tongues of fire tear off all along the body, and most off the head and the tail.
   function shed(dt, { length, s }) {
     if (s > length + BODY) return;
-    for (emitted = Math.min(emitted + dt * 260, 40); emitted >= 1; emitted--) {
+    for (emitted = Math.min(emitted + dt * 170, 30); emitted >= 1; emitted--) {
       const k = Math.random() < 0.2 ? RINGS - 1 - Math.floor(Math.random() * 14) : Math.floor(Math.random() ** 1.3 * RINGS);
       const { at, side, up, on, thick } = spine[k];
       if (thick === 0) continue;
       const angle = Math.random() * 6.28;
       point.copy(at).addScaledVector(side, Math.sin(angle) * thick).addScaledVector(up, Math.cos(angle) * thick);
       velocity.copy(on).multiplyScalar(-2 - Math.random() * 2.5).addScaledVector(side, Math.sin(angle) * 1.4).addScaledVector(up, Math.cos(angle) * 1.4);
-      flames.add(point, 0.14 + thick * (0.3 + Math.random() * 0.45), 0.25 + Math.random() * 0.4, velocity);
+      flames.add(point, 0.12 + thick * (0.25 + Math.random() * 0.4), 0.25 + Math.random() * 0.4, velocity);
     }
   }
 

@@ -63,6 +63,14 @@ test('the dragon leaves the wand, flies about 40 m and stays over the land', () 
   assert.ok(alongPath(path, 1e9).equals(path.at(-1)));
 });
 
+test('on its way out it still reaches what she aims at', () => {
+  const path = dragonPath(new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(0, 0, -1), [], flat);
+  for (const far of [6, 10, 20, 30]) {
+    const near = Math.min(...path.map((p) => Math.hypot(p.x, p.z + far)));
+    assert.ok(near < 3, `${near} m from a thing ${far} m ahead`);
+  }
+});
+
 test('it winds round what stands in its way, at least once', () => {
   const tower = { x: 0.5, z: -18, half: 2, top: 9 };
   const path = dragonPath(new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(0, 0, -1), [tower], flat);

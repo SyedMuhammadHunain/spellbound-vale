@@ -191,7 +191,7 @@ function updateFire(piece, structure, dt, rain) {
   const wet = black ? 0 : rain;
   piece.burning -= dt * (1 + (RAIN_QUENCHES - 1) * wet);
   const spreads = black ? 0 : 1 + (RAIN_SPREADS - 1) * wet; // the dragon has taken what it takes
-  piece.color.lerp(CHARCOAL, dt * (black && !piece.burns ? 0.07 : 0.9)); // stone only gets sooty
+  piece.color.lerp(CHARCOAL, dt * (black && !piece.burns ? 0.14 : 0.9)); // stone only gets sooty
   if (piece.leaf || piece.dry) piece.scale.multiplyScalar(Math.exp(-dt * (piece.dry ? 1.2 : 0.7)));
   const burnsDown = structure.site?.burnsDown;
   const catches = (other) => other.burns && other.position.distanceTo(piece.position) < FIRE_REACH;

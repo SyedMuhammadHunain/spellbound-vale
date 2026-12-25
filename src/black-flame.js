@@ -5,12 +5,12 @@ import { collapse, igniteBlack, isGone, loosen } from './debris.js';
 import { groundHeight, waterAt, waterHeight } from './ground.js';
 
 export const LONG = 40; // metres of its way ahead; what it winds round comes on top
-export const BODY = 14; // metres from its head to its tail
+export const BODY = 19; // metres from its head to its tail
 export const SPACING = 0.5; // metres between the places of its way
 const SPEED = 18; // metres per second
 export const LASTS = 12; // seconds of black fire
 const BURNS_EVERY = 0.7; // metres of its way
-const REACH = 2.6; // metres from its head
+const REACH = 3; // metres from its head
 const MOST_BURNING = 450; // pieces; more would slow the game
 const COILS = 2; // things it winds round on one way
 const TURN = 3 * Math.PI; // round each: it comes from her side and leaves at the far one
@@ -19,6 +19,8 @@ const HIGH = 12;
 const TRAIL_EVERY = 1.3; // metres between the fires it leaves on the ground
 const MOST_TRAIL = 50;
 const LIGHTS = 0.04; // a thing with fewer cubic metres than this is torn loose
+const CREEPS = 2.6; // metres: so far it takes hold of the next piece
+const CREEP = 0.6; // tries a second for each piece that burns
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -35,9 +37,11 @@ export function dragonPath(from, aim, obstacles = [], floorAt = groundHeight) {
   // Where it flies when nothing is in its way: in a long wave
   function base(far) {
     const open = smoothstep(far, 1, 7);
-    const point = from.clone().addScaledVector(ahead, far).addScaledVector(aside, Math.sin(far * 0.3) * 2 * open);
+    // First out to her left and back again, so that she sees it from the side, all of its length
+    const sweep = -3 * Math.sin(Math.PI * clamp(far / 16, 0, 1)); // no wider, or it misses what she aims at
+    const point = from.clone().addScaledVector(ahead, far).addScaledVector(aside, sweep + Math.sin(far * 0.3) * 1.6 * open);
     const floor = floorAt(point.x, point.z);
-    point.y = lerp(from.y, clamp(from.y + slope * far, floor + LOW, floor + HIGH), smoothstep(far, 0, 7)) + Math.sin(far * 0.45 + 2) * 0.8 * open;
+    point.y = lerp(from.y, clamp(from.y + slope * far, floor + LOW + 1.4, floor + HIGH), smoothstep(far, 0, 7)) + Math.sin(far * 0.45 + 2) * 0.8 * open;
     point.y = Math.max(point.y, floor + 1);
     return point;
   }
@@ -109,9 +113,10 @@ const isLight = (piece, structure) => structure.site?.isLight || piece.leaf || p
 export function createBlackFlame({ camera, aimStart, world, effects, tell = () => {} }) {
   const { structures, sleepers } = world;
   let dragon = null; // { path, length, s, age, nextBurn, nextTrail, touched }
-  const burning = new Set(); // pieces with black fire
+  const burning = new Map(); // pieces with black fire → the thing they are part of
   let trail = []; // { at, left }: fires on the ground
   let due = 0;
+  let creepDue = 0;
   let isShown = false;
   let trailDue = 0;
   const look = new THREE.Vector3();
@@ -131,7 +136,7 @@ export function createBlackFlame({ camera, aimStart, world, effects, tell = () =
         loosen(piece, push);
         isTorn = true;
       }
-      if (burning.size < MOST_BURNING && igniteBlack(piece, LASTS * (0.9 + Math.random() * 0.2))) burning.add(piece);
+      if (burning.size < MOST_BURNING && igniteBlack(piece, LASTS * (0.9 + Math.random() * 0.2))) burning.set(piece, structure);
     }
     if (isTorn) collapse(structure);
   }
@@ -145,7 +150,7 @@ export function createBlackFlame({ camera, aimStart, world, effects, tell = () =
     for (const piece of structure.pieces) {
       if (!(piece.burning > 0)) continue;
       piece.black = true;
-      burning.add(piece);
+      burning.set(piece, structure);
     }
   }
 
@@ -192,16 +197,31 @@ export function createBlackFlame({ camera, aimStart, world, effects, tell = () =
     if (dragon.s - BODY > length) dragon = null;
   }
 
+  // It climbs over what it has taken hold of. What catches so ends with the one it came from.
+  function creep(list, dt) {
+    for (creepDue = Math.min(creepDue + dt * list.length * CREEP, 40); creepDue >= 1; creepDue--) {
+      const [piece, structure] = list[Math.floor(Math.random() * list.length)];
+      if (structure.foe || piece.burning < 4 || burning.size >= MOST_BURNING) continue;
+      for (let tries = 0; tries < 8; tries++) {
+        const next = structure.pieces[Math.floor(Math.random() * structure.pieces.length)];
+        if (next.black || next.charred || next.position.distanceTo(piece.position) > CREEPS || !igniteBlack(next, piece.burning)) continue;
+        burning.set(next, structure);
+        break;
+      }
+    }
+  }
+
   function flames(dt) {
-    for (const piece of burning) {
+    for (const piece of burning.keys()) {
       if (!piece.black || !(piece.burning > 0) || isGone(piece)) burning.delete(piece);
     }
     if (burning.size > 0) {
       const list = [...burning];
-      for (due = Math.min(due + dt * Math.min(230, 8 + burning.size * 2.4), 30); due >= 1; due--) {
-        const { position, radius } = list[Math.floor(Math.random() * list.length)];
-        place.set(position.x + random(radius + 0.2), position.y + random(radius), position.z + random(radius + 0.2));
-        effects.darkFlame(place, clamp(0.3 + radius * 0.7, 0.3, 0.8) * (0.7 + Math.random() * 0.6), 0.45 + Math.random() * 0.45);
+      creep(list, dt);
+      for (due = Math.min(due + dt * Math.min(330, 12 + burning.size * 3), 40); due >= 1; due--) {
+        const [{ position, radius }] = list[Math.floor(Math.random() * list.length)];
+        place.set(position.x + random(radius + 0.3), position.y + random(radius), position.z + random(radius + 0.3));
+        effects.darkFlame(place, clamp(0.45 + radius * 0.8, 0.45, 1) * (0.7 + Math.random() * 0.6), 0.5 + Math.random() * 0.5);
       }
     }
     for (const fire of trail) fire.left -= dt;

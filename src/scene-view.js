@@ -98,18 +98,6 @@ const LOOKS = {
     if (near < edge) color = near < edge * 0.28 ? vec3(1.3, 0.9, 0.12) : near < edge * 0.6 ? vec3(1.22, 0.3, 0.55) : vec3(1.22, 0.75, 0.95);
     if (abs(away - path * 0.62) < 0.014 || abs(away - path * 1.22) < 0.01) color = vec3(0.45, 1.4, 0.4);
     if (noise(spot * 12.0) < (age - 0.62) / 0.38) color = vec3(0.0);`,
-  // A ring of black thorns that burns round her
-  brand: `
-    float open = 1.0 - pow(1.0 - min(age * 3.0, 1.0), 3.0);
-    float turn = angle + drawn * 0.11;
-    float thorn = abs(fract(turn * 13.0 / 6.2832 + away * 1.6) - 0.5) * 2.0;
-    float far = away / max(open, 0.01);
-    float tongue = noise(vec2(turn * 6.0, drawn)) * 0.12;
-    if (far > 0.5 && far < 0.62 + thorn * 0.36 + tongue) color = vec3(0.02, 0.0, 0.05);
-    if (far > 0.5 && far < 0.56) color = vec3(0.9, 0.2, 1.8);
-    if (abs(far - (0.62 + thorn * 0.36 + tongue)) < 0.025) color = vec3(0.75, 0.12, 1.5);
-    if (abs(far - 0.4) < 0.012 || abs(far - 0.45) < 0.006) color = vec3(1.5, 0.5, 1.8);
-    if (noise(spot * 11.0) < (age - 0.65) / 0.35) color = vec3(0.0);`,
   // One great snowflake
   flake: `
     float open = 1.0 - pow(1.0 - min(age * 2.2, 1.0), 3.0);
@@ -390,9 +378,7 @@ export function createSceneView(scene, effects, eyes) {
     },
     flame: {
       cast({ from }) {
-        const low = from.clone().setY(groundHeight(from.x, from.z));
-        lay('brand', low, 9, 1.1, 0.06);
-        runTogether('pull', from, 46, { far: [2, 7], time: [0.12, 0.3], size: [0.03, 0.075], spiral: 0.7, delay: 0.12 });
+        runTogether('gather', from, 26, { far: [1, 3.5], time: [0.1, 0.22], size: [0.012, 0.03], delay: 0.05 });
         // Black fire stands up round her
         for (let i = 0; i < 46; i++) {
           const angle = ((i + random(0.4)) / 46) * 6.28;
