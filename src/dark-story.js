@@ -12,6 +12,8 @@ const REACHED = 7; // metres; so near a quiet place counts
 const KINDS = ['wolf', 'wolf', 'ghost']; // that the third flame calls; the knight comes with them later
 
 const spotOf = ({ x, z }) => new THREE.Vector3(x, groundHeight(x, z), z);
+// Where the golden light stands for a flame, asked in every picture, so worked out once
+const FLAME_SPOTS = Object.fromEntries(Object.entries(FLAMES).map(([id, place]) => [id, spotOf(place)]));
 
 // say(words, seconds). meet: see combat.js. openGate(isAtOnce), closeGate(): the castle. lanterns: see sky-lanterns.js
 export function createDarkStory({ quests, say, meet, isFighting, isFrozenAt, openGate, closeGate, lanterns }) {
@@ -50,7 +52,7 @@ export function createDarkStory({ quests, say, meet, isFighting, isFrozenAt, ope
   const flame = {
     isNear(feet) {
       here = feet;
-      return canPut() && !isOut('fight') && !isFighting() && Math.hypot(feet.x - x, feet.z - z) < TOUCHES && Math.abs(feet.y - groundHeight(x, z)) < 3;
+      return canPut() && !isOut('fight') && !isFighting() && Math.hypot(feet.x - x, feet.z - z) < TOUCHES && Math.abs(feet.y - FLAME_SPOTS.fight.y) < 3;
     },
     words: STORY.touch,
     use() {
@@ -81,7 +83,7 @@ export function createDarkStory({ quests, say, meet, isFighting, isFrozenAt, ope
     // Where the golden light stands for what only this part knows, or null
     placeOf(event, feet) {
       if (event === 'raja') return HALL.doors;
-      return event === 'flame' ? flames.nearest(feet) : null;
+      return event === 'flame' ? FLAME_SPOTS[flames.nearest(feet)?.id] ?? null : null;
     },
 
     update(dt, { feet, storm, isNight }) {

@@ -3,7 +3,7 @@ import { FLAMES, GLADE, HOLLOW, WAY } from './dark-places.js';
 import { DEER_PATH } from './white-deer.js';
 
 // [x, z, how far around]
-const ROUND = [[HOLLOW.x, HOLLOW.z, HOLLOW.r + 2], ...Object.values(FLAMES).map(({ x, z }) => [x, z, 5]), [GLADE.x, GLADE.z, GLADE.r * 0.7]];
+const ROUND = [[HOLLOW.x, HOLLOW.z, HOLLOW.r + 4], ...Object.values(FLAMES).map(({ x, z }) => [x, z, 5]), [GLADE.x, GLADE.z, GLADE.r * 0.7]];
 // Lines that are walked: the points of each, and how far to each side. The first one is Rolf's, out of his tree.
 const WALKED = [[[HOLLOW, ...WAY.slice(1)], 1.8], [WAY, 1.8], [DEER_PATH, 1.2]]; // the last one is the white deer’s
 

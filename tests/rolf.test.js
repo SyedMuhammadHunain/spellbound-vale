@@ -38,9 +38,28 @@ test('the hollow tree stands at its place, with pieces that can break, and room 
   assert.deepEqual([site.x, site.z], [HOLLOW.x, HOLLOW.z]);
   const { pieces } = site.create();
   assert.ok(pieces.length > 40 && pieces.some((p) => p.leaf) && pieces.every((p) => p.burns || !p.leaf));
-  // Nothing but the stump where he sits
+  // Nothing but the log where he sits
   const inHim = pieces.filter((p) => Math.hypot(p.position.x - SEAT.x, p.position.z - SEAT.z) < 0.4 && p.position.y - site.y > 0.5 && p.position.y - site.y < 1.7);
   assert.equal(inHim.length, 0);
+});
+
+test('it is one mighty old tree: 14 metres high, its trunk 5 metres wide, with a lantern inside', () => {
+  const [site] = hollowSites();
+  const { pieces } = site.create();
+  const high = Math.max(...pieces.map((p) => p.position.y + p.scale.y / 2)) - site.y;
+  assert.ok(high > 12.5 && high < 15.5, `high ${high}`);
+  const trunk = pieces.filter((p) => p.shape === 'trunk' || p.shape === 'log').filter((p) => Math.abs(p.position.y - site.y - 1.8) < 0.8);
+  const wide = 2 * Math.max(...trunk.map((p) => Math.hypot(p.position.x - site.x, p.position.z - site.z)).filter((far) => far < 3));
+  assert.ok(wide > 4 && wide < 5.5, `wide ${wide}`);
+  assert.ok(pieces.some((p) => p.isWindow && Math.hypot(p.position.x - site.x, p.position.z - site.z) < 2 && p.position.y - site.y > 1.7));
+});
+
+test('under him lies a log, as high as a bench', () => {
+  const [site] = hollowSites();
+  const him = groundHeight(SEAT.x, SEAT.z);
+  const tops = site.create().pieces.filter((p) => Math.hypot(p.position.x - SEAT.x, p.position.z - SEAT.z) < 0.15 && p.position.y - him < 0.5)
+    .map((p) => p.position.y + p.scale.x / 2 - him);
+  assert.ok(tops.some((top) => Math.abs(top - 0.5) < 0.04), `tops ${tops}`);
 });
 
 test('he sits in the hollow tree, and she can talk to him there', () => {

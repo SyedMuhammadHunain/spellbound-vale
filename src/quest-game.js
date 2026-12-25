@@ -22,7 +22,7 @@ import { createWhiteDeer, createWhiteDeerView } from './white-deer.js';
 
 // meet, isFighting: see combat.js. isFrozenAt: see spells.js. lanterns: see sky-lanterns.js
 // openGate(isAtOnce), closeGate(): of the castle. fightRaja(): starts the fight with him once more
-export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {} }) {
+export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {} }) {
   const quests = createQuests(createSave(store));
   const things = createQuestThings({
     sites: world.buildingSites, haveOf: quests.haveOf,
@@ -66,7 +66,7 @@ export function createStory({ scene, store, world, people, player, day, camera, 
   function goalPlace(goal) {
     if (!goal || talk.shown) return null;
     const at = goal.person ? people.by[goal.person] : goal.event === 'ring' ? RING : goal.event ? dark.placeOf(goal.event, player.feet) ?? things.placeOf(goal.event, player.feet) : goal.at;
-    return at && spot.set(at.x, goal.event === 'flame' ? groundHeight(at.x, at.z) : at.y ?? groundHeight(at.x, at.z), at.z);
+    return at && spot.set(at.x, at.y ?? groundHeight(at.x, at.z), at.z);
   }
 
   // The page in the book
@@ -96,7 +96,10 @@ export function createStory({ scene, store, world, people, player, day, camera, 
       quests.wear('light', color.dataset.light);
       write();
     }
-    if (target.closest('[data-again]')) fightRaja();
+    if (target.closest('[data-again]')) {
+      play(); // the book closes and the game goes on
+      fightRaja();
+    }
     const restart = target.closest('#restart');
     if (!restart) return;
     const said = ask.press(clock());
