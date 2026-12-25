@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { liftedShare } from '../src/dark-forest.js';
 import { FLAMES, HALL, QUIET } from '../src/dark-places.js';
 import { createDarkStory } from '../src/dark-story.js';
 import { groundHeight } from '../src/ground.js';
@@ -61,7 +62,7 @@ test('the third flame is won by a fight that she starts with E, from the last qu
   assert.equal(m.dark.flame.words, STORY.touch);
   m.dark.flame.use();
   const [fight] = m.fights;
-  assert.deepEqual(fight.kinds, ['wolf', 'wolf', 'ghost']);
+  assert.deepEqual(fight.kinds, ['wolf', 'ghost', 'knight']);
   assert.deepEqual([fight.place.middle.x, fight.place.middle.z], [flame.x, flame.z]);
   assert.ok(fight.place.endsAt > fight.place.radius);
   assert.deepEqual([fight.from.x, fight.from.z], [QUIET[1].x, QUIET[1].z]);
@@ -118,4 +119,20 @@ test('once the Raja is beaten the page of the quests offers to fight him again',
   const quests = [{ id: 'dark', state: 'done', step: 6, isShown: false, again: true }];
   assert.match(questPages({ quests })[0], /data-again[^>]*>Fight him again</);
   assert.doesNotMatch(questPages({ quests: [{ ...quests[0], again: false }] })[0], /data-again/);
+});
+
+test('once the Raja is beaten the forest slowly gets light; after a reload it is light at once, and a new story is dark', () => {
+  const m = make();
+  m.run(1);
+  assert.equal(liftedShare(), 0);
+  m.quests.happened('raja');
+  m.run(3);
+  assert.ok(liftedShare() > 0.2 && liftedShare() < 0.6, `${liftedShare()}`);
+  m.run(8);
+  assert.equal(liftedShare(), 1);
+  make(m.place);
+  assert.equal(liftedShare(), 1);
+  m.quests.restart();
+  m.run(0.2);
+  assert.equal(liftedShare(), 0);
 });

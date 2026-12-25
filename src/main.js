@@ -284,7 +284,8 @@ const menu = createMenu($('#menu'), (spell) => {
 book.write('spells', { has: hasSpell });
 
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
-  meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns });
+  meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns,
+  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), closeGate: () => world.castle.gate.close() });
 
 const hint = createHint();
 const dizzyStars = createDizzyStars(scene);
