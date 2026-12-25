@@ -64,6 +64,7 @@ export function createPlayer(camera, physics) {
   let noFly = false; // inside a building
   let isSteady = false; // in a fight in the sky: nothing knocks her off
   let slow = 1; // share of her pace, while something holds her
+  let rider = null; // carries her on a moving body, see createRider() in stone-giant-walk.js
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
@@ -103,6 +104,22 @@ export function createPlayer(camera, physics) {
     if (dt > 0) eyes.y += walker.fly(move.divideScalar(dt), dt).moved.y;
   }
 
+  // Carried by what she stands on. Returns false when nothing is under her.
+  function stayOn(dx, dz, dt) {
+    const step = dt > 0 && rider?.carry(walker.feet, dx, dz, dt);
+    if (!step) return false;
+    eyes.y += step.y;
+    walker.fly(step.divideScalar(dt), dt);
+    return true;
+  }
+  // Coming down on it: she is set on top.
+  function landOnIt(before, dt) {
+    const lift = rider?.land(walker.feet, before) ?? null;
+    if (lift === null) return false;
+    if (dt > 0) walker.fly(move.set(0, lift / dt, 0), dt);
+    return true;
+  }
+
   // Through the air, to where she looks
   function fly(dt) {
     const { feet } = walker;
@@ -111,9 +128,12 @@ export function createPlayer(camera, physics) {
     if (own) move.copy(own);
     const height = flight.mode === 'land' ? physics.heightOver(feet) : 0;
     const motion = flight.update(dt, { wish: move.multiplyScalar(slow), isFast: isFast(), place: feet, height });
+    const high = feet.y;
     const { moved, isOnGround } = walker.fly(motion, dt);
     eyes.y += moved.y;
-    if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround);
+    const isOnIt = moved.y <= 0 && landOnIt(high, dt);
+    if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround || isOnIt);
+    if (flight.isFlying) rider?.drop();
   }
 
   // The storm cloud moves her, through everything, until she stands before the gate.
@@ -178,6 +198,8 @@ export function createPlayer(camera, physics) {
       velocity.set(0, 0, 0);
     },
     get isPushed() { return cloud.isOn; }, // by the storm cloud, see dark-cloud.js
+    set rider(value) { rider = value; },
+    get rider() { return rider; },
     // How far she is in the fast run, from 0 to 1
     get rush() { return flight.isFlying ? 0 : THREE.MathUtils.smoothstep(Math.hypot(velocity.x, velocity.z), RUN_SPEED + 0.5, RUSH_SPEED); },
     // Slow walk on or off. Returns whether she walks slowly now.
@@ -290,8 +312,14 @@ export function createPlayer(camera, physics) {
       leapAge += dt;
       if (!isInAir && !body && !isLeaping && !carried) {
         feelStream(walker.feet);
-        walker.move((going.x + drift.x) * dt, (going.z + drift.z) * dt, dt);
+        const [dx, dz] = [(going.x + drift.x) * dt, (going.z + drift.z) * dt];
+        if (!stayOn(dx, dz, dt)) {
+          const high = walker.feet.y;
+          walker.move(dx, dz, dt);
+          landOnIt(high, dt);
+        }
       } else drift.set(0, 0, 0);
+      if (body || carried) rider?.drop();
       const { feet } = walker;
       if (rise < 1) {
         // The view follows her softly, and does not tumble with her.

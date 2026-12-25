@@ -9,7 +9,7 @@ import { createPlayer } from '../src/player.js';
 import { createTower } from '../src/buildings.js';
 import { createPiece, updateStructures } from '../src/debris.js';
 import { forestSites } from '../src/forest.js';
-import { highest } from '../src/flight.js';
+import { ceilingElsewhere } from '../src/ground.js';
 
 globalThis.addEventListener ??= () => {};
 
@@ -74,17 +74,17 @@ const places = () => {
 test('the floor of the island takes the place of the land, without water, and then the land is as before', () => {
   const g = game();
   const before = places();
-  const height = highest();
+  const height = ceilingElsewhere();
   const floor = island();
   assert.ok(g.realm.enter(floor));
   assert.ok(g.realm.isAway);
   assert.equal(groundHeight(10, 10), 400);
   assert.equal(groundHeight(100, 0), 340, 'beside it, far below');
   for (const pond of PONDS) assert.equal(waterAt(pond.x, pond.z) ?? pondAt(pond.x, pond.z), null);
-  assert.ok(highest() > 440, 'she can fly above it');
+  assert.ok(ceilingElsewhere() > 440, 'she can fly above it');
   assert.ok(g.realm.leave());
   assert.deepEqual(places(), before);
-  assert.equal(highest(), height);
+  assert.equal(ceilingElsewhere(), height);
 });
 
 test('she walks and flies on it, things fall onto it, and who falls off comes back', () => {
