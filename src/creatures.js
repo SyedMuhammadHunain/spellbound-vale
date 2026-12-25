@@ -75,6 +75,7 @@ export const ANSWERS = {
     ice: { does: 'frost fills the empty armour, and he stands like a statue', life: 6, freezes: 4, breaks: 0, shield: 34 },
     hole: { does: 'the fire is drawn out of him, and the armour comes apart', life: 26, each: true, drags: 4, breaks: 5, shield: 40 },
     ball: { does: 'a clean hole through the black iron', life: 90, stuns: 1, breaks: 3, shield: 100 },
+    flame: { does: 'the black fire drinks his purple one, and the iron runs like wax', life: 60, burns: 9, stuns: 1, breaks: 5, shield: 60 },
   },
 };
 // For a kind that says nothing about a spell, so that nothing fails
