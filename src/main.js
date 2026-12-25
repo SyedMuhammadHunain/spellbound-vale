@@ -11,7 +11,7 @@ import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { createNearMiss } from './near-miss.js';
 import { fallAt } from './falling-water.js';
-import { CASTLE, groundHeight, waterAt, waterHeight } from './ground.js';
+import { CASTLE, dryAt, floorAt, groundHeight, waterAt, waterHeight, setElsewhere } from './ground.js';
 import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
@@ -55,6 +55,8 @@ import { createCombat } from './combat.js';
 import { LANDING } from './dark-forest.js';
 import { HALL } from './dark-places.js';
 import { createDarkGroups } from './dark-groups.js';
+import { createRealm } from './realm.js';
+import { createRegionLoader } from './region-loader.js';
 import { createRaja } from './raja-boss.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
@@ -76,13 +78,22 @@ renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
 scene.add(camera);
+// What goes with her when she leaves the land, see realm.js; all else in the scene is land.
+const hers = new Set([camera]);
+function taken(make) {
+  const before = scene.children.length;
+  const made = make();
+  for (const object of scene.children.slice(before)) hers.add(object);
+  return made;
+}
 const picture = createPicture(renderer, scene, camera);
 
 const day = createDay();
 const world = createWorld(scene, day.look);
+for (const object of world.skyThings) hers.add(object);
 day.shade = world.darkAir.shade; // darker and more purple in the dark forest
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
-const effects = createEffects(scene, world.wind.storm, day.look.cloud, camera.position);
+const effects = taken(() => createEffects(scene, world.wind.storm, day.look.cloud, camera.position));
 const livingSky = createLivingSky(scene, world, effects, day.look);
 const chimneySmoke = createChimneySmoke(world.sleepers.sites, effects.chimney);
 const petals = createPetals(world.plantSites, effects.petals);
@@ -127,14 +138,14 @@ world.onRegrow = (point, reach) => {
 const fruitView = createFruitView(scene, world.pieceMaterials.solid, fruit);
 const player = createPlayer(camera, physics);
 const view = createView(camera, physics);
-const broom = createBroom(scene, effects);
-const windLines = createWindLines(scene);
+const broom = taken(() => createBroom(scene, effects));
+const windLines = taken(() => createWindLines(scene));
 const weather = createWeather(scene, world.groundUniforms, physics.isUnderRoof);
 let girl = null; // she is there a moment after the start
 new GLTFLoader().loadAsync('/models/girl.glb').then((model) => {
   girl = createGirl(model);
   applyView();
-  scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow, girl.extras);
+  taken(() => scene.add(girl.root, girl.clothes, girl.wand.object, girl.glow, girl.extras));
 }, (error) => console.warn('The girl could not be loaded:', error));
 
 const parrots = createParrots([...world.plantSites, ...world.buildingSites], fruit.lying, vegetables.lying, vegetables.pecks);
@@ -194,10 +205,10 @@ function updatePeople(dt) {
 
 // Where spells start: her wand, or the one on the screen
 const magicHand = { fingertip: new THREE.Object3D() };
-scene.add(magicHand.fingertip);
-const sceneView = createSceneView(scene, effects, camera.position);
+taken(() => scene.add(magicHand.fingertip));
+const sceneView = taken(() => createSceneView(scene, effects, camera.position));
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
-const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces) });
+const spells = taken(() => createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onReach: (point, radius, spell) => regions.hear(point, radius, false, spell), onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces) }));
 let lastCast = -Infinity;
 // What she has won for good: unlock('flame') once the Demon Raja is beaten.
 const rewards = createRewards(localStorageOrNone());
@@ -215,8 +226,9 @@ const caster = createCaster({
     lastCast = pause.now();
     girl?.reactions.cast(spell);
     player.hand.castMotion(spell);
-    story.cast(spell);
-    if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
+    if (!realm.isAway) story.cast(spell);
+    if (spell !== 'telekinesis' || realm.isAway || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
+    if (realm.isAway) return;
     people.wonder(magicHand.fingertip.position);
     livingSky.answer(player.yaw);
   },
@@ -232,7 +244,7 @@ const caster = createCaster({
 });
 
 const slashLine = createSlashLine(camera, SPELLS.slash.color);
-const runeCircle = createRuneCircle(scene, SPELLS.slash.color);
+const runeCircle = taken(() => createRuneCircle(scene, SPELLS.slash.color));
 const slasher = createSlasher((from, to) => {
   const now = pause.now();
   girl?.reactions.stop();
@@ -243,13 +255,13 @@ const slasher = createSlasher((from, to) => {
   }
   lastCast = now;
   girl?.reactions.cast('slash');
-  story.cast('slash');
+  if (!realm.isAway) story.cast('slash');
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
-  livingSky.answer(player.yaw);
+  if (!realm.isAway) livingSky.answer(player.yaw);
   caster.pauseUntil(now + spells.slash(inWorld(from), inWorld(to)));
   slashLine.flash(from, to);
-  people.scare(aheadOf(9), 5);
+  if (!realm.isAway) people.scare(aheadOf(9), 5);
 });
 const aheadOf = (far) => camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(far).add(player.eyes);
 let mouseLine = null; // where the mouse has drawn to, while slash is held
@@ -288,15 +300,15 @@ book.write('spells', { has: hasSpell });
 
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
   meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns,
-  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), fightRaja: () => fightRaja(), closeGate() {
+  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), fightRaja: () => fightRaja(), regionPlace: (event, feet) => regions.placeOf(event, feet), closeGate() {
     world.castle.gate.close();
     // Not shut in: she stands before the gate again
     if (Math.hypot(player.feet.x - CASTLE.x, player.feet.z - CASTLE.z) < CASTLE.r) player.feet.set(LANDING.x, groundHeight(LANDING.x, LANDING.z), LANDING.z);
   } });
 
 const hint = createHint();
-const dizzyStars = createDizzyStars(scene);
-const combat = createCombat({
+const dizzyStars = taken(() => createDizzyStars(scene));
+const combat = taken(() => createCombat({
   scene, camera, world, effects, player, forget,
   say: (text, seconds) => hint.say(text, seconds),
   elements: { life: $('#life'), dangers: $('#dangers'), hurt: $('#hurt') },
@@ -315,9 +327,26 @@ const combat = createCombat({
     story.quests.happened('ring');
     girl?.reactions.react('dance');
   },
-});
+}));
 
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
+// Away from the land, see realm.js
+const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => spells.letGo() });
+// The regions of the far lands come and go as she draws near, see region-loader.js
+const regions = createRegionLoader({
+  scene, sleepers: world.sleepers, structures: world.structures, people, materials: world.pieceMaterials, forestMaterials: world.forestMaterials, forget,
+  compile: (group) => renderer.compileAsync(group, camera, scene), isFighting: () => combat.fight.isOn, dropPerson: (id) => crowd?.drop(id),
+  kit: {
+    realm, world, effects, combat, fight: combat.fight, player, camera, quests: story.quests, day, scenes, forget, unlock,
+    say: (text, seconds) => hint.say(text, seconds), clock: () => pause.now(), isCalm: () => view.isCalm,
+    isTalking: () => story.talk.shown !== null, wand: () => magicHand.fingertip.position, girl: () => girl,
+  },
+});
+day.shade = (look) => {
+  world.darkAir.shade(look);
+  regions.shade(look);
+};
+
 // The Demon Raja, on the throne of the black castle
 const raja = createRaja({
   scene, world, effects, fight: combat.fight, combat, scenes, player, camera, forget, say: (text, seconds) => hint.say(text, seconds),
@@ -341,8 +370,8 @@ function fightRaja() {
 }
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
-const things = [story.talk, combat.stone, story.flame];
-const nearThing = () => (player.isUp ? things.find((thing) => thing.isNear(player.feet)) : null);
+const things = [story.talk, combat.stone, story.flame, regions.thing];
+const nearThing = () => (player.isUp ? (realm.isAway ? [regions.thing] : things).find((thing) => thing.isNear(player.feet)) : null);
 const useNear = () => nearThing()?.use();
 function updateHint(now, seesHand) {
   const text = nearThing()?.words ?? hint.at({
@@ -551,6 +580,8 @@ function amaze(point, radius) {
   if (radius >= GREAT && point.distanceTo(player.feet) < AMAZES) girl?.reactions.react('blast');
 }
 function onBlast(point, radius, force) {
+  regions.hear(point, radius, true);
+  if (realm.isAway) return struck(point, radius, force);
   strikes.touched(point, radius);
   livingSky.hit(point, radius);
   fogHoles.open(point);
@@ -569,6 +600,10 @@ function onBlast(point, radius, force) {
   fallingLeaves.tearPetals(point, radius, flowersAt, petalColors);
   world.pressed.wave(point, radius);
   parrots.frighten(point, player.feet);
+  struck(point, radius, force);
+}
+// What a blast does to her
+function struck(point, radius, force) {
   const [x, z] = [point.x - player.feet.x, point.z - player.feet.z];
   if (girl && Math.hypot(x, z) < STARTLES) girl.moves.startle(Math.sin(Math.atan2(-x, -z) - player.facing));
   amaze(point, radius);
@@ -609,7 +644,9 @@ function strike() {
 
 // The new spells do not push. Birds and butterflies fly up, and lilies rock.
 function onMagic(point, radius) {
+  regions.hear(point, radius, false);
   amaze(point, radius);
+  if (realm.isAway) return; // no birds, people or lilies there
   strikes.touched(point, radius);
   livingSky.hit(point, radius);
   fogHoles.open(point);
@@ -633,7 +670,7 @@ const around = { rain: 0, snow: 0, depth: 0, isBehindFall: false, sees: null };
 let untilLook = 0;
 function lookAround(dt) {
   const { feet, facing } = player;
-  const isDry = weather.dryRadius > 1; // a roof keeps rain and snow off
+  const isDry = weather.dryRadius > 1 || dryAt(feet.x, feet.z) > 0.5; // a roof keeps rain and snow off
   around.rain = isDry ? 0 : day.look.rain;
   around.snow = isDry ? 0 : day.look.snow;
   const water = waterAt(feet.x, feet.z);
@@ -686,7 +723,7 @@ function updateView(dt, now) {
   const isCasting = caster.isHolding || slasher.line || mouseLine || spells.isGrowing || now - lastCast < CAST_TIME;
   player.face(dt, !view.isBehind || isCasting);
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
-  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake, sink: raja.sink });
+  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake, sink: raja.sink, away: combat.fight.isOn ? (combat.arena.pull ?? 0) : 0 });
   windLines.update(dt, player.eyes, player.velocity, player.rush);
   const { rain, snow } = lookAround(dt);
   girl?.damp.update(dt, { rain, snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });
@@ -697,7 +734,7 @@ function updateView(dt, now) {
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
-      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, isHolding: caster.isHolding || spells.isGrowing, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, isHolding: caster.isHolding || spells.isGrowing, time: now, wind: world.wind, floorAt: (x, z) => floorAt(x, z, feet.y), around, eyes: camera.position });
     }
     girl.wand.object.visible = isVisible && player.hand.wandShare > 0;
   }
@@ -802,7 +839,7 @@ renderer.setAnimationLoop(() => {
     seen = NO_HAND;
     button = false;
   }
-  if (isPlaying) caster.update(seen.gesture, button, now);
+  if (isPlaying) caster.update(seen.gesture, button, now, seen.isThreeUp);
   const { selected } = caster;
   player.hand.setMagic({
     spell: selected, color: story.wandLight ?? SPELLS[selected].color, night: day.look.stars,
@@ -819,44 +856,55 @@ renderer.setAnimationLoop(() => {
   const worldDt = dt * scenes.world * combat.fight.pace; // slower too after a leap at the last moment
   const magicDt = dt * scenes.magic * combat.fight.pace;
   spells.update(dt, now, { world: worldDt, magic: magicDt });
-  if (isPlaying) raja.watch(player.feet, enterHall);
+  realm.update();
+  const isHome = !realm.isAway; // else the land stands still, see realm.js
+  if (isPlaying && isHome) raja.watch(player.feet, enterHall);
   combat.update(worldDt, dt, { hasCamera, isCalm: view.isCalm });
-  darkGroups.update(worldDt);
+  if (isHome) darkGroups.update(worldDt);
   dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
   updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
   physics.update(worldDt);
-  if (isPlaying) day.update(worldDt);
-  updateThunder(isPlaying ? worldDt : 0);
-  world.update(worldDt, player.feet, player.velocity, day.clock);
-  livingSky.update(worldDt, player);
-  splashInFall(worldDt);
-  chimneySmoke.update(worldDt, player.feet);
-  petals.update(worldDt, player.feet);
-  brushBushes(dt);
+  if (isHome && isPlaying) day.update(worldDt);
+  if (isHome) updateThunder(isPlaying ? worldDt : 0);
+  regions.update(worldDt, { feet: player.feet, velocity: player.velocity, isPlaying, camera, night: day.look.stars, rain: day.look.rain, realDt: dt, isAway: !isHome });
+  if (isHome) {
+    world.update(worldDt, player.feet, player.velocity, day.clock);
+    livingSky.update(worldDt, player);
+    splashInFall(worldDt);
+    chimneySmoke.update(worldDt, player.feet);
+    petals.update(worldDt, player.feet);
+    brushBushes(dt);
+    wells.update(worldDt, player.feet);
+    townLife.update(worldDt, { clock: day.clock, feet: player.feet, storm: world.wind.storm });
+    world.burnFields(worldDt, effects);
+    fallingLeaves.update(worldDt, player.feet, player.velocity, world.wind.storm);
+    fruit.update(worldDt, player.feet, player.velocity.length());
+    vegetables.update(worldDt, world.wind.storm);
+    gusts.update(worldDt, player.feet, world.wind.storm);
+  } else world.updateAloft(worldDt, player.feet, day.clock);
   kickDust(dt);
   sprayWake(dt);
   sparkWand();
-  wells.update(worldDt, player.feet);
-  townLife.update(worldDt, { clock: day.clock, feet: player.feet, storm: world.wind.storm });
-  world.burnFields(worldDt, effects);
-  fallingLeaves.update(worldDt, player.feet, player.velocity, world.wind.storm);
-  fruit.update(worldDt, player.feet, player.velocity.length());
-  vegetables.update(worldDt, world.wind.storm);
-  gusts.update(worldDt, player.feet, world.wind.storm);
-  pieceRenderer.draw([...world.structures, ...world.houseLife.asleep], world.wind);
-  world.draw(camera);
-  leavesView.draw();
-  updateParrots(worldDt);
-  updatePeople(worldDt);
-  story.update(dt, isPlaying);
-  butterflies.update(worldDt, { feet: player.feet, isDay: day.look.stars < 0.35 && day.look.rain < 0.1 && day.look.snow < 0.1, storm: world.wind.storm });
-  butterflyView.draw();
-  fruitView.draw(camera.position, world.wind);
-  weather.update(worldDt, camera.position, day.look);
+  pieceRenderer.draw(isHome ? [...world.structures, ...world.houseLife.asleep] : world.structures, world.wind);
+  if (isHome) world.draw(camera);
+  else world.drawAloft(camera);
+  regions.draw(camera);
+  if (isHome) {
+    leavesView.draw();
+    updateParrots(worldDt);
+    updatePeople(worldDt);
+    story.update(dt, isPlaying);
+    butterflies.update(worldDt, { feet: player.feet, isDay: day.look.stars < 0.35 && day.look.rain < 0.1 && day.look.snow < 0.1, storm: world.wind.storm });
+    butterflyView.draw();
+    fruitView.draw(camera.position, world.wind);
+    weather.update(worldDt, camera.position, day.look);
+  }
   effects.update(magicDt, dt);
   sceneView.update(magicDt);
-  fogHoles.update(worldDt, { storm: world.wind.storm, feet: player.feet, velocity: player.velocity });
-  answerInFog(fogHoles.list, effects.lamp);
+  if (isHome) {
+    fogHoles.update(worldDt, { storm: world.wind.storm, feet: player.feet, velocity: player.velocity });
+    answerInFog(fogHoles.list, effects.lamp);
+  }
   picture.fog = day.look.fog * Math.min(1, day.look.stars * 2.2); // fog leaves half of the stars
   menu.update(caster.selected, (spell) => caster.cooldownLeft(spell, now));
   picture.glare = effects.glare;
@@ -865,7 +913,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
   // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
   window.game.raja = Object.assign(raja, {
     meetHere(options = {}) {

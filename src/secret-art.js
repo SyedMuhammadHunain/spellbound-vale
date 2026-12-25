@@ -35,4 +35,6 @@ const DRAWINGS = {
     + line('M30 46h36M30 60h15M55 60h11M42 30v10M58 46v14', 1) + shape('#5a5468', 'M70 72l4-9 8 2 3 7zM16 72l3-6 8 1v5z', 1.4) + shape('#a24bff', 'M76 30c-6-6 0-10 0-18 5 6 9 12 4 18-1 2-3 2-4 0z', 1.3) + line('M18 20c3-3 5-3 7 0 2-3 4-3 7 0', 1.3),
 };
 
-export const secretDrawing = (id) => `<svg class="secret" viewBox="0 0 100 80" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${DRAWINGS[id]}</svg>`;
+// own: the drawing of a page of a region; without one, a star
+const STAR = '<path d="M50 12l8 22 23 1-18 15 6 23-19-13-19 13 6-23-18-15 23-1z"/>';
+export const secretDrawing = (id, own = STAR) => `<svg class="secret" viewBox="0 0 100 80" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${DRAWINGS[id] ?? own}</svg>`;

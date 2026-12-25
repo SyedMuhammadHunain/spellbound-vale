@@ -1,6 +1,7 @@
 // Trodden paths: from the garden to every village and up the big mountain, and from its middle to every door.
 import * as THREE from 'three';
 import { TRAIL_PLACES } from './mountains.js';
+import { REGIONS } from './region-list.js';
 import { noise, pondAt, smooth, VILLAGES } from './ground.js';
 import { LANE_HALF, LANES, MARKET } from './town.js';
 import { villageSites } from './villages.js';
@@ -34,11 +35,13 @@ export const TRACKS = {
   back: [[295.25, 58.25], [295.25, 44], [295.25, 31], [296.6, 22], [297.2, 10], [297, -1.25]],
 };
 const TRACK_HALF = 0.75;
+// The ways of the regions, see `path` in region-list.js
+const OWN = REGIONS.filter((region) => region.path).map((region) => region.path.map(({ x, z }) => [x, z]));
 
-const segments = [...Object.values(PATHS), ...Object.values(TRACKS)].flatMap((places, n) => {
+const segments = [...Object.values(PATHS), ...OWN, ...Object.values(TRACKS)].flatMap((places, n) => {
   const curve = new THREE.CatmullRomCurve3(places.map(([x, z]) => new THREE.Vector3(x, 0, z)));
   const points = curve.getSpacedPoints(Math.round(curve.getLength() / 4));
-  const narrower = n < Object.keys(PATHS).length ? 0 : HALF - TRACK_HALF;
+  const narrower = n < Object.keys(PATHS).length + OWN.length ? 0 : HALF - TRACK_HALF;
   return points.slice(1).map((to, i) => [points[i].x, points[i].z, to.x, to.z, narrower]);
 });
 

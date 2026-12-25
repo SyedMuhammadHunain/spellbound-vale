@@ -79,6 +79,7 @@ export function createWorld(scene, look) {
   let forget = () => {};
   let regrowFruit = () => {};
   let onMown = () => {};
+  let isAway = false; // she is not on the land, see realm.js: nothing of it may change
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
   const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites(), ...castleSites(), ...hollowSites()];
@@ -87,7 +88,8 @@ export function createWorld(scene, look) {
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const castle = createCastle(buildingSites.filter((site) => site.village === 'castle'), { sleepers, scene });
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
-  const forestView = createForestView(scene, [...plantSites, ...darkGrowth], createFoliage(pictures, wind, true));
+  const forestMaterials = createFoliage(pictures, wind, true);
+  const forestView = createForestView(scene, [...plantSites, ...darkGrowth], forestMaterials);
   const darkAir = createDarkAir(scene, look, plantSites);
   const movingSites = buildingSites.filter((site) => site.motion);
   let forgetAsleep = () => {};
@@ -113,7 +115,15 @@ export function createWorld(scene, look) {
     weather.sheen.value.copy(look.low);
   }
 
+  // Shadows only need to be sharp around the player. Whole steps stop them shimmering.
+  function followWithShadows(playerPosition) {
+    const [x, z] = [Math.round(playerPosition.x / 4) * 4, Math.round(playerPosition.z / 4) * 4];
+    sunlight.target.position.set(x, groundHeight(x, z), z);
+    sunlight.position.copy(sunlight.target.position).addScaledVector(lightDirection, 80);
+  }
+
   return {
+    skyThings: sky.things, // what of the world goes with her when she leaves the land
     structures,
     darkAir, // of the dark forest, see dark-air.js
     skyEvents: sky.events, // what shines in the sky now, see sky-events.js
@@ -123,6 +133,7 @@ export function createWorld(scene, look) {
     sleepers,
     castle, // see castle.js
     pieceMaterials,
+    forestMaterials,
     groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
     houseLife,
@@ -130,12 +141,26 @@ export function createWorld(scene, look) {
     set onRegrow(listener) { regrowFruit = listener; },
     get wind() { return { time: wind.time.value, storm: wind.storm.value }; },
 
+    // Away from the land: it sleeps, and only the sky goes on (updateAloft, drawAloft instead of update, draw).
+    setAway(value) {
+      isAway = sleepers.isFrozen = value;
+    },
+    updateAloft(dt, playerPosition, clock) {
+      wind.time.value += dt * (1 + 0.5 * look.wind);
+      sky.update(dt, playerPosition, clock);
+      shine();
+      followWithShadows(playerPosition);
+    },
+    drawAloft(camera) { sky.draw(camera, false); },
+
     burnPlants(point, radius) {
+      if (isAway) return;
       plants.meadow.burn(point, radius);
       fieldFire.ignite(point, radius);
     },
     set onMown(listener) { onMown = listener; }, // gets the plants of fields that a slash has cut
     cutPlants(plane) {
+      if (isAway) return;
       const mown = plants.meadow.cut(plane);
       if (mown.length > 0) onMown(mown);
     },
@@ -144,11 +169,12 @@ export function createWorld(scene, look) {
     isGrown: (x, z) => plants.meadow.heightAt(x, z) > 0.7 && !plants.meadow.isBurnt(x, z) && plants.meadow.grownAt(x, z) > 0.5,
     pullPlant: plants.meadow.hurt,
     regrowPlants(point, reach) {
+      if (isAway) return;
       plants.meadow.regrow(point, reach);
       fieldFire.putOut(point, reach);
       regrowFruit(point, reach);
     },
-    meltSnow: plants.meadow.melt,
+    meltSnow(point, radius) { if (!isAway) plants.meadow.melt(point, radius); },
     pressed: plants.pressed,
     meadow: plants.meadow, // for spells
     bushAt: plants.bushAt,
@@ -203,10 +229,7 @@ export function createWorld(scene, look) {
       land.update(playerPosition);
       farLand.update(playerPosition);
       shine();
-      // Shadows only need to be sharp around the player. Whole steps stop them shimmering.
-      const [x, z] = [Math.round(playerPosition.x / 4) * 4, Math.round(playerPosition.z / 4) * 4];
-      sunlight.target.position.set(x, groundHeight(x, z), z);
-      sunlight.position.copy(sunlight.target.position).addScaledVector(lightDirection, 80);
+      followWithShadows(playerPosition);
     },
   };
 }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { forestSites } from '../src/forest.js';
 import { groundHeight, HOUSES, pondAt, riverAt, TOWERS, TREES, VILLAGES } from '../src/ground.js';
 import { grassAt } from '../src/meadow.js';
-import { BIG } from '../src/mountains.js';
+import { BIG, TOP } from '../src/mountains.js';
 import { pathAt, pathDistance, PATHS } from '../src/paths.js';
 import { villageSites } from '../src/villages.js';
 
@@ -18,7 +18,7 @@ test('a path leads from the garden to every village, and up the mountain', () =>
   assert.deepEqual(Object.keys(PATHS).sort(), Object.keys(ends).sort());
   for (const { name, places } of walks) {
     const [end, start] = [places.at(-1), places[0]];
-    assert.ok(Math.hypot(end[0] - ends[name].x, end[1] - ends[name].z) < 10, name);
+    assert.ok(Math.hypot(end[0] - ends[name].x, end[1] - ends[name].z) < (name === 'mountain' ? TOP + 1 : 10), name); // the path ends at the edge of the wide top
     const isInGarden = Math.hypot(...start) < 10;
     const others = walks.filter((w) => w.name !== name).flatMap((w) => w.places);
     assert.ok(isInGarden || others.some((p) => p[0] === start[0] && p[1] === start[1]), `${name} begins on nothing`);
