@@ -14,14 +14,16 @@ import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { createCrops } from './crops.js';
+import { createDarkAir } from './dark-air.js';
 import { createFieldFire } from './field-fire.js';
 import { createLilies, createLiliesView } from './lilies.js';
 import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
-import { forestSites, plantedTree } from './forest.js';
+import { forestSites, growthSites, plantedTree } from './forest.js';
 import { createForestView } from './forest-view.js';
 import { gardenSites, orchardTrees } from './house-gardens.js';
+import { hollowSites } from './hollow-tree.js';
 import { iceCaveSites } from './ice-cave.js';
 import { createHouseLife } from './house-life.js';
 import { updateMotion } from './motion.js';
@@ -30,6 +32,7 @@ import { villageSites } from './villages.js';
 import { createVillageView } from './village-view.js';
 import { fieldSites } from './field-things.js';
 import { canalSites } from './canal.js';
+import { castleSites, createCastle } from './castle.js';
 import { townSites } from './town.js';
 import { ringSites } from './stone-ring.js';
 
@@ -78,11 +81,14 @@ export function createWorld(scene, look) {
   let onMown = () => {};
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
-  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites()];
-  const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
+  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites(), ...castleSites(), ...hollowSites()];
+  const darkGrowth = growthSites(plantSites);
+  const sleepers = createSleepers(structures, [...plantSites, ...darkGrowth, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
+  const castle = createCastle(buildingSites.filter((site) => site.village === 'castle'), { sleepers, scene });
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
-  const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
+  const forestView = createForestView(scene, [...plantSites, ...darkGrowth], createFoliage(pictures, wind, true));
+  const darkAir = createDarkAir(scene, look, plantSites);
   const movingSites = buildingSites.filter((site) => site.motion);
   let forgetAsleep = () => {};
   const houseLife = createHouseLife(buildingSites, structures, { look, wake: (site) => sleepers.wake({ site }), onWake: (house) => forgetAsleep(house) });
@@ -109,11 +115,13 @@ export function createWorld(scene, look) {
 
   return {
     structures,
+    darkAir, // of the dark forest, see dark-air.js
     skyEvents: sky.events, // what shines in the sky now, see sky-events.js
     farShape: sky.farShape, // the one behind the mountains; its power says how brightly she glows
     plantSites,
     buildingSites,
     sleepers,
+    castle, // see castle.js
     pieceMaterials,
     groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
@@ -166,6 +174,7 @@ export function createWorld(scene, look) {
       mountainClouds.draw(camera);
       fogVeils.draw(camera);
       forestView.draw(camera);
+      darkAir.draw(camera);
       villageView.draw(camera);
       plants.draw(camera);
       liliesView.draw();
@@ -176,8 +185,10 @@ export function createWorld(scene, look) {
       wind.time.value += dt * (1 + 0.5 * look.wind); // everything sways and flows quicker
       wind.storm.value.z = look.wind;
       sleepers.update(dt, playerPosition, playerVelocity);
+      castle.update(dt, playerPosition);
       updateMotion(movingSites, dt);
       houseLife.update(dt, playerPosition, wind.storm.value);
+      darkAir.update(dt, playerPosition);
       plants.meadow.settle(dt, look.snow);
       plants.meadow.grow(dt);
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);

@@ -1,12 +1,15 @@
 // Where the thousands of trees and stones stand. They sleep until something comes near, see sleepers.js.
 import * as THREE from 'three';
-import { CASTLE, chance, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { darkGrowthSites, darkTreeSites, inDark, isKept } from './dark-forest.js';
+import { CASTLE, chance, ditchAt, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { isKeptClear } from './story-places.js';
 import { BIG, FALL } from './mountains.js';
 import { fieldSites } from './field-things.js';
 import { fieldAt } from './fields.js';
 import { pathDistance } from './paths.js';
 import { ledgeStones, oldStone, packStones, seatAt, steppingStones } from './stones.js';
 import { TOWN_TREES, townSites } from './town.js';
+import { DARK_KINDS } from './dark-trees.js';
 import { createPlant, looks } from './trees.js';
 
 const CELL = 5.2; // there is at most one tree or stone in a cell of this size
@@ -83,11 +86,13 @@ function isClear(x, z, room) {
   if (Math.hypot(x, z) > WALK_RADIUS + 25) return false;
   if ([...TOWERS, ...HOUSES].some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 4 + room)) return false;
   if (Object.values(VILLAGES).some((v) => Math.hypot(v.x - x, v.z - z) < v.r + Math.max(0, room))) return false;
-  if (Math.hypot(CASTLE.x - x, CASTLE.z - z) < CASTLE.r + 2 + room) return false;
+  if (Math.hypot(CASTLE.x - x, CASTLE.z - z) < CASTLE.r + 2 + room || ditchAt(x, z) > 0) return false;
+  if (Math.abs(x - CASTLE.x) < 7 + room && z > CASTLE.z && z < CASTLE.z + 66) return false; // one sees the gate from the way
   if (FIELD_SITES.some((s) => Math.hypot(s.x - x, s.z - z) < s.reach + 1.8 + room)) return false;
   if ([...FRUIT_TREES, ...TOWN_TREES].some(([, tx, tz]) => Math.hypot(tx - x, tz - z) < 5 + room)) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
+  if (isKeptClear(x, z, room)) return false;
   if (fieldAt(x, z)?.inside > -1.8 - room) return false;
   if (Math.hypot(x - BIG.x, z - BIG.z) < 9) return false; // the view from the top
   const water = riverAt(x, z);
@@ -120,6 +125,9 @@ function finish(site) {
   return site;
 }
 
+// The ferns, thorns and mushrooms of the dark forest. They are not among the trees: no bird sits on them.
+export const growthSites = (all) => darkGrowthSites(isOpen, seatAt, all.filter((s) => s.look in DARK_KINDS)).map(finish);
+
 // One more tree at a place of its own. i and j are its luck.
 export const plantedTree = (look, x, z, i, j) => finish(treeSite(look, x, z, i, j + 6000));
 
@@ -143,18 +151,22 @@ export function forestSites() {
       else if (share < trees) {
         const name = Object.entries(region).sort((a, b) => b[1] - a[1])[0];
         const look = pick(KINDS[name[1] > 0.3 ? name[0] : 'meadow'], chance(i, j, 20));
-        if (isOpen(x, z, 2) && !isSteep(x, z)) sites.push(treeSite(look, x, z, i, j));
+        if (!inDark(x, z) && isOpen(x, z, 2) && !isSteep(x, z)) sites.push(treeSite(look, x, z, i, j)); // there the great ones stand
       } else if (share < trees + stones && isOpen(x, z, 0) && !pondAt(x, z)) sites.push(oldStone(x, z, i, j));
       // A small one in the corner between four cells
       const [cx, cz] = [(i + 0.5) * CELL, (j + 0.5) * CELL];
-      if (chance(i, j, 29) > UNDER_TREES * regionAt(cx, cz).forest || !isOpen(cx, cz, 1)) continue;
+      if (inDark(cx, cz) || chance(i, j, 29) > UNDER_TREES * regionAt(cx, cz).forest || !isOpen(cx, cz, 1)) continue;
       small.push(treeSite('small', cx, cz, i + 1000, j));
     }
   }
   sites.push(...small.filter((own) => !sites.some((s) => Math.abs(s.x - own.x) < 2 && Math.hypot(s.x - own.x, s.z - own.z) < 2)));
   sites.push(...FRUIT_TREES.map(([look, x, z], i) => treeSite(look, x, z, i, 5000)));
   sites.push(...TOWN_TREES.map(([look, x, z], i) => treeSite(look, x, z, i, 5001)));
+  const great = darkTreeSites(isOpen, seatAt);
+  sites.push(...great);
   sites.push(...steppingStones(), ...ledgeStones());
   sites.push(...packStones(isClear, isOpen, sites));
-  return sites.map(finish);
+  // No stone in a great trunk, and none where the story needs its place
+  const isInTheWay = (s) => looks[s.look].isStone && inDark(s.x, s.z) && (isKept(s.x, s.z, 1) || great.some((t) => Math.hypot(t.x - s.x, t.z - s.z) < 2.6));
+  return sites.filter((s) => !isInTheWay(s)).map(finish);
 }

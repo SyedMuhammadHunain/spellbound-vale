@@ -2,7 +2,8 @@
 import { SPELLS } from './gestures.js';
 import { sealEdge, spellIcon } from './icons.js';
 
-export function createMenu(element, onPick) {
+// has(spell): whether she has it yet; the seal of one that she wins later is added at the end, see add.
+export function createMenu(element, onPick, has = () => true) {
   const row = document.createElement('div');
   const name = document.createElement('p');
   row.className = 'row';
@@ -10,7 +11,9 @@ export function createMenu(element, onPick) {
   element.append(row, name);
 
   const buttons = {};
-  for (const [id, spell] of Object.entries(SPELLS)) {
+  function add(id) {
+    if (buttons[id]) return;
+    const spell = SPELLS[id];
     const button = document.createElement('button');
     button.className = 'spell';
     button.dataset.spell = id;
@@ -23,6 +26,7 @@ export function createMenu(element, onPick) {
     row.append(button);
     buttons[id] = { button, left: 0 };
   }
+  Object.keys(SPELLS).filter(has).forEach(add);
   let shown = null;
 
   function flash(button) {
@@ -34,6 +38,7 @@ export function createMenu(element, onPick) {
   }
 
   return {
+    add,
     update(selected, cooldownLeft) {
       if (selected !== shown) {
         buttons[shown]?.button.classList.remove('selected');

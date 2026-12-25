@@ -1,6 +1,6 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
-import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
+import { castleAt, chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
 import { besideFields, cropAt, fieldAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
 import { ringAt, ringDaisiesAt, ringFernsAt } from './ring-place.js';
@@ -38,7 +38,7 @@ export function grassAt(x, z, region = regionAt(x, z)) {
   for (const s of HOUSES) grass *= smooth(Math.max(Math.abs(x - s.x) - 3.4, Math.abs(z - s.z) - 2.5));
   grass *= besideFields(x, z);
   grass *= 1 - 0.45 * ringAt(x, z); // short and mossy
-  grass *= smooth(wallDistance(x, z)) * (1 - pathAt(x, z));
+  grass *= smooth(wallDistance(x, z)) * (1 - pathAt(x, z)) * (1 - castleAt(x, z));
   return grass * smooth((WALK_RADIUS + 60 - Math.hypot(x, z)) / 50);
 }
 

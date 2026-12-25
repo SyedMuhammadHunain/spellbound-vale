@@ -62,7 +62,9 @@ export function createVillageView(scene, sites, materials) {
   return {
     draw({ position }) {
       for (const { site, meshes, place } of buildings) {
-        const isSeen = isFirst || !site.isAwake && (site.isBuilding || Math.hypot(site.x - position.x, site.z - position.z) < THINGS_SEEN);
+        const far = () => Math.hypot(site.x - position.x, site.z - position.z);
+        // seenWithin: what is inside a hall; isHidden: the thorns of the castle after they have withered
+        const isSeen = isFirst || !site.isAwake && !site.isHidden && (site.isBuilding || site.isSeenFar ? !(far() > site.seenWithin) : far() < THINGS_SEEN);
         for (const mesh of meshes) {
           mesh.visible = isSeen;
           mesh.frustumCulled = !isFirst && !mesh.userData.moves;

@@ -68,7 +68,7 @@ export function createBlackHole({ camera, world, effects, fliers, onMagic, onPul
         if (distance > reach) continue;
         structure.hangs = true;
         touched.add(structure);
-        if (piece.burning > 0 && distance < QUENCHES) piece.burning = 0;
+        if (piece.burning > 0 && !piece.black && distance < QUENCHES) piece.burning = 0;
         if (state !== 'loose') {
           standing.push({ piece, distance: state === 'resting' ? distance * 0.5 : distance }); // rubble first
           continue;

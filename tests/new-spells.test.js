@@ -13,10 +13,10 @@ function setup() {
   return { log, caster, show, charge: () => caster.charge(now) };
 }
 
-test('nine spells lie on the keys 1 to 9, and the old six kept their cooldowns', () => {
-  assert.deepEqual(Object.values(SPELLS).map(({ key }) => key), [...'123456789']);
-  assert.deepEqual(Object.values(SPELLS).map(({ cooldown }) => cooldown), [0.8, 1.2, 0.5, 8, 2.5, 1.5, 1.5, 10, 10]);
-  assert.equal(new Set(Object.values(SPELLS).map(({ color }) => color)).size, 9);
+test('the spells lie on the keys 1 to 9 and 0, and the old six kept their cooldowns', () => {
+  assert.deepEqual(Object.values(SPELLS).map(({ key }) => key), [...'1234567890']);
+  assert.deepEqual(Object.values(SPELLS).map(({ cooldown }) => cooldown), [0.8, 1.2, 0.5, 8, 2.5, 1.5, 1.5, 10, 10, 12]);
+  assert.equal(new Set(Object.values(SPELLS).map(({ color }) => color)).size, 10);
 });
 
 test('ice and black hole have their own signs, which keep the selection', () => {

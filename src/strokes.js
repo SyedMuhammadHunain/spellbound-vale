@@ -73,6 +73,8 @@ const FIRE = ['#fff3b0', '#ff9d2b', '#d4380d'];
 export const KINDS = {
   smoke: { shape: 'puff', isLit: true, colors: ['#77717d', '#565060'], limit: 400, slows: 1.6, drifts: true, grows: [0.45, 1.25], tears: 0.35 },
   dust: { shape: 'puff', isLit: true, colors: ['#d8cdb8', '#b3a690'], limit: 300, slows: 1.5, drifts: true, grows: [0.4, 1.1], tears: 0.25 },
+  // Dust in the black castle: dark, and it never grows large on the picture
+  gloom: { shape: 'puff', isLit: true, colors: ['#544a6b', '#3a3350'], limit: 40, slows: 1.5, drifts: true, grows: [0.4, 1.1], tears: 0.25, most: 0.12 },
   chimney: { shape: 'puff', isLit: true, colors: ['#ffffff', '#dfe3ea'], limit: 400, grows: [0.4, 1.3], tears: 0.3 },
   storm: { shape: 'puff', isLit: true, colors: ['#aeb8c4', '#7d8796'], limit: 400, grows: [0.5, 1.1], tears: 0.45 },
   fire: { shape: 'lump', blinds: true, colors: FIRE, glow: 1.7, limit: 120, slows: 5, grows: [0.4, 1.15], tears: 0.3 },
@@ -130,7 +132,7 @@ function createDots() {
 }
 
 const VERTEX = `
-  const float MOST = 0.32; // of the distance to the eyes
+  uniform float most; // of the distance to the eyes
   const float MOST_BLINDING = 0.09; // the same for what blinds, right before her eyes
   uniform float blinds;
   attribute vec3 from;
@@ -172,7 +174,7 @@ const VERTEX = `
     seen.xyz *= 1.0 - min(near / max(-seen.z, 0.1), 0.4);
     float size = timing.z * mix(grows.x, grows.y, 1.0 - pow(1.0 - age, 3.0));
     float away = max(smoothstep(3.0, 16.0, -seen.z), 1.0 - blinds);
-    size = min(size, -seen.z * mix(MOST_BLINDING, MOST, away));
+    size = min(size, -seen.z * mix(MOST_BLINDING, most, away));
     bright = mix(0.75, 1.0, away); // never fills the picture
     toSun = normalize((viewMatrix * vec4(sun, 0.0)).xy + vec2(0.0, 0.4));
     vec2 up = vec2(0.0, 1.0);
@@ -228,7 +230,7 @@ const FRAGMENT = `
   }`;
 
 function createKind(scene, kind, order, shared) {
-  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5, isLit = false, blinds = false } = kind;
+  const { shape, colors, glow = 1, limit, long = 1, along = 0, foot = 0, slows = 0, falls = 0, grows = [1, 1], drifts = false, leans = 0, near = 0, tears = 0.5, isLit = false, blinds = false, most = 0.32 } = kind;
   const { clock, daylight } = shared;
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -252,7 +254,7 @@ function createKind(scene, kind, order, shared) {
       ...shared, colors: { value: shades }, shape: { value: shapeNames.indexOf(shape) }, tears: { value: tears }, stretch: { value: long },
       along: { value: along }, foot: { value: foot }, slows: { value: slows }, falls: { value: falls }, grows: { value: new THREE.Vector2(...grows) },
       drift: { value: drifts ? WIND : new THREE.Vector3() }, sun: { value: lightDirection },
-      leans: { value: leans }, near: { value: near }, blinds: { value: blinds ? 1 : 0 }, daylight: isLit ? daylight : { value: WHITE },
+      leans: { value: leans }, near: { value: near }, blinds: { value: blinds ? 1 : 0 }, most: { value: most }, daylight: isLit ? daylight : { value: WHITE },
     },
   });
   const mesh = new THREE.Mesh(geometry, material);

@@ -82,7 +82,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
       if (kind === 'giant' && !['hole', 'ball', 'storm'].includes(spell)) {
         body.fallApart({ direction: way.subVectors(creature.at, point).setY(0.001).normalize().clone() });
       } else if (plane) body.fallApart({ plane, push });
-      else body.fallApart({ from: point.clone(), force: { fireball: 7, lightning: 6, ball: 2, hole: 1 }[spell] ?? (kind === 'knight' ? 2 : 4) });
+      else body.fallApart({ from: point.clone(), force: { fireball: 7, lightning: 6, ball: 2, hole: 1, flame: 3 }[spell] ?? (kind === 'knight' ? 2 : 4) });
       if (kind === 'knight') effects.burst(body.middleOf(), PURPLE, 40, 3, 0.4, 1.1, -0.5); // the fire goes out of the armour
       if (kind === 'ghost') homeward.push({ at: body.middleOf(), age: 0 });
       else effects.puff(creature.at, kind === 'giant' ? 16 : 6, kind === 'giant' ? 2 : 0.8, kind === 'giant' ? 1.8 : 1);

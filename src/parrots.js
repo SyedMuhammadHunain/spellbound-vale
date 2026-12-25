@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { swayOf } from './debris.js';
 import { groundHeight, pondAt } from './ground.js';
 import { followHabit, groundPerch, rest, setClip, turnBy } from './parrot-habits.js';
+import { DARK_KINDS } from './dark-trees.js';
 import { looks } from './trees.js';
 
 const FLOCKS = [['macaw', 5], ['lorikeet', 6], ['cockatoo', 6], ['hyacinth', 4], ['lovebird', 7], ['macaw', 4], ['cockatoo', 3]];
 export const COUNT = FLOCKS.reduce((sum, [, size]) => sum + size, 0);
 const SIZES = { macaw: 1.45, hyacinth: 1.35, cockatoo: 1.7, lovebird: 2.7, lorikeet: 2.1 }; // larger than life, the small ones most
-const NO_PERCH = ['small', 'pine']; // too low, or with a tip where only one can sit
+const NO_PERCH = ['small', 'pine', ...Object.keys(DARK_KINDS)]; // too low, a tip where only one can sit, or too dark
 
 const WALK_NEAR = 6; // metres; closer than this they do not let her come
 const RUN_NEAR = 12;
@@ -96,7 +97,7 @@ export function isSafe({ site, part }) {
 
 // sites: all trees and buildings. foods: lists of what lies on the ground, see lying.js.
 export function createParrots(sites, ...foods) {
-  const places = sites.filter((site) => (site.look ? !looks[site.look].isStone && !NO_PERCH.includes(site.look) : site.isBuilding && !site.isOnWater));
+  const places = sites.filter((site) => (site.look ? !looks[site.look].isStone && !NO_PERCH.includes(site.look) : site.isBuilding && !site.isOnWater && !site.isDark));
   const flocks = FLOCKS.map(([kind, size]) => ({
     kind, isFlying: false, isNew: true, time: 0, circleFor: 0, turnsLeft: false, middle: new THREE.Vector3(), circle: new THREE.Vector3(), stayFor: 0,
     besideFor: 0, side: 1, daresIn: Math.random() * 10, isHuddled: false,

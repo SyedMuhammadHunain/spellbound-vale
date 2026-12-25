@@ -1,4 +1,4 @@
-// The nine spells. The last three have files of their own.
+// The spells. The last four have files of their own.
 import * as THREE from 'three';
 import { fieldAt } from './fields.js';
 import { fallingWaterAt } from './falling-water.js';
@@ -14,6 +14,7 @@ import { addRound } from './waves.js';
 import { createBlackHole } from './black-hole.js';
 import { createIce } from './ice.js';
 import { createPurpleBall } from './purple-ball.js';
+import { createBlackFlame } from './black-flame.js';
 
 const AIM_RANGE = 80;
 const FIREBALL_SPEED = 38;
@@ -108,6 +109,14 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   const purpleBall = createPurpleBall({
     camera, aimStart, hand, world, effects, onFly: onBallFlies,
+    tell(point, radius) {
+      ice.hit(point, radius);
+      onMagic(point, radius * 2);
+    },
+  });
+
+  const blackFlame = createBlackFlame({
+    camera, aimStart, world, effects,
     tell(point, radius) {
       ice.hit(point, radius);
       onMagic(point, radius * 2);
@@ -415,6 +424,11 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       purpleBall.cast();
       scenes.cast('ball', { from: tipOfWand(), at: purpleBall.ball.position.clone() });
     },
+    flame() {
+      const from = tipOfWand();
+      blackFlame.cast(from);
+      scenes.cast('flame', { from, at: from });
+    },
   };
 
   return {
@@ -435,6 +449,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     get isOnWay() { return fireballs.length > 0 || ice.splinters.length > 0; },
     get ball() { return purpleBall.ball; },
     get hole() { return blackHole.hole; },
+    get dragons() { return blackFlame.dragons; },
+    isFrozenAt: (point) => ice.isFrozenAt(point),
     letGo: purpleBall.letGo, // the ball flies off at once
     // A piece of ice bursts, see updateStructures in debris.js.
     shatter: (piece) => effects.shatter(piece.position, piece.radius),
@@ -449,12 +465,13 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       updateHeld(dt, time);
       updateStorm(worldDt, time);
       blackHole.update(magic);
+      blackFlame.update(magic, worldDt);
       let nearest = null; // of the big fires
       for (const structure of structures) {
         let burning = 0;
         let one = null; // of them, by chance
         for (const piece of structure.pieces) {
-          if (!(piece.burning > 0)) continue;
+          if (!(piece.burning > 0) || piece.black) continue; // black fire is drawn by black-flame.js
           if (Math.random() * ++burning < 1) one = piece;
           if (Math.random() < worldDt * 3) effects.flame(piece.position, piece.radius);
         }

@@ -1,6 +1,8 @@
 // The materials of trees and stones. Leaves are painted pictures of a whole bunch, which always
 // turn towards the viewer; that looks full and costs almost nothing.
 import * as THREE from 'three';
+import { her as shroomLight } from './dark-glow.js';
+import { DARK as FOREST } from './dark-places.js';
 import { createPaint, weathered } from './paint.js';
 import { LEAN, WIND_WAY } from './storm.js';
 import { painted } from './surface.js';
@@ -12,7 +14,9 @@ const SWAY = `
   uniform float time;
   uniform vec4 storm;
   vec3 swayAt(vec3 place, vec3 foot) {
-    float bend = pow(max(0.0, (place.y - foot.y) / 6.0), 2.0);
+    // The great trees of the dark forest are too heavy to swing far.
+    float most = distance(foot.xz, vec2(${FOREST.x.toFixed(1)}, ${FOREST.z.toFixed(1)})) < ${FOREST.r.toFixed(1)} ? 1.2 : 6.0;
+    float bend = min(most, pow(max(0.0, (place.y - foot.y) / 6.0), 2.0));
     vec2 toStorm = foot.xz - storm.xy;
     float far = length(toStorm) + 0.01;
     float pull = storm.w * exp(-dot(toStorm, toStorm) / 150.0) * bend * (1.0 + 0.3 * sin(time * 9.0));
@@ -168,6 +172,21 @@ function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
   return material;
 }
 
+// The cap of a mushroom: it shines a little, and brightly when she comes near, see dark-glow.js.
+function createShroom() {
+  const material = createPaint({ vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.her = { value: shroomLight };
+    weathered(shader);
+    shader.vertexShader = `uniform vec3 her; varying float near;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+      near = smoothstep(12.0, 4.0, distance((modelMatrix * instanceMatrix[3]).xz, her.xz));`);
+    shader.fragmentShader = `varying float near;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
+      totalEmissiveRadiance += diffuseColor.rgb * (0.15 + 1.25 * near);`);
+  };
+  material.customProgramCacheKey = () => 'shroom';
+  return material;
+}
+
 // Returns one material for each kind of shape, and the same for their shadows.
 export function createFoliage(pictures, wind, isSwaying, windows = { value: 0 }) {
   const kinds = {
@@ -175,7 +194,7 @@ export function createFoliage(pictures, wind, isSwaying, windows = { value: 0 })
     leaves: { map: pictures.leaves, isLeaf: true },
     fir: { map: pictures.needles, isTwoSided: true },
   };
-  const foliage = { pane: createPane(windows), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) }; // glow: the lights of creatures and signs
+  const foliage = { shroom: createShroom(), pane: createPane(windows), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) }; // glow: the lights of creatures and signs
   for (const [name, kind] of Object.entries(kinds)) {
     foliage[name] = createMaterial((options) => createPaint({ ...options, vertexColors: true }), { ...kind, isSwaying, wind });
     foliage[name].shadow = createMaterial((options) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...options }), { ...kind, isSwaying, wind });

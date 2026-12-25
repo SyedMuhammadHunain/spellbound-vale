@@ -37,12 +37,13 @@ import { createPeople } from './people.js';
 import { createStory } from './quest-game.js';
 import { createPhysics } from './physics.js';
 import { createMenu } from './menu.js';
+import { createRewards } from './save.js';
 import { createGusts } from './gusts.js';
 import { createHint } from './hint.js';
 import { createBook } from './book.js';
 import { createPause } from './pause.js';
 import { createSettings, lookSpeed } from './settings.js';
-import { HINTS, SKY_NAMES } from './words.js';
+import { HINTS, SKY_NAMES, REWARD } from './words.js';
 import { handSign } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createThunder, darkness } from './storm.js';
@@ -76,6 +77,7 @@ const picture = createPicture(renderer, scene, camera);
 
 const day = createDay();
 const world = createWorld(scene, day.look);
+day.shade = world.darkAir.shade; // darker and more purple in the dark forest
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm, day.look.cloud, camera.position);
 const livingSky = createLivingSky(scene, world, effects, day.look);
@@ -194,12 +196,23 @@ const sceneView = createSceneView(scene, effects, camera.position);
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
 const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
 let lastCast = -Infinity;
+// What she has won for good: unlock('flame') once the Demon Raja is beaten.
+const rewards = createRewards(localStorageOrNone());
+const hasSpell = (id) => !SPELLS[id].isReward || rewards.has(id);
+function unlock(name) {
+  if (!rewards.unlock(name)) return;
+  menu.add(name);
+  book.write('spells', { has: hasSpell });
+  hint.say(REWARD, 6);
+}
 const caster = createCaster({
+  has: hasSpell,
   cast(spell) {
     girl?.reactions.stop();
     lastCast = pause.now();
     girl?.reactions.cast(spell);
     player.hand.castMotion(spell);
+    story.cast(spell);
     if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
     people.wonder(magicHand.fingertip.position);
     livingSky.answer(player.yaw);
@@ -227,6 +240,7 @@ const slasher = createSlasher((from, to) => {
   }
   lastCast = now;
   girl?.reactions.cast('slash');
+  story.cast('slash');
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
   livingSky.answer(player.yaw);
@@ -266,9 +280,11 @@ const pause = createPause({
 const menu = createMenu($('#menu'), (spell) => {
   caster.select(spell);
   if (pause.isPlaying) pause.takeMouse();
-});
+}, hasSpell);
+book.write('spells', { has: hasSpell });
 
-const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime });
+const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
+  meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns });
 
 const hint = createHint();
 const dizzyStars = createDizzyStars(scene);
@@ -296,7 +312,7 @@ const combat = createCombat({
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
-const things = [story.talk, combat.stone];
+const things = [story.talk, combat.stone, story.flame];
 const nearThing = () => (player.isUp ? things.find((thing) => thing.isNear(player.feet)) : null);
 const useNear = () => nearThing()?.use();
 function updateHint(now, seesHand) {
@@ -325,13 +341,18 @@ let mustDraw = true; // while the world stands still, a new picture is only draw
 addEventListener('resize', resize);
 resize();
 
+// From the book into the game, the way that was chosen last
+function resume() {
+  $(pause.isOpen ? '#go-on' : settings.get('camera') ? '#with-camera' : '#without-camera').click();
+}
+
 addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && !event.repeat) pause.escape();
   if (!pause.isPlaying || pause.isOpen) {
     // On a button, Enter presses that button; else the way to play that was chosen last
     if (event.code === 'Enter' && [document.body, $('#start')].includes(document.activeElement)) {
       event.preventDefault();
-      $(pause.isOpen ? '#go-on' : settings.get('camera') ? '#with-camera' : '#without-camera').click();
+      resume();
     }
     return;
   }
@@ -510,6 +531,7 @@ function onBlast(point, radius, force) {
   wells.hit(point, radius);
   townLife.hit(point, radius);
   story.things.magic(point, radius);
+  story.blast(point, radius);
   world.houseLife.hit(point, radius);
   people.scare(point, radius);
   world.waterfall.hit(point, radius);
@@ -813,5 +835,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
 }

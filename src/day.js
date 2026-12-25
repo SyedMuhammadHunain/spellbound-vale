@@ -138,6 +138,7 @@ export function createDay() {
   // rain, snow: how much of it falls. wet, white: how much of it lies on the land. pools: puddles. cover: clouds.
   // storm: how strong it is, never more than the rain. wind: how hard it blows. flood: how much wider the puddles are. fog. All from 0 to 1.
   Object.assign(look, { rain: 0, snow: 0, wet: 0, pools: 0, white: 0, cover: 0, storm: 0, wind: 0, flood: 0, fog: 0 });
+  let shade = null; // a place can change the colours, see dark-forest.js
   let weather = 'clear';
   let weatherLeft = 0; // seconds until it changes by itself
   let weatherFor = 0; // seconds since it changed
@@ -173,6 +174,7 @@ export function createDay() {
     if (lightDirection.y < LOWEST_LIGHT) {
       lightDirection.setY(0).setLength(Math.sqrt(1 - LOWEST_LIGHT ** 2)).setY(LOWEST_LIGHT);
     }
+    shade?.(look);
   }
   function comesNext() {
     const luck = Math.random();
@@ -202,6 +204,7 @@ export function createDay() {
 
   return {
     look,
+    set shade(change) { shade = change; },
     get time() { return timeAt(clock); },
     get clock() { return clock; }, // seconds since sunrise
     get weather() { return weather; },

@@ -13,7 +13,7 @@ const DARK_WOOD = '#42291d';
 const GOLD = '#f2bd4e';
 export const WAND_LENGTH = BEHIND + AHEAD + 0.02;
 export const MOVE_TIME = 0.5; // seconds a spell moves the hand,
-export const LONGER = { ball: 1 }; // but for these
+export const LONGER = { ball: 1, flame: 1.1 }; // but for these
 
 // The fingers around it, as in hand-model.js
 export const GRIP = makePose([0.75, 0.85, 0.95, 1, 1]);
@@ -288,5 +288,13 @@ export const MOVES = {
     const lift = smoothstep(t, 0, 0.7) * (1 - smoothstep(t, 0.82, 1));
     place.set(-0.12 * lift, 0.26 * lift, 0.04 * lift);
     turn.set(0.3 * lift, 0, 0.12 * Math.sin(t * 25) * lift * 0.3);
+  },
+  // Drawn back in a circle, then far out, where it trembles while the dragon pours from it
+  flame: (t, place, turn) => {
+    const back = bell(Math.min(1, t / 0.3));
+    const out = smoothstep(t, 0.22, 0.36) * (1 - smoothstep(t, 0.75, 1));
+    const shiver = Math.sin(t * 60) * out * 0.008;
+    place.set(0.16 * back - 0.08 * out + shiver, 0.16 * back + 0.06 * out, 0.12 * back - 0.34 * out);
+    turn.set(0.6 * back - 0.4 * out, -0.4 * back, 0.3 * back + shiver * 6);
   },
 };
