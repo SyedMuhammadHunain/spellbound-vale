@@ -128,3 +128,12 @@ test('its words fit the strips of parchment', async () => {
   const pages = [...region.quest.words.steps.flatMap((s) => [s.goal, ...(s.say ?? [])]), ...Object.values(region.people).flatMap((p) => Object.values(p.chats).flat())];
   for (const page of pages) assert.ok(page.length < 100, page);
 });
+
+test('the living sand asks the land only once for each metre', async () => {
+  const { remembered } = await import('../src/desert-sand.js');
+  let asked = 0;
+  const floorAt = remembered((x, z) => (asked++, x + z * 2));
+  assert.equal(floorAt(1.5, 2.25), 6);
+  floorAt(1.2, 2.8);
+  assert.equal(asked, 4);
+});

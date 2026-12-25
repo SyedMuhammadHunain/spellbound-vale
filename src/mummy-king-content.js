@@ -104,7 +104,10 @@ export function build(kit) {
       }
 
       // He sleeps until she comes into his hall. Then two golden eyes open, and all statues turn their heads to her.
-      if (!isWoken && isInside && roomAt(feet.x, feet.z)?.id === 'king') {
+      const isInHall = isInside && roomAt(feet.x, feet.z)?.id === 'king';
+      // Out of his hall and no fight any more: she has fallen or fled, and he sleeps again
+      if (isWoken && !isInHall && !kit.fight?.isOn) isWoken = false;
+      if (!isWoken && isInHall && !kit.quests?.boss(BOSS.id).beaten) {
         isWoken = Boolean(kit.bosses?.start(BOSS.id, {
           onWon() {
             rain.begin();
