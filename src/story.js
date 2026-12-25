@@ -132,7 +132,7 @@ export const QUEST_WORDS = {
   },
   dark: {
     name: 'The dark between the trees',
-    about: 'A castle woke in the great forest. Rolf did not come home from there.',
+    about: 'A castle woke. Rolf went in, and did not come out.',
     waits: 'Not done yet? Stay near the path, child. And hold on to your hat.',
     steps: [
       { goal: 'Old Edwin has not slept since you came back', say: [
@@ -239,7 +239,7 @@ export const CHATS = {
     broken: ['That was a lot of smoke, even for me.'],
   },
   rolf: {
-    any: ['I am right behind you. Very far right behind you.', 'Did that tree just move? Say no, even if it did.'],
+    any: ['Shh. Not so loud. The trees here repeat things.', 'Did that tree just move? Say no, even if it did.'],
     thanks: ['My own bed! No roots in it. I checked twice.', 'I still burn charcoal. Only by daylight now.'],
   },
   rurik: {
@@ -279,6 +279,21 @@ export const STORY = {
   restart: 'Start the story again',
   sure: 'Really? Everything begins anew. Press again.',
   restarted: 'A new story begins.',
+  touch: 'E: reach into the purple fire',
+  // The hint of a flame at a wrong spell
+  flame: {
+    ice: 'It hisses and grows. Something very cold might still it.',
+    wind: 'It leans and laughs. Only a great wind could take it.',
+    fight: 'It shows its teeth. No spell takes this one. Reach into it.',
+    early: 'The purple fire does not even look at you. Not yet.',
+  },
+  out: {
+    ice: 'The fire turns to glass, and is gone.',
+    wind: 'The storm carries the fire away, still hissing.',
+    fight: 'The third fire sinks back into the old stone.',
+  },
+  gate: 'Far off, a great gate groans and opens.',
+  again: 'Fight him again',
 };
 
 // Ten lost pages of her book. clue: stands in the book until it is found

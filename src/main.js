@@ -199,6 +199,7 @@ const caster = createCaster({
     lastCast = pause.now();
     girl?.reactions.cast(spell);
     player.hand.castMotion(spell);
+    story.cast(spell);
     if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
     people.wonder(magicHand.fingertip.position);
     livingSky.answer(player.yaw);
@@ -226,6 +227,7 @@ const slasher = createSlasher((from, to) => {
   }
   lastCast = now;
   girl?.reactions.cast('slash');
+  story.cast('slash');
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
   livingSky.answer(player.yaw);
@@ -267,7 +269,8 @@ const menu = createMenu($('#menu'), (spell) => {
   if (pause.isPlaying) pause.takeMouse();
 });
 
-const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime });
+const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
+  meet: (fight) => combat.meet(fight), isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns });
 
 const hint = createHint();
 const dizzyStars = createDizzyStars(scene);
@@ -293,7 +296,7 @@ const combat = createCombat({
 });
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
-const things = [story.talk, combat.stone];
+const things = [story.talk, combat.stone, story.flame];
 const nearThing = () => (player.isUp ? things.find((thing) => thing.isNear(player.feet)) : null);
 const useNear = () => nearThing()?.use();
 function updateHint(now, seesHand) {
@@ -507,6 +510,7 @@ function onBlast(point, radius, force) {
   wells.hit(point, radius);
   townLife.hit(point, radius);
   story.things.magic(point, radius);
+  story.blast(point, radius);
   world.houseLife.hit(point, radius);
   people.scare(point, radius);
   world.waterfall.hit(point, radius);

@@ -1,6 +1,7 @@
 // Rolf, the charcoal burner. He sits in the hollow tree, walks behind her on the way when she has found him,
 // waits at the last quiet place, and goes home when all is over. Nothing can hurt him. people-view.js draws him.
 import { WAY } from './dark-places.js';
+import { isDamaged } from './debris.js';
 import { groundHeight, VILLAGES } from './ground.js';
 import { SEAT } from './hollow-tree.js';
 
@@ -46,8 +47,8 @@ export function rolfStage(quests) {
   return quests.haveOf('flame').length < 3 ? 'follows' : 'waits';
 }
 
-// quests: see quests.js. people: see people.js
-export function createRolf({ quests, people }) {
+// quests: see quests.js. people: see people.js. tree: the site of the hollow tree
+export function createRolf({ quests, people, tree = {} }) {
   const person = people.join({
     id: 'rolf', isLed: true, x: 0, y: 0, z: 0, facing: 0, mode: 'work', does: 'stand',
     clip: 'idle', gesture: null, mood: 'calm', pace: 1, isTalking: false, see: null, point: null, isInside: false, shown: 0,
@@ -94,6 +95,7 @@ export function createRolf({ quests, people }) {
         stage = now;
         if (before === null || now === 'home' || now === 'hollow') begin();
       }
+      person.isInside = quests.stateOf('dark') === 'hidden'; // nobody has missed him yet
       if (person.mode === 'talk') {
         Object.assign(person, { clip: stage === 'hollow' ? 'sitTalk' : 'talk', gesture: null, mood: person.feels ?? 'calm', isTalking: true, see: { ...feet, y: feet.y + 1.5 } });
         if (stage !== 'hollow') turnTo(feet.x, feet.z, dt);
@@ -101,7 +103,8 @@ export function createRolf({ quests, people }) {
       }
       Object.assign(person, { mode: 'work', gesture: null, isTalking: false, pace: 1, mood: 'calm', see: null });
       if (stage === 'hollow') {
-        Object.assign(person, { clip: 'sit', gesture: 'hold', mood: 'afraid' });
+        const isBroken = tree.isAwake && isDamaged(tree.structure); // the stump he sat on may be gone
+        Object.assign(person, { clip: isBroken ? 'crouch' : 'sit', mood: 'afraid' });
         return;
       }
       if (isFighting && stage !== 'home') {

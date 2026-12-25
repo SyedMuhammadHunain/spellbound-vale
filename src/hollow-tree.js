@@ -2,6 +2,7 @@
 import { putTogether } from './building-parts.js';
 import { HOLLOW, WAY } from './dark-places.js';
 import { groundHeight } from './ground.js';
+import { TRUNK_TAPER } from './shapes.js';
 
 const BARK = ['#4a3428', '#563c2c', '#3f2c24', '#604430'];
 const INSIDE = '#8a6440';
@@ -24,11 +25,11 @@ function build(b) {
     const angle = (i / STAVES) * Math.PI * 2;
     const beside = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
     const rows = 4 + ((i * 7) % 3); // the broken top
-    for (let r = 0; r < rows; r++) {
+    let wide = (2 * Math.PI * WIDE) / STAVES + 0.3 + (i % 3) * 0.07; // each trunk is smooth from foot to tip
+    for (let r = 0; r < rows; r++, wide *= TRUNK_TAPER) {
       if (beside < DOOR && r < 3) continue; // the way in
-      const out = WIDE + (r === 0 ? 0.18 : -r * 0.05);
-      const wide = (2 * Math.PI * WIDE) / STAVES + (r === 0 ? 0.3 : 0.14) + ((i + r) % 3) * 0.05;
-      b.add('log', round(angle + Math.sin(i * 3 + r) * 0.03, out, (r + 0.5) * ROW), [wide, ROW * (r === rows - 1 ? 0.7 + (i % 3) * 0.3 : 1.02), wide * 0.75], BARK[(i * 3 + r) % BARK.length],
+      const high = ROW * (r === rows - 1 ? 0.7 + (i % 3) * 0.3 : 1);
+      b.add(r === 0 ? 'log' : 'trunk', round(angle, WIDE - r * 0.05, r * ROW + high / 2), [wide, high * 1.01, wide * 0.8], BARK[(i * 5) % BARK.length],
         { turn: [0, angle, 0], layer: r, burns: true, matter: 'bark' });
     }
     if (i % 3 === 1 && beside > DOOR) b.add('box', round(angle, WIDE + 0.34, 1.6 + (i % 2) * 1.3), [0.34, 0.9, 0.1], MOSS[i % 3], { turn: [0, angle, 0], layer: 2, burns: true });
@@ -41,7 +42,7 @@ function build(b) {
       const [x, , z] = round(angle + 0.2 + k * 0.09, WIDE + 0.65 + k * 0.22, 0);
       const high = 0.34 - k * 0.07;
       b.add('log', [x, high / 2, z], [0.06, high, 0.06], '#e8e0ff', { layer: 0, matter: 'plain' });
-      b.add('box', [x, high + 0.03, z], [0.2 - k * 0.03, 0.09, 0.2 - k * 0.03], GLOW[i % 2], { turn: [0, k, 0], layer: 0, isWindow: true, matter: 'plain' });
+      b.add('log', [x, high + 0.03, z], [0.24 - k * 0.04, 0.09, 0.24 - k * 0.04], GLOW[i % 2], { turn: [0, k, 0], layer: 0, isWindow: true, matter: 'plain' });
     }
   }
   // The stump he sits on

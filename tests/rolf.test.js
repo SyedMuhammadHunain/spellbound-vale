@@ -142,3 +142,18 @@ test('no tree or stone stands on his way, round his tree, or at the three flames
   const near = forestSites().filter(({ x, z }) => [HOLLOW, ...Object.values(FLAMES), ...WAY].some((p) => Math.hypot(p.x - x, p.z - z) < 2.5));
   assert.deepEqual(near.map(({ look }) => look), []);
 });
+
+test('there is nobody in the tree before the quest can begin, and nobody sits on air when it is broken', () => {
+  const early = createQuests(createSave(null));
+  const people = createPeople({ sites: villageSites() });
+  const [tree] = hollowSites();
+  const rolf = createRolf({ quests: early, people, tree });
+  rolf.update(0.1, { feet: at(SEAT) });
+  assert.equal(people.near(at(SEAT)), null);
+  for (const id of ['hat', 'bread', 'lights', 'ring', 'mountains']) early.story.steps[id] = QUESTS[id].steps.length;
+  rolf.update(0.1, { feet: at(SEAT) });
+  assert.equal(people.near(at(SEAT)), people.by.rolf);
+  Object.assign(tree, { isAwake: true, structure: { pieces: [{ state: 'gone' }] } });
+  rolf.update(0.1, { feet: at(SEAT) });
+  assert.equal(people.by.rolf.clip, 'crouch');
+});
