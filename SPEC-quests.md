@@ -42,7 +42,7 @@ Villages and town have houses, light and smoke, but no people. There are no goal
 
 ### 3. Secrets
 
-- Ten hidden things in the present world: behind a waterfall, on a mountain top, under a lake, in a cave of ice.
+- Twelve hidden things (ten here, two came with the dark forest): behind a waterfall, on a mountain top, under a lake, in a cave of ice.
   Each gives a drawing in the book, some a new colour for hat or wand light.
 
 ### 4. Saving
@@ -83,7 +83,7 @@ Villages and town have houses, light and smoke, but no people. There are no goal
 
 ## Decided without asking
 
-- The ten secrets are ten lost pages of her book. Five of them bring a new colour for the light of her wand; a colour for
+- The secrets are lost pages of her book. Five of them bring a new colour for the light of her wand; a colour for
   the hat is left out, the spec lets us choose.
 - While a chosen wand light is on, the tip no longer shows the colour of the spell; the menu still does.
 - "Golden light" on and off is a new entry in the settings.

@@ -1,6 +1,7 @@
 // What happens in the great forest for the sixth quest: the purple flames, the gate, the fight at the third flame,
 // the place where she stands up again, and the lanterns that the town lights for her. No graphics.
 import * as THREE from 'three';
+import { setLifted } from './dark-forest.js';
 import { FLAMES, HALL, QUIET } from './dark-places.js';
 import { groundHeight } from './ground.js';
 import { createPurpleFlames } from './purple-flames.js';
@@ -9,7 +10,8 @@ import { TOWN } from './town.js';
 
 const TOUCHES = 3.6; // metres; so near she can reach into the third flame
 const REACHED = 7; // metres; so near a quiet place counts
-const KINDS = ['wolf', 'wolf', 'ghost']; // that the third flame calls; the knight comes with them later
+const KINDS = ['wolf', 'ghost', 'knight']; // that the third flame calls
+const LIFTS = 9; // seconds until the forest is light again, once the Raja is beaten
 
 const spotOf = ({ x, z }) => new THREE.Vector3(x, groundHeight(x, z), z);
 // Where the golden light stands for a flame, asked in every picture, so worked out once
@@ -40,6 +42,10 @@ export function createDarkStory({ quests, say, meet, isFighting, isFrozenAt, ope
   }
   quests.listen(() => keepGate());
   keepGate(true);
+
+  const isFree = () => quests.haveOf('raja').length > 0;
+  let light = isFree() ? 1 : 0; // how far the darkness has gone from the forest
+  setLifted(light);
 
   // The last of the quiet places that she has reached, or where she is
   function quiet(feet) {
@@ -91,6 +97,8 @@ export function createDarkStory({ quests, say, meet, isFighting, isFrozenAt, ope
       flames.update(dt, { storm, isFrozenAt });
       if (canPut()) QUIET.forEach((place, i) => { if (Math.hypot(place.x - feet.x, place.z - feet.z) < REACHED) quests.happened('quiet', String(i)); });
       feast(isNight);
+      light = isFree() ? Math.min(1, light + dt / LIFTS) : 0;
+      setLifted(light);
     },
   };
 }
