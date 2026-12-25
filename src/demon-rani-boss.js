@@ -46,7 +46,7 @@ const meteors = {
     for (const spot of b.data.spots) {
       const from = spot.clone().add(new THREE.Vector3((b.random() - 0.5) * 8, METEORS.high, -14));
       b.shoot({
-        at: from, velocity: spot.clone().sub(from).divideScalar(METEORS.falls), lasts: METEORS.falls * 3, reach: 1.4, life: 22 * b.soft, back: METEORS.back, color: '#ff7a1e', size: 1.1, radius: 1.4, meteor: true,
+        at: from, velocity: spot.clone().sub(from).divideScalar(METEORS.falls), lasts: METEORS.falls * 3, reach: 1.4, life: 22, back: METEORS.back, color: '#ff7a1e', size: 1.1, radius: 1.4, meteor: true,
         land(shot) { b.strike({ at: shot.at.clone().setY(b.arena.middle.y), reach: METEORS.reach, life: 22 }); b.tell('meteor bursts', { at: shot.at.clone() }); },
       });
     }
