@@ -211,3 +211,16 @@ test('the banners bear two horns, a crown and a diamond, the same left and right
     assert.ok(twin || (same(m.x, 3) && (same(Math.sin(2 * m.turn), 0) || (m.wide === m.high && same(Math.cos(2 * m.turn), 0)))), `no mirror image for the mark at ${(m.x - 3).toFixed(2)}, ${m.y.toFixed(2)}`);
   }
 });
+
+test('the roof that flies off wakes nothing and knocks nothing down', () => {
+  const { structures, sites, sleepers, castle } = setup();
+  castle.gate.open(true);
+  sites.filter((s) => s.part === 'hallSide' || s.part === 'hallBack' || s.part === 'tower').forEach((site) => sleepers.wake({ site }));
+  castle.hall.openRoof(new THREE.Vector3(HALL.x, LEVEL + 2, HALL.z));
+  const woken = sleepers.awake;
+  const physics = createPhysics(structures, { wakeNear: sleepers.wakeNear });
+  for (let i = 0; i < 180; i++) { updateStructures(structures, 1 / 60); castle.update(1 / 60); physics.update(1 / 60); }
+  assert.equal(sleepers.awake, woken);
+  const hurt = structures.filter((s) => !s.site.isRoof && s.pieces.some((p) => p.state !== 'solid')).map((s) => s.site.part);
+  assert.deepEqual(hurt, []);
+});

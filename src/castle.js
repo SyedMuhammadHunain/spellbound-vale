@@ -361,6 +361,7 @@ export function createCastle(sites, { sleepers, scene = null }) {
           away.z += (piece.position.z - point.z) * 0.02;
           away.normalize().multiplyScalar(between(FLY.out)).setY(between(FLY.up));
           piece.state = 'solid';
+          piece.passes = true; // see physics.js
           loosen(piece, away, 0); // all at once, or they stop one another
           piece.spin.multiplyScalar(0.15);
           flying.push({ piece, left: between(DUST) });
@@ -372,7 +373,7 @@ export function createCastle(sites, { sleepers, scene = null }) {
       for (const own of hallSites) {
         const { structure } = own;
         if (!structure || !(isDamaged(structure) || structure.pieces.some((p) => p.state !== 'solid'))) continue;
-        for (const piece of structure.pieces) piece.delay = 0;
+        for (const piece of structure.pieces) Object.assign(piece, { delay: 0, passes: false });
         rebuild(structure);
       }
     },
