@@ -103,3 +103,17 @@ Armour, horns, crown, cloak, sword and wings are made by the game itself.
 
 Creative Commons Zero 1.0 (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
+
+
+goddess.bin
+-----------
+
+Aurelle. Two free packs by Quaternius (https://quaternius.com):
+
+- Universal Base Characters [Standard]: head, neck, hands, long hair, brows and eyes of the female body
+- Universal Animation Library [Standard]: standing, walking, sitting, being hit, casting, talking
+
+Her face paint, robes, armour, crown, staff, locks and wings are made by the game.
+
+All packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
