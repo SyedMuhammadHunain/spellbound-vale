@@ -1,6 +1,7 @@
 // Walking, flying and looking around.
 import * as THREE from 'three';
 import { flowAt, groundHeight, TOWERS, WALK_RADIUS, waterAt, waterHeight } from './ground.js';
+import { createCloudPush } from './dark-cloud.js';
 import { createFlight, HIGHEST } from './flight.js';
 import { createHand } from './hand-model.js';
 import { EYE_HEIGHT } from './proportions.js';
@@ -38,6 +39,7 @@ export function createPlayer(camera, physics) {
   const hand = createHand(camera);
   const move = new THREE.Vector3();
   const flight = createFlight();
+  const cloud = createCloudPush(); // the storm cloud over the black castle
   const direction = new THREE.Euler(0, 0, 0, 'YXZ');
   const walker = physics.addWalker(new THREE.Vector3(0, groundHeight(0, 8), 8));
   const eyes = walker.feet.clone().setY(walker.feet.y + EYE_HEIGHT);
@@ -108,6 +110,16 @@ export function createPlayer(camera, physics) {
     if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround);
   }
 
+  // The storm cloud moves her, through everything, until she stands before the gate.
+  function ride(dt, { velocity: way, isDown }) {
+    walker.feet.addScaledVector(way, dt);
+    eyes.y += way.y * dt;
+    if (!isDown) return;
+    walker.feet.copy(physics.findPlace(cloud.spot));
+    walker.isThere = true;
+    flight.stop();
+  }
+
   function feelStream({ x, y, z }) {
     const water = waterAt(x, z);
     const flow = water && flowAt(x, z);
@@ -137,7 +149,8 @@ export function createPlayer(camera, physics) {
 
     get flightMode() { return flight.mode; }, // see flight.js
     get lean() { return flight.lean; }, // to her right, on the broom
-    changeFlight() { if (this.isUp) flight.next(); },
+    changeFlight() { if (this.isUp && !cloud.isOn) flight.next(); },
+    get isPushed() { return cloud.isOn; }, // by the storm cloud, see dark-cloud.js
     // How far she is in the fast run, from 0 to 1
     get rush() { return flight.isFlying ? 0 : THREE.MathUtils.smoothstep(Math.hypot(velocity.x, velocity.z), RUN_SPEED + 0.5, RUSH_SPEED); },
     // Slow walk on or off. Returns whether she walks slowly now.
@@ -216,7 +229,12 @@ export function createPlayer(camera, physics) {
       const isInAir = rise === 1 && flight.isFlying;
       const isWalking = !isInAir && move.lengthSq() > 0;
       const isLeaping = leapAge < LEAP.time && rise === 1;
-      if (isLeaping) {
+      const carried = cloud.update(dt, walker.feet, flight.isFlying && rise === 1, velocity);
+      if (carried) {
+        ride(dt, carried);
+        going.set(0, 0, 0);
+        runFor = 0;
+      } else if (isLeaping) {
         leapOn(dt);
         going.copy(leapWay).setY(0).multiplyScalar(isWalking ? WALK_SPEED : 0); // she runs on, or stands
         runFor = 0;
@@ -231,7 +249,7 @@ export function createPlayer(camera, physics) {
         if (!isWalking && going.length() < 0.1) going.set(0, 0, 0);
       }
       leapAge += dt;
-      if (!isInAir && !body && !isLeaping) {
+      if (!isInAir && !body && !isLeaping && !carried) {
         feelStream(walker.feet);
         walker.move((going.x + drift.x) * dt, (going.z + drift.z) * dt, dt);
       } else drift.set(0, 0, 0);
@@ -245,7 +263,7 @@ export function createPlayer(camera, physics) {
         return;
       }
       if (dt > 0) velocity.subVectors(feet, before).divideScalar(dt);
-      if (!isInAir) velocity.y = 0;
+      if (!isInAir && !carried) velocity.y = 0;
       const pushed = drift.length();
       if (pushed > 0) velocity.addScaledVector(drift, -THREE.MathUtils.clamp(velocity.dot(drift) / pushed, 0, pushed) / pushed); // her legs do not walk with it
       eyes.x = feet.x;
