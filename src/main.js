@@ -898,7 +898,7 @@ renderer.setAnimationLoop(() => {
     butterflyView.draw();
     fruitView.draw(camera.position, world.wind);
     weather.update(worldDt, camera.position, day.look);
-  }
+  } else story.aloft(dt);
   effects.update(magicDt, dt);
   sceneView.update(magicDt);
   if (isHome) {
