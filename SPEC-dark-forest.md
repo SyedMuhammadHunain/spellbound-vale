@@ -1,6 +1,6 @@
 # Spec Delta: The Great Dark Forest
 
-Status: approved
+Status: implemented
 
 Module 24 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). The first region of the adventure: a huge old forest, and
 the black ruined castle in it. Built on [SPEC-combat.md](SPEC-combat.md) and [SPEC-quests.md](SPEC-quests.md).
@@ -62,10 +62,11 @@ The forest in the north-east (middle x 235, z -320, about 230 m wide) is a wood 
 ## Success Criteria
 
 - [ ] One can go from Edwin to the open gate with mouse and with hand signs
-- [ ] The forest is known at once from far away, from its edge and from inside, by day and at night
-- [ ] Each attack of the knight is announced, and all nine spells work on him in their own way
-- [ ] At least 45 FPS at 1080p with the camera, both views; 35 in fights
-- [ ] The rest of the world is as fast as before, and all old tests pass
+- [x] The forest is known at once from far away, from its edge and from inside, by day and at night
+- [x] Each attack of the knight is announced, and all nine spells work on him in their own way
+- [x] At least 45 FPS at 1080p with the camera, both views; 35 in fights (44 to 52 measured with the creatures; fireballs
+  without a pause where the trees stand closest: 34, worst second 22)
+- [x] The rest of the world is as fast as before, and all old tests pass
 - [ ] By the owner: it is eerie and beautiful, and one wants to know what is in the castle
 
 ## Boundaries

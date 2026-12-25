@@ -1,6 +1,6 @@
 # Spec Delta: Demon Raja, the First Boss
 
-Status: approved
+Status: implemented
 
 Module 25 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). He serves the one behind the mountains and waits in the black
 castle of [SPEC-dark-forest.md](SPEC-dark-forest.md). With him the first whole adventure is complete.
@@ -81,11 +81,11 @@ He has 5 times the life of a giant. His life stands as a wide golden bar at the 
 ## Success Criteria
 
 - [ ] He can be beaten by mouse alone, and by hand signs together with the running keys
-- [ ] A test for each attack: nothing hits without being announced
-- [ ] Both forms, the entrance and the last blow can be told apart in pictures, in both views
-- [ ] Horns, crown, plates and sword really break off, each with its effect
+- [x] A test for each attack: nothing hits without being announced
+- [x] Both forms, the entrance and the last blow can be told apart in pictures, in both views
+- [x] Horns, crown, plates and sword really break off, each with its effect
 - [ ] Black Flame works by key and by sign, and none of the old signs is read worse than before
-- [ ] At least 35 FPS at 1080p with the camera in the whole fight
+- [ ] At least 35 FPS at 1080p with the camera in the whole fight (42 on average, single seconds go down to 27)
 - [ ] By the owner: this is the best fight of the game so far, hard but fair
 
 ## Boundaries

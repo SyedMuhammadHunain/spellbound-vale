@@ -3,27 +3,29 @@
 Tafseel: [plan.md](plan.md)
 
 ## Phase 0: Bunyad (main khud)
-- [ ] **1. Raftaar ka imtihan.**
-- [ ] **2. Jagah aur larai ka rasta.**
+- [x] **1. Raftaar ka imtihan.**
+- [x] **2. Jagah aur larai ka rasta.**
 ## Phase 1A: Jangal (agent 1)
-- [ ] **3. Jangal ka roop.**
-- [ ] **4. Kala qila.**
-- [ ] **5. Shadow knight.**
-- [ ] **6. Raste ke dushman.**
-- [ ] **7. Quest 6 aur do raaz.**
+- [x] **3. Jangal ka roop.**
+- [x] **4. Kala qila.**
+- [x] **5. Shadow knight.**
+- [x] **6. Raste ke dushman.**
+- [x] **7. Quest 6 aur do raaz.**
 ## Phase 1B: Demon Raja (agent 2, pehle aik khali maidan mein)
-- [ ] **8. Raja ka jism.**
-- [ ] **9. Pehla form.**
-- [ ] **10. Doosra form.**
-- [ ] **11. Entrance aur aakhri waar.**
-- [ ] **12. Black Flame (`0`).**
+- [x] **8. Raja ka jism.**
+- [x] **9. Pehla form.**
+- [x] **10. Doosra form.**
+- [x] **11. Entrance aur aakhri waar.**
+- [x] **12. Black Flame (`0`).**
 ## Phase 2: Jorna (main khud)
-- [ ] **13. Raja qile mein.**
-- [ ] **14. Sab aik saath.**
-- [ ] **Checkpoint 1 (kaam 1 ke baad):** 45 FPS na mile to ruk kar aap se poochunga.
+- [x] **13. Raja qile mein.**
+- [x] **14. Sab aik saath.**
+- [x] **Checkpoint 1 (kaam 1 ke baad):** 45 FPS na mile to ruk kar aap se poochunga.
 - [ ] **Checkpoint 2 (aakhir):** aap khelen: jangal darauna aur khoobsurat hai? Raja mushkil magar insaf wala hai? Ishare webcam se chalte hain?
 
 ## Baad mein
+- [ ] **Sab se ghane darakhton mein aag:** lagatar aag par 34 FPS, sab se bura second 22. Raja ki larai mein kuch second 27.
+- [ ] **Black Flame ka apna ishara:** abhi `0`, phir khula haath.
 - [ ] **Demon Rani ka naya model:** us ki larai wale hisse 28 mein.
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
