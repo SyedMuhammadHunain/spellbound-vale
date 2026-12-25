@@ -71,7 +71,7 @@ function gate(b) {
 // ---- The wolves: round felt tents, a cold fire, a ring of posts and drums ----
 function tent(b) {
   const radius = 2.5;
-  const count = 11;
+  const count = 10;
   const wide = ((2 * PI * radius) / count) * 1.05;
   for (let r = 0; r < 2; r++) {
     for (let i = 0; i < count; i++) {
@@ -126,11 +126,11 @@ function maple(b) {
     const a = (i / 4) * PI * 2 + b.random();
     roll(b, [sin(a) * 0.55, g + 3.2 + i * 0.12, cos(a) * 0.55], 0.16, 1.5, DARK_WOOD, [cos(a) * 0.9, 0, -sin(a) * 0.9], { ...wood, layer: 3 });
   }
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 8; i++) {
     const a = i * 2.4;
-    const far = i < 2 ? 0.35 : i < 7 ? 1.3 : 1.8;
-    const y = g + (i < 2 ? 4.7 : i < 7 ? 4.0 + 0.4 * (i % 2) : 3.35 + 0.25 * (i % 3));
-    const size = 1.8 - (i >= 7 ? 0.35 : 0);
+    const far = i < 2 ? 0.35 : i < 6 ? 1.3 : 1.8;
+    const y = g + (i < 2 ? 4.7 : i < 6 ? 4.0 + 0.4 * (i % 2) : 3.35 + 0.25 * (i % 3));
+    const size = 2 - (i >= 6 ? 0.35 : 0);
     b.add('leaves', [sin(a) * far, y, cos(a) * far], [size, size * 0.85, size], MAPLE, { burns: true, leaf: true, dry: true, matter: 'plain', layer: 4 });
   }
 }
@@ -156,56 +156,66 @@ function screen(b) {
 }
 
 // Flat stones in rings; nothing can break them, so that the floor of a trial stays
-function stoneFloor(b, radius, colors) {
+function stoneFloor(b, radius, colors, step = 3, long = 3.8) {
   const floor = (x, z, wide, deep, turn, color) => b.add('box', [x, b.groundAt(x, z) - 0.02, z], [wide, 0.1, deep], color, { turn: [0, turn, 0], ...rock });
   floor(0, 0, 3, 3, PI / 4, GOLD);
-  for (let r = 2.8, ring = 0; r < radius; r += 3, ring++) {
-    const count = Math.round((2 * PI * r) / 3.8);
+  for (let r = step - 0.2, ring = 0; r < radius; r += step, ring++) {
+    const count = Math.round((2 * PI * r) / long);
     for (let i = 0; i < count; i++) {
       const a = ((i + (ring % 2) * 0.5) / count) * PI * 2;
-      floor(sin(a) * r, cos(a) * r, ((2 * PI * r) / count) * 0.94, 2.85, a, colors[(ring + (i % 5 === 0 ? 1 : 0)) % colors.length]);
+      floor(sin(a) * r, cos(a) * r, ((2 * PI * r) / count) * 0.94, step - 0.15, a, colors[(ring + (i % 5 === 0 ? 1 : 0)) % colors.length]);
     }
   }
 }
 
 // ---- The palace of sandstone, with round columns, open to the sky ----
-function column(b, x, z, high, layer = 0) {
-  const g = b.groundAt(x, z);
-  b.add('box', [x, g + 0.2, z], [1.35, 0.4, 1.35], SAND_DARK, { ...rock, layer });
-  const drums = 5;
+const PORCH = 1.1; // metres the palace stands above the court
+function column(b, x, z, from, high) {
+  b.add('box', [x, from + 0.2, z], [1.4, 0.4, 1.4], SAND_DARK, { ...rock, layer: 2 });
+  const drums = 3;
   const each = (high - 1.0) / drums;
-  for (let i = 0; i < drums; i++) roll(b, [x, g + 0.4 + (i + 0.5) * each, z], 0.92 - i * 0.02, each * 0.995, SAND, [0, 0, 0], { ...rock, layer: layer + 1 + i });
-  roll(b, [x, g + high - 0.45, z], 1.1, 0.3, RED, [0, 0, 0], { ...rock, layer: layer + 6 });
-  b.add('box', [x, g + high - 0.15, z], [1.4, 0.3, 1.4], SAND_DARK, { ...rock, layer: layer + 7 });
+  for (let i = 0; i < drums; i++) roll(b, [x, from + 0.4 + (i + 0.5) * each, z], 0.96 - i * 0.04, each * 0.995, SAND[i % 2 ? 2 : 0], [0, 0, 0], { ...rock, layer: 3 + i * 2 });
+  roll(b, [x, from + high - 0.45, z], 1.15, 0.3, RED, [0, 0, 0], { ...rock, layer: 8 });
+  b.add('box', [x, from + high - 0.15, z], [1.5, 0.3, 1.5], GOLD, { ...rock, layer: 9 });
 }
 
 function palace(b) {
   const half = PALACE.wide / 2;
-  const high = 5.4;
+  const high = 7;
   const g = b.groundAt(0, 0);
-  // two steps up to the porch
-  for (const [z, y, wide] of [[-3.3, 0.12, PALACE.wide + 2], [-2.7, 0.34, PALACE.wide + 1]]) {
-    b.row([-wide / 2, g + y, z], [wide / 2, g + y, z], { size: 2.1, high: 0.24, deep: 0.62, color: SAND_DARK, ...rock });
+  const porch = g + PORCH;
+  // four broad steps up, and the platform behind them
+  for (let i = 0; i < 4; i++) {
+    const wide = PALACE.wide + 2.4 - i * 0.5;
+    b.row([-wide / 2, g + (i + 0.5) * (PORCH / 4), -3.9 + i * 0.45], [wide / 2, g + (i + 0.5) * (PORCH / 4), -3.9 + i * 0.45], { size: 4.6, high: PORCH / 4, deep: 0.5, color: i % 2 ? SAND[0] : SAND_DARK[0], layer: 0, ...rock });
   }
-  for (const x of [-half + 0.4, -6.2, -2.6, 2.6, 6.2, half - 0.4]) column(b, x, -1.8, high);
+  b.row([-half - 0.4, g + PORCH - 0.12, -1.0], [half + 0.4, g + PORCH - 0.12, -1.0], { size: 4, high: 0.24, deep: 2.8, color: SAND[1], layer: 1, ...rock });
+  for (const x of [-half + 0.5, -6.2, -2.5, 2.5, 6.2, half - 0.5]) column(b, x, -1.8, porch, high);
   // the back wall, with tall doors in the middle and slits of windows
-  b.walls({ width: PALACE.wide - 0.4, depth: 3.4, from: g, rows: 5, color: SAND, thick: 0.5, size: 2.5, matter: 'stone', doors: [{ side: 0, at: 3 }, { side: 0, at: 4 }], windows: [{ side: 0, at: 1 }, { side: 0, at: 6 }], windowRow: 3, frame: SAND_DARK[0] });
+  b.walls({ width: PALACE.wide - 0.4, depth: 3.4, from: g, rows: 6, color: SAND, thick: 0.5, size: 3.4, matter: 'stone', doors: [{ side: 0, at: 3 }, { side: 0, at: 4 }], windows: [{ side: 0, at: 1 }, { side: 0, at: 6 }], windowRow: 4, frame: SAND_DARK[0] });
   // the doors themselves: two leaves of red wood with bronze suns
   for (const s of [-1, 1]) {
-    for (let r = 0; r < 3; r++) b.add('box', [s * 0.82, g + 0.62 + r * 1.2, 1.7], [1.55, 1.19, 0.18], RED, { ...wood, layer: r });
-    sun(b, [s * 0.82, g + 1.9, 1.56], 0.42, 1);
+    for (let r = 0; r < 3; r++) b.add('box', [s * 0.82, porch + 0.7 + r * 1.4, 1.7], [1.55, 1.39, 0.18], RED, { ...wood, layer: 2 + r });
+    sun(b, [s * 0.82, porch + 2.3, 1.56], 0.55, 3);
   }
-  b.row([-half, g + high + 0.3, -1.8], [half, g + high + 0.3, -1.8], { size: 2.0, high: 0.6, deep: 1.3, color: SAND, layer: 9, ...rock });
-  b.row([-half, g + high + 0.72, -1.8], [half, g + high + 0.72, -1.8], { size: 1.25, high: 0.24, deep: 1.5, color: RED, layer: 10, ...rock });
-  // the flat roof behind, stepped, and crowned with the sun
-  for (const [y, wide, deep] of [[high + 0.1, PALACE.wide, 3.9], [high + 1.1, 9, 2.6], [high + 1.9, 4.6, 1.8]]) {
-    b.row([-wide / 2, g + y, 0.2], [wide / 2, g + y, 0.2], { size: 2.3, high: y === high + 0.1 ? 0.5 : 0.82, deep, color: y > high + 1 ? SAND : SAND_DARK, layer: Math.round(y), ...rock });
+  const top = porch + high;
+  b.row([-half, top + 0.3, -1.8], [half, top + 0.3, -1.8], { size: 2.0, high: 0.6, deep: 1.4, color: SAND, layer: 10, ...rock });
+  b.row([-half - 0.2, top + 0.74, -1.8], [half + 0.2, top + 0.74, -1.8], { size: 1.6, high: 0.28, deep: 1.7, color: RED, layer: 11, ...rock });
+  // the roof behind, in three steps, crowned with the sun
+  [[0.2, PALACE.wide - 1, 0.6], [1.35, 11, 1.7], [2.85, 6, 1.3]].forEach(([up, wide, tall], i) => {
+    b.row([-wide / 2, top + up, 0.3], [wide / 2, top + up, 0.3], { size: 2.4, high: tall, deep: 3.2 - i * 0.7, color: i === 1 ? SAND : SAND_DARK, layer: 10 + i, ...rock });
+    b.row([-wide / 2 - 0.2, top + up + tall / 2 + 0.09, 0.3], [wide / 2 + 0.2, top + up + tall / 2 + 0.09, 0.3], { size: 2.4, high: 0.18, deep: 3.4 - i * 0.7, color: GOLD, layer: 11 + i, ...rock });
+  });
+  sun(b, [0, top + 5.1, -0.4], 1.7, 14);
+  // long banners between the columns
+  for (const x of [-7.8, -4.35, 4.35, 7.8]) {
+    for (let r = 0; r < 4; r++) b.add('box', [x, top - 0.9 - r * 1.1, -1.55], [1.3, 1.1, 0.05], r === 1 ? GOLD : RED, { ...cloth, layer: 9 - r });
   }
-  sun(b, [0, g + high + 3.3, -0.5], 1.5, 12);
-  // banners between the columns
-  for (const x of [-7.9, -4.4, 4.4, 7.9]) {
-    for (let r = 0; r < 3; r++) b.add('box', [x, g + 4.9 - r * 0.8, -1.55], [1.15, 0.8, 0.05], r === 1 ? GOLD : RED, { ...cloth, layer: 7 - r });
-  }
+}
+
+// A column of its own in the court: it keeps the king's roar from who stands behind it
+function courtColumn(b) {
+  column(b, 0, 0, b.groundAt(0, 0), 4.6);
 }
 
 // The Sun Drum: a great drum that hangs on its side in a frame, its skin to the court
@@ -238,8 +248,19 @@ function brazier(b) {
   for (let i = 0; i < 3; i++) b.add('box', [0, g + 1.4 + i * 0.06, 0], [0.4 - i * 0.08, 0.34, 0.4 - i * 0.08], '#ffb85a', { turn: [0.4 * i, i, 0.3 * i], isWindow: true, matter: 'plain', layer: 2 });
 }
 
-const inlay = (b) => stoneFloor(b, ARENAS.court.radius, [SAND[2], SAND[0], RED[0]]);
-const groveFloor = (b) => stoneFloor(b, ARENAS.grove.radius - 3, [STONE[2], STONE[0], '#9c8aa8']);
+const inlay = (b) => stoneFloor(b, FLOORS.court.r, [SAND[2], SAND[0], RED[0]], 4.4, 6.2);
+// The grove's floor: round stones in rings, pale and lilac
+function groveFloor(b) {
+  const stone = (x, z, wide, color) => roll(b, [x, b.groundAt(x, z) + 0.01, z], wide, 0.1, color, [0, 0, 0], rock);
+  stone(0, 0, 3.2, '#9c8aa8');
+  for (let r = 3.4, ring = 0; r < 11; r += 3.4, ring++) {
+    const count = Math.round((2 * PI * r) / 4);
+    for (let i = 0; i < count; i++) {
+      const a = ((i + (ring % 2) * 0.5) / count) * PI * 2;
+      stone(sin(a) * r, cos(a) * r, 3 - ((i * 3) % 4) * 0.15, i % 5 === 0 ? '#9c8aa8' : STONE[(ring + i) % 3]);
+    }
+  }
+}
 
 // One site: build(builder) adds its pieces round x, the ground there, z
 function site(name, x, z, build, { turn = 0, reach, height, isBuilding = true }) {
@@ -257,12 +278,12 @@ export function beastSites() {
     ...[[371, 194, 2.9], [360, 189, 3.9], [383, 180, 4.6]].map(([x, z, turn]) => site('tent', x, z, tent, { turn, reach: 4, height: 5 })),
     site('cold-fire', COLD_FIRE.x, COLD_FIRE.z, coldFire, { turn: 0.4, reach: 3, height: 1, isBuilding: false }),
     site('drum-ring', ARENAS.camp.x, ARENAS.camp.z, drumRing, { reach: ARENAS.camp.radius + 3, height: 3 }),
-    site('grove-floor', ARENAS.grove.x, ARENAS.grove.z, groveFloor, { reach: ARENAS.grove.radius, height: 0.5, isBuilding: false }),
+    site('grove-floor', ARENAS.grove.x, ARENAS.grove.z, groveFloor, { reach: 12.5, height: 0.5, isBuilding: false }),
     ...[0.5, 1.25, 2.1, 3.9, 4.7, 5.6].map((a) => {
       const [x, z] = about(FLOORS.grove, a, 14.8);
       return site('maple', x, z, maple, { reach: 3, height: 6 });
     }),
-    ...[0.9, 2.55, 3.55, 5.15].map((a) => {
+    ...[0.9, 1.7, 2.55, 3.55, 4.3, 5.15].map((a) => {
       const [x, z] = about(FLOORS.grove, a, 12.8);
       return site('lantern', x, z, lanternPost, { turn: a, reach: 1, height: 3.2 });
     }),
@@ -270,8 +291,9 @@ export function beastSites() {
       const [x, z, turn] = about(FLOORS.grove, a, 13.2);
       return site('screen', x, z, screen, { turn: turn - PI, reach: 2, height: 2.4 });
     }),
-    site('court-floor', ARENAS.court.x, ARENAS.court.z, inlay, { reach: ARENAS.court.radius, height: 0.5, isBuilding: false }),
+    site('court-floor', FLOORS.court.x, FLOORS.court.z, inlay, { reach: FLOORS.court.r + 1, height: 0.5, isBuilding: false }),
     site('palace', PALACE.x, PALACE.z, palace, { reach: 12, height: 11 }),
+    ...ARENAS.court.stones.map(({ x, z }) => site('court-column', x, z, courtColumn, { reach: 1.5, height: 5 })),
     site('sun-drum', SUN_DRUM.x, SUN_DRUM.z, sunDrum, { turn: 0.5, reach: 3, height: 5 }),
     ...[[-4.4, 0], [4.4, 0]].map(([dx]) => site('brazier', PALACE.x + dx, PALACE.z - 4.6, brazier, { reach: 1, height: 2 })),
   ];
