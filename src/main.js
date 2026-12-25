@@ -11,7 +11,7 @@ import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { createNearMiss } from './near-miss.js';
 import { fallAt } from './falling-water.js';
-import { CASTLE, groundHeight, waterAt, waterHeight } from './ground.js';
+import { CASTLE, dryAt, floorAt, groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
@@ -633,7 +633,7 @@ const around = { rain: 0, snow: 0, depth: 0, isBehindFall: false, sees: null };
 let untilLook = 0;
 function lookAround(dt) {
   const { feet, facing } = player;
-  const isDry = weather.dryRadius > 1; // a roof keeps rain and snow off
+  const isDry = weather.dryRadius > 1 || dryAt(feet.x, feet.z) > 0.5; // a roof keeps rain and snow off
   around.rain = isDry ? 0 : day.look.rain;
   around.snow = isDry ? 0 : day.look.snow;
   const water = waterAt(feet.x, feet.z);
@@ -697,7 +697,7 @@ function updateView(dt, now) {
     if (!view.isInEyes) {
       const { feet, facing, velocity, hand, fall, flightMode: mode, lean: turnLean } = player;
       const pitch = player.pitch * (1 - turned); // looked at from the front, she does not nod with the camera
-      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, isHolding: caster.isHolding || spells.isGrowing, time: now, wind: world.wind, floorAt: groundHeight, around, eyes: camera.position });
+      girl.update(dt, { feet, yaw: facing, pitch, velocity, hand, fall, mode, turnLean, isCasting: spells.isGrowing || now - lastCast < 0.6, isHolding: caster.isHolding || spells.isGrowing, time: now, wind: world.wind, floorAt: (x, z) => floorAt(x, z, feet.y), around, eyes: camera.position });
     }
     girl.wand.object.visible = isVisible && player.hand.wandShare > 0;
   }
