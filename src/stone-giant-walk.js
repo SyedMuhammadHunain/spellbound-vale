@@ -207,8 +207,9 @@ export function createRider(decks) {
 }
 
 // His sides stop her and the camera. shapes: [{ a, b, r }]: round limbs from a to b.
-const SOLID = [['hips', 'neck', 6.4, 'trunk'], ['hipL', 'kneeL', 3], ['kneeL', 'ankleL', 3], ['hipR', 'kneeR', 3], ['kneeR', 'ankleR', 3],
-  ['shoulderL', 'elbowL', 2.4], ['elbowL', 'wristL', 2.4], ['shoulderR', 'elbowR', 2.4], ['elbowR', 'wristR', 2.4]];
+// As thick as the stones on him are, so that no eye gets into them
+const SOLID = [['hips', 'neck', 7.2, 'trunk'], ['hipL', 'kneeL', 4.2], ['kneeL', 'ankleL', 4.2], ['hipR', 'kneeR', 4.2], ['kneeR', 'ankleR', 4.2],
+  ['shoulderL', 'elbowL', 3.4], ['elbowL', 'wristL', 3.4], ['shoulderR', 'elbowR', 3.4], ['elbowR', 'wristR', 3.4]];
 export function shapesOf({ pose, root, gone = new Set() }, into = []) {
   const { joints, parts } = pose;
   let n = 0;
@@ -223,8 +224,8 @@ export function shapesOf({ pose, root, gone = new Set() }, into = []) {
     if (gone.has(from.replace(/^elbow/, 'forearm'))) continue;
     add(from === 'hips' ? parts.hips.position : joints[from], joints[to], r);
   }
-  add(parts.head.position, parts.head.position, 3.6);
-  for (const s of ['L', 'R']) add(parts[`foot${s}`].position, parts[`foot${s}`].position, 2.8);
+  add(parts.head.position, parts.head.position, 4.6);
+  for (const s of ['L', 'R']) add(parts[`foot${s}`].position, parts[`foot${s}`].position, 4);
   into.length = n;
   return into;
 }

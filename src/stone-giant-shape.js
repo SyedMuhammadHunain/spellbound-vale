@@ -19,8 +19,8 @@ const smooth = THREE.MathUtils.smoothstep;
 const luck = (i, n) => chance(i, n, 311);
 
 const GREYS = ['#a6a496', '#9c9c92', '#aba593', '#97998f', '#a29e90'];
-const MOSSY = ['#7f9a52', '#8ea356', '#6f8c4a', '#97a368'];
-const TURF = ['#86ad45', '#9bbb4e', '#74a03f', '#a9bf58'];
+const MOSSY = ['#8d9478', '#969a80', '#838c74', '#9da088'];
+const TURF = ['#819a55', '#8fa35c', '#76904e', '#9aa766'];
 const PLATE = '#76808a';
 const BARK = '#80624a';
 const CROWNS = ['#5f9440', '#79ab48', '#4d8140', '#93b852'];
@@ -84,8 +84,14 @@ export function buildStones() {
       const middle = v(...at);
       const radii = v(...r);
       // A core stone, so that one never looks through him
-      // The core is the great rock that the part is; the others lie on it like scales.
-      if (part !== 'head') stone(list, part, middle.clone(), radii.clone().multiplyScalar(1.72), new THREE.Quaternion().setFromAxisAngle(UP, (seed % 5) * 0.3 - 0.6), { geometry: 'a', color: '#8f9087', isCore: true });
+      // The core is the great rock that the part is; the others lie on it like scales. A wide part has two, turned
+      // differently, so that no face of a rock is large enough to look flat.
+      const cores = part === 'head' ? [] : radii.x > 5.5 ? [-0.36, 0.36] : [0];
+      for (const off of cores) {
+        const wide = radii.clone().multiply(v(off ? 0.82 : 1.45, off ? 1.2 : 1.45, off ? 1.2 : 1.45));
+        const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(off * 1.1, (seed % 5) * 0.3 - 0.6 + off * 3, off * 0.8));
+        stone(list, part, middle.clone().add(v(off * radii.x, 0, 0)), wide, turn, { geometry: 'a', color: '#8f9087', isCore: true });
+      }
       for (let i = 0; i < n; i++) {
         seed += 1;
         const y = 1 - (2 * i + 1) / n;
@@ -94,7 +100,7 @@ export function buildStones() {
         const normal = v(Math.cos(angle) * flat, y, Math.sin(angle) * flat);
         if (part === 'head' && normal.z < -0.45 && normal.y < 0.6) continue; // the face is there
         const place = normal.clone().multiply(radii).multiplyScalar(0.8).add(middle);
-        const grown = size * (0.85 + 0.55 * luck(seed, 1) ** 2);
+        const grown = Math.min(5.2, size * (0.85 + 0.45 * luck(seed, 1) ** 2));
         const outward = normal.clone().divide(radii).normalize();
         const moss = skyward(part, outward);
         const isMossy = moss > 0.45 && luck(seed, 2) < moss;
@@ -114,7 +120,7 @@ export function buildStones() {
     }
   }
   // Great stones round his face, so that it looks out of the rock: a heavy cap, temples, jaws
-  const FRAME = [[0, 5, -1.6, 8.6, 3.2, 4.6, 0, 'mossy'], [-4.6, 2.6, -1.4, 2.8, 4.6, 3.8, 0.3], [4.6, 2.4, -1.4, 2.8, 4.8, 3.8, -0.35], [-4.4, -2, -1.6, 2.6, 4.4, 3.4, -0.2],
+  const FRAME = [[0, 5.2, -1.7, 3.8, 3, 4.4, 0.05, 'mossy'], [-2.9, 4.7, -1.3, 3.6, 2.8, 4, 0.45, 'mossy'], [2.9, 4.8, -1.2, 3.5, 2.7, 3.8, -0.4], [-4.6, 2.6, -1.4, 2.8, 4.6, 3.8, 0.3], [4.6, 2.4, -1.4, 2.8, 4.8, 3.8, -0.35], [-4.4, -2, -1.6, 2.6, 4.4, 3.4, -0.2],
     [4.4, -2.2, -1.6, 2.6, 4.2, 3.4, 0.25], [-2.4, -5, -1.4, 3.4, 2.2, 3, 0.35], [2.4, -5.1, -1.4, 3.4, 2.2, 3, -0.35]];
   FRAME.forEach(([x, y, z, wide, high, deep, roll, matter], i) => {
     stone(list, 'head', v(x, y, z), v(wide, high, deep), new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), roll), { geometry: 'a', color: matter ? MOSSY[1] : GREYS[i % GREYS.length], matter: matter ?? 'rock' });
@@ -189,8 +195,8 @@ export function faceAt(u, w) {
   let out = 0.9 * Math.sqrt(Math.max(0, 1 - u * u * 0.8 - w * w * 0.55)); // the roundness of the head
   // The brow hangs heavy, and its inner ends are drawn up: sorrow.
   const brow = 0.36 - 0.22 * Math.min(1, side / 0.75);
-  out += 0.62 * Math.exp(-(((w - brow) / 0.1) ** 2)) * smooth(side, 0.02, 0.14) * (1 - smooth(side, 0.7, 0.9));
-  out -= 0.55 * bump(side, w, 0.36, 0.07, 0.21, 0.13); // the sockets of his eyes
+  out += 0.9 * Math.exp(-(((w - brow) / 0.11) ** 2)) * smooth(side, 0.02, 0.14) * (1 - smooth(side, 0.7, 0.9));
+  out -= 0.8 * bump(side, w, 0.36, 0.07, 0.22, 0.14); // the sockets of his eyes
   out += 0.26 * bump(side, w, 0.36, 0.035, 0.17, 0.085); // the heavy lids in them
   out -= 0.2 * Math.exp(-(((w - (0.03 - 0.3 * (side - 0.36) ** 2)) / 0.018) ** 2)) * bump(side, 0, 0.36, 0, 0.17, 1); // the line where a lid closes
   // A long nose
@@ -230,6 +236,7 @@ export function faceGeometry() {
       points.push(u / 2, w / 2, -(out + rough) * 0.3 + rim * 0.22);
       const around = (faceAt(u - 0.05, w) + faceAt(u + 0.05, w) + faceAt(u, w - 0.05) + faceAt(u, w + 0.05)) / 4;
       shade.copy(stoneColor).lerp(dark, THREE.MathUtils.clamp((around - out) * 24, 0, 1)).multiplyScalar(0.9 + noise(u * 4, w * 4, 43) * 0.22);
+      shade.lerp(dark, 0.7 * bump(Math.abs(u), w, 0.36, 0.07, 0.19, 0.12)); // the dark of his eyes
       const grown = smooth(faceAt(u, w - 0.03) - faceAt(u, w + 0.03), 0.02, 0.16) * smooth(noise(u * 5, w * 5, 44), 0.35, 0.65);
       shade.lerp(moss, Math.max(grown, smooth(w, 0.66, 0.9) * smooth(noise(u * 6, w * 6, 45), 0.3, 0.6)));
       colors.push(shade.r, shade.g, shade.b);
@@ -434,7 +441,7 @@ export function createStoneGiantShape(scene, materials) {
   for (const side of [-1, 1]) {
     const x = side * 0.18 * FACE.size.x;
     const where = v(FACE.at.x + x, FACE.at.y + 0.02 * FACE.size.y, FACE.at.z - (faceAt(side * 0.36, 0.035) * 0.3) * FACE.size.z - 0.06);
-    glows.push({ part: 'head', kind: 'eye', local: matrixOf(where, v(1.3, 0.34, 0.3), new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -side * 0.2)) });
+    glows.push({ part: 'head', kind: 'eye', local: matrixOf(where, v(1.7, 0.6, 0.5), new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -side * 0.2)) });
   }
   const glowMaterial = new THREE.MeshBasicMaterial({ toneMapped: false });
   const glowMesh = instanced(new THREE.OctahedronGeometry(0.5, 0), glowMaterial, glows.length, { shadows: false });
@@ -551,7 +558,7 @@ export function createStoneGiantShape(scene, materials) {
       }
       if (glow.kind === 'eye') {
         shown.copy(AMBER).lerp(RED, anger * 0.7);
-        strength = 3 * eyes;
+        strength = 4.5 * eyes;
         isShown &&= eyes > 0.02;
       }
       if (warn && warn.part === glow.part) {
