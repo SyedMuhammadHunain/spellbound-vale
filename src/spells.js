@@ -51,6 +51,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
+  let assist = null; // (origin, direction) => { point, piece, structure } or null
   let held = null;
   let waiting = []; // { left, spell, begin }: spells whose scene has begun
   const moment = createSlashMoment();
@@ -71,6 +72,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function aim() {
     camera.getWorldDirection(direction);
     const point = aimStart(new THREE.Vector3());
+    const helped = assist?.(point, direction); // in the air a spell takes what is near the mark, see sky-fight.js
+    if (helped) return helped;
     for (let distance = 0; distance < AIM_RANGE; distance += 0.4) {
       point.addScaledVector(direction, 0.4);
       const hit = pieceNear(point, 0.45, (p) => p.scale.x > 0.01);
@@ -252,7 +255,9 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castStorm() {
     const { point } = aim();
     camera.getWorldDirection(direction).setY(0).normalize();
-    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME, untilWave: 0 };
+    // aimed at something high in the air, the whirlwind stands up there
+    const high = point.y > groundHeight(point.x, point.z) + 8 ? point.y : null;
+    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME, untilWave: 0, high };
     scenes.cast('storm', { from: tipOfWand(), at: point.clone() });
   }
 
@@ -340,8 +345,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const { position } = storm;
     position.addScaledVector(storm.velocity, dt);
     const water = waterAt(position.x, position.z);
-    position.y = water ? waterHeight(water) : groundHeight(position.x, position.z);
-    if (water && (storm.untilWave -= dt) <= 0) {
+    position.y = storm.high ?? (water ? waterHeight(water) : groundHeight(position.x, position.z));
+    if (water && storm.high === null && (storm.untilWave -= dt) <= 0) {
       storm.untilWave = 0.7;
       addRound(position, 0.2);
     }
@@ -432,6 +437,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   };
 
   return {
+    set assist(help) { assist = help; },
     cast(spell) {
       // They all leave the tip of the wand.
       const tip = tipOfWand();
