@@ -19,6 +19,9 @@ export const GROUPS = [
   { x: 280, z: -304, r: 13, wakes: 11, kinds: ['ghost', 'ghost', 'wolf'] },
   { x: 236, z: -312, r: 13, wakes: 9, kinds: ['knight'] },
 ];
+// One sees the creatures: whether something whose crown begins crownFrom metres over the ground may stand at x, z.
+const OPEN = { within: 7, lowest: 5 }; // metres round the middle of a group
+export const keepsClear = (x, z, crownFrom) => crownFrom >= OPEN.lowest || GROUPS.every((g) => Math.hypot(g.x - x, g.z - z) >= OPEN.within);
 // Where she stands up again after a lost fight: the last of these that she has reached
 export const QUIET = [{ x: 196, z: -246 }, { x: 203, z: -272 }, { x: 255, z: -322 }];
 // The castle, from the gate to the throne. The hall is 22 m wide (x) and 26 m long (z); its doors look to the yard.

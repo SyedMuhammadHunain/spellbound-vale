@@ -94,11 +94,16 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     }
   }
 
-  // They come out of the ground around the middle, but not at her side.
+  // They come out of the ground around the middle, but not at her side. One given as { kind, x, z, facing } comes there.
   function wake(kinds) {
     const { middle, stones, radius } = arena;
     const from = Math.random() * 6.28;
     kinds.forEach((kind, i) => {
+      if (typeof kind === 'object') {
+        const creature = pack.add(kind.kind, way.set(kind.x, 0, kind.z));
+        if (creature && kind.facing !== undefined) creature.facing = kind.facing;
+        return;
+      }
       const at = new THREE.Vector3();
       let far = Math.min(FAR, radius * 0.7);
       for (let tries = 0; tries < 24; tries++) {
@@ -114,7 +119,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
 
   // A fight at any place. Returns false while another one is on.
   // place: { middle, radius, stones, endsAt, endsAbove, tidy() }: how far the creatures go, what they go round, where the fight is over
-  // for her, and what mends itself afterwards. kinds: creatures that come out of the ground there.
+  // for her, and what mends itself afterwards. kinds: creatures that come out of the ground there, by name or as { kind, x, z, facing }.
   // foe: a boss instead, or as well: { isAlive, isInDanger, dangers: [{ at, near }], update(dt, her), leave() }. It puts its own structure
   // with .foe (see foes.js) into the world, asks fight for its turns, and is won when isAlive is false. leave(): she fell or went away.
   // from: where she stands up when she has fallen.
