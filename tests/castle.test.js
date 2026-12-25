@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { castleSites, createCastle, isInCastle } from '../src/castle.js';
+import { banner, SIGIL } from '../src/castle-shapes.js';
 import { GATE, HALL } from '../src/dark-places.js';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { CASTLE, ditchAt, groundHeight } from '../src/ground.js';
@@ -175,7 +176,7 @@ test('the whole roof flies off outwards, and mend brings the hall back within tw
   const throne = new THREE.Vector3(HALL.throne.x, LEVEL + 2, HALL.throne.z);
   castle.hall.openRoof(throne);
   const roof = structures.filter((s) => s.site.isRoof).flatMap((s) => s.pieces);
-  assert.ok(roof.length > 100 && roof.length < 320, `${roof.length} pieces in the roof`);
+  assert.ok(roof.length > 60 && roof.length < 200, `${roof.length} pieces in the roof`);
   const middle = new THREE.Vector3(HALL.x, LEVEL, HALL.z);
   const before = roof.map((p) => p.position.clone());
   const physics = createPhysics(structures);
@@ -198,4 +199,15 @@ test('a roof does not hang in the air when the wall below it is gone', () => {
   explode([wall], wall.center.clone().setY(LEVEL + 3), 12, 8, false);
   play(1.5);
   assert.ok(structures.some((s) => s.site.isRoof && s.pieces.some((p) => p.state !== 'solid')));
+});
+
+test('the banners bear two horns, a crown and a diamond, the same left and right', () => {
+  const marks = [];
+  banner({ add: (shape, [x, y], [wide, high], color, { turn = [0, 0, 0] } = {}) => { if (color === SIGIL) marks.push({ x, y, wide, high, turn: turn[2] }); } }, [3, 10, 0], 0);
+  assert.ok(marks.length >= 12, `${marks.length} marks`);
+  const same = (a, b) => Math.abs(a - b) < 1e-6;
+  for (const m of marks) {
+    const twin = marks.some((o) => same(o.x - 3, 3 - m.x) && same(o.y, m.y) && same(o.turn, -m.turn) && same(o.wide, m.wide) && same(o.high, m.high));
+    assert.ok(twin || (same(m.x, 3) && (same(Math.sin(2 * m.turn), 0) || (m.wide === m.high && same(Math.cos(2 * m.turn), 0)))), `no mirror image for the mark at ${(m.x - 3).toFixed(2)}, ${m.y.toFixed(2)}`);
+  }
 });

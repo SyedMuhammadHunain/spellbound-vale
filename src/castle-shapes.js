@@ -11,7 +11,7 @@ const WOOD = ['#45304a', '#3b2942', '#503755'];
 const IRON = '#23263a';
 const THORN = ['#2b1d38', '#36234a', '#241a30'];
 const CLOTH = ['#5e2a92', '#4d2180', '#6b33a0'];
-const SIGIL = '#b9a8e0';
+export const SIGIL = '#b9a8e0';
 const GLOW = [1.5, 0.45, 3.2]; // brighter than white, so that it glows, see glow.js
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -385,7 +385,6 @@ function lancet(b, at) {
   for (let r = from; r < to; r++) glow(b, 'glow-pane', [at, (r + 0.5) * HALL_ROW, 0], [wide, HALL_ROW * 0.98, 0.14], { layer: r }, 0.42);
   for (const z of [-0.14, 0.14]) {
     for (let r = from; r < to; r++) b.add('box', [at, (r + 0.5) * HALL_ROW, z], [0.13, HALL_ROW, 0.1], IRON, { layer: r });
-    b.add('box', [at, bottom + 1.9, z], [wide, 0.13, 0.1], IRON, { layer: from + 1 });
   }
   for (const way of [-1, 1]) {
     block(b, [at + way * 0.43, top - 0.3, 0], [1.3, 0.42, HALL_DEEP + 0.25], TRIM, { turn: [0, 0, -way * 0.75], layer: to - 1 });
@@ -434,10 +433,25 @@ export function banner(b, [x, top, z], n, { wide = 2, long = 4.6 } = {}) {
     b.add('box', [at, top - high / 2, z], [each * 1.01, high, 0.05], CLOTH[i % 3], own);
     b.add('box', [at, top - high - each * 0.2, z], [each * 0.62, each * 0.62, 0.045], CLOTH[i % 3], { ...own, turn: [0, 0, PI / 4] }); // its torn end
   });
-  // The sign on it: a ring of pale cloth, broken in two, around a point
-  for (const [dx, dy, turn, tall] of [[-0.42, 0, 0.45, 0.8], [0.42, 0, 0.45, 0.8], [-0.2, 0.55, -0.85, 0.5], [0.2, -0.55, -0.85, 0.5], [0, 0, PI / 4, 0.3]]) {
-    b.add('box', [x + dx, top - long * 0.38 + dy, z - 0.05], [dy === 0 && dx === 0 ? 0.3 : 0.16, tall, 0.02], SIGIL, { ...own, turn: [0, 0, turn] });
+  sign(b, [x, top - long * 0.38, z - 0.05], own);
+}
+
+// The sign of the lord of the castle: two great horns, a small crown of three points and a diamond between them.
+// The left half is the mirror image of the right one.
+const HORN = [[0.2, -0.4], [0.55, -0.34], [0.77, -0.05], [0.77, 0.4], [0.66, 1.02]];
+function sign(b, [x, y, z], own) {
+  const mark = (shape, dx, dy, wide, high, turn = 0) => b.add(shape, [x + dx, y + dy, z], [wide, high, 0.02], SIGIL, { ...own, turn: [0, 0, turn] });
+  for (let i = 0; i < HORN.length - 1; i++) {
+    const [[ax, ay], [cx, cy]] = [HORN[i], HORN[i + 1]];
+    const isTip = i === HORN.length - 2;
+    for (const way of [-1, 1]) {
+      mark(isTip ? 'thorn' : 'box', (way * (ax + cx)) / 2, (ay + cy) / 2, 0.3 - i * 0.065, Math.hypot(cx - ax, cy - ay) + (isTip ? 0.08 : 0.05), Math.atan2(-way * (cx - ax), cy - ay));
+    }
   }
+  mark('box', 0, -0.02, 0.26, 0.26, PI / 4); // the diamond
+  mark('box', 0, 0.31, 0.46, 0.09); // the crown
+  mark('thorn', 0, 0.51, 0.15, 0.32);
+  for (const way of [-1, 1]) mark('thorn', way * 0.17, 0.45, 0.12, 0.21);
 }
 
 export function chain(b, [x, top, z], links, n) {
@@ -542,66 +556,76 @@ export function throne(b, { back }) {
 }
 
 // ---- The roof of the hall: two steep sides of slate, their beams, and the walls under its two ends ----
-export const ROOF = { half: 13, rise: 9, rows: 5 };
+export const ROOF = { half: 13, rise: 9, rows: 4 };
 const SITS = 0.65; // metres that the slates lie low, so that they rest on the side walls
 
-// One part of one side. side: -1 left, 1 right. The site stands under its middle, x0 from the ridge.
-export function roof(b, { side, x0, long }) {
+// One part of one side, of a few large slabs, so that it stays quick when it flies.
+// side: -1 left, 1 right. The site stands under its middle, x0 from the ridge. tie: a beam across the hall
+export function roof(b, { side, x0, long, tie }) {
   const { half, rise, rows } = ROOF;
   const slope = Math.atan2(rise, half);
   const each = Math.hypot(half, rise) / rows;
   const at = (out, lift = 0) => [side * out - x0, EAVES + rise * (1 - out / half) - SITS + lift];
   const tilt = [0, 0, -side * slope];
-  for (let r = 0; r < rows; r++) for (let i = 0; i < 4; i++) {
-    const [x, y] = at(half * (1 - (r + 0.5) / rows), 0.24);
-    b.add('box', [x + (b.random() - 0.5) * 0.08, y, ((i + 0.5) / 4 - 0.5) * long], [each * 1.08, 0.24, (long / 4) * 0.985], SLATE[(r + i) % 3], { turn: tilt, layer: r, burns: true, matter: 'tiles' });
-  }
-  for (const z of [-long / 4, long / 4]) {
-    for (let k = 0; k < 2; k++) {
-      const [x, y] = at(half * (0.75 - k * 0.5), -0.12);
-      b.add('box', [x, y, z], [Math.hypot(half, rise) / 2, 0.36, 0.34], WOOD, { turn: tilt, layer: k * 2, burns: true, matter: 'wood' });
+  for (let r = 0; r < rows; r++) {
+    const split = r % 2 ? 0.4 : 0.6;
+    for (const [i, share, middle] of [[0, split, split / 2], [1, 1 - split, (1 + split) / 2]]) {
+      const [x, y] = at(half * (1 - (r + 0.5) / rows), 0.24);
+      b.add('box', [x, y, (middle - 0.5) * long], [each * 0.99, 0.3, long * share * 0.98], SLATE[(r + i) % 3], { turn: tilt, layer: r, burns: true, matter: 'tiles' });
     }
   }
-  b.add('box', [side * 5.6 - x0, EAVES + 0.1, 0], [10.8, 0.42, 0.42], WOOD, { layer: 0, burns: true, matter: 'wood' }); // a tie beam
-  for (const z of [-long / 4, long / 4]) { // the ridge, with its spines
-    const [x] = at(0.25);
-    block(b, [x, EAVES + rise - SITS + 0.45, z], [0.55, 0.45, long / 2], DARK, { layer: rows });
-    limb(b, [x, EAVES + rise - SITS + 0.6, z], [x, EAVES + rise - SITS + 2.1, z], 0.3, IRON, { layer: rows }, 'thorn');
+  for (const z of [-long / 4, long / 4]) {
+    const [x, y] = at(half / 2, -0.12);
+    b.add('box', [x, y, z], [Math.hypot(half, rise), 0.36, 0.34], WOOD, { turn: tilt, layer: 0, burns: true, matter: 'wood' });
   }
-  for (const z of [-long / 3, long / 6]) { // little points where the roof begins
-    const [x, y] = at(half, 0.1);
-    limb(b, [x, y, z], [x + side * 0.6, y + 1.3, z], 0.36, IRON, { layer: 0 }, 'thorn');
-  }
+  if (tie) b.add('box', [side * 5.6 - x0, EAVES + 0.1, 0], [10.8, 0.42, 0.42], WOOD, { layer: 0, burns: true, matter: 'wood' });
+  const [ridge] = at(0.25); // the ridge, with its spine
+  block(b, [ridge, EAVES + rise - SITS + 0.45, 0], [0.55, 0.45, long], DARK, { layer: rows });
+  limb(b, [ridge, EAVES + rise - SITS + 0.6, 0], [ridge, EAVES + rise - SITS + 2.4, 0], 0.4, IRON, { layer: rows }, 'thorn');
+  const [x, y] = at(half, 0.1); // a little point where the roof begins
+  limb(b, [x, y, 0], [x + side * 0.6, y + 1.5, 0], 0.45, IRON, { layer: 0 }, 'thorn');
 }
 
-// Half of the wall under one end of the roof. z: where it stands, from the middle of the site; out: its outer side
+// Half of the wall under one end of the roof. z: where it stands, from the middle of the site; out: its outer side.
+// The outer end has a round window, the one behind the throne a plain pointed one.
 export function gable(b, { side, x0, z, out }) {
   const { half, rise } = ROOF;
-  const rows = 6;
+  const rows = 4;
   const high = (rise - 0.6) / rows;
-  const rose = 2.9; // how high the middle of the round window is over the eaves
   for (let r = 0; r < rows; r++) {
     const wide = half * (1 - ((r + 0.5) * high + SITS) / rise);
-    const up = (r + 0.5) * high;
-    const hole = Math.abs(up - rose) < 1.7 ? Math.sqrt(1.7 ** 2 - (up - rose) ** 2) : 0;
     const span = side < 0 ? [-wide - x0, -x0] : [-x0, wide - x0];
-    course(b, span, EAVES + up, high, { z, deep: 0.8, size: 2, layer: r, color: r % 3 === 2 ? TRIM : STONE, holes: hole ? [[-hole - x0, hole - x0]] : [] });
+    course(b, span, EAVES + (r + 0.5) * high, high, { z, deep: 0.8, size: 4, layer: r, color: r % 2 ? TRIM : STONE });
   }
-  for (let r = 0; r < 4; r++) { // the round window, half of it in each half of the wall
-    const up = rose - 1.45 + r * 0.75 + 0.3;
-    const wide = Math.sqrt(1.6 ** 2 - (up - rose) ** 2);
-    glow(b, 'glow-pane', [side * (wide / 2) - x0, EAVES + up, z], [wide, 0.74, 0.3], { layer: r + 1 }, 0.7);
-  }
-  for (let i = 0; i < 4; i++) {
-    const angle = side * (0.4 + i * 0.77);
-    block(b, [sin(angle) * 1.7 - x0, EAVES + rose - cos(angle) * 1.7, z + out * 0.3], [1.35, 0.34, 0.5], TRIM, { turn: [0, 0, angle], layer: 2 });
-    limb(b, [-x0, EAVES + rose, z + out * 0.25], [sin(angle) * 1.6 - x0, EAVES + rose - cos(angle) * 1.6, z + out * 0.25], 0.13, IRON, { layer: 2 });
+  // What shines goes right through the wall, so that it is seen from both sides
+  const pane = (up, wide, tall, layer) => glow(b, 'glow-pane', [side * (wide / 2) - x0, EAVES + up, z], [wide, tall, 0.92], { layer }, 0.6);
+  if (out > 0) roseWindow(b, { side, x0, z, out }, pane);
+  else {
+    [0.8, 0.8, 0.72, 0.5, 0.2].forEach((wide, r) => pane(1.6 + r * 0.7, wide, 0.69, 1 + Math.floor(r / 2)));
+    const trim = (from, to) => limb(b, [side * from[0] - x0, EAVES + from[1], z], [side * to[0] - x0, EAVES + to[1], z], 0.3, TRIM, { layer: 2, matter: 'stone' }, 'box', 1.1);
+    trim([0.95, 1.15], [0.95, 3.4]);
+    trim([0.95, 3.4], [0.02, 5.25]);
+    trim([0, 1.15], [0.95, 1.15]);
   }
   // A band of stone along the slope, over the steps of the rows
   const foot = half * (1 - SITS / rise);
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 2; k++) {
     const point = (share) => [side * foot * (1 - share) - x0, EAVES + (rise - SITS) * share + 0.15, z + out * 0.15];
-    limb(b, point(k / 3), point((k + 1) / 3 + 0.01), 0.75, TRIM, { layer: k * 2, matter: 'stone' }, 'box', 1.25);
+    limb(b, point(k / 2), point((k + 1) / 2 + 0.01), 0.85, TRIM, { layer: k * 2, matter: 'stone' }, 'box', 1.25);
   }
   limb(b, [side * 0.3 - x0, EAVES + rise - 0.4, z + out * 0.2], [side * 0.3 - x0, EAVES + rise + 2.6, z + out * 0.2], 0.4, IRON, { layer: rows }, 'thorn');
+}
+
+// Half of the round window at the outer end
+function roseWindow(b, { side, x0, z, out }, pane) {
+  const rose = 2.9; // how high its middle is over the eaves
+  for (let r = 0; r < 4; r++) {
+    const up = rose - 1.45 + r * 0.75 + 0.3;
+    pane(up, Math.sqrt(1.6 ** 2 - (up - rose) ** 2), 0.74, 1 + Math.floor(r / 2));
+  }
+  for (let i = 0; i < 4; i++) {
+    const angle = side * (0.4 + i * 0.77);
+    block(b, [sin(angle) * 1.7 - x0, EAVES + rose - cos(angle) * 1.7, z + out * 0.4], [1.35, 0.34, 0.5], TRIM, { turn: [0, 0, angle], layer: 2 });
+    limb(b, [-x0, EAVES + rose, z + out * 0.5], [sin(angle) * 1.6 - x0, EAVES + rose - cos(angle) * 1.6, z + out * 0.5], 0.13, IRON, { layer: 2 });
+  }
 }

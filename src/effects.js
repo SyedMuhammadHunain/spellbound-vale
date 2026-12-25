@@ -1,7 +1,7 @@
 // Fireballs, explosions, flames, sparks and flashes. Strokes are drawn in strokes.js, bolts in lightning.js.
 import * as THREE from 'three';
 import { createHoleView } from './black-hole.js';
-import { groundHeight } from './ground.js';
+import { CASTLE, groundHeight } from './ground.js';
 import { createIceView } from './ice.js';
 import { createLightning, createMarks } from './lightning.js';
 import { createBallView } from './purple-ball.js';
@@ -140,6 +140,10 @@ export function createEffects(scene, storm, daylight, eyes = null) {
 
     // Dust
     puff(point, count, spread, size, kind = 'dust') {
+      // In the black castle it is dark, small and thin, so that it never stands white in her face.
+      if (kind === 'dust' && Math.hypot(point.x - CASTLE.x, point.z - CASTLE.z) < CASTLE.r + CASTLE.edge) {
+        [kind, count, size] = ['gloom', count * 0.25, size * 0.5];
+      }
       for (let i = 0; i < Math.ceil(count * effects.haze); i++) {
         place.copy(point).add(velocity.set(random(spread), random(spread), random(spread)));
         strokes.add(kind, place, velocity.set(random(1.2), between([1, 3]), random(1.2)), size * between([0.4, 0.8]), between([0.9, 1.8]));

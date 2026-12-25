@@ -1,7 +1,7 @@
 // What the sky sends down to her: rays, dew and glitter, fireflies and lanterns, the light of meteors, and the clouds at the edge of the world.
 import * as THREE from 'three';
 import { createFireflies, createFireflyView } from './fireflies.js';
-import { groundHeight, WALK_RADIUS, waterAt } from './ground.js';
+import { CASTLE, groundHeight, WALK_RADIUS, waterAt } from './ground.js';
 import { grassAt } from './meadow.js';
 import { smooth } from './noise.js';
 import { plantGlow } from './plants.js';
@@ -59,7 +59,8 @@ export function createLivingSky(scene, world, effects, look) {
   function blowAtEdge(dt, { x, y, z }) {
     const far = Math.hypot(x, z);
     const share = smooth((far - WALK_RADIUS + EDGE) / EDGE);
-    if (Math.random() > share * CLOUDS * dt) return;
+    // None through the walls of the black castle, which stands near that end of the world
+    if (Math.random() > share * CLOUDS * dt || Math.hypot(x - CASTLE.x, z - CASTLE.z) < CASTLE.r + 30) return;
     const [outX, outZ] = [x / far, z / far];
     const [ahead, aside] = [9 + Math.random() * 12, random(11)];
     place.set(x + outX * ahead - outZ * aside, y + 0.5 + Math.random() * 6, z + outZ * ahead + outX * aside);

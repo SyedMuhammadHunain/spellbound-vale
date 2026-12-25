@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEffects, softLamp } from '../src/effects.js';
+import { CASTLE } from '../src/ground.js';
 import { KINDS } from '../src/strokes.js';
 
 globalThis.innerHeight = 720;
@@ -64,7 +65,7 @@ test('dust, chimneys and the storm are made of puffs too', () => {
   }
   const puffs = effects.strokes.alive('storm');
   assert.ok(puffs > 80 && puffs < KINDS.storm.limit, `${puffs} puffs`);
-  for (const kind of ['smoke', 'dust', 'chimney', 'storm']) assert.equal(KINDS[kind].shape, 'puff');
+  for (const kind of ['smoke', 'dust', 'gloom', 'chimney', 'storm']) assert.equal(KINDS[kind].shape, 'puff');
 });
 
 test('in water an explosion is a crown of white and blue, without fire or smoke', () => {
@@ -110,7 +111,7 @@ test('smoke, dust and water take the light of the day, fire and magic shine by t
   scene.traverse(({ material }) => { if (material?.uniforms?.daylight) lit.push(material.uniforms.daylight.value === light); });
   assert.deepEqual(Object.values(KINDS).map((kind) => Boolean(kind.isLit)), lit);
   const names = Object.keys(KINDS).filter((name) => KINDS[name].isLit);
-  assert.deepEqual(names, ['smoke', 'dust', 'chimney', 'storm', 'crown', 'drop', 'petal', 'pebble']);
+  assert.deepEqual(names, ['smoke', 'dust', 'gloom', 'chimney', 'storm', 'crown', 'drop', 'petal', 'pebble']);
 });
 
 test('a big fire lights what is round it at night, steadily, and hardly by day', () => {
@@ -161,4 +162,24 @@ test('several blasts close by dazzle her more than one, never without end, and i
   assert.ok(one > 0.3 && effects.glare > one && effects.glare <= 1);
   for (let i = 0; i < 180; i++) effects.update(1 / 60);
   assert.ok(effects.glare < 0.01);
+});
+
+test('in the castle dust is dark, smaller and thinner than outside, and never large on the picture', () => {
+  const effects = createEffects(new THREE.Scene());
+  const seen = [];
+  const { add } = effects.strokes;
+  effects.strokes.add = (kind, position, velocity, size, ...rest) => { seen.push({ kind, size }); return add(kind, position, velocity, size, ...rest); };
+  const run = (point) => { seen.length = 0; for (let i = 0; i < 40; i++) effects.puff(point, 10, 1, 1.6); return [...seen]; };
+  const outside = run(here);
+  const inside = run(new THREE.Vector3(CASTLE.x, 9, CASTLE.z - 10));
+  assert.ok(outside.every((p) => p.kind === 'dust') && inside.every((p) => p.kind === 'gloom'));
+  assert.ok(inside.length <= outside.length * 0.4);
+  const largest = (list) => Math.max(...list.map((p) => p.size));
+  assert.ok(largest(inside) <= largest(outside) * 0.6);
+  // The radius of a puff on the picture is at most this share of its distance; a tenth of the picture is 0.33.
+  assert.ok(KINDS.gloom.most <= 0.15);
+  for (const color of KINDS.gloom.colors) {
+    const { r, g, b } = new THREE.Color(color);
+    assert.ok(b > g && Math.max(r, g, b) < 0.2, `${color} is dark violet-grey`);
+  }
 });
