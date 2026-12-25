@@ -1,19 +1,13 @@
 // What Aurelle, Goddess of the Morning, wants and does: her two forms, her six attacks and how each of the ten spells
-// works on her. Only rules, in the form of a boss of SPEC-region-kit.md; nothing is drawn (goddess-magic.js does that)
-// and nothing of the fight is run here: the kit announces, counts her life, learns and changes her form.
-//
-// b, what the kit hands in: at (her feet), up (metres over them), facing, velocity, form, age (seconds in this state),
-//   share (of it that is over), own (her memory: an object), broken (a Set of the groups that have come off),
-//   floorAt(x, z), arena, random(), tell(what, more), strike(blow, feet) → what came of it,
-//   and, if it can: push(way) moves the witch, wake(places) wakes stone guardians, standing() how many of them stand.
-// her: { feet, velocity }
+// works on her. Only rules, in the form of a boss of boss.js; nothing is drawn (goddess-magic.js does that). Her own
+// memory is b.data: up (metres over the floor), mirrors, from (where the witch stands), and what each attack is doing.
 import * as THREE from 'three';
 import { KINDS } from './creatures.js';
 import { CEILING, FLOOR, floorAt, MIDDLE, mirrorPlaces, pillarPlaces, PILLAR, placeAt, RING } from './sky-temple.js';
 
 export const LIFE = KINDS.giant.life * 20;
 export const FORMS = [{ from: 1, order: ['lance', 'wind', 'lance', 'statues', 'ring'], rests: 1.6, inARow: 1 },
-  { from: 0.5, order: ['halos', 'lance', 'mornings', 'ring', 'wind', 'lance', 'statues'], rests: 1.5, inARow: 2 }];
+  { from: 0.5, order: ['halos', 'lance', 'mornings', 'ring', 'wind', 'lance', 'statues'], rests: 1.5, inARow: 2, changes: 6, words: 'Enough of morning.' }];
 export const LANCE = { bounces: 2, wide: 0.8, past: 6, high: 2.6 }; // high: where it leaves her staff, over her feet
 export const WIND = { half: 0.75, long: 34, push: 8, after: 0.45, shade: 1.3 };
 export const SHARDS = { radius: 4.2, to: 0.3, gap: 0.55, thick: 0.6, fixes: 0.7 };
@@ -22,9 +16,11 @@ export const MORNINGS = { out: 11, aside: 1.15, fixes: 0.75, hurtsTrue: 2.2, nea
 export const DIMS = { seconds: 4, hurts: 1.3 };
 export const FROZEN_MIRROR = 7; // seconds
 const HOLE_HOLDS = 2.5; // seconds that a black hole bends the lance after it was last seen
+const GUARDIAN = 'stone-guardian'; // of sky-temple-creatures.js
 const KEEPS = 9; // metres that she keeps from the witch
 const PACE = [2.6, 4.5]; // metres a second
 export const FLOATS = [0.35, 3]; // metres over the floor, at most 4
+const CHANGES = 6; // seconds of the change into night
 
 const { clamp } = THREE.MathUtils;
 const way = new THREE.Vector3();
@@ -36,21 +32,22 @@ const MIDDLE_OF_HER = 0.8;
 // The six mirrors of the fight as the rules see them; the world says which are broken.
 export const createMirrors = () => mirrorPlaces.map((m) => ({ n: m.n, at: m.glass.clone(), broken: false, frozen: 0 }));
 
-export function createArena({ mirrors = createMirrors() } = {}) {
+export const mirrorsOf = (b) => (b.data.mirrors ??= createMirrors());
+
+export function createArena() {
   return {
     middle: new THREE.Vector3(MIDDLE.x, FLOOR, MIDDLE.z), radius: RING,
     stones: pillarPlaces.map(({ x, z }) => ({ x, z, r: PILLAR.r })),
-    endsAt: 34, endsAbove: CEILING - FLOOR, endsBelow: FLOOR - 40, ceiling: CEILING, floorAt,
+    endsAt: 34, endsAbove: CEILING - FLOOR, endsBelow: FLOOR - 40, ceiling: CEILING, floorAt, sky: true,
     standAt: placeAt(0, 12),
-    mirrors,
   };
 }
 
 // ---- The way of the sun lance ----
 // From her staff to some mirrors, and from the last one to her. A frozen or broken mirror ends it there, a black hole too.
 function lanceWay(b, her) {
-  const { mirrors } = b.arena;
-  const from = b.at.clone().setY(b.at.y + b.up + LANCE.high);
+  const mirrors = mirrorsOf(b);
+  const from = b.at.clone().setY(b.at.y + b.data.up + LANCE.high);
   const count = LANCE.bounces - (b.broken.has('staff') ? 1 : 0);
   const whole = mirrors.filter((m) => !m.broken && !m.frozen);
   const chosen = [];
@@ -86,7 +83,7 @@ function strikeAlong(b, points, her, life) {
   const body = way.copy(her.feet).setY(her.feet.y + MIDDLE_OF_HER);
   const at = nearestOn(points, body);
   at.y -= MIDDLE_OF_HER; // the fight measures at her feet
-  return b.strike({ at, reach: LANCE.wide, life }, her.feet);
+  return b.strike({ at, reach: LANCE.wide, life });
 }
 
 // Whether a column stands between her and the wind
@@ -111,21 +108,21 @@ export function isInGap(place, ring) {
   return Math.abs(Math.atan2(Math.sin(angle - ring.gap), Math.cos(angle - ring.gap))) < SHARDS.gap;
 }
 
-const hole = (b) => (b.own.hole?.left > 0 ? b.own.hole.at : null);
+const hole = (b) => (b.data.hole?.left > 0 ? b.data.hole.at : null);
 
 // ---- The attacks ----
 // announces, lasts: seconds; life: what it takes from the witch. begin at the announcement, warn(b, dt, her) during
-// it, during(b, dt, her) while it lasts. What is to be drawn stands in b.own.
+// it, during(b, dt, her) while it lasts. What is to be drawn stands in b.data.
 export const ATTACKS = {
   lance: {
     announces: 1.3, lasts: 0.4, life: 20,
     begin(b, her) {
       const lance = { ...lanceWay(b, her), isDone: false };
-      b.own.lance = { ...lance, way: lanceNow(lance, hole(b)) };
+      b.data.lance = { ...lance, way: lanceNow(lance, hole(b)), spot: her.feet.clone() };
     },
-    warn(b) { b.own.lance.way = lanceNow(b.own.lance, hole(b)); },
+    warn(b, marks) { if (b.state === 'announcing') marks.circle(b.data.lance.spot, LANCE.wide, b.announce); },
     during(b, dt, her) {
-      const { lance } = b.own;
+      const { lance } = b.data;
       lance.way = lanceNow(lance, hole(b));
       if (lance.isDone) return;
       lance.isDone = strikeAlong(b, lance.way, her, ATTACKS.lance.life) !== 'missed';
@@ -135,52 +132,55 @@ export const ATTACKS = {
     announces: 1.2, lasts: 1.8, life: 8,
     begin(b, her) {
       const ahead = way.subVectors(her.feet, b.at).setY(0).normalize().clone();
-      b.own.wind = { from: b.at.clone(), ahead, blown: 0, isDone: false };
+      b.data.wind = { from: b.at.clone(), ahead, blown: 0, isDone: false };
+    },
+    warn(b, marks) {
+      const { from, ahead } = b.data.wind;
+      if (b.state === 'announcing') marks.cone(from, Math.atan2(-ahead.x, -ahead.z), WIND.long, WIND.half, b.announce);
     },
     during(b, dt, her) {
-      const { wind } = b.own;
+      const { wind } = b.data;
       if (!isInWind(her.feet, wind, b.arena.stones)) return;
-      b.push?.(way.copy(wind.ahead).multiplyScalar(WIND.push * dt));
+      her.feet.addScaledVector(wind.ahead, WIND.push * dt); // it pushes her
       wind.blown += dt;
       if (wind.isDone || wind.blown < WIND.after) return;
-      wind.isDone = b.strike({ at: her.feet.clone(), reach: 0.6, life: ATTACKS.wind.life }, her.feet) !== 'missed';
+      wind.isDone = b.strike({ at: her.feet.clone(), reach: 0.6, life: ATTACKS.wind.life }) !== 'missed';
     },
   },
   statues: {
     announces: 1.5, lasts: 0.5, life: 0,
-    can: (b) => (b.standing?.() ?? 0) === 0,
-    begin(b) { b.own.statues = { places: [-1, 1].map((s) => placeAt(Math.PI + s * 0.75, 12.5)), isAwake: false }; },
+    can: (b) => b.minions() === 0 && Boolean(KINDS[GUARDIAN]), // when the temple's creatures are there
+    begin(b) { b.data.statues = { places: [-1, 1].map((s) => placeAt(Math.PI + s * 0.75, 12.5)), isAwake: false }; },
+    warn(b, marks) { if (b.state === 'announcing') for (const place of b.data.statues.places) marks.circle(place, 1.5, b.announce); },
     during(b) {
-      if (b.own.statues.isAwake) return;
-      b.own.statues.isAwake = true;
-      b.wake?.(b.own.statues.places);
+      if (b.data.statues.isAwake) return;
+      b.data.statues.isAwake = true;
+      b.summon(b.data.statues.places.map((p) => ({ kind: GUARDIAN, x: p.x, z: p.z, facing: 0 })));
     },
   },
   ring: {
     announces: 1.3, lasts: 1.4, life: 18,
-    begin(b, her) { b.own.ring = { at: her.feet.clone(), gap: b.random() * Math.PI * 2, r: SHARDS.radius, isDone: false }; },
-    warn(b, dt, her) {
-      if (b.share >= SHARDS.fixes) return; // from then on it stands still, and can be left
-      b.own.ring.at.copy(her.feet);
-    },
+    begin(b, her) { b.data.ring = { at: her.feet.clone(), gap: b.random() * Math.PI * 2, r: SHARDS.radius, isDone: false }; },
+    warn(b, marks) { marks.ring(b.data.ring.at, b.data.ring.r); },
     during(b, dt, her) {
-      const { ring } = b.own;
+      const { ring } = b.data;
       ring.r = SHARDS.radius + (SHARDS.to - SHARDS.radius) * b.share;
       const far = Math.hypot(her.feet.x - ring.at.x, her.feet.z - ring.at.z);
       if (ring.isDone || Math.abs(far - ring.r) > SHARDS.thick || isInGap(her.feet, ring)) return;
       const at = ring.at.clone().addScaledVector(way.subVectors(her.feet, ring.at).setY(0).normalize(), ring.r).setY(her.feet.y);
-      ring.isDone = b.strike({ at, reach: SHARDS.thick + 0.1, life: ATTACKS.ring.life }, her.feet) !== 'missed';
+      ring.isDone = b.strike({ at, reach: SHARDS.thick + 0.1, life: ATTACKS.ring.life }) !== 'missed';
     },
   },
   halos: {
     announces: 1.6, lasts: HALOS.later + HALOS.far / HALOS.pace, life: 18, from: 2,
     begin(b) {
-      b.own.halos = [{ isHigh: false, r: 1.6, isPast: false }, { isHigh: true, r: 1.1, isPast: false }];
-      b.own.haloAt = b.at.clone().setY(b.floorAt(b.at.x, b.at.z));
+      b.data.halos = [{ isHigh: false, r: 1.6, isPast: false }, { isHigh: true, r: 1.1, isPast: false }];
+      b.data.haloAt = b.at.clone().setY(b.floorAt(b.at.x, b.at.z));
     },
+    warn(b, marks) { for (const halo of b.data.halos) marks.ring(b.data.haloAt, halo.r); },
     during(b, dt, her) {
-      const at = b.own.haloAt;
-      for (const halo of b.own.halos) {
+      const at = b.data.haloAt;
+      for (const halo of b.data.halos) {
         const age = b.age - (halo.isHigh ? HALOS.later : 0);
         if (age <= 0) continue;
         halo.r = age * HALOS.pace;
@@ -190,7 +190,7 @@ export const ATTACKS = {
         const over = her.feet.y - b.floorAt(her.feet.x, her.feet.z);
         // Over the low one, under the high one
         if (halo.isHigh ? over < HALOS.high : over > HALOS.low) continue;
-        halo.isPast = b.strike({ at: her.feet.clone(), reach: 0.5, life: ATTACKS.halos.life }, her.feet) !== 'missed';
+        halo.isPast = b.strike({ at: her.feet.clone(), reach: 0.5, life: ATTACKS.halos.life }) !== 'missed';
       }
     },
   },
@@ -200,15 +200,13 @@ export const ATTACKS = {
       const toHer = Math.atan2(her.feet.x - MIDDLE.x, her.feet.z - MIDDLE.z);
       const truth = Math.floor(b.random() * 3);
       const images = [-1, 0, 1].map((s) => ({ at: placeAt(toHer + Math.PI + s * MORNINGS.aside, MORNINGS.out, FLOOR + FLOATS[0]), isGone: false }));
-      b.own.mornings = { images, truth, aim: her.feet.clone().setY(her.feet.y + MIDDLE_OF_HER), isDone: false };
+      b.data.mornings = { images, truth, aim: her.feet.clone().setY(her.feet.y + MIDDLE_OF_HER), isDone: false };
       b.at.copy(images[truth].at).setY(FLOOR);
-      b.up = FLOATS[0];
+      b.data.up = FLOATS[0];
     },
-    warn(b, dt, her) {
-      if (b.share < MORNINGS.fixes) b.own.mornings.aim.copy(her.feet).setY(her.feet.y + MIDDLE_OF_HER);
-    },
+    warn(b, marks) { if (b.state === 'announcing') marks.circle(b.data.mornings.aim.clone().setY(FLOOR), LANCE.wide, b.announce); },
     during(b, dt, her) {
-      const { mornings } = b.own;
+      const { mornings } = b.data;
       if (mornings.isDone) return;
       for (const image of mornings.images) {
         if (image.isGone) continue;
@@ -245,7 +243,7 @@ function mirrorBehind(b, from) {
   const ahead = way.subVectors(b.at, from).setY(0).normalize().clone();
   let best = null;
   let most = 0.9;
-  for (const m of b.arena.mirrors) {
+  for (const m of mirrorsOf(b)) {
     const to = near.subVectors(m.at, b.at).setY(0);
     const along = to.lengthSq() > 0.01 ? to.normalize().dot(ahead) : 0;
     if (!m.broken && along > most) [best, most] = [m, along];
@@ -253,57 +251,71 @@ function mirrorBehind(b, from) {
   return best;
 }
 
-// Her own answer to a spell, before the kit counts its life. point: where it struck; from: where the witch stands.
-// Returns how many times its life counts, and in whose place it struck.
-export function onHit(b, point, spell, strength, from) {
-  const { mirrors } = b.arena;
+// Which of the three mornings a spell reaches: its number, or -1
+function morningAt(b, point) {
+  const { mornings } = b.data;
+  if (b.attack !== 'mornings' || !mornings) return -1;
+  return mornings.images.findIndex((m) => !m.isGone && Math.hypot(point.x - m.at.x, point.z - m.at.z) < MORNINGS.near);
+}
+
+// How much a hit there counts. A false morning takes nothing; finding the true one counts for more than twice.
+export function counts(b, part, spell, point) {
+  const much = b.data.dim > 0 ? DIMS.hurts : 1;
+  const i = morningAt(b, point);
+  if (i < 0) return much;
+  return i === b.data.mornings.truth ? much * MORNINGS.hurtsTrue : 0;
+}
+
+// What only she does when a spell reaches her
+export function onHit(b, spell, point) {
+  const mirrors = mirrorsOf(b);
   const nearest = mirrors.filter((m) => !m.broken).sort((a, c) => a.at.distanceTo(point) - c.at.distanceTo(point))[0];
   const atMirror = nearest && nearest.at.distanceTo(point) < 4 ? nearest : null;
+  const crack = (mirror) => {
+    mirror.broken = true;
+    b.tell('mirror cracks', { mirror, from: point.clone() });
+  };
+  const i = morningAt(b, point);
+  if (i >= 0 && i !== b.data.mornings.truth) {
+    b.data.mornings.images[i].isGone = true;
+    b.tell('image bursts', { at: b.data.mornings.images[i].at });
+    return;
+  }
+  if (i >= 0) b.stun(2.2); // found: it staggers her
   if (spell === 'ice' && atMirror) atMirror.frozen = FROZEN_MIRROR;
-  if (spell === 'hole') b.own.hole = { at: point.clone(), left: HOLE_HOLDS };
+  if (spell === 'hole') b.data.hole = { at: point.clone(), left: HOLE_HOLDS };
   if (spell === 'lightning') { // it runs on from her to the next mirror, or from a mirror to her
     const cracked = atMirror ?? mirrors.filter((m) => !m.broken).sort((a, c) => a.at.distanceTo(b.at) - c.at.distanceTo(b.at))[0];
-    if (cracked) {
-      cracked.broken = true;
-      b.tell('mirror cracks', { mirror: cracked, from: point.clone() });
-    }
+    if (cracked) crack(cracked);
   }
   if (spell === 'ball') {
-    const behind = mirrorBehind(b, from ?? point);
-    if (behind) {
-      behind.broken = true;
-      b.tell('mirror cracks', { mirror: behind, from: point.clone() });
-    }
+    const behind = mirrorBehind(b, b.data.from ?? point);
+    if (behind) crack(behind);
   }
-  if (spell === 'storm' && (b.attack === 'ring' || b.attack === 'halos')) b.tell('scattered', { attack: b.attack });
-  let factor = b.own.dim > 0 ? DIMS.hurts : 1;
-  if (spell === 'flame') b.own.dim = DIMS.seconds;
-  // Three mornings: only the true one can be hurt, and finding her staggers her.
-  const { mornings } = b.own;
-  if (b.attack === 'mornings' && mornings) {
-    const i = mornings.images.findIndex((m) => !m.isGone && Math.hypot(point.x - m.at.x, point.z - m.at.z) < MORNINGS.near);
-    if (i >= 0 && i !== mornings.truth) {
-      mornings.images[i].isGone = true;
-      b.tell('image bursts', { at: mornings.images[i].at });
-      return { factor: 0, isImage: true };
-    }
-    if (i === mornings.truth) return { factor: factor * MORNINGS.hurtsTrue, isFound: true };
-  }
-  return { factor };
+  if (spell === 'flame') b.data.dim = DIMS.seconds;
 }
 
 // ---- Moving ----
-// She floats, keeps her distance, faces the witch, and stays in the ring.
+// Every picture, whatever she does: she floats, the frozen mirrors thaw, and what she aims follows the witch.
+export function always(b, dt, her) {
+  const { data } = b;
+  data.from = (data.from ?? her.feet.clone()).copy(her.feet);
+  for (const m of mirrorsOf(b)) m.frozen = Math.max(0, m.frozen - dt);
+  if (data.hole) data.hole.left -= dt;
+  data.dim = Math.max(0, (data.dim ?? 0) - dt);
+  const high = b.attack === 'mornings' && b.state !== 'resting' && b.state !== 'roaming' ? FLOATS[0] : FLOATS[b.form - 1];
+  data.up ??= FLOATS[0];
+  if (b.state !== 'dead') data.up += (high + Math.sin(b.age * 1.3) * 0.12 - data.up) * (1 - Math.exp(-dt * 1.5));
+  if (b.state !== 'announcing') return;
+  if (b.attack === 'ring' && b.share < SHARDS.fixes) data.ring.at.copy(her.feet); // then it stands still, and can be left
+  if (b.attack === 'mornings' && b.share < MORNINGS.fixes) data.mornings.aim.copy(her.feet).setY(her.feet.y + MIDDLE_OF_HER);
+}
+
+// She keeps her distance, faces the witch, and stays in the ring.
 export function move(b, dt, her) {
-  for (const m of b.arena.mirrors) m.frozen = Math.max(0, m.frozen - dt);
-  if (b.own.hole) b.own.hole.left -= dt;
-  b.own.dim = Math.max(0, (b.own.dim ?? 0) - dt);
   const form = b.form - 1;
-  const high = b.attack === 'mornings' ? FLOATS[0] : FLOATS[form];
-  b.up += (high + Math.sin(b.age * 1.3) * 0.12 - b.up) * (1 - Math.exp(-dt * 1.5));
-  const toHer = Math.atan2(b.at.x - her.feet.x, b.at.z - her.feet.z);
-  b.facing += clamp(Math.atan2(Math.sin(toHer - b.facing), Math.cos(toHer - b.facing)), -2.5 * dt, 2.5 * dt);
-  if (b.isStill) return b.velocity.set(0, 0, 0); // while she announces, attacks or is held
+  b.face(dt, her.feet, 2.5);
+  if (b.state === 'announcing') return b.velocity.set(0, 0, 0);
   way.subVectors(her.feet, b.at).setY(0);
   const gap = way.length() || 1;
   const share = clamp((gap - KEEPS) / 3, -1, 1);
@@ -317,22 +329,26 @@ export function move(b, dt, her) {
   const most = radius - 4;
   if (out > most) b.at.set(middle.x + ((b.at.x - middle.x) / out) * most, b.at.y, middle.z + ((b.at.z - middle.z) / out) * most);
   b.at.y = b.floorAt(b.at.x, b.at.z);
-  return b.velocity;
 }
 
 // ---- The entrance, the change and the end ----
 const ramp = (age, from, to) => THREE.MathUtils.smoothstep(age, from, to);
 
 // She steps out of the great mirror, says two lines and takes her staff.
+const entering = (age) => ({ step: ramp(age, 1.2, 4.2), shows: age > 1.2, clip: age < 4.2 ? 'walk' : age < 7.6 ? 'talk' : 'cast', white: 1 - ramp(age, 1.2, 3.4), up: ramp(age, 7.8, 8.6) * (1 - ramp(age, 8.7, 9)) });
 export const entrance = {
   long: 9, again: 2.5,
   lines: ['You came up by your own light. Few do.', 'Show me that you can bear mine.'],
-  at: (age) => ({ step: ramp(age, 1.2, 4.2), shows: age > 1.2, clip: age < 4.2 ? 'walk' : age < 7.6 ? 'talk' : 'cast', white: 1 - ramp(age, 1.2, 3.4), up: ramp(age, 7.8, 8.6) * (1 - ramp(age, 8.7, 9)) }),
+  // The shape is told how far she has come.
+  at(age, context) {
+    if (context?.shape) context.shape.enteringAge = age;
+    return entering(age);
+  },
 };
 
 // Half of her life is gone. She stops smiling, lifts her hand and takes the sun out of the sky.
 export const change = {
-  long: 6, takesAt: 2.2,
+  long: CHANGES, takesAt: 2.2,
   words: 'Enough of morning.',
   at: (age) => ({
     up: ramp(age, 0.6, 2) * (1 - ramp(age, 4.8, 5.8)), // her hand to the sky
@@ -349,7 +365,7 @@ export const ending = {
   at: (age) => ({ beams: ramp(age, 0, 1) * (1 - ramp(age, 3.2, 4)), white: ramp(age, 1.2, 3.2) * (1 - ramp(age, 4, 5)), wingsFall: age > 3, armourFalls: age > 3.2, night: 1 - ramp(age, 4.5, 7), sits: age > 5 }),
 };
 
-export const reward = { id: 'wingsOfDawn', name: 'Wings of Dawn', about: 'Press Q again while you leap, and small wings of light carry you a second time.' };
+export const reward = { id: 'wings-of-dawn', name: 'Wings of Dawn', about: 'Press Q again while you leap, and small wings of light carry you a second time.' };
 
 // While a beam of sun is on the floor the rest of the world is dimmer, so that the beam is bright without any dazzle.
 const DIM = new THREE.Color('#41508c');
@@ -381,6 +397,6 @@ export function takeSun(look, how) {
 export const AURELLE = {
   id: 'goddess', name: 'Aurelle, Goddess of the Morning', life: LIFE,
   forms: FORMS, attacks: ATTACKS, answers: ANSWERS, breaks: BREAKS,
-  move, onHit, arena: createArena, entrance, change, ending, reward,
-  words: { lost: 'Again? Good.' },
+  counts, onHit, always, move, high: 1.8, wide: 2, reach: 6,
+  arena: createArena(), entrance, ending, reward,
 };
