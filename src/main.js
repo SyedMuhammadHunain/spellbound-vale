@@ -75,6 +75,7 @@ const picture = createPicture(renderer, scene, camera);
 
 const day = createDay();
 const world = createWorld(scene, day.look);
+day.shade = world.darkAir.shade; // darker and more purple in the dark forest
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
 const effects = createEffects(scene, world.wind.storm, day.look.cloud, camera.position);
 const livingSky = createLivingSky(scene, world, effects, day.look);

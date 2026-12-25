@@ -1,5 +1,6 @@
 // Builds trees and stones from their pieces. The kinds of trees are in tree-kinds.js.
 import * as THREE from 'three';
+import { DARK_KINDS, UNDERGROWTH } from './dark-trees.js';
 import { createPiece } from './debris.js';
 import { groundHeight } from './ground.js';
 import { packRocks } from './rocks.js';
@@ -10,7 +11,7 @@ import { KINDS } from './tree-kinds.js';
 const UP = new THREE.Vector3(0, 1, 0);
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
-const LOOKS = { ...KINDS };
+const LOOKS = { ...KINDS, ...DARK_KINDS, ...UNDERGROWTH };
 const GREYS = ['#aeb4ba', '#a3a9b1', '#b9bdbf', '#9aa1ab'];
 for (const [name, chunks] of Object.entries(rocks)) {
   const layers = name.startsWith('boulder') ? 3 : 2;
@@ -52,6 +53,7 @@ export function createPlant(site) {
       scale: part.scale.clone().multiply(stretch).multiplyScalar(size),
     });
     piece.isFixed = Boolean(site.isFixed); // nothing can break or move it
+    if (part.turns) piece.turns = true; // a bough that turns after her, see debris.js
     if (tint) {
       piece.home.color.multiply(tint);
       piece.color.copy(piece.home.color);

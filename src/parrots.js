@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { swayOf } from './debris.js';
 import { groundHeight, pondAt } from './ground.js';
 import { followHabit, groundPerch, rest, setClip, turnBy } from './parrot-habits.js';
+import { DARK_KINDS } from './dark-trees.js';
 import { looks } from './trees.js';
 
 const FLOCKS = [['macaw', 5], ['lorikeet', 6], ['cockatoo', 6], ['hyacinth', 4], ['lovebird', 7], ['macaw', 4], ['cockatoo', 3]];
 export const COUNT = FLOCKS.reduce((sum, [, size]) => sum + size, 0);
 const SIZES = { macaw: 1.45, hyacinth: 1.35, cockatoo: 1.7, lovebird: 2.7, lorikeet: 2.1 }; // larger than life, the small ones most
-const NO_PERCH = ['small', 'pine']; // too low, or with a tip where only one can sit
+const NO_PERCH = ['small', 'pine', ...Object.keys(DARK_KINDS)]; // too low, a tip where only one can sit, or too dark
 
 const WALK_NEAR = 6; // metres; closer than this they do not let her come
 const RUN_NEAR = 12;

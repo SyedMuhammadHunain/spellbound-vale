@@ -1,6 +1,7 @@
 // Draws everything in the forest that sleeps: fine copies nearby, simple ones far away.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { thinCrown, DARK_KINDS } from './dark-trees.js';
 import { createShapeGeometry, materialOf } from './shapes.js';
 import { drawnScale, markSurface } from './surface.js';
 import { farCrown } from './tree-kinds.js';
@@ -58,7 +59,7 @@ function poleGeometry(logs) {
 }
 
 export function createForestView(scene, sites, materials) {
-  const lists = {}; // look → { near, far, crown }
+  const lists = {}; // look → { near: meshes, far: meshes }
   const frustum = new THREE.Frustum();
   const matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere();
@@ -84,18 +85,20 @@ export function createForestView(scene, sites, materials) {
   for (const [look, amount] of Object.entries(count)) {
     const { parts, isStone, whole } = looks[look];
     if (whole) {
-      lists[look] = { near: createMesh(stoneGeometry(whole.near, looks[look]), materials.solid, amount, true), far: createMesh(stoneGeometry(whole.far, looks[look]), materials.solid, amount, true) };
+      lists[look] = { near: [createMesh(stoneGeometry(whole.near, looks[look]), materials.solid, amount, true)], far: [createMesh(stoneGeometry(whole.far, looks[look]), materials.solid, amount, true)], isStone: true };
       continue;
     }
     const isCrown = ({ shape }) => materialOf(shape) !== 'solid';
     const logs = parts.filter((p) => !isCrown(p));
-    const leaves = parts.filter(isCrown);
-    const near = createMesh(wholeGeometry(logs), materials.solid, amount, true);
+    // A crown can have parts of several materials, and each material needs its own call.
+    const crowns = Object.entries(Object.groupBy(parts.filter(isCrown), ({ shape }) => materialOf(shape)));
+    const { seen } = looks[look];
+    const fine = (mesh) => createMesh(wholeGeometry(mesh[1]), materials[mesh[0]], amount, !seen); // the small ones throw no shadow
+    const near = logs.length > 0 ? [createMesh(wholeGeometry(logs), materials.solid, amount, !seen)] : [];
+    const thin = (leaves) => (look in DARK_KINDS ? thinCrown(leaves) : farCrown(leaves));
     lists[look] = isStone ? { near } : {
-      near,
-      far: createMesh(poleGeometry(logs), materials.solid, amount, false),
-      crownNear: createMesh(wholeGeometry(leaves), materials[materialOf(leaves[0].shape)], amount, true),
-      crownFar: createMesh(wholeGeometry(farCrown(leaves)), materials[materialOf(leaves[0].shape)], amount, false),
+      near: [...near, ...crowns.map(fine)],
+      far: seen ? undefined : [createMesh(poleGeometry(logs), materials.solid, amount, false), ...crowns.map(([name, leaves]) => createMesh(wholeGeometry(thin(leaves)), materials[name], amount, false))],
     };
   }
 
@@ -104,7 +107,7 @@ export function createForestView(scene, sites, materials) {
     const scale = stretch ? stretch.clone().multiplyScalar(size) : new THREE.Vector3(size, size, size);
     site.matrix = new Float32Array(matrix.compose(new THREE.Vector3(x, y, z), turn.setFromAxisAngle(up, angle), scale).elements);
     site.color = tint.toArray();
-    site.seen = looks[site.look].isStone ? site.size * STONE_SEEN : Infinity;
+    site.seen = looks[site.look].isStone ? site.size * STONE_SEEN : looks[site.look].seen ?? Infinity;
   }
 
   function put(mesh, site, share) {
@@ -148,7 +151,7 @@ export function createForestView(scene, sites, materials) {
       if (areStillRight(camera)) return;
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const eyes = camera.position;
-      const meshes = Object.values(lists).flatMap((list) => Object.values(list));
+      const meshes = Object.values(lists).flatMap(({ near, far = [] }) => [...near, ...far]);
       for (const mesh of meshes) mesh.count = 0;
       for (const site of sites) {
         if (site.isAwake) continue;
@@ -160,9 +163,9 @@ export function createForestView(scene, sites, materials) {
           if (!frustum.intersectsSphere(ball)) continue;
         }
         const list = lists[site.look];
-        const isNear = distance < (list.far && !list.crownFar ? STONE_NEAR + STONE_SIMPLE * site.size : NEAR) || !list.far;
-        put(isNear ? list.near : list.far, site, Math.min(1, (site.seen - distance) / (site.seen * FADE)));
-        if (list.crownFar) put(isNear ? list.crownNear : list.crownFar, site, 1);
+        const isNear = !list.far || distance < (list.isStone ? STONE_NEAR + STONE_SIMPLE * site.size : NEAR);
+        const share = Math.min(1, (site.seen - distance) / (site.seen * FADE));
+        for (const mesh of isNear ? list.near : list.far) put(mesh, site, site.seen < Infinity ? share : 1);
       }
       meshes.forEach(sendToChip);
     },

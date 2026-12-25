@@ -14,12 +14,13 @@ import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { createCrops } from './crops.js';
+import { createDarkAir } from './dark-air.js';
 import { createFieldFire } from './field-fire.js';
 import { createLilies, createLiliesView } from './lilies.js';
 import { createWaterfall } from './waterfall.js';
 import { createTower, createHouse } from './buildings.js';
 import { createFoliage, loadPictures } from './foliage.js';
-import { forestSites, plantedTree } from './forest.js';
+import { forestSites, growthSites, plantedTree } from './forest.js';
 import { createForestView } from './forest-view.js';
 import { gardenSites, orchardTrees } from './house-gardens.js';
 import { iceCaveSites } from './ice-cave.js';
@@ -79,10 +80,12 @@ export function createWorld(scene, look) {
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
   const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites()];
-  const sleepers = createSleepers(structures, [...plantSites, ...buildingSites], { onSleep: (structure) => forget(structure) });
+  const darkGrowth = growthSites(plantSites);
+  const sleepers = createSleepers(structures, [...plantSites, ...darkGrowth, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
-  const forestView = createForestView(scene, plantSites, createFoliage(pictures, wind, true));
+  const forestView = createForestView(scene, [...plantSites, ...darkGrowth], createFoliage(pictures, wind, true));
+  const darkAir = createDarkAir(scene, look, plantSites);
   const movingSites = buildingSites.filter((site) => site.motion);
   let forgetAsleep = () => {};
   const houseLife = createHouseLife(buildingSites, structures, { look, wake: (site) => sleepers.wake({ site }), onWake: (house) => forgetAsleep(house) });
@@ -109,6 +112,7 @@ export function createWorld(scene, look) {
 
   return {
     structures,
+    darkAir, // of the dark forest, see dark-air.js
     skyEvents: sky.events, // what shines in the sky now, see sky-events.js
     farShape: sky.farShape, // the one behind the mountains; its power says how brightly she glows
     plantSites,
@@ -166,6 +170,7 @@ export function createWorld(scene, look) {
       mountainClouds.draw(camera);
       fogVeils.draw(camera);
       forestView.draw(camera);
+      darkAir.draw(camera);
       villageView.draw(camera);
       plants.draw(camera);
       liliesView.draw();
@@ -178,6 +183,7 @@ export function createWorld(scene, look) {
       sleepers.update(dt, playerPosition, playerVelocity);
       updateMotion(movingSites, dt);
       houseLife.update(dt, playerPosition, wind.storm.value);
+      darkAir.update(dt, playerPosition);
       plants.meadow.settle(dt, look.snow);
       plants.meadow.grow(dt);
       plants.pressed.update(dt, playerPosition, playerVelocity, structures);

@@ -1,3 +1,4 @@
+import { UNDERGROWTH } from '../src/dark-trees.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createShapeGeometry, materialOf } from '../src/shapes.js';
@@ -15,6 +16,7 @@ test('every part of every tree and stone has a shape with colours that can be dr
 
 test('crowns are pictures of leaves, trunks are solid', () => {
   for (const [name, { parts, isStone }] of Object.entries(looks)) {
+    if (name in UNDERGROWTH) continue; // ferns, thorns and mushrooms have no crown
     const crown = parts.filter((p) => p.leaf);
     assert.equal(crown.length > 0, !isStone, name);
     for (const part of parts) assert.equal(materialOf(part.shape) !== 'solid', Boolean(part.leaf), `${name}: ${part.shape}`);

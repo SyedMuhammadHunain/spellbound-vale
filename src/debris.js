@@ -1,5 +1,7 @@
 // Every building and tree is a list of pieces. This file makes them
 // break, burn and go back home. physics.js moves what is broken.
+import { creak } from './dark-life.js';
+import { DARK } from './dark-places.js';
 import * as THREE from 'three';
 import { drawnScale, matterNumber } from './surface.js';
 import { creatureShapes } from './creature-forms.js';
@@ -337,7 +339,8 @@ export function swayOf(piece, { kind, center }, time, storm) {
   if (piece.state !== 'solid') return sway;
   if (piece.waves) return sway.setZ(Math.sin(time * 5 - piece.waves * 3.5) * 0.11 * piece.waves);
   if (kind !== 'tree') return sway;
-  const bend = Math.max(0, (piece.position.y - center.y) / 6) ** 2;
+  // The great trees of the dark forest are too heavy to swing far, see foliage.js.
+  const bend = Math.min(Math.hypot(center.x - DARK.x, center.z - DARK.z) < DARK.r ? 1.2 : 6, Math.max(0, (piece.position.y - center.y) / 6) ** 2);
   sway.x = Math.sin(time * 1.1 + center.x * 0.4 + center.z * 0.3) * 0.16 * bend;
   sway.z = Math.sin(time * 0.8 + center.x) * 0.07 * bend;
   const dx = center.x - storm.x;
@@ -349,6 +352,7 @@ export function swayOf(piece, { kind, center }, time, storm) {
   const lean = storm.z * Math.min(bend, LEAN.most) * (LEAN.steady + LEAN.swing * (0.5 + 0.5 * Math.sin(time * LEAN.quick + center.x * 0.06 + center.z * 0.05)));
   sway.x += WIND_WAY.x * lean;
   sway.z += WIND_WAY.z * lean;
+  if (piece.turns) creak(sway, piece, center, time); // a bough of the dark forest turns after her
   return sway;
 }
 
