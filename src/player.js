@@ -245,6 +245,7 @@ export function createPlayer(camera, physics) {
       body?.remove();
       body = null;
       isHeldDown = false;
+      rider?.drop(); // put somewhere else, nothing carries her any more
       walker.feet.copy(physics.findPlace(place));
       walker.isThere = true;
       eyes.copy(walker.feet).setY(walker.feet.y + LYING_VIEW);
