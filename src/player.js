@@ -99,7 +99,7 @@ export function createPlayer(camera, physics) {
     }
     const isOutside = Math.hypot(feet.x + move.x, feet.z + move.z) > WALK_RADIUS - 1;
     if (isOutside) move.x = move.z = 0;
-    move.y = Math.min(move.y, Math.max(0, flight.ceiling - feet.y));
+    move.y = Math.min(move.y, Math.max(0, flight.top - feet.y));
     if (dt > 0) eyes.y += walker.fly(move.divideScalar(dt), dt).moved.y;
   }
 
@@ -170,6 +170,10 @@ export function createPlayer(camera, physics) {
     set slow(share) { slow = share; },
     // Something that she stands on takes her along, such as the back of the stone giant. way: metres
     carry(way) { if (this.isUp && dtOfLast > 0) eyes.y += walker.fly(move.copy(way).divideScalar(dtOfLast), dtOfLast).moved.y; },
+    stopFlight() {
+      flight.stop();
+      velocity.set(0, 0, 0);
+    },
     get isPushed() { return cloud.isOn; }, // by the storm cloud, see dark-cloud.js
     // How far she is in the fast run, from 0 to 1
     get rush() { return flight.isFlying ? 0 : THREE.MathUtils.smoothstep(Math.hypot(velocity.x, velocity.z), RUN_SPEED + 0.5, RUSH_SPEED); },

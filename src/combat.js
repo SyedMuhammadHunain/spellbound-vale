@@ -130,7 +130,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     player.isSteady = isBound && Boolean(arena.sky);
   }
   // Each of these may be left out of an arena.
-  const PLAIN = { stones: [], tidy() {}, endsBelow: undefined, floorAt: undefined, ceiling: undefined, sky: false, noFly: false, catches: undefined, standAt: undefined, stood: undefined };
+  const PLAIN = { stones: [], tidy() {}, endsBelow: undefined, floorAt: undefined, ceiling: undefined, sky: false, noFly: false, catches: undefined, standAt: undefined, stood: undefined, pull: 0 };
   // The arena changes while the fight goes on (from the hall into the court), see boss-world.js
   function moveArena(place) {
     Object.assign(arena, PLAIN, place);

@@ -6,7 +6,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, isGone, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
-import { groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
+import { floorAt, groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
 import { isSoft } from './house-life.js';
 import { waveHeight } from './waves.js';
 import { createLandBlocks } from './land-blocks.js';
@@ -590,6 +590,16 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     land.tidy();
   }
 
+  // Also what has lain still moves again, and does not fall asleep at once.
+  function wakeAll() {
+    stillTime = 0;
+    for (const { body } of moving) {
+      body.calmFor = 0;
+      body.rigid.wakeUp();
+    }
+    for (const part of parts) part.rigid.wakeUp();
+  }
+
   function step() {
     world.numSolverIterations = moving.size > MANY ? 2 : 4;
     world.timestep = tick;
@@ -753,7 +763,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
   // Metres from her feet down to the ground, a roof or rubble. Leaves hold nobody.
   function heightOver({ x, y, z }) {
-    const ground = Math.max(0, y - groundHeight(x, z));
+    const ground = Math.max(0, y - floorAt(x, z, y)); // or a floor in the air of a region
     const hit = world.castShape({ x, y: y + 0.6, z }, NO_TURN, DOWN, new RAPIER.Ball(0.3), 0, ground + 0.6, true,
       undefined, groups(PLAYER, WALL | CHUNK));
     return hit ? Math.min(ground, Math.max(0, hit.time_of_impact - 0.3)) : ground;
@@ -813,6 +823,13 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     heightOver,
     isUnderRoof,
     // This structure is not awake any more, see sleepers.js.
+    // The ground has changed, see realm.js: it is made again, and everything looks for a new place to lie.
+    reshapeLand(at) {
+      land.clear();
+      land.need(at.x, at.z, LAND_AHEAD);
+      wakeAll();
+      world.step();
+    },
     forget({ pieces }) {
       for (const part of parts) if (part.pieces.some((p) => pieces.includes(p))) breakPart(part);
       pieces.forEach(removeBody);
