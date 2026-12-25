@@ -11,6 +11,7 @@ import { groundHeight } from './ground.js';
 const ID = 'demon-rani';
 export const TIMES = { rise: 4.5, clouds: 1.3, home: 8 }; // seconds; home: after the fight, so that her end is seen
 const UP = 32; // metres that the hand lifts her
+const FREE = 3.5; // metres; so far from the middle of every stone and statue she arrives
 export const SAYS = {
   busy: 'Not while there is fighting.',
   home: 'Step on the sign in the garden to go to her again.',
@@ -67,12 +68,20 @@ function createHand() {
   return group;
 }
 
+// Where the fight wants her to stand, or beside it when a great stone lies there
+function freePlace({ x, y, z }, { stones, statues }) {
+  const things = [...stones, ...statues];
+  const aside = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((i) => x + i * 2);
+  return { x: aside.find((at) => things.every((one) => Math.hypot(one.x - at, one.z - z) > FREE)) ?? x, y, z };
+}
+
 export function build(kit, { document = globalThis.document, floor = groundHeight } = {}) {
   const signY = floor(SIGN.x, SIGN.z);
   const hand = kit.add(createHand());
   const veil = createVeil(document);
   if (kit.bosses) kit.bosses.add(BOSS);
   BOSS.arena.setPull = (on, high) => kit.realm.setPull(on, high);
+  BOSS.arena.standAt = freePlace(BOSS.arena.standAt, BOSS.arena.isle);
   // The sparks, the sign and its key E; the sign calls the hand.
   const sky = createSparks(kit, { onRise: call, floor });
 
