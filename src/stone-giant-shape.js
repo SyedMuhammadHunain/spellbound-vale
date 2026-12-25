@@ -107,7 +107,7 @@ export function buildStones() {
         const twist = new THREE.Quaternion().setFromAxisAngle(UP, luck(seed, 3) * 6.28);
         const lean = new THREE.Quaternion().setFromUnitVectors(UP, outward.y < -0.9 ? v(0, -1, 0.1).normalize() : outward);
         stone(list, part, place, v(grown * (1.1 + 0.25 * luck(seed, 4)), grown * (0.55 + 0.2 * luck(seed, 5)), grown * (1.05 + 0.25 * luck(seed, 6))), lean.multiply(twist), {
-          geometry: grown > 3.3 || kindOf(part) === 'foot' || kindOf(part) === 'hand' ? 'a' : 'b',
+          geometry: grown > 3.3 || kindOf(part) === 'foot' ? 'a' : 'b',
           color: isMossy ? MOSSY[seed % MOSSY.length] : GREYS[seed % GREYS.length],
           matter: isMossy ? 'mossy' : 'rock',
         });
@@ -115,8 +115,8 @@ export function buildStones() {
     }
     if (kindOf(part) === 'foot') for (const toe of TOES) stone(list, part, v(...toe.at), v(...toe.scale), new THREE.Quaternion(), { geometry: 'a' });
     if (kindOf(part) === 'hand') {
-      for (const f of FINGERS) stone(list, part, v(...f.at), v(...f.scale), new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), 0.25), { geometry: 'a', color: '#989990' });
-      stone(list, part, v(-side * 2.4, -1.4, -0.9), v(1.2, 2.6, 1.3), new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -side * 0.5), { geometry: 'a' });
+      for (const f of FINGERS) stone(list, part, v(...f.at), v(...f.scale), new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), 0.25), { geometry: 'b', color: '#989990' });
+      stone(list, part, v(-side * 2.4, -1.4, -0.9), v(1.2, 2.6, 1.3), new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -side * 0.5), { geometry: 'b' });
     }
   }
   // Great stones round his face, so that it looks out of the rock: a heavy cap, temples, jaws
@@ -322,6 +322,7 @@ export function createStoneGiantShape(scene, materials) {
   const lists = {};
   const firstExtra = {}; // where the places begin that are no stone of his
   const group = new THREE.Group();
+  group.name = 'stone-giant';
   scene.add(group);
   function instanced(geometry, material, count, { shadows = true, depth = null } = {}) {
     const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -486,7 +487,17 @@ export function createStoneGiantShape(scene, materials) {
     }
   }
 
-  function drawStones(dt, warn) {
+  // Whether a place of his is in the way of her view, when she is on him. see: { from, to, floor }
+  const sight = v(0, 0, 0);
+  const near = v(0, 0, 0);
+  function isInTheWay(x, y, z, r, see) {
+    if (!see || y < see.floor + 0.2) return false;
+    sight.subVectors(see.to, see.from);
+    const share = THREE.MathUtils.clamp(near.set(x, y, z).sub(see.from).dot(sight) / (sight.lengthSq() || 1), 0, 0.92);
+    return near.copy(see.from).addScaledVector(sight, share).distanceTo(spot.set(x, y, z)) < r + 1.2;
+  }
+
+  function drawStones(dt, warn, see) {
     loose.length = 0;
     for (const own of all) {
       const { piece, data, key, i } = own;
@@ -499,7 +510,8 @@ export function createStoneGiantShape(scene, materials) {
         }
         matrix.decompose(piece.position, piece.rotation, size);
         piece.home.position.copy(piece.position);
-        mesh.setMatrixAt(i, matrix);
+        const { x, y, z } = piece.position;
+        mesh.setMatrixAt(i, isInTheWay(x, y, z, Math.max(size.x, size.y, size.z) / 2, see) ? hidden : matrix);
       } else if (piece.state === 'gone' || piece.state === 'swallowed' || piece.scale.x < 0.01) mesh.setMatrixAt(i, hidden);
       else {
         if (piece.state === 'loose' || piece.state === 'resting') {
@@ -522,7 +534,7 @@ export function createStoneGiantShape(scene, materials) {
     for (const key in lists) lists[key].instanceMatrix.needsUpdate = lists[key].instanceColor.needsUpdate = true;
   }
 
-  function drawLeaves(shiver) {
+  function drawLeaves(shiver, see) {
     const set = (mesh, list, place) => list.forEach((leaf, i) => {
       if (leaf.isGone) return mesh.setMatrixAt(place(i), hidden);
       matrix.multiplyMatrices(leaf.mount ? mounts.get(leaf.mount) : fallen.get(leaf.on) ?? worlds[leaf.on], leaf.local);
@@ -531,7 +543,8 @@ export function createStoneGiantShape(scene, materials) {
         matrix.elements[12] += sway;
         matrix.elements[14] += sway * 0.6;
       }
-      mesh.setMatrixAt(place(i), matrix);
+      const e = matrix.elements;
+      mesh.setMatrixAt(place(i), isInTheWay(e[12], e[13], e[14], Math.hypot(e[0], e[1], e[2]) / 2, see) ? hidden : matrix);
     });
     set(leafMesh, leaves, (i) => i);
     set(lists.c, logs, trunkPlace);
@@ -539,7 +552,7 @@ export function createStoneGiantShape(scene, materials) {
   }
 
   // eyes, heart: from 0 to 1. anger: cracks turn from amber to red. plates: { name: stage }
-  function drawGlow({ eyes = 0, anger = 0, heart = 0.3, plates = {}, wake = 1, warn = null }) {
+  function drawGlow({ eyes = 0, anger = 0, heart = 0.3, plates = {}, wake = 1, warn = null, night = 0 }) {
     const beat = 0.75 + 0.25 * Math.sin(time * (2 + anger * 3));
     glows.forEach((glow, i) => {
       let isShown = !lost.has(armOf[glow.part]) && !(glow.plate && gone.has(glow.plate));
@@ -567,7 +580,10 @@ export function createStoneGiantShape(scene, materials) {
         strength = 2 + 2 * Math.sin(time * 22);
       }
       glowMesh.setColorAt(i, shown.multiplyScalar(strength));
-      glowMesh.setMatrixAt(i, isShown ? matrix.multiplyMatrices(worlds[glow.part], glow.local) : hidden);
+      if (isShown) matrix.multiplyMatrices(worlds[glow.part], glow.local);
+      // At night his eyes burn twice as large, so that they are seen from far.
+      if (isShown && glow.kind === 'eye') matrix.scale(size.setScalar(1 + Math.min(1, night) * 0.9));
+      glowMesh.setMatrixAt(i, isShown ? matrix : hidden);
     });
     glowMesh.instanceMatrix.needsUpdate = glowMesh.instanceColor.needsUpdate = true;
   }
@@ -602,8 +618,8 @@ export function createStoneGiantShape(scene, materials) {
     // look: see drawGlow, and { shiver: from 0 to 1, birds: whether they are up }
     draw(dt, look = {}) {
       time += dt;
-      drawStones(dt, look.warn);
-      drawLeaves(look.shiver ?? 0);
+      drawStones(dt, look.warn, look.see);
+      drawLeaves(look.shiver ?? 0, look.see);
       drawGlow(look);
       face.matrix.multiplyMatrices(worlds.head, faceLocal);
       face.matrixWorldNeedsUpdate = true;
