@@ -802,7 +802,7 @@ renderer.setAnimationLoop(() => {
     seen = NO_HAND;
     button = false;
   }
-  if (isPlaying) caster.update(seen.gesture, button, now);
+  if (isPlaying) caster.update(seen.gesture, button, now, seen.isThreeUp);
   const { selected } = caster;
   player.hand.setMagic({
     spell: selected, color: story.wandLight ?? SPELLS[selected].color, night: day.look.stars,
