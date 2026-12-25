@@ -106,7 +106,7 @@ const attacks = {
     announces: 1.2, lasts: 1.2, life: 18,
     begin(b, her) {
       const ball = { at: b.at.clone(), to: her.feet.clone(), way: vec(), isScattered: false, hasHit: false };
-      ball.at.y += 3.2;
+      ball.at.y += 5;
       b.data.ball = ball;
       b.add({
         kind: 'ball', at: ball.at, r: 1.6,
@@ -263,8 +263,8 @@ export const BOSS = {
   load: loadRaja,
   shape: (scene, files) => createKing(scene, files),
   reach: 12,
-  high: 2.4,
-  wide: 1.8,
+  high: 4.8,
+  wide: 3,
   arena: {
     middle: HALL, radius: 14, endsAt: 24, endsAbove: 14, noFly: true, stones: [],
     box: { x0: PYRAMID.x + hall.x0 + 0.5, x1: PYRAMID.x + hall.x1 - 0.5, z0: PYRAMID.z + hall.z0 + 0.5, z1: PYRAMID.z + hall.z1 - 0.5 },
