@@ -1,5 +1,5 @@
 // What the region of the beast people brings with it: the buildings, warm light at night, Tuva and the drum keeper, the
-// wild things that sleep on the way, the three who must be stood before, and the feast and the call that follow.
+// wild things that sleep on the way, the three who must be stood before, and the feast that follows.
 import * as THREE from 'three';
 import { beastSites } from './beast-buildings.js';
 import { BEAST_KINDS } from './beast-creatures.js';
@@ -22,9 +22,6 @@ const FIGHTS = { hesk: ARENAS.camp, sorrel: ARENAS.grove, 'beast-people': ARENAS
 // where the lights of the evening burn
 const LIGHTS = [ARENAS.camp, ARENAS.grove, ARENAS.court];
 let isKnown = false; // kinds are registered once, however often she comes
-const CALL = { below: 0.3, hits: 45 }; // the Pride's Call: at this share of her life, so hard
-const LEAPS = 1.6; // seconds a friend is seen
-const called = new WeakSet(); // who has the call already
 
 // Whose turn it is: the first of the three she has not stood before
 export const turnOf = (beaten) => Object.keys(FIGHTS).find((id) => !beaten(id)) ?? null;
@@ -45,24 +42,10 @@ export function build(kit) {
   const { bosses } = kit;
   bosses?.add(ODRAN);
   const hasStood = () => Boolean(bosses?.record(ODRAN.id).beaten);
-  // The Pride's Call: once he has been stood before, a friend springs in when she is nearly beaten, once in each fight
-  let friend = null; // { from, to, age }
-  if (bosses && !called.has(bosses)) {
-    called.add(bosses);
-    bosses.addHelper({
-      ...CALL,
-      isReady: () => bosses.record(ODRAN.id).beaten,
-      come(feet, b) {
-        kit.say('Hesk springs in beside you!', 2.5);
-        friend = { from: feet.clone().add(new THREE.Vector3(1.6, 0, 0)), to: b.at.clone(), age: 0 };
-      },
-    });
-  }
   const floorMats = createCampFloor(ARENAS.camp);
   kit.add(floorMats.look);
   const feast = createFeast();
   kit.add(feast.look).visible = false;
-  let ally = null; // the friend's figure
 
   const lamps = LIGHTS.map(({ x, z }) => {
     const lamp = kit.add(new THREE.PointLight('#ffb45a', 0, 30, 1.4));
@@ -98,19 +81,6 @@ export function build(kit) {
           one.shape.update(dt, { at: new THREE.Vector3(x, floorAt(x, z, one.person.y), z), facing: yaw, clip: one.person.isTalking ? 'talk' : 'idle' });
         }
       }
-      if (friend && file) {
-        friend.age += dt;
-        ally ??= createBeastShape(kit.camera.parent, file, 'hesk');
-        const t = Math.min(1, friend.age / (LEAPS * 0.7));
-        const at = friend.from.clone().lerp(friend.to, t * 0.8);
-        at.y += Math.sin(t * Math.PI) * 2.2;
-        ally.update(dt, { at, facing: Math.atan2(friend.from.x - friend.to.x, friend.from.z - friend.to.z), clip: t < 1 ? 'jump' : 'attack', time: friend.age });
-        if (friend.age > LEAPS) {
-          kit.effects.burst?.(at.setY(at.y + 1), '#ffd27a', 24, 4, 0.2, 0.6, 1);
-          ally.dispose();
-          ally = friend = null;
-        }
-      }
       const asked = bosses && fightAt(turnOf((id) => bosses.record(id).beaten), feet);
       if (asked && !bosses.isBusy && !kit.combat.fight.isOn && !kit.isTalking()) bosses.start('beast-people', {});
     },
@@ -118,7 +88,6 @@ export function build(kit) {
       isGone = true;
       groups.dispose();
       for (const one of folk) one.shape?.dispose();
-      ally?.dispose();
     },
   };
 }

@@ -50,23 +50,20 @@ test('the quest asks for the three, and the people and secrets are the region\'s
   assert.equal(Object.keys(region.secrets).length, 3);
 });
 
-test('who has stood before the king finds the feast, and has a friend to call', async () => {
+test('who has stood before the king finds the feast', async () => {
   const { build } = await region.content();
   const added = [];
-  const helpers = [];
   let beaten = false;
   const content = build({
     sites: () => {}, add: (o) => (added.push(o), o), person: (p) => p, combat: { fight: { isOn: false } }, player: { feet: { x: 0, y: 0, z: 0 } },
     world: { plantSites: [] }, structures: [], isTalking: () => false,
-    bosses: { add() {}, addHelper: (h) => helpers.push(h), record: () => ({ beaten }), isBusy: false, current: null },
+    bosses: { add() {}, record: () => ({ beaten }), isBusy: false, current: null },
   });
   const feast = added.find((o) => o.isGroup && o.children.length === 4);
   content.update(0.1, { night: 0 });
   assert.equal(feast.visible, false);
-  assert.equal(helpers[0].isReady(), false);
   beaten = true;
   content.update(0.1, { night: 0 });
   assert.equal(feast.visible, true);
-  assert.equal(helpers[0].isReady(), true);
   content.dispose();
 });

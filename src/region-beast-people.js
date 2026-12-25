@@ -60,6 +60,7 @@ export default {
   id: 'beast-people', x: 340, z: 210, r: 75,
   content: () => import('./beast-content.js'),
   ...STORY,
+  gifts: [{ id: 'prides-call', name: "The Pride's Call", about: 'In a great fight, when you are nearly beaten, a friend springs in.', always: () => import('./prides-call.js') }],
   level,
   clear: level.map(({ x, z, r }) => ({ x, z, r })),
   // bare floors under the paving, earth in the camp
