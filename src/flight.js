@@ -41,10 +41,11 @@ export function createFlight() {
   let lift = 0;
   let lean = 0;
   let time = 0;
+  let ceiling = HIGHEST;
 
   // Slows her on the way out, so that there is no wall to bang into.
   function stayInside({ x, y, z }) {
-    motion.y = Math.min(motion.y, (HIGHEST - y) * EDGE_PACE);
+    motion.y = Math.min(motion.y, (ceiling - y) * EDGE_PACE);
     const far = Math.hypot(x, z);
     if (far < 1) return;
     const outwards = (motion.x * x + motion.z * z) / far;
@@ -71,6 +72,9 @@ export function createFlight() {
     get lean() { return lean; },
     velocity,
     get mode() { return mode; },
+    // How high she may rise; a fight in the air can raise it. undefined: as always
+    get ceiling() { return ceiling; },
+    set ceiling(y = HIGHEST) { ceiling = Math.max(HIGHEST, y); },
     get isFlying() { return mode !== 'walk'; },
 
     // The key was pressed.

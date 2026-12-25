@@ -89,6 +89,12 @@ export function createFight({ onHurt = () => {}, onFall = () => {}, onStand = ()
       return 'hurt';
     },
 
+    // What is no blow, such as a fall out of the arena. It never takes the last of her life.
+    hurt(amount) {
+      life = Math.max(1, life - amount);
+      hurtAt = time;
+    },
+
     // Returns whether it did any good.
     heal() {
       if (life === FULL || fellAt !== null) return false;

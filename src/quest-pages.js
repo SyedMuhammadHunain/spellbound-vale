@@ -1,6 +1,7 @@
 // The page of the quests in her book: what is running, what is done, the secrets, and her colours. Only texts of HTML.
 import { flourish } from './book-art.js';
 import { secretDrawing } from './secret-art.js';
+import { REGIONS } from './region-list.js';
 import { SECRETS } from './secrets.js';
 import { QUEST_WORDS, SECRET_WORDS, STORY } from './story.js';
 
@@ -37,7 +38,7 @@ function entry({ id, state, step, count, isShown, again }) {
 
 const page = (id, isFound) => {
   const { name, clue, text } = SECRET_WORDS[id];
-  return `<figure class="${isFound ? 'found' : ''}" title="${isFound ? text : clue}">${isFound ? secretDrawing(id) : '<i>?</i>'}<figcaption>${isFound ? name : clue}</figcaption></figure>`;
+  return `<figure class="${isFound ? 'found' : ''}" title="${isFound ? text : clue}">${isFound ? secretDrawing(id, SECRETS[id].drawing) : '<i>?</i>'}<figcaption>${isFound ? name : clue}</figcaption></figure>`;
 };
 // The colours for the light of her wand that she has won. light: the chosen one; null is the light of each spell
 function lights(secrets, light) {
@@ -47,11 +48,18 @@ function lights(secrets, light) {
   return `<p class="light">${STORY.light} ${[null, ...won].map(button).join('')}</p>`;
 }
 
+// Of the quests of the regions that are to come, only the first is shown.
+const isFromRegion = (id) => REGIONS.some((region) => region.id === id);
+function known(quests) {
+  const next = quests.find((quest) => quest.state === 'hidden' && isFromRegion(quest.id));
+  return quests.filter((quest) => quest === next || quest.state !== 'hidden' || !isFromRegion(quest.id));
+}
+
 // now: { quests: [{ id, state, step, count, isShown }], secrets: ids that are found, light }
 const unknown = Object.keys(QUEST_WORDS).map((id) => ({ id, state: 'hidden' }));
 export function questPages({ quests = unknown, secrets = [], light = null } = {}) {
   return [
-    `<h2>${STORY.page}</h2>${flourish()}<ul class="quests">${quests.map(entry).join('')}</ul>`,
+    `<h2>${STORY.page}</h2>${flourish()}<ul class="quests">${known(quests).map(entry).join('')}</ul>`,
     `<h3>${STORY.secrets} <small>${secrets.length} / ${Object.keys(SECRETS).length}</small></h3><div class="secrets">${Object.keys(SECRETS).map((id) => page(id, secrets.includes(id))).join('')}</div>${lights(secrets, light)}<p class="kept">${STORY.kept}</p><button id="restart" class="written">${STORY.restart}</button>`,
   ];
 }

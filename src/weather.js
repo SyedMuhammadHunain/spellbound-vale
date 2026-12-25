@@ -4,12 +4,16 @@ import * as THREE from 'three';
 import { COMMON } from './ground-shader.js';
 import { lightDirection } from './day.js';
 import { gustPower } from './storm.js';
+import { DRY_PLACES } from './ground.js';
 
 const BOX = new THREE.Vector3(30, 18, 30); // metres of air that are filled
 const IN_RAIN = 0.52; // of all strokes; the others come with the storm
 const STORM_WAY = [9, -25, 5]; // how much a storm bends and hurries them
 const DRY_RADIUS = 6; // metres round her that stay dry under a roof
 const LOOK_EVERY = 0.2; // seconds between two looks at the roof
+
+// The dry places of the regions, see dry in region-list.js
+const IN_DRY = DRY_PLACES.map(({ x, z, to }) => ` || distance(at.xz, vec2(${x.toFixed(1)}, ${z.toFixed(1)})) < ${to.toFixed(1)}`).join('');
 
 const HEAD = `
   attribute vec4 seat; // place in the box, and luck, from 0 to 1
@@ -22,7 +26,7 @@ const HEAD = `
   uniform vec3 sunward;
   varying float lit; // this drop sparkles against the light
   const vec3 BOX = vec3(${BOX.toArray().map((v) => v.toFixed(1)).join(', ')});
-  bool isLeftOut(vec3 at) { return seat.w > amount || length(at.xz - eyes.xz) < dry; }`;
+  bool isLeftOut(vec3 at) { return seat.w > amount || length(at.xz - eyes.xz) < dry${IN_DRY}; }`;
 
 const KINDS = {
   // Thin, quick strokes that all slant with the wind
