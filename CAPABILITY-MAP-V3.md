@@ -1,6 +1,6 @@
 # Capability Map: Wizard Hands V3, the Adventure
 
-Status: approved; modules 18 to 23 are built
+Status: approved; modules 18 to 23 are built, 24 and 25 are being built
 
 What the owner asked for in the interview of 2026-12-24. V2 ([CAPABILITY-MAP.md](CAPABILITY-MAP.md),
 modules 1 to 17) made a world that is alive. V3 gives her something to do in it.

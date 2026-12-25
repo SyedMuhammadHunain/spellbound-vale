@@ -1,41 +1,34 @@
-# Kaam: V3, hisse 18 se 20
+# Kaam: V3, hisse 24 aur 25
 
 Tafseel: [plan.md](plan.md)
 
 ## Phase 0: Bunyad (main khud)
-- [x] **1. Sheher aur zinda ghar jorna.**
-- [x] **2. Toofan aur naye jadoo jorna.**
-- [x] **3. Raftaar.**
-
-- [ ] **Checkpoint A:** aap naya sheher, ghar, toofan aur jadoo khelen. Agents ka kaam is ke liye nahi rukega.
-
-## Phase 1A: Zinda aasman (agent 1)
-- [x] **4. Taare aur kehkashan.**
-- [x] **5. Rani ka khaka.**
-- [x] **6. Tootte taare aur meteors.**
-- [x] **7. Indradhanush aur rangeen roshniyan.**
-- [x] **8. Subah, din, dhund, toofan.**
-- [x] **9. Jugnu, lantern, chamakte phool.**
-
-## Phase 1B: Jadoo ki kitaab (agent 2)
-- [x] **10. English aur settings.**
-- [x] **11. Kitaab.**
-- [x] **12. 9 naye icons aur khel ki screen.**
-
-## Phase 1C: Cute jadoogarni aur models (agent 3)
-- [x] **13. Models ki talash.**
-- [x] **14. Wand.**
-- [x] **15. Tasveerein game ke andar.**
-- [x] **16. Nayi jadoogarni.**
-- [x] **17. Reactions.**
-
+- [ ] **1. Raftaar ka imtihan.**
+- [ ] **2. Jagah aur larai ka rasta.**
+## Phase 1A: Jangal (agent 1)
+- [ ] **3. Jangal ka roop.**
+- [ ] **4. Kala qila.**
+- [ ] **5. Shadow knight.**
+- [ ] **6. Raste ke dushman.**
+- [ ] **7. Quest 6 aur do raaz.**
+## Phase 1B: Demon Raja (agent 2, pehle aik khali maidan mein)
+- [ ] **8. Raja ka jism.**
+- [ ] **9. Pehla form.**
+- [ ] **10. Doosra form.**
+- [ ] **11. Entrance aur aakhri waar.**
+- [ ] **12. Black Flame (`0`).**
 ## Phase 2: Jorna (main khud)
-- [ ] **18. Chuna hua Rani model khake mein.**
-- [x] **19. Sab aik saath.**
+- [ ] **13. Raja qile mein.**
+- [ ] **14. Sab aik saath.**
+- [ ] **Checkpoint 1 (kaam 1 ke baad):** 45 FPS na mile to ruk kar aap se poochunga.
+- [ ] **Checkpoint 2 (aakhir):** aap khelen: jangal darauna aur khoobsurat hai? Raja mushkil magar insaf wala hai? Ishare webcam se chalte hain?
 
-- [ ] **Checkpoint B:** aap khelen: har mausam par rukne ka dil karta hai? Rani door se darati hai? Kitaab asli lagti hai? Jadoogarni bohat cute hai?
+## Baad mein
+- [ ] **Demon Rani ka naya model:** us ki larai wale hisse 28 mein.
 
 ## Pichhle hisson se: aap ke khel kar dekhne wale
+- [ ] **Checkpoint A:** aap naya sheher, ghar, toofan aur jadoo khelen. Agents ka kaam is ke liye nahi rukega.
+- [ ] **Checkpoint B:** aap khelen: har mausam par rukne ka dil karta hai? Rani door se darati hai? Kitaab asli lagti hai? Jadoogarni bohat cute hai?
 - [ ] **Checkpoint D:** aap khelen: pani zinda aur khoobsurat hai? Khet bare lagte hain? Pul par khare ho kar hawa ka jadoo kaisa lagta hai?
 - [ ] **Sheher aur zinda ghar:** aap khelen: sheher dilkash hai? Ghar aise lagte hain jaise koi rehta ho?
 - [ ] **Toofan aur dhund:** aap khelen (`G`): toofan mazedar hai? Dhund khoobsurat hai?

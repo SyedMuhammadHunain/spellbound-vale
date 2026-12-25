@@ -1,49 +1,41 @@
-# Plan: Zinda aasman, jadoo ki kitaab, cute jadoogarni (V3, hisse 18 se 20)
+# Plan: Andhera jangal aur Demon Raja (V3, hisse 24 aur 25)
 
-Source specs: `SPEC-living-sky.md`, `SPEC-spell-book.md`, `SPEC-little-witch.md`. Aap ne 2026-12-24 ko haan keh di. Demon Rani ki larai ka plan baad mein banega; yahan sirf us ka door wala khaka hai.
+Source specs: `SPEC-dark-forest.md`, `SPEC-demon-raja.md`. Hisse 18–23 ban chuke aur push ho chuke hain.
 
-**Tarteeb:** hissa 15–17 jorna → teen Opus agents aik saath, har aik apni copy mein → main sab jor kar check karunga. Har kaam mein: pehle test, phir code, saare tests aur build, tasveer, alag commit.
+**Tarteeb:** pehle mushkil cheezein azmana → do agents aik saath (jangal, Raja), har aik apni copy mein → main jor kar check karunga. Har kaam mein: pehle test, phir code, saare tests aur build, tasveer, alag commit.
 
 ## Phase 0: Bunyad (main khud)
-- [x] **1. Sheher aur zinda ghar jorna.** Dono ka code khud parhna; sheher ke gharon ko bhi zinda karna. Check: saare tests, build, tasveerein.
-- [x] **2. Toofan aur naye jadoo jorna.** Dono ne 9 aik jaisi files badli hain, is liye aik aik kar ke. Check: saare tests; 20 waqt aur mausam; 9 jadoo dono view mein. Pehle: 1
-- [x] **3. Raftaar.** Sheher mein paanch dhamake: 27–29 se 36–41 FPS ho gaye. Dhund aur sheher aik saath 45+. Na mile to aap se poochunga. Pehle: 2
+- [ ] **1. Raftaar ka imtihan.** 35 m ke darakht aur dhund shumal-mashriq ke jangal mein. Check: dono view, din aur raat, 45+ FPS. Sheher ki chhatein bhi 43 se 45+ par. Files: `dark-trees.js` (nayi), `forest.js`, `forest-view.js`
+- [ ] **2. Jagah aur larai ka rasta.** Qile ki hamwar zameen; larai ghere ke bahar bhi chale. Check: purana ghera bilkul pehle jaisa. Files: `ground.js`, `dark-forest.js` (nayi), `combat.js`, `creatures.js`. Pehle: 1
 
-**Checkpoint A:** aap naya sheher, ghar, toofan aur jadoo khelen. Agents ka kaam is ke liye nahi rukega.
+## Phase 1A: Jangal (agent 1)
+- [ ] **3. Jangal ka roop.** Jarein, kaai, kaante, chamakte mushroom, andhera, jhapakti aankhein, kawway, qile par toofani badal. Check: din mein bhi andhera, magar khela ja sake; sab kuch katay aur jalay; jhaaru par badal narmi se darwaze par utaare. Pehle: 2
+- [ ] **4. Kala qila.** Pul, darwaza, sehan, 4 tower, takht ka hall. Check: sab toot-ta aur heal hota hai; hall larai se pehle khud theek ho. Files: `castle.js` (nayi), `building-parts.js`. Pehle: 2
+- [ ] **5. Shadow knight.** Do hamle aur dhaal. Check: har hamle se pehle ishara; 9 jadoo ka apna asar. Files: `creatures.js`, `creature-shapes.js`. Pehle: 2
+- [ ] **6. Raste ke dushman.** Chhote groh jo paas aane par jaagen; girne par aakhri pur-sukoon jagah se dobara. Check: larai mein 35+ FPS. Pehle: 3, 5
+- [ ] **7. Quest 6 aur do raaz.** Rolf, teen jamni aag (baraf, hawa, larai), darwaza; safed hiran aur gumshuda panna. Check: Edwin se khule darwaze tak browser mein poora, reload ke baad wahin se. Files: `quests.js`, `story.js`, `secrets.js`. Pehle: 4, 6
 
-## Phase 1A: Zinda aasman (agent 1)
-- [x] **4. Taare aur kehkashan.** 4 qisam ke taare, ghoomti kehkashan. Check: raat ki tasveer, raftaar. Files: `sky.js`. Pehle: 3
-- [x] **5. Rani ka khaka.** Hamesha paharon ke peeche: seengh, tairta diamond, kandhe, saans, sar ka murna. Jism pehle code se. Check: test ke chehra kabhi na khule; dunya ke kinare tak ur kar bhi utna hi door. Files: `far-shape.js` (nayi), `sky.js`. Pehle: 4
-- [x] **6. Tootte taare aur meteors.** Waqt aur raasta test mein; roshni zameen aur jheel par. Files: `sky-events.js` (nayi), `strokes.js`. Pehle: 4
-- [x] **7. Indradhanush aur rangeen roshniyan.** Barish ke baad din mein, barf ke baad saaf raat mein; jadoo par lehrayen. Pehle: 6
-- [x] **8. Subah, din, dhund, toofan.** Kirnein, os, badalon ke saaye, barf ki chamak, sooraj ka halqa. Files: `ground-shader.js`, `plants.js`, `sky.js`. Pehle: 4
-- [x] **9. Jugnu, lantern, chamakte phool.** Larki ko jawab dein. Files: `fireflies.js`, `sky-lanterns.js` (nayi). Check: 20 mix, koi do aik jaise nahi. Pehle: 8
-
-## Phase 1B: Jadoo ki kitaab (agent 2)
-- [x] **10. English aur settings.** Saare lafz `words.js` mein, `settings.js` yaad rakhe; screen se models ke naam hatein, `LICENSE.txt` poori rahe. Check: koi Roman Urdu lafz na bache. Pehle: 3
-- [x] **11. Kitaab.** Khulna, panne palatna, 4 panne, `Esc`, ruki hui dunya. Check: sirf keyboard se bhi poori chale. Files: `book.js` (nayi), `main.js`, `index.html`. Pehle: 10
-- [x] **12. 9 naye icons aur khel ki screen.** Parchment aur sunehra andaz, chuna hua zinda. Check: barf, din aur raat par saaf. Files: `icons.js`, `menu.js`, `style.css`. Pehle: 10
-
-## Phase 1C: Cute jadoogarni aur models (agent 3)
-- [x] **13. Models ki talash.** Jadoogarni aur Demon Rani, aur kitaab ke packs; naam, source, license, size. **Yahan aap ki download wali "hn" chahiye.** Kisi ka intezar nahi, Phase 0 ke saath shuru.
-- [x] **14. Wand.** Bal khati lakri, sunehri bail, rang badalta crystal, dono view. Files: `wand.js`. Pehle: 3
-- [ ] **15. Tasveerein game ke andar.** Jadoogarni ke 2–3 (abhi wali nayi shakal mein bhi) aur Rani ke 2–3. **Yahan aap chunenge.** Pehle: 13
-- [ ] **16. Nayi jadoogarni.** Jism, kapre, topi, jhaaru, haath, aankhon ki oonchai. Check: kuch aar paar na nikle; raftaar aur jadoo wahi. Files: `girl.js`, `girl-clothes.js`, `girl-moves.js`. Pehle: 15
-- [ ] **17. Reactions.** 8 taasurat aur 9 reactions; koi bhi key foran roke. Files: `reactions.js` (nayi), `face.js`. Pehle: 16
+## Phase 1B: Demon Raja (agent 2, pehle aik khali maidan mein)
+- [ ] **8. Raja ka jism.** Computer par maujood muft jism aur harkatein; zirah, seeng, taj, chadar, talwar hamari. Check: har taraf se tasveer, kuch aar paar na ho, har tukra toote. Files: `raja-shape.js` (nayi). Pehle: 2
+- [ ] **9. Pehla form.** Talwar ke 3 waar, kali aag ki lakeerein, 8 teer; oopar jaan ki sunehri patti. Check: bina ishare koi chot nahi. Files: `raja.js` (nayi). Pehle: 8
+- [ ] **10. Doosra form.** Aadhi jaan par zirah phatay, chhat urray; girta sitara aur kala suraj. Check: toota seeng aur tooti talwar us ke hamle kamzor karein; mouse se jeeta ja sake. Pehle: 9
+- [ ] **11. Entrance aur aakhri waar.** Mashaalein, do jumlay, phir waqt rukna aur hazaar tukre, paharon ke peeche laal roshni. Check: koi bhi key entrance chhor de; chamak ki hadd test mein. Files: `raja-scenes.js` (nayi). Pehle: 10
+- [ ] **12. Black Flame (`0`).** Aag ka dragon, apna scene, icon aur pose. Panje ka ishara sirf tab rakhunga jab purane ishare kharab na hon, warna `0` aur khuli hatheli. Files: `black-flame.js` (nayi), `gestures.js`. Pehle: 2
 
 ## Phase 2: Jorna (main khud)
-- [ ] **18. Chuna hua Rani model khake mein.** Halka roop, wohi seengh aur diamond. Pehle: 5, 15
-- [ ] **19. Sab aik saath.** Aasman → kitaab → jadoogarni; saare tests, build, 1080p par dono view, sirf localhost, docs update. Pehle: sab
+- [ ] **13. Raja qile mein.** Hall ke darwaze se larai, jeet ke baad halka jangal, sheher ki lanterns, Edwin ki baat, kitaab se dobara larai. Pehle: 7, 11, 12
+- [ ] **14. Sab aik saath.** Poori kahani browser mein, saare tests, build, raftaar, sirf localhost, docs. Pehle: 13
 
-**Checkpoint B:** aap khelen: har mausam par rukne ka dil karta hai? Rani door se darati hai? Kitaab asli lagti hai? Jadoogarni bohat cute hai?
+**Checkpoint 1 (kaam 1 ke baad):** 45 FPS na mile to ruk kar aap se poochunga.
+**Checkpoint 2 (aakhir):** aap khelen: jangal darauna aur khoobsurat hai? Raja mushkil magar insaf wala hai? Ishare webcam se chalte hain?
 
 ## Khatre
-- **Models:** itne achay aur muft shayad na milein. Tab jadoogarni abhi wali larki se banegi, aur Rani ka door wala jism code se.
-- **Taasurat:** abhi ke chehre mein sirf palak, munh aur muskurahat hai. Baqi banana 16 aur 17 ka sab se mushkil hissa hai.
-- **Raftaar:** sheher, dhund, naya aasman aur Rani aik saath. 45 se neeche jaye to pehle door ki cheezein sada karunga, phir aap se poochunga.
-- **Takrao:** teenon agents `main.js` chhuenge, is liye wahan kam se kam likhenge.
+- **Raftaar:** bare darakht, dhund aur larai aik saath sab se bhari hain, is liye yeh pehla kaam hai.
+- **Raja ka roop:** muft jism sada hai, sari shaan zirah se aayegi. Tasveer achi na lage to behtar model dhoond kar aap se poochunga.
+- **Webcam:** main sirf nakli haath se test kar sakta hoon. Asli haath se check aap karenge.
 
 ## "Shuru karo" ka matlab haan hoga
-- is plan, V3 ke naqshe aur specs, 3 naye Opus agents, aur specs aur plan ke commit par
-- `tasks/plan.md` aur `tasks/todo.md` mein hissa 14 ke bane hue plan ki jagah yeh rakhne par; aap ke khule checks mehfooz rahenge
-- **Is mein shamil nahi:** koi download, model ka chunao, aur push. In par alag se poochunga.
+- dono spec, yeh plan, do agents, aur specs aur plan ke commit par
+- `tasks/plan.md` aur `tasks/todo.md` mein yeh plan rakhne par; aap ke khule checks mehfooz rahenge
+- Demon Rani ka naya model (purana kaam 18) us ki larai wale hisse 28 mein le jane par
+- **Is mein shamil nahi:** koi download, aur push
