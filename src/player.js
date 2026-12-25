@@ -148,6 +148,12 @@ export function createPlayer(camera, physics) {
     // How far down she is, or null while she stands
     get fall() { return this.isUp ? null : { body, rise }; },
 
+    // Something draws her: so many metres further, whatever her keys say.
+    drift(dx, dz, dt) {
+      if (!this.isUp) return;
+      if (flight.isFlying) eyes.y += walker.fly(move.set(dx, 0, dz).divideScalar(dt), dt).moved.y;
+      else walker.move(dx, dz, dt);
+    },
     // A quick leap to where she runs or flies, else backwards. Returns whether she could.
     leap() {
       if (!this.isUp || leapAge < LEAP.again) return false;

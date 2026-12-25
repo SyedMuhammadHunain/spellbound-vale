@@ -191,7 +191,7 @@ const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
 const sceneView = createSceneView(scene, effects, camera.position);
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
-const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.foes.follow(pieces) });
+const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces) });
 let lastCast = -Infinity;
 const caster = createCaster({
   cast(spell) {
@@ -810,4 +810,18 @@ renderer.setAnimationLoop(() => {
 
 if (import.meta.env.DEV) {
   window.game = { combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  // The Demon Raja on open ground, for scripts only: game.raja.start(). The castle will call him in its hall.
+  import('./raja-boss.js').then(({ createRaja }) => {
+    const boss = createRaja({
+      scene, world, effects, fight: combat.fight, scenes, player, forget, say, clock: () => pause.now(),
+      wand: () => magicHand.fingertip.position, girl: () => girl, isCalm: () => view.isCalm,
+    });
+    window.game.raja = Object.assign(boss, {
+      meetHere(options = {}) {
+        const middle = player.feet.clone().add(new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).multiplyScalar(11));
+        middle.y = groundHeight(middle.x, middle.z);
+        return boss.start(combat, { place: { middle, radius: 17, stones: [], endsAt: 34, endsAbove: 30, tidy() {} }, ...options });
+      },
+    });
+  });
 }

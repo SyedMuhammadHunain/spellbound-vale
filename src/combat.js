@@ -170,6 +170,11 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     begin,
     meet,
     get boss() { return boss; },
+    // She has just thrown these: they can hit creatures, and a boss that wants to know.
+    follow(pieces) {
+      foes.follow(pieces);
+      boss?.follow?.(pieces);
+    },
     get round() { return round; },
     // A great danger: little life, or a giant beside her lifts his arms
     get isInDanger() {
