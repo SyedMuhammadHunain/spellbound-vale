@@ -59,7 +59,7 @@ export const BUILDS = {
   long: { girth: 0.76, neck: 1.3, tail: 1.45, legs: 0.82, head: 0.98, wing: 0.92, body: 1.12, horn: 1.15, whiskers: true },
   round: { girth: 1.34, neck: 0.66, tail: 0.68, legs: 0.92, head: 1.36, wing: 0.74, body: 0.86, horn: 0.6 },
   broad: { girth: 1.12, neck: 0.92, tail: 0.95, legs: 1.05, head: 1.04, wing: 1.3, body: 1, horn: 1 },
-  storm: { girth: 1.08, neck: 1.1, tail: 1.18, legs: 1.18, head: 1.12, wing: 1.32, body: 1.02, horn: 1.5, wicked: true },
+  storm: { girth: 1.5, neck: 1.1, tail: 1.18, legs: 1.12, head: 1.48, wing: 1.32, body: 1.02, horn: 1.45, wicked: true },
 };
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -97,6 +97,31 @@ export function frameOf(name) {
     tail: V(0, spine[HIP].y, spine[HIP].z), neck: V(0, neckBase.y - 0.15, neckBase.z - 0.1),
     chest: V(0, chest[1], chest[0] * build.body),
   };
+}
+
+// The place of the body at this many control points along the spine (0: tip of the tail)
+export function spinePoint(frame, at) {
+  const curve = new THREE.CatmullRomCurve3(frame.spine.map((p) => V(0, p.y, p.z)), false, 'centripetal');
+  return curve.getPoint(clamp(at / (frame.spine.length - 1), 0, 1));
+}
+export const spineAtOf = (part, t) => (part === 'tail' ? HIP * (1 - t) : SHOULDERS + t * (SPINE.length - 1 - SHOULDERS));
+
+// Hip, knee, ankle and toe of the four legs, numbered as their bones are
+export function legJoints(frame, pose) {
+  const list = [];
+  for (const spec of LEGS) for (const side of [-1, 1]) list.push(legPlaces(frame, spec, side, pose));
+  return list;
+}
+
+function legPlaces(frame, spec, side, pose) {
+  const push = spec.z === 'front' ? 1 : -1;
+  const places = spec[pose === 'folded' ? 'stand' : 'fly'].map(([x, y, z], i) => V(
+    side * (x * frame.build.girth * (i === 0 ? 1 : 0.95)),
+    pose === 'folded' ? 1.35 + (y - 1.35) * (i === 3 ? 1 : frame.build.legs) : y,
+    push * frame.build.body + (z - push) * frame.build.legs));
+  if (pose === 'folded') places[3].y = 0.07;
+  if (pose === 'folded') places[2].y = Math.max(0.2, places[2].y);
+  return places;
 }
 
 // ---- Putting points and triangles together ----
@@ -277,7 +302,7 @@ function headLoft(buffer, rings, sides, frame, rig, shadeOf, detail) {
 function eye(buffer, frame, side, detail) {
   const s = frame.build.head;
   const wicked = frame.build.wicked;
-  const size = (wicked ? 0.085 : 0.105) * s;
+  const size = (wicked ? 0.11 : 0.105) * s;
   const middle = V(side * 0.33 * s, frame.head.y + 0.12 * s, frame.head.z + 0.55 * s);
   const out = V(side * 0.94, 0.04, 0.34).normalize(); // to the side, so that it does not stare from the front
   const right = new THREE.Vector3().crossVectors(V(0, 1, 0), out).normalize();
@@ -368,16 +393,9 @@ function head(buffer, frame, detail) {
 
 // ---- Legs ----
 function leg(buffer, frame, detail, spec, side, number, pose) {
-  const push = spec.z === 'front' ? 1 : -1;
-  const hipZ = push * frame.build.body;
-  const places = spec[pose === 'folded' ? 'stand' : 'fly'].map(([x, y, z], i) => V(
-    side * (x * frame.build.girth * (i === 0 ? 1 : 0.95)),
-    pose === 'folded' ? 1.35 + (y - 1.35) * (i === 3 ? 1 : frame.build.legs) : y,
-    hipZ + (z - push) * frame.build.legs));
-  if (pose === 'folded') places[3].y = 0.07;
-  if (pose === 'folded') places[2].y = Math.max(0.2, places[2].y);
+  const places = legPlaces(frame, spec, side, pose);
   const [rings, sides] = detail.leg;
-  const thick = lerp(1, frame.build.girth, 0.8);
+  const thick = lerp(1, frame.build.girth, 0.8) * (frame.build.wicked ? 1.22 : 1);
   // the line through hip, knee, ankle and toe, thick at the thigh and fine at the ankle
   const line = curveThrough(places, rings);
   const radiusAt = (t) => {
@@ -432,6 +450,17 @@ function wing(buffer, frame, detail, side, pose) {
   const lines = w.tips.map((tip) => bow(w.wrist, tip, V(0, 0.34, 0.16).multiplyScalar(frame.build.wing)));
   lines.forEach((line, k) => tube(buffer, line, line.map((_, i) => lerp(0.095, 0.012, i / nArm) * thick), Math.max(3, sides - 1), (t) => rig(0.5 + 0.5 * t, [[`finger${k}${s}`, 1]]), k === 0 ? SKIN : HORN, (t) => (k === 0 ? 0.9 : 0.72 + 0.2 * t)));
 
+  if (frame.build.wicked) {
+    lines.forEach((line, k) => {
+      const [before, tip] = [line.at(-2), line.at(-1)];
+      const on = tip.clone().sub(before).normalize();
+      const hook = tip.clone().addScaledVector(on, 0.3).add(V(0, -0.02, 0.1));
+      tube(buffer, [tip, hook, hook.clone().add(V(0, -0.22, 0.14))], [0.06, 0.035, 0.003], 4, () => rig(1, [[`finger${k}${s}`, 1]]), HORN, () => 1.2);
+    });
+    const spur = w.elbow.clone().add(V(side * 0.15, 0.5, -0.45));
+    tube(buffer, [w.elbow, w.elbow.clone().lerp(spur, 0.5).add(V(0, 0.12, 0)), spur], [0.11, 0.06, 0.003], 5, () => rig(0.3, [[`fore${s}`, 1]]), HORN);
+  }
+
   // The skin between two fingers: its outer edge is drawn in between them like a scallop, and it bellies a little.
   const [across, along] = detail.web;
   const web = (lineA, lineB, bonesA, bonesB, spanOf, deep) => {
@@ -446,6 +475,7 @@ function wing(buffer, frame, detail, side, pose) {
         const arch = Math.sin(v * Math.PI);
         p.lerp(w.wrist, arch * deep * u ** 3);
         p.y -= arch * Math.sin(u * Math.PI * 0.8) * 0.16 * frame.build.wing;
+        if (frame.build.wicked && j === along && i % 2) p.lerp(w.wrist, deep * (i % 4 === 1 ? 0.55 : 0.25)); // torn into points
         const bones = [...bonesA.map(([n, q]) => [n, q * (1 - v)]), ...bonesB.map(([n, q]) => [n, q * v])];
         const nearBone = 1 - Math.min(v, 1 - v) * 2;
         return buffer.add(p, rig(spanOf(u), bones), MEMBRANE, lerp(1.14, 0.8, nearBone ** 2) * (0.86 + 0.28 * u) * (u > 0.97 ? 1.18 : 1));
@@ -468,6 +498,7 @@ function wing(buffer, frame, detail, side, pose) {
 
 // name: a build; detail: one of DETAIL; pose: 'open' (flying: wings spread, legs drawn up) or 'folded' (standing).
 // Both poses have the same points in the same order.
+export { surfaceOf, spineSamples };
 export function dragonBody(name, detail, pose = 'open') {
   const frame = frameOf(name);
   const buffer = createBuffer();
