@@ -153,7 +153,7 @@ function lookOf(sleepers, floorAt) {
 // floorAt: what they stand on. isTalking(): somebody is speaking with her. onWon(group).
 export function createGroups({ scene, combat, player, groups, quiet = [], sites = [], structures = [], floorAt = groundHeight, isTalking = () => false, onWon = () => {} }) {
   const list = groups.map((own) => {
-    const stones = treesNear(sites, own);
+    const stones = own.stones ?? treesNear(sites, own); // stones: what the group's arena has of its own
     const sleepers = placesOf(own, stones);
     const group = { ...own, stones, sleepers, isBeaten: false, isArmed: true, isHit: false, away: 0, ...lookOf(sleepers, floorAt) };
     group.target = sleepingTarget(sleepers, floorAt, () => { group.isHit = true; });
@@ -202,7 +202,7 @@ export function createGroups({ scene, combat, player, groups, quiet = [], sites 
         }
         // Who has just been woken sleeps till she has gone and comes anew.
         if (far > group.wakes && group !== awake) group.isArmed = true;
-        const mayWake = !group.isBeaten && group !== awake && !combat.fight.isOn && !isTalking() && feet.y - floorAt(feet.x, feet.z) <= TOO_HIGH;
+        const mayWake = !group.isBeaten && group !== awake && !combat.fight.isOn && !isTalking() && Math.abs(feet.y - floorAt(feet.x, feet.z)) <= TOO_HIGH; // nor from far below a floor in the air
         if (mayWake && (group.isHit || (group.isArmed && far < group.wakes))) wake(group);
         group.isHit = false;
         show(group, !group.isBeaten && group !== awake && far < SEEN_TO);
