@@ -48,7 +48,9 @@
 //     entrance: { long, again, lines, at(age) }, ending: { kind: 'bursts'|'kneels'|'sinks'|'falls', words } (or { during }),
 //     reward: { id, name, about } }
 
-export const REGIONS = [];
+import dragons from './region-dragons.js';
+
+export const REGIONS = [dragons];
 
 // The order of the story. A quest opens when the nearest one before it that is built is done, the first after quest 6.
 export const STORY_ORDER = ['dragons', 'goddess', 'goblin-king', 'beast-people', 'stone-giant', 'mummy-king', 'demon-rani'];

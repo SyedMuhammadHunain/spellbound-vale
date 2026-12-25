@@ -68,7 +68,8 @@ export function createSkyFight({ player, spells, combat, camera, him, isCalm = (
     const now = him();
     return now && player.flightMode === 'broom' ? circleWish(feet, now.at, wish) : null;
   };
-  spells.assist = (origin, direction) => {
+  // without the spells (the kit does not hand them over) there is no help with the aim
+  if (spells) spells.assist = (origin, direction) => {
     const now = him();
     return now ? aimAssist(origin, direction, [now]) : null;
   };
@@ -82,7 +83,7 @@ export function createSkyFight({ player, spells, combat, camera, him, isCalm = (
     },
     end() {
       player.autoFly = null;
-      spells.assist = null;
+      if (spells) spells.assist = null;
       target.removeEventListener?.('mousemove', moved);
       target.removeEventListener?.('mousedown', dart);
       target.removeEventListener?.('contextmenu', noMenu);
