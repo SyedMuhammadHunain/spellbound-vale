@@ -16,7 +16,9 @@ const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // kit: what the content of a region gets, see region-loader.js
 export function createStoneGiantBody(kit) {
-  const { effects, player, view, camera, world } = kit;
+  const { effects, player, camera, world } = kit;
+  // The kit hands no view to a region yet: without it she is not turned to be seen, and nothing stops her view at him.
+  const view = kit.view ?? { isInEyes: false, isCalm: false, blocker: null, toggle() {} };
   const isCalm = () => kit.isCalm?.() ?? view.isCalm;
   const shape = createStoneGiantShape({ add: kit.add, remove() {} }, world.pieceMaterials);
   const home = v(PLACE.x, groundHeight(PLACE.x, PLACE.z), PLACE.z);
@@ -143,7 +145,7 @@ export function createStoneGiantBody(kit) {
 
   // ---- The view of the whole of him, with her on top, while he stands up ----
   function show(b, share) {
-    if (!camera) return;
+    if (!camera || !kit.view) return;
     const angle = fight.side + share * 0.35;
     camera.position.set(b.at.x + Math.sin(angle) * SHOWN.far, b.at.y + SHOWN.high, b.at.z + Math.cos(angle) * SHOWN.far);
     camera.position.y = Math.max(camera.position.y, groundHeight(camera.position.x, camera.position.z) + 3);

@@ -86,3 +86,9 @@ test('she stands at the hut, the hill stands up with her, 16 parts are there for
   }
   content.dispose();
 });
+
+test('the crawler is made of shapes that exist', async () => {
+  const { createShapeGeometry } = await import('../src/shapes.js');
+  const { CRAWLER } = await import('../src/stone-giant-crawler.js');
+  for (const { shape } of CRAWLER.shape.parts) assert.ok(createShapeGeometry(shape).attributes.position.count > 0, shape);
+});

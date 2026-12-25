@@ -45,8 +45,8 @@ export const CRAWLER = {
       part('body', 'box', [0, 0.05, 0], [0, 0, 0], [1.5, 0.55, 1.7], STONE, { core: true }),
       part('body', 'box', [0.1, 0.38, 0.15], [0, 0.5, 0.1], [1, 0.3, 1.1], DARK),
       part('body', 'box', [-0.2, 0.34, -0.45], [0.15, -0.4, 0], [0.6, 0.26, 0.6], STONE),
-      part('body', 'glow-box', [-0.28, 0.02, -0.87], [0, 0, 0], [0.16, 0.08, 0.05], '#ffb23c', { glow: 'eye' }),
-      part('body', 'glow-box', [0.28, 0.02, -0.87], [0, 0, 0], [0.16, 0.08, 0.05], '#ffb23c', { glow: 'eye' }),
+      part('body', 'glow-slit', [-0.28, 0.02, -0.87], [0, 0, 0], [0.16, 0.08, 0.05], '#ffb23c', { glow: 'eye' }),
+      part('body', 'glow-slit', [0.28, 0.02, -0.87], [0, 0, 0], [0.16, 0.08, 0.05], '#ffb23c', { glow: 'eye' }),
       ...LEGS.map(({ name, side }) => part(name, 'box', [side * 0.12, -0.2, 0], [0, 0, side * 0.5], [0.24, 0.5, 0.24], DARK)),
     ],
     pose(creature, { set, time, speed }) {
