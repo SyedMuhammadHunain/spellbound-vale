@@ -2,38 +2,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createPiece, loosen } from '../src/debris.js';
-import { createPhysics } from '../src/physics.js';
+import { createPhysics, stepFor } from '../src/physics.js';
+import { groundHeight } from '../src/ground.js';
 
-// A tree-like heap high in the air: branches, and leaves round them
-function crown(branches, leaves) {
-  const pieces = Array.from({ length: branches + leaves }, (_, i) => {
-    const isLeaf = i >= branches;
-    const position = new THREE.Vector3((i % 12) * 1.5, 30 + Math.floor(i / 144) * 1.5, (Math.floor(i / 12) % 12) * 1.5);
-    const piece = createPiece({ shape: isLeaf ? 'leaf' : 'block', position, scale: new THREE.Vector3(0.5, 0.5, 0.5), color: '#557733' });
-    Object.assign(piece, { leaf: isLeaf, burns: true });
-    return piece;
+// Loose pieces in rows, a little above the ground
+function heap(amount, extra = {}) {
+  const pieces = Array.from({ length: amount }, (_, i) => {
+    const [x, z] = [(i % 10) * 0.8, (Math.floor(i / 10) % 10) * 0.8];
+    const position = new THREE.Vector3(x, groundHeight(x, z) + 1 + Math.floor(i / 100) * 0.8, z);
+    return Object.assign(createPiece({ shape: 'block', position, scale: new THREE.Vector3(0.5, 0.5, 0.5), color: '#557733' }), { burns: true }, extra);
   });
-  return { kind: 'tree', center: new THREE.Vector3(8, 30, 8), pieces, site: {} };
+  return { kind: 'tree', center: new THREE.Vector3(4, groundHeight(4, 4), 4), pieces, site: {} };
 }
 
-function tearAll(branches, leaves) {
-  const tree = crown(branches, leaves);
-  const physics = createPhysics([tree]);
-  for (const piece of tree.pieces) loosen(piece, new THREE.Vector3(0, 1, 0));
-  for (const piece of tree.pieces) piece.isBursting = false;
-  physics.update(1 / 60);
-  return tree.pieces;
-}
-
-test('in a crowd of falling pieces, leaves that are torn off are gone at once, branches fall', () => {
-  const pieces = tearAll(100, 300);
-  const falling = pieces.filter((p) => p.body?.kind === 'moving');
-  assert.equal(falling.filter((p) => !p.leaf).length, 100);
-  assert.ok(falling.length <= 121, `${falling.length}`);
-  assert.ok(pieces.filter((p) => p.leaf && p.state === 'gone').length >= 279);
+test('the steps grow longer only when many pieces move and the pictures are slow', () => {
+  assert.equal(stepFor(50, 1 / 30), 1 / 60);
+  assert.equal(stepFor(150, 1 / 60), 1 / 60);
+  assert.equal(stepFor(150, 1 / 30), 1 / 30);
+  assert.equal(stepFor(350, 1 / 60), 1 / 40);
+  assert.equal(stepFor(450, 1 / 60), 1 / 30);
 });
 
-test('while few pieces are falling, every leaf falls', () => {
-  const pieces = tearAll(10, 90);
-  assert.ok(pieces.every((p) => p.body.kind === 'moving'));
+test('with long steps the pieces still come to rest on the ground, not in it', () => {
+  const tree = heap(250);
+  const physics = createPhysics([tree]);
+  for (const piece of tree.pieces) loosen(piece, new THREE.Vector3(0, 0, 0));
+  for (let i = 0; i < 300; i++) physics.update(1 / 30);
+  for (const { position, state } of tree.pieces) {
+    assert.ok(position.y > groundHeight(position.x, position.z) + 0.1, `${state} ${position.y - groundHeight(position.x, position.z)}`);
+    assert.equal(state, 'resting');
+  }
+});
+
+test('a flying branch wakes the sleeping trees it comes to, a flying leaf does not', () => {
+  for (const [leaf, wakes] of [[false, true], [true, false]]) {
+    const tree = heap(1, { leaf });
+    let woken = 0;
+    const physics = createPhysics([tree], { wakeNear: () => woken++ });
+    loosen(tree.pieces[0], new THREE.Vector3(6, 3, 0));
+    tree.pieces[0].isBursting = false;
+    for (let i = 0; i < 20; i++) physics.update(1 / 60);
+    assert.equal(woken > 0, wakes, `leaf ${leaf}`);
+  }
 });

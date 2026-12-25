@@ -4,7 +4,7 @@
 // This file gives it a matching body, and writes back where the body went.
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { explode, isGone, loosen, vanish } from './debris.js';
+import { explode, isGone, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
 import { groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
 import { isSoft } from './house-life.js';
@@ -39,9 +39,10 @@ const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
 const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
-const LEAVES_GO = +(process.env.LG ?? 120);
-const CROWD = +(process.env.C ?? 120); // from so many pieces in motion on, steps are longer, what is calm sleeps at once and torn-off leaves are gone, or the picture stutters
-const stepFor = (awake) => (awake > CROWD + 100 ? 1 / 30 : awake > CROWD ? 1 / 40 : STEP);
+const BUSY = 100; // moving pieces; with more of them and slow pictures, one long step for each picture
+const SLOW = 1 / 45; // seconds; a picture that takes longer is slow
+const CROWD = 300; // from so many pieces in motion on, steps are longer and what is calm sleeps at once, or the picture stutters
+export const stepFor = (awake, dt) => (awake > CROWD + 100 || (awake > BUSY && dt > SLOW) ? 1 / 30 : awake > CROWD ? 1 / 40 : STEP);
 const MANY = 300; // pieces moving at once; then the engine works a little less exactly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
@@ -311,12 +312,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       for (const piece of structure.pieces) {
         if (piece.delay > 0) piece.delay -= dt;
         if (piece.state === 'joined' && !piece.part.rigid) addPart(piece.part);
-        let kind = wantedBody(piece);
-        // Nobody can follow one leaf among so many, and a burning forest tears off hundreds.
-        if (kind === 'moving' && piece.leaf && moving.size >= LEAVES_GO && (process.env.KB ? !piece.burning : true) && !(piece.frozen > 0) && (!piece.body || piece.body.kind === 'fixed')) {
-          vanish(piece);
-          kind = 'none';
-        }
+        const kind = wantedBody(piece);
         if (piece.body?.kind !== kind) {
           removeBody(piece);
           addBody(piece, kind, structure);
@@ -617,7 +613,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       awake += 1;
       if (body.isLifted) stopRiding(body);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
-      if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
+      if (!piece.leaf && body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       burstIce(piece, noticeHit(rigid, body.before, []));
       const share = float(rigid, piece, to.position);
       slowInWater(body, to.position, share);
@@ -825,7 +821,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
     update(dt) {
       prepare(dt);
-      tick = stepFor(awake);
+      tick = stepFor(awake, dt);
       unspent = Math.min(unspent + dt, tick * MOST_STEPS);
       while (unspent >= tick) {
         step();
