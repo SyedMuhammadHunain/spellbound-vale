@@ -18,7 +18,7 @@ function shapeOf(name) {
 }
 
 // Many pieces as one geometry, around a middle. Their colours are in the corners.
-function joinPieces(pieces, middle) {
+export function joinPieces(pieces, middle) {
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
   const size = new THREE.Vector3();

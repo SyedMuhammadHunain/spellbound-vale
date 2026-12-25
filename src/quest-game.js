@@ -6,6 +6,7 @@ import { groundHeight, waterAt } from './ground.js';
 import { LOOKS, PIMS_HAT } from './people-looks.js';
 import { createPurpleFlamesView } from './purple-flames-view.js';
 import { RING } from './quest-places.js';
+import { REGIONS } from './region-list.js';
 import { askTwice } from './quest-pages.js';
 import { createQuestThings } from './quest-things.js';
 import { createQuestThingsView } from './quest-things-view.js';
@@ -22,7 +23,7 @@ import { createWhiteDeer, createWhiteDeerView } from './white-deer.js';
 
 // meet, isFighting: see combat.js. isFrozenAt: see spells.js. lanterns: see sky-lanterns.js
 // openGate(isAtOnce), closeGate(): of the castle. fightRaja(): starts the fight with him once more
-export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {} }) {
+export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {}, regionPlace = () => null }) {
   const quests = createQuests(createSave(store));
   const things = createQuestThings({
     sites: world.buildingSites, haveOf: quests.haveOf,
@@ -61,11 +62,19 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     wearsHat = has;
   }
 
+  // Of the regions, see region-list.js: where their people are while the region is away,
+  // and where an event or a boss is: what the loaded content says, else what the file says.
+  const regionPerson = (id) => REGIONS.find((region) => region.people?.[id])?.people[id].at;
+  function placeOfRegion(event) {
+    const region = REGIONS.find(({ id }) => id === quests.goal().quest);
+    return region && (regionPlace(event, player.feet) ?? region.quest.places?.[event] ?? region);
+  }
+
   // Where the golden light stands
   const spot = new THREE.Vector3();
   function goalPlace(goal) {
     if (!goal || talk.shown) return null;
-    const at = goal.person ? people.by[goal.person] : goal.event === 'ring' ? RING : goal.event ? dark.placeOf(goal.event, player.feet) ?? things.placeOf(goal.event, player.feet) : goal.at;
+    const at = goal.person ? people.by[goal.person] ?? regionPerson(goal.person) : goal.event === 'ring' ? RING : goal.event ? placeOfRegion(goal.event) ?? dark.placeOf(goal.event, player.feet) ?? things.placeOf(goal.event, player.feet) : goal.boss ? placeOfRegion(goal.boss) : goal.at;
     return at && spot.set(at.x, at.y ?? groundHeight(at.x, at.z), at.z);
   }
 
