@@ -80,6 +80,7 @@
 //   wave(at, { pace, far, reach, life }) a ring that runs over the floor; she leaps over it
 //   shoot({ at, velocity, reach, life, lasts, gravity, back, color, size })
 //     something that flies. She can burn, cut, freeze, lift and throw it back (back: life it then takes from him)
+//     It is drawn as a ball of light; isHidden: your shape draws it from b.shots. land(shot, b): it has come down (a meteor)
 //   add({ update(dt, hazard, b, her), warn(marks, b) })  anything that goes on after the attack; true from update ends it.
 //     With at, r and hit(spell, hazard, b, point) her spells find it too (ice makes the sand firm, slash cuts a bandage)
 //   slow(share)                          in this picture she goes only this share of her pace (0: held); ask each picture
