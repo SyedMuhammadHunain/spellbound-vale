@@ -43,7 +43,7 @@ import { createHint } from './hint.js';
 import { createBook } from './book.js';
 import { createPause } from './pause.js';
 import { createSettings, lookSpeed } from './settings.js';
-import { HINTS, SKY_NAMES, REWARD } from './words.js';
+import { FIGHT, HINTS, SKY_NAMES, REWARD } from './words.js';
 import { handSign } from './icons.js';
 import { LOOKS } from './crop-looks.js';
 import { createThunder, darkness } from './storm.js';
@@ -53,6 +53,7 @@ import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
 import { createCombat } from './combat.js';
 import { LANDING } from './dark-forest.js';
+import { HALL } from './dark-places.js';
 import { createDarkGroups } from './dark-groups.js';
 import { createRaja } from './raja-boss.js';
 import { looks } from './trees.js';
@@ -287,7 +288,7 @@ book.write('spells', { has: hasSpell });
 
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
   meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns,
-  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), closeGate() {
+  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), fightRaja: () => fightRaja(), closeGate() {
     world.castle.gate.close();
     // Not shut in: she stands before the gate again
     if (Math.hypot(player.feet.x - CASTLE.x, player.feet.z - CASTLE.z) < CASTLE.r) player.feet.set(LANDING.x, groundHeight(LANDING.x, LANDING.z), LANDING.z);
@@ -323,7 +324,21 @@ const raja = createRaja({
   clock: () => pause.now(), wand: () => magicHand.fingertip.position, girl: () => girl, isCalm: () => view.isCalm,
   kept: () => story.quests.story.raja, keep: (record) => story.quests.keep('raja', record),
 });
-const enterHall = { onWon() {} }; // the story hangs what follows on this
+const enterHall = {
+  onWon() {
+    story.quests.happened('raja');
+    unlock('flame');
+  },
+};
+if (raja.isBeaten) enterHall.onWon(); // the page was closed just as he fell
+// Once more, from the book: she stands inside the doors of his hall.
+function fightRaja() {
+  const before = player.feet.clone();
+  player.feet.set(HALL.x, groundHeight(HALL.x, HALL.doors.z) + 0.05, HALL.doors.z - 3);
+  if (raja.enter(enterHall)) return player.lookTo(0);
+  player.feet.copy(before);
+  hint.say(FIGHT.busy, 3);
+}
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
 const things = [story.talk, combat.stone, story.flame];

@@ -47,10 +47,10 @@ export const FIGHT = {
   won: 'Quiet again. The stone waits for you.',
   wonAll: 'You have beaten all that slept here!',
   left: 'They go back to sleep.',
+  busy: 'Not now. First come out of this fight.',
   fallen: 'You stand up again in a moment',
 };
 
-// What the line says after the keys for time and weather
 export const RAJA = {
   name: 'The Demon Raja',
   lines: ['You have walked a long way to kneel.', 'My night has no morning, little witch.'],
@@ -58,6 +58,8 @@ export const RAJA = {
   laughs: 'Ha ha ha! Good! Then see me without my walls.',
   falls: 'The morning... so it found me.',
 };
+
+// What the line says after the keys for time and weather
 export const SKY_NAMES = {
   morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night',
   clear: 'Clear sky', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', fog: 'Fog',
@@ -83,7 +85,7 @@ export const BOOK = {
       ['F', 'Fly, then the broom, then land'], ['W', 'Go where you look'], ['Shift', 'Faster'],
     ]],
     magic: ['Magic', [
-      ['1 – 9', 'Choose a spell, or turn the mouse wheel'], ['Click Space', 'Cast it'], ['Tab', 'Free the mouse to pick a spell'],
+      ['1 – 9 0', 'Choose a spell, or turn the mouse wheel'], ['Click Space', 'Cast it'], ['Tab', 'Free the mouse to pick a spell'],
     ]],
     world: ['The world', [
       ['E', 'Talk, or touch what is near you'], ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'],

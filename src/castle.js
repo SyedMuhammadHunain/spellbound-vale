@@ -39,7 +39,7 @@ const LEVEL = groundHeight(CASTLE.x, CASTLE.z);
 const BACK = HALL.z - HALL.long / 2 - part.HALL_DEEP / 2; // the middle of the hall's back wall, which is also the outer one
 const FRONT = HALL.doors.z + part.HALL_DEEP / 2;
 const SIDE = HALL.wide / 2 + part.HALL_DEEP / 2; // from the middle of the hall to the middle of its side walls
-const DOOR_HALF = 3.2;
+export const DOOR_HALF = 3.2;
 
 // The outer wall goes through these corners, seen from the yard: the gate, then round by the right.
 const CORNERS = [[-18, GATE.z], [18, GATE.z], [28, -348], [28, -382], [18, BACK], [-18, BACK], [-28, -382], [-28, -348]].map(([x, z]) => ({ x: X + x, z }));

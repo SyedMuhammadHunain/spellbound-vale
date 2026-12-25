@@ -59,7 +59,7 @@ const way = new THREE.Vector3();
 export const aheadOf = (facing, out = new THREE.Vector3()) => out.set(-Math.sin(facing), 0, -Math.cos(facing));
 
 // arena: { middle, radius, stones, box, blocked }. box: walls that he and his magic stay inside: { x0, x1, z0, z1 }.
-// blocked(a, b): whether something stands between two places. Both may be left out. fight: see fight.js. random: from 0 to 1. tell(what, more) for pictures.
+// door: { x, half }, the open doors in the wall z1. blocked(a, b): whether something stands between two places. Both may be left out. fight: see fight.js. random: from 0 to 1. tell(what, more) for pictures.
 // losses: fights that she has lost to him.
 export function createRaja({ arena, fight, floorAt, random = Math.random, tell = () => {}, losses = 0 }) {
   const soft = losses >= 3 ? SOFT : 1;
@@ -260,6 +260,8 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
     return place;
   };
   const isOutside = ({ x, z }) => Boolean(arena.box) && (x < arena.box.x0 || x > arena.box.x1 || z < arena.box.z0 || z > arena.box.z1);
+  // His arrows fly out through the open doors.
+  const isInDoors = ({ x, z }) => Boolean(arena.door) && z > arena.box.z1 && (z > arena.box.z1 + 2 || Math.abs(x - arena.door.x) < arena.door.half);
   const isBlocked = (a, b) => Boolean(arena.blocked?.(a, b));
   // How far a line runs before a wall or a pillar ends it
   function freeLength(start, ahead, long) {
@@ -444,7 +446,7 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
       }
       way.copy(arrow.at);
       arrow.at.addScaledVector(arrow.velocity, dt);
-      if (isOutside(arrow.at) || (!arrow.isSent && isBlocked(way, arrow.at))) {
+      if ((isOutside(arrow.at) && !isInDoors(arrow.at)) || (!arrow.isSent && isBlocked(way, arrow.at))) {
         raja.endArrow(arrow);
         continue;
       }
@@ -529,7 +531,7 @@ export function createRaja({ arena, fight, floorAt, random = Math.random, tell =
         walk(dt, her, name === 'cuts' ? NEAR : raja.form === 2 ? 8.5 : 8);
         look(dt, her, 3);
         waits -= dt;
-        if (name === 'cuts' && gap > 9 && raja.age > 3.5) next += 1; // she keeps away from his sword
+        if (name === 'cuts' && gap > NEAR + 2.5 && raja.age > 3.5) next += 1; // she keeps away from his sword, or stands outside the doors
         else if (waits <= 0 && (name !== 'cuts' || gap < NEAR + 2.5) && fight.isOn) {
           inARow = 0;
           announce(her, name);

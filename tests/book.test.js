@@ -42,7 +42,7 @@ test('every spell is on its page with icon, name, text, key and a drawing of its
 
 test('every key of the game is explained', () => {
   const html = both('controls');
-  for (const key of ['W', 'A', 'S', 'D', 'Shift', 'C', 'E', 'F', 'V', 'T', 'G', 'Tab', 'Esc', 'Space', 'Click', '1', '9']) assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
+  for (const key of ['W', 'A', 'S', 'D', 'Shift', 'C', 'E', 'F', 'V', 'T', 'G', 'Tab', 'Esc', 'Space', 'Click', '1', '9', '0']) assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
 });
 
 test('every setting can be changed, and all can be set back', () => {

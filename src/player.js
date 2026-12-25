@@ -216,6 +216,11 @@ export function createPlayer(camera, physics) {
       facing += rest * (1 - Math.exp(-dt * TURN_PACE));
     },
 
+    // Somebody has brought her to a new place: she looks straight ahead that way.
+    lookTo(newYaw) {
+      yaw = facing = newYaw;
+      pitch = 0;
+    },
     look(dx, dy) {
       yaw -= dx * LOOK_SPEED;
       pitch = THREE.MathUtils.clamp(pitch - dy * LOOK_SPEED, -1.4, 1.4);

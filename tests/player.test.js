@@ -357,3 +357,10 @@ test('knocked over in the stream, she is carried along', () => {
   play(1.2);
   assert.ok(gone() > 0.6, `${gone()} m`);
 });
+
+test('brought to a new place, she looks straight ahead the way she is told', () => {
+  const { player, lookTo } = createGame();
+  lookTo(2, 0.6);
+  player.lookTo(0);
+  assert.deepEqual([player.yaw, player.pitch, player.facing], [0, 0, 0]);
+});

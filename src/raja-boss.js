@@ -10,6 +10,7 @@ import { HALL } from './dark-places.js';
 import { collapse, createPiece, freeze, loosen, vanish } from './debris.js';
 import { CASTLE, groundHeight } from './ground.js';
 import { BLACK_FIRE, COLD, createRajaMagic, createSeat, GOLD, WARNING } from './raja-magic.js';
+import { DOOR_HALF } from './castle.js';
 import { EAVES } from './castle-shapes.js';
 import { createEntrance, createLastBlow, END, PURPLE_STOP } from './raja-scenes.js';
 import { createRajaShape, loadRaja } from './raja-shape.js';
@@ -111,7 +112,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
   function enter({ onWon = () => {} } = {}) {
     const inHall = world.castle.hall;
     const here = {
-      middle: new THREE.Vector3(HALL.x, LEVEL, HALL.z), radius: 20, endsAt: 26, endsAbove: 14, stones: [], box: BOX,
+      middle: new THREE.Vector3(HALL.x, LEVEL, HALL.z), radius: 20, endsAt: 26, endsAbove: 14, stones: [], box: BOX, door: { x: HALL.x, half: DOOR_HALF },
       blocked: (a, b) => here.stones.some((s) => crosses(a, b, s)),
       tidy() { inHall.mend(); },
     };

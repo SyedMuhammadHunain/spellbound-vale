@@ -292,3 +292,20 @@ test('the falling star comes down beside her, not on her', () => {
   const apart = Math.hypot(m.raja.star.at.x - m.her.feet.x, m.raja.star.at.z - m.her.feet.z);
   assert.ok(apart > 2 && apart < 3.2, `${apart}`);
 });
+
+test('she stands just outside the doors: he does not wait for ever, and his arrows fly out to her', () => {
+  for (const out of [6.8, 7.5, 8.5]) {
+    const g = meet({ far: 13 + out - 1.6, arena: (a) => Object.assign(inHall(a), { door: { x: 0, half: 1.6 } }) });
+    let attacks = 0;
+    g.run(40, () => { if (g.raja.state === 'announcing') attacks += 1; });
+    assert.ok(attacks > 0, `${out} m from him`);
+    assert.ok(g.hurts.length > 0, 'his arrows reach her');
+  }
+});
+
+test('beside the doors, behind the wall, his arrows do not reach her', () => {
+  const g = meet({ far: 17, arena: (a) => Object.assign(inHall(a), { door: { x: 0, half: 1.6 } }) });
+  g.her.feet.x = 7;
+  g.run(40);
+  assert.equal(g.hurts.length, 0);
+});
