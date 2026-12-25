@@ -51,6 +51,7 @@ import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
 import { createCombat } from './combat.js';
+import { createDarkGroups } from './dark-groups.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
@@ -291,6 +292,8 @@ const combat = createCombat({
     girl?.reactions.react('dance');
   },
 });
+
+const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, isTalking: () => story.talk.shown !== null });
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
 const things = [story.talk, combat.stone];
@@ -766,6 +769,7 @@ renderer.setAnimationLoop(() => {
   const magicDt = dt * scenes.magic * combat.fight.pace;
   spells.update(dt, now, { world: worldDt, magic: magicDt });
   combat.update(worldDt, dt, { hasCamera, isCalm: view.isCalm });
+  darkGroups.update(worldDt);
   dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
   updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
   physics.update(worldDt);
