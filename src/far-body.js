@@ -9,7 +9,7 @@ import { chance } from './noise.js';
 export const MATTERS = { cloak: 0, hair: 1, gold: 2, gem: 3, horn: 4, armour: 5, skin: 6 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const { lerp, smoothstep } = THREE.MathUtils;
-const HEAD = { y: 0.4, wide: 0.058, high: 0.092, deep: 0.064 };
+export const HEAD = { y: 0.4, wide: 0.058, high: 0.092, deep: 0.064 };
 
 // Only outer sides are drawn, so all must point away from the middle of their ring.
 function pointsInwards({ attributes: { normal } }, rings) {
@@ -24,7 +24,7 @@ function pointsInwards({ attributes: { normal } }, rings) {
 }
 
 // Joins rings of points to a skin. rings: lists of equally many places. loose(share) says how much it sways, from 0 to 1.
-function skin(rings, matter, { loose = () => 0, isOpen = false } = {}) {
+export function skin(rings, matter, { loose = () => 0, isOpen = false } = {}) {
   const sides = rings[0].length;
   const index = [];
   const join = (a, b, c, d) => index.push(a, b, c, b, d, c);
@@ -53,7 +53,7 @@ function mark(geometry, matter, loose = null) {
 }
 
 // A tube along places. thick(share): how thick. flat: less than 1 is a ribbon.
-function tube(places, thick, sides, matter, { flat = 1, steps = 14, ...more } = {}) {
+export function tube(places, thick, sides, matter, { flat = 1, steps = 14, ...more } = {}) {
   const curve = new THREE.CatmullRomCurve3(places.map((p) => V(...p)));
   const rings = Array.from({ length: steps + 1 }, (_, s) => {
     const share = s / steps;
@@ -70,7 +70,7 @@ function tube(places, thick, sides, matter, { flat = 1, steps = 14, ...more } = 
 }
 
 // Flat rings one above the other. levels: [y, half width, half depth, z]
-const stack = (levels, sides, matter, { fold = () => 1, ...more } = {}) => skin(levels.map(([y, wide, deep, z = 0], level) => Array.from({ length: sides }, (_, i) => {
+export const stack = (levels, sides, matter, { fold = () => 1, ...more } = {}) => skin(levels.map(([y, wide, deep, z = 0], level) => Array.from({ length: sides }, (_, i) => {
   const angle = -(i / sides) * Math.PI * 2;
   const out = fold(angle, level / (levels.length - 1));
   return V(Math.sin(angle) * wide * out, y, Math.cos(angle) * deep * out + z);
@@ -105,7 +105,7 @@ export function createBody() {
 }
 
 // A round tower with a broken rim
-function tower(x, z, foot, top, wide, seed) {
+export function tower(x, z, foot, top, wide, seed) {
   const sides = 12;
   const lean = (x > 0 ? 1 : -1) * 0.05;
   const parts = [];
@@ -138,10 +138,10 @@ function lock(side, n, isBlown) {
 const mane = () => stack([[0.508, 0.004, 0.004], [0.5, 0.04, 0.03], [0.468, 0.076, 0.04], [0.42, 0.1, 0.044], [0.37, 0.114, 0.044], [0.32, 0.122, 0.04], [0.26, 0.135, 0.036], [0.18, 0.15, 0.03]].map((level) => [...level, -0.045]), 40, 'hair',
   { fold: (angle, down) => 1 + down * (0.09 * Math.sin(angle * 13 + 1) + 0.06 * Math.sin(angle * 8)), loose: (share) => share * 0.45 });
 
-const HORN = [[0.036, 0.452, 0.004], [0.088, 0.466, 0.0], [0.142, 0.497, -0.012], [0.172, 0.555, -0.016], [0.158, 0.612, -0.012], [0.112, 0.652, -0.004], [0.077, 0.69, 0.004]];
+export const HORN = [[0.036, 0.452, 0.004], [0.088, 0.466, 0.0], [0.142, 0.497, -0.012], [0.172, 0.555, -0.016], [0.158, 0.612, -0.012], [0.112, 0.652, -0.004], [0.077, 0.69, 0.004]];
 const hornCurve = new THREE.CatmullRomCurve3(HORN.map((p) => V(...p)));
 
-function horn(side) {
+export function horn(side) {
   const places = HORN.map(([x, y, z]) => [x * side, y, z]);
   const thick = (share) => 0.03 * (1 - share) ** 0.75 * (1 + 0.09 * Math.sin(share * 70)) + 0.0006; // rings, as on the horn of a ram
   const main = tube(places, thick, 9, 'horn', { steps: 44, loose: (share) => share }); // loose tells the cracks where they are
@@ -160,7 +160,7 @@ function horn(side) {
 }
 
 // Links that hang between two places. They sway most in the middle.
-function chain(from, to, sag, links) {
+export function chain(from, to, sag, links) {
   const parts = [];
   const place = (share) => V(...from).lerp(V(...to), share).add(V(0, -sag * 4 * share * (1 - share), 0.004));
   for (let i = 0; i < links; i++) {
@@ -174,34 +174,38 @@ function chain(from, to, sag, links) {
   return parts;
 }
 
+// One of the pointed plates of the high collar behind her head
+export function collarBlade(side, n) {
+  const lean = side * (0.16 + n * 0.23);
+  const long = 0.17 - n * 0.024;
+  const foot = [side * (0.035 + n * 0.03), 0.285, -0.062];
+  const at = (share) => [foot[0] + Math.sin(lean) * long * share, foot[1] + Math.cos(lean) * long * share, foot[2] - 0.02 * Math.sin(share * 3)];
+  return tube([at(0), at(0.5), at(1)], (share) => 0.02 * Math.sin(Math.min(1, share * 1.3 + 0.35) * 1.57) * (1 - share) ** 0.55 + 0.0005, 6, 'armour', { flat: 0.25, steps: 8 });
+}
+
 // What makes her unlike anyone else: horns, hair, chains, shoulders like broken towers, and a hand.
 // still goes with the body, head with the head.
-export function createOrnaments() {
+export function createOrnaments({ towers = true } = {}) {
   const still = [];
   for (const side of [-1, 1]) {
-    const put = (x, z, foot, top, wide, seed) => still.push(...tower(side * x, z, foot, top, wide, seed + (side > 0 ? 7 : 0)));
+    const put = (x, z, foot, top, wide, seed) => towers && still.push(...tower(side * x, z, foot, top, wide, seed + (side > 0 ? 7 : 0)));
     const more = side > 0 ? 0.012 : 0; // the two shoulders are not alike
     put(0.168, -0.012, 0.28, 0.346 - more, 0.015, 1);
     put(0.2, 0.008, 0.29, 0.404 - more * 2, 0.0195, 2);
     put(0.242, -0.006, 0.28, 0.378 + more * 2, 0.018, 3);
     put(0.276, 0.01, 0.26, 0.325 + more, 0.014, 4);
     put(0.222, 0.03, 0.27, 0.332, 0.0125, 5);
-    // Round plates one over the other, each with a golden rim
-    const plate = (x, y, wide, high, deep) => {
-      still.push(stack([[y + high, 0.002, 0.002], [y + high * 0.93, wide * 0.42, deep * 0.42], [y + high * 0.66, wide * 0.78, deep * 0.78], [y + high * 0.3, wide * 0.97, deep * 0.97], [y, wide, deep]], 18, 'armour').translate(side * x, 0, 0));
-      still.push(stack([[y + 0.004, wide * 1.01, deep * 1.02], [y - 0.002, wide * 1.05, deep * 1.05], [y - 0.007, wide, deep]], 18, 'gold').translate(side * x, 0, 0));
-    };
-    plate(0.262, 0.155, 0.075, 0.08, 0.052);
-    plate(0.248, 0.185, 0.088, 0.09, 0.058);
-    plate(0.224, 0.215, 0.1, 0.094, 0.064);
-    // A high collar of pointed plates stands behind the head.
-    for (let n = 0; n < 4; n++) {
-      const lean = side * (0.16 + n * 0.23);
-      const long = 0.17 - n * 0.024;
-      const foot = [side * (0.035 + n * 0.03), 0.285, -0.062];
-      const at = (share) => [foot[0] + Math.sin(lean) * long * share, foot[1] + Math.cos(lean) * long * share, foot[2] - 0.02 * Math.sin(share * 3)];
-      still.push(tube([at(0), at(0.5), at(1)], (share) => 0.02 * Math.sin(Math.min(1, share * 1.3 + 0.35) * 1.57) * (1 - share) ** 0.55 + 0.0005, 6, 'armour', { flat: 0.25, steps: 8 }));
+    if (towers) {
+      // Round plates one over the other, each with a golden rim
+      const plate = (x, y, wide, high, deep) => {
+        still.push(stack([[y + high, 0.002, 0.002], [y + high * 0.93, wide * 0.42, deep * 0.42], [y + high * 0.66, wide * 0.78, deep * 0.78], [y + high * 0.3, wide * 0.97, deep * 0.97], [y, wide, deep]], 18, 'armour').translate(side * x, 0, 0));
+        still.push(stack([[y + 0.004, wide * 1.01, deep * 1.02], [y - 0.002, wide * 1.05, deep * 1.05], [y - 0.007, wide, deep]], 18, 'gold').translate(side * x, 0, 0));
+      };
+      plate(0.262, 0.155, 0.075, 0.08, 0.052);
+      plate(0.248, 0.185, 0.088, 0.09, 0.058);
+      plate(0.224, 0.215, 0.1, 0.094, 0.064);
     }
+    for (let n = 0; n < 4; n++) still.push(collarBlade(side, n));
   }
   const head = [];
   for (const side of [-1, 1]) {
