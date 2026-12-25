@@ -6,6 +6,7 @@ import { createGoblins } from './goblin-crowd.js';
 import { createGoblinFoes } from './goblin-foes.js';
 import { BOSS } from './goblin-king-boss.js';
 import { stage } from './goblin-king-scenes.js';
+import { createGoblinStory } from './goblin-story.js';
 import { createGoblinMarks } from './goblin-marks.js';
 import { goblinPlaces, MIDDLE, WALL, YARD } from './goblin-places.js';
 import { townSites } from './goblin-town.js';
@@ -17,7 +18,7 @@ const CALM_AFTER = 9; // seconds without any that stands near: the fight is over
 const STAYS = 10; // seconds that the end of the King stays to be looked at
 
 // bosses and say: for the King (kit's boss-world.js). Without them the town is only the town.
-export function createGoblinTown({ scene, structures, effects, combat, fight, player, camera, forget, bosses = null, say = () => {}, places = goblinPlaces() }) {
+export function createGoblinTown({ scene, structures, effects, combat, fight, player, camera, forget, bosses = null, say = () => {}, mayFight = () => true, places = goblinPlaces() }) {
   const crowd = createGoblins({
     places, fight, floorAt: groundHeight,
     tell(what, goblin) {
@@ -76,10 +77,11 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
   // In his yard the King waits. Returns whether this is his hour: then the town only looks on.
   function king(dt, her) {
     if (staysFor > 0 && (staysFor -= dt) <= 0) goHome();
-    if (!bosses || bosses.record(BOSS.id).beaten) return staysFor > 0;
-    const inYard = Math.hypot(her.feet.x - yard.x, her.feet.z - yard.z) < YARD.r - 1.5;
+    if (!bosses) return false;
+    town.isHostile = !bosses.record(BOSS.id).beaten;
     if (bosses.isBusy) return true;
-    if (!inYard) return false;
+    const inYard = Math.hypot(her.feet.x - yard.x, her.feet.z - yard.z) < YARD.r - 1.5;
+    if (!town.isHostile || !mayFight() || !inYard) return staysFor > 0;
     if (isFighting) foe.isAlive = false; // the town's own scuffle ends first
     else bosses.start(BOSS.id, { onWon: won });
     return true;
@@ -119,6 +121,8 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
       marks.update(dt, crowd.goblins, now.camera ?? camera);
     },
     hear(point, radius) { crowd.scare(point, radius + 2); },
+    get isKingBusy() { return Boolean(bosses?.isBusy) || staysFor > 0; },
+    fightAgain: () => bosses?.start(BOSS.id, { onWon: won, again: true }),
     dispose() {
       foe.isAlive = false;
       foes.clear();
@@ -137,6 +141,22 @@ export function* build(kit) {
     scene: { add: (object) => kit.add(object), remove: () => {} },
     structures: kit.structures, effects: kit.effects, combat: kit.combat, fight: kit.fight, player: kit.player, camera: kit.camera, forget: kit.forget,
     bosses: kit.bosses, say: (text, seconds) => kit.say(text, seconds),
+    // The King waits for his part of the story; before it his yard is only a yard.
+    mayFight: () => Boolean(kit.quests.stateOf('goblin-king') !== 'hidden' && kit.quests.stepOf('goblin-king')?.beat),
   });
-  return town;
+  yield;
+  const story = createGoblinStory({ kit, town, floorAt: groundHeight });
+  return {
+    update(dt, now) {
+      town.update(dt, now);
+      story.update(dt);
+    },
+    hear: (point, radius, isBlast) => story.hear(point, radius, isBlast),
+    placeOf: (event, feet) => (event === 'goblin-king' ? { x: MIDDLE.x + YARD.x, z: MIDDLE.z + YARD.z } : story.placeOf(event, feet)),
+    things: story.things,
+    dispose() {
+      story.dispose();
+      town.dispose();
+    },
+  };
 }

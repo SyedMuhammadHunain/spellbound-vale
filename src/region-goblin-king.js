@@ -41,4 +41,45 @@ export default {
   grows: [{ r: 40, soft: 18, trees: 0, stones: 0.2, grass: 0.25, small: 0.25 }],
   air: { r: 45, soft: 60, tint: '#ffc98a', amount: 0.14 },
   far,
+  quest: {
+    steps: [
+      { talk: 'goblin-king-nell', feels: 'sad' },
+      { event: 'goblin-king-thing', count: 3 },
+      { talk: 'goblin-king-snib', feels: 'sad' },
+      { event: 'goblin-king-drum', count: 3 },
+      { near: { x: -407, z: -110, r: 9 } },
+      { beat: 'goblin-king' },
+      { talk: 'goblin-king-nell', feels: 'happy' },
+    ],
+    words: {
+      name: 'Give it back',
+      about: 'The goblins of Clatterburg have carried off a tinker\'s cart, and much more.',
+      waits: 'Somebody camps east of the goblin town and shakes her fist at it.',
+      steps: [
+        { goal: 'Talk to Nell, east of the goblin town', say: ['My cart! My kettle, my tools, my good wheel. Over that wall they went, singing.', 'Three of my things lie near: up a tower, under the great gate, and in a catapult.', 'Would you fetch them?'] },
+        { goal: 'Find Nell\'s things: a tower, the gate, a catapult' },
+        { goal: 'Talk to Snib, the old cook inside the gate', say: ['I cooked for that King nineteen years. Nineteen years of porridge. Not one thank you.', 'His war drums make them brave. Strike all three great drums with your magic.', 'Then half of them will remember they have something else to do.'] },
+        { goal: 'Quiet the three war drums' },
+        { goal: 'Go through the town, to the yard behind the market' },
+        { goal: 'Beat King Gobbo the Magnificent' },
+        { goal: 'Take the cart wheel back to Nell', say: ['My wheel! And the whole town waving behind you. What did you do to them?', 'Queen? If they ask, say you are busy. And see their market; Snib runs it now.'] },
+      ],
+    },
+  },
+  people: {
+    'goblin-king-nell': {
+      name: 'Nell, a travelling tinker', at: { x: -344, z: -103 },
+      chats: { any: ['Count your spoons before you go in there.', 'A goblin will take anything that is not nailed down. Then he takes the nails.'], night: ['They drum all night. I have not slept since Tuesday.'] },
+      look: { body: 'womanPeasant', tall: 1.0, broad: 1.02, skin: '#d59a6c', hairColor: '#8a4a2a', hair: 'plait', hat: ['kerchief', '#2f8a8a'], colors: ['#c0663a', '#f0dcb0', '#4d5c7a', '#7a4a34', '#5a4434'], skirt: ['#3f7f78', 0.7, '#e8c878'], face: { eyes: '#6a5030', lashes: true, mouth: 'smile', freckles: true } },
+    },
+    'goblin-king-snib': {
+      name: 'Snib, the old cook', at: { x: -363, z: -113.4 },
+      chats: { any: ['Porridge. Always porridge. He likes it in the catapult too.', 'Mind the mud. Some of it is supper.'] },
+      look: { body: 'manPeasant', tall: 0.68, broad: 1.1, belly: 0.8, stoop: 0.2, skin: '#8fbf4d', hairColor: '#e8e4d8', hair: 'messy', hat: ['toque', '#fffaf0'], colors: ['#8a4e8c', '#f0dcb0', '#5a4668', '#6a4a38', '#4f3a30'], apron: ['#fff8ea', 0.5, true], head: { nose: 2, wide: 1.1, jaw: 0.3 }, face: { eyes: '#4a6a2a', brow: 1.8, mouth: 'flat', old: true } },
+    },
+  },
+  secrets: {
+    'goblin-king-lost': { x: -403, z: -101, up: 1.1, light: '#ffd27a', name: 'The room of lost things', clue: 'What goes missing in the whole land ends up behind a goblin\'s market.', text: 'Left boots, odd spoons, one key. On a label: "From the lady behind the mountains. Do not polish."', drawing: '<path d="M20 70h60M28 70V40l22-16 22 16v30M42 70V52h16v18"/>' },
+    'goblin-king-drum': { x: -351.3, z: -102.3, up: 1.1, light: '#ff9a5a', name: 'The old drum', clue: 'By a tower at the gate stands a drum that nobody beats any more. Beat it three times.', text: 'Whoever strikes it thrice makes every goblin dance, even the cross ones. Especially the cross ones.', drawing: '<path d="M30 35h40v32H30zM30 35l40 32M70 35L30 67M22 22l20 18M78 22L58 40"/>' },
+  },
 };
