@@ -125,7 +125,7 @@ export function createRaniFight(scene, file, arena) {
       const one = hands[blow.side];
       const falls = b.state === 'attacking';
       // over her head and a little to the side of it, so that her face is still seen past the fingers
-      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 18 + 26 * b.announce));
+      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 11 + 11 * b.announce));
       const s = blow.side === 'l' ? 1 : -1;
       if (!falls) one.at.x += s * 17;
       pose[`hand_${blow.side}`] = Object.assign(one, { curl: falls ? 0.2 : 0.06, fast: falls ? 11 : 2.2, grow: 2.3 });
