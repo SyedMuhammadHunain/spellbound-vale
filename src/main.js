@@ -11,7 +11,7 @@ import { createBroom } from './broom.js';
 import { createGirl } from './girl.js';
 import { createNearMiss } from './near-miss.js';
 import { fallAt } from './falling-water.js';
-import { groundHeight, waterAt, waterHeight } from './ground.js';
+import { CASTLE, groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
 import { createPicture } from './glow.js';
 import { createChimneySmoke } from './chimney-smoke.js';
@@ -52,6 +52,7 @@ import { createVegetables } from './vegetables.js';
 import { createWells } from './wells.js';
 import { createTownLife } from './clock.js';
 import { createCombat } from './combat.js';
+import { LANDING } from './dark-forest.js';
 import { createDarkGroups } from './dark-groups.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
@@ -285,7 +286,11 @@ book.write('spells', { has: hasSpell });
 
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
   meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns,
-  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), closeGate: () => world.castle.gate.close() });
+  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), closeGate() {
+    world.castle.gate.close();
+    // Not shut in: she stands before the gate again
+    if (Math.hypot(player.feet.x - CASTLE.x, player.feet.z - CASTLE.z) < CASTLE.r) player.feet.set(LANDING.x, groundHeight(LANDING.x, LANDING.z), LANDING.z);
+  } });
 
 const hint = createHint();
 const dizzyStars = createDizzyStars(scene);
