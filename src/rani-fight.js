@@ -125,13 +125,14 @@ export function createRaniFight(scene, file, arena) {
       const one = hands[blow.side];
       const falls = b.state === 'attacking';
       // over her head and a little to the side of it, so that her face is still seen past the fingers
-      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 11 + 11 * b.announce));
+      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 16 + 9 * b.announce));
       const s = blow.side === 'l' ? 1 : -1;
       if (!falls) one.at.x += s * 17;
       pose[`hand_${blow.side}`] = Object.assign(one, { curl: falls ? 0.2 : 0.06, fast: falls ? 11 : 2.2, grow: 2.3 });
-      // Raised, she shows the witch her open palm with the fingers in the stars; then it comes down flat.
-      pose[`hand_${blow.side}`].fingers = falls ? null : V(s * 0.3, 1, 0.15);
-      pose[`hand_${blow.side}`].up = falls ? null : V(0, 0.1, -1);
+      // Raised, the witch sees it from the side: the fingers spread and reaching across the sky above her, each
+      // one by itself; then it turns over and comes down flat.
+      pose[`hand_${blow.side}`].fingers = falls ? null : V(-s * 0.92, 0.3, 0.28);
+      pose[`hand_${blow.side}`].up = falls ? null : V(0, 0.35, -1);
     }
     // She lifts both hands, palms up, when she calls her army or turns the world over.
     if (!hand && !isRising && b.state !== 'roaming' && (b.running.includes('army') || b.running.includes('upside'))) {
