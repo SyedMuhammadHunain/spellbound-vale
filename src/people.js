@@ -253,6 +253,12 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
 
   return {
     list, by,
+    // Somebody who is led from outside, see rolf.js: drawn and talked to like the others, moved by nobody here.
+    join(person) {
+      list.push(person);
+      by[person.id] = person;
+      return person;
+    },
 
     // now: { feet, eyes, night, rain, dangers: [{ x, z, r }], isEverywhere: moves all, for tests }
     update(dt, now) {
@@ -262,14 +268,14 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
       findWay();
       for (const person of list) {
         person.isNear = now.isEverywhere || Math.hypot(person.x - now.feet.x, person.z - now.feet.z) < NEAR;
-        if (person.isNear) live(person, dt, now);
+        if (person.isNear && !person.isLed) live(person, dt, now);
       }
     },
 
     // Magic at a place: who is close to it runs, the others look and wonder.
     scare(point, radius) {
       for (const person of list) {
-        if (!person.isNear || person.isInside) continue;
+        if (!person.isNear || person.isInside || person.isLed) continue;
         const far = Math.hypot(point.x - person.x, point.z - person.z);
         if (far < radius + AFRAID) {
           if (person.mode === 'talk') this.listen(null);
@@ -280,7 +286,7 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
     wonder(point, only = null) {
       for (const person of only ? [only] : list) {
         const far = Math.hypot(point.x - person.x, point.z - person.z);
-        if (!person.isNear || far > SEES_MAGIC || person.mode !== 'work' || person.shown > 0) continue;
+        if (!person.isNear || person.isLed || far > SEES_MAGIC || person.mode !== 'work' || person.shown > 0) continue;
         Object.assign(person, { shown: 1.8 + smooth(luck()) * 1.6, shows: { gesture: person.id.length % 2 ? 'cheer' : 'think', mood: 'happy', see: { x: point.x, y: point.y, z: point.z } } });
       }
     },
@@ -299,7 +305,7 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
     listen(id) {
       if (listened && listened.id !== id && listened.mode === 'talk') {
         Object.assign(listened, { mode: listened.looksAt ? 'work' : 'arrive', left: 6, point: null, feels: null });
-        if (listened.does === 'walk') toWork(listened, false); // was on the way somewhere
+        if (listened.does === 'walk' && !listened.isLed) toWork(listened, false); // was on the way somewhere
       }
       listened = id ? by[id] : null;
       if (!listened) return;

@@ -1,4 +1,5 @@
 // The quests: their steps, and what is done of them. Only rules; the words are in story.js.
+import { HALL } from './dark-places.js';
 import { BEHIND, FOREST, RING } from './quest-places.js';
 import { CHATS, QUEST_WORDS } from './story.js';
 
@@ -12,6 +13,7 @@ export const QUESTS = {
   lights: { after: 0, steps: [{ talk: 'sanna', feels: 'sad' }, { event: 'lantern', count: 5 }, { talk: 'sanna', feels: 'happy' }] },
   ring: { after: 2, steps: [{ talk: 'bram' }, { near: RING }, { event: 'ring' }, { talk: 'bram', feels: 'happy' }] },
   mountains: { after: 3, steps: [{ talk: 'edwin' }, { look: BEHIND }, { talk: 'edwin' }, { near: FOREST }] },
+  dark: { after: 5, steps: [{ talk: 'edwin' }, { talk: 'rolf', feels: 'sad' }, { event: 'flame', count: 3 }, { near: { ...HALL.doors, r: 5 } }, { event: 'raja' }, { talk: 'edwin' }] },
 };
 const LOOK_TIME = 1.4; // seconds
 const LOOK_SHARP = 0.94; // the cosine of how far beside it she may look
@@ -84,7 +86,7 @@ export function createQuests(save) {
       const waiting = ids.find((id) => stateOf(id) === 'running' && giverOf(id) === person);
       if (waiting) return { feels: 'sad', pages: [QUEST_WORDS[waiting].waits] };
       const chat = CHATS[person];
-      const isGrateful = ids.some((id) => isDone(id) && giverOf(id) === person);
+      const isGrateful = ids.some((id) => isDone(id) && QUESTS[id].steps.some(({ talk }) => talk === person));
       const pages = (isHomeBroken && chat.broken) || (rain && chat.rain) || (night && chat.night) || (isGrateful && chat.thanks) || chat.any;
       return { pages: [pages[Math.min(pages.length - 1, Math.floor(luck * pages.length))]] };
     },

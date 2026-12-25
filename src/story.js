@@ -10,6 +10,7 @@ export const PEOPLE_NAMES = {
   // the lake
   sanna: 'Sanna, who keeps the lanterns', jorrit: 'Jorrit, the fisher', tove: 'Tove, who smokes fish',
   // the forest and the hill
+  rolf: 'Rolf, who burns charcoal',
   rurik: 'Rurik, the woodcutter', fenna: 'Fenna, who knows herbs', anselm: 'Anselm, who rings the bell', dorte: 'Dorte, who grinds flour',
 };
 
@@ -129,6 +130,36 @@ export const QUEST_WORDS = {
       ] },
     ],
   },
+  dark: {
+    name: 'The dark between the trees',
+    about: 'A castle woke in the great forest. Rolf did not come home from there.',
+    waits: 'Not done yet? Stay near the path, child. And hold on to your hat.',
+    steps: [
+      { goal: 'Old Edwin has not slept since you came back', say: [
+        'You saw the purple light. Good. Now I cannot call it a dream.',
+        'There is a black castle in that forest. Its gate has been shut very long.',
+        'Rolf went in to burn charcoal. His smoke stopped. He did not come back.',
+        'Go in, child. Find Rolf. And if the castle calls, answer politely.',
+      ] },
+      { goal: 'Find Rolf, the charcoal burner, in the forest', say: [
+        'Shh! Not so loud. The trees here repeat things.',
+        'I am Rolf. I was burning charcoal. Then every bird stopped at once.',
+        'Three purple fires woke up. They hold the gate of the castle shut.',
+        'Cold will still one. A great wind will take one. The third has teeth.',
+        'I dare not walk home. May I walk behind you? Quite far behind.',
+      ] },
+      { goal: 'Put out the three purple fires' },
+      { goal: 'The gate is open. Go to the doors of the hall' },
+      { goal: 'Beat the one who waits in the hall' },
+      { goal: 'Tell Edwin what you have seen', say: [
+        'You are back. Sit, before your knees decide it for you.',
+        'A red light behind the mountains? I saw it too. I spilled my tea.',
+        'That was her. She felt her servant fall, and she opened her eyes.',
+        'He was not the only one. Others wait, in the water, the sand, the ice.',
+        'Tonight we light lanterns for you. Tomorrow we worry. In that order.',
+      ] },
+    ],
+  },
 };
 
 // What they say when they need nothing. any: always; the others when it is so.
@@ -206,6 +237,10 @@ export const CHATS = {
   tove: {
     any: ['I smell of smoke, I know. The cats love me.', 'Slow fire, long time. It works for fish, and for people.'],
     broken: ['That was a lot of smoke, even for me.'],
+  },
+  rolf: {
+    any: ['I am right behind you. Very far right behind you.', 'Did that tree just move? Say no, even if it did.'],
+    thanks: ['My own bed! No roots in it. I checked twice.', 'I still burn charcoal. Only by daylight now.'],
   },
   rurik: {
     any: ['I say sorry to every tree. Then I say “timber”.', 'You cut a trunk with one finger? … I need to sit down.'],
