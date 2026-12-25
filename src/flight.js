@@ -36,6 +36,7 @@ const surfaceAt = (x, z) => {
 
 // Or less high over another ground, see realm.js
 export const highest = () => ceilingElsewhere() ?? HIGHEST;
+const PULL_RISE = 4; // metres per second, while the world is upside down
 
 export function createFlight() {
   const velocity = new THREE.Vector3(); // what she has gathered
@@ -90,9 +91,13 @@ export function createFlight() {
       lift = lean = 0;
     },
 
+    // To the ground, softly
+    comeDown() { if (mode !== 'walk') mode = 'land'; },
+
     // wish: where the player wants to go, one long, or zero. height: metres to what is below her.
+    // pulledTo: while the world is upside down, the height that draws her up; else null
     // Returns how fast she moves, and where to.
-    update(dt, { wish, isFast, place, height }) {
+    update(dt, { wish, isFast, place, height, pulledTo = null }) {
       time += dt;
       const { slow, fast, stopTime } = mode === 'broom' ? BROOM : FLY;
       const speed = mode === 'land' ? 0 : isFast ? fast : slow;
@@ -112,6 +117,7 @@ export function createFlight() {
         motion.y += Math.cos(time * 1.9) * 0.13 / (1 + velocity.length());
         if (mode === 'broom') skim(place);
       }
+      if (pulledTo !== null) motion.y = Math.min(PULL_RISE, (pulledTo - place.y) * 0.9) + Math.min(0, velocity.y) * 0.5; // looking down, she can dive a little
       stayInside(place);
       return motion;
     },

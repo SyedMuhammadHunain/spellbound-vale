@@ -162,6 +162,7 @@ test('after ten visits the land is as it was', () => {
   for (let i = 0; i < 10; i++) {
     assert.ok(g.realm.enter(island()));
     g.structures.push(loose(5, 404, 5));
+    g.realm.setPull(i % 2 === 0);
     g.run(1);
     g.realm.leave();
     g.run(1);

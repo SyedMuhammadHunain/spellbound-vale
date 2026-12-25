@@ -60,6 +60,7 @@ export function createPlayer(camera, physics) {
   const leapWay = new THREE.Vector3();
   let leapAge = Infinity; // seconds since the last leap began
   let isHeldDown = false; // she has swooned, and lies until standAt()
+  let pulledTo = null; // while the world is upside down, see realm.js
 
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
@@ -104,7 +105,7 @@ export function createPlayer(camera, physics) {
     const { feet } = walker;
     move.applyEuler(direction.set(pitch, yaw, 0)).normalize();
     const height = flight.mode === 'land' ? physics.heightOver(feet) : 0;
-    const motion = flight.update(dt, { wish: move, isFast: isFast(), place: feet, height });
+    const motion = flight.update(dt, { wish: move, isFast: isFast(), place: feet, height, pulledTo });
     const { moved, isOnGround } = walker.fly(motion, dt);
     eyes.y += moved.y;
     if (dt > 0) flight.touch(moved.divideScalar(dt), isOnGround);
@@ -149,10 +150,17 @@ export function createPlayer(camera, physics) {
 
     get flightMode() { return flight.mode; }, // see flight.js
     get lean() { return flight.lean; }, // to her right, on the broom
-    changeFlight() { if (this.isUp && !cloud.isOn) flight.next(); },
+    changeFlight() { if (this.isUp && !cloud.isOn && pulledTo === null) flight.next(); },
     stopFlight() {
       flight.stop();
       velocity.set(0, 0, 0);
+    },
+    // The world upside down draws her up to this height; null: it is over, and she comes down softly.
+    setPull(height) {
+      if (height !== null && this.isUp) {
+        if (flight.mode === 'walk' || flight.mode === 'land') flight.next();
+      } else if (height === null && pulledTo !== null) flight.comeDown();
+      pulledTo = height;
     },
     get isPushed() { return cloud.isOn; }, // by the storm cloud, see dark-cloud.js
     // How far she is in the fast run, from 0 to 1
@@ -161,7 +169,7 @@ export function createPlayer(camera, physics) {
     changePace() { return (isStrolling = !isStrolling); },
 
     get isUp() { return !body && rise === 1; },
-    get canFall() { return this.isUp && safeFor <= 0; },
+    get canFall() { return this.isUp && safeFor <= 0 && pulledTo === null; },
     // How far down she is, or null while she stands
     get fall() { return this.isUp ? null : { body, rise }; },
 

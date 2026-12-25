@@ -13,6 +13,8 @@ import { createLandBlocks } from './land-blocks.js';
 import { cornersOf } from './shapes.js';
 
 const GRAVITY = -9.81;
+const UP_GRAVITY = 2; // while the world is upside down, see setPull
+const HOVER = 3; // metres under the highest place where rising things slow down
 const STEP = 1 / 60;
 const MOST_STEPS = 2; // per picture; below 30 pictures a second it is slow motion, not a jam
 const DENSITY = { stone: 2.4, wood: 0.6, leaf: 0.15 }; // water is 1
@@ -590,6 +592,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     land.tidy();
   }
 
+  let pulledTo = null;
+
   // Also what has lain still moves again, and does not fall asleep at once.
   function wakeAll() {
     stillTime = 0;
@@ -598,6 +602,14 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       body.rigid.wakeUp();
     }
     for (const part of parts) part.rigid.wakeUp();
+  }
+
+  // Rising things come to a stop under the highest place, and do not go away into the sky.
+  function holdBelow(rigid, y) {
+    if (y < pulledTo - HOVER) return;
+    const { x, y: up, z } = rigid.linvel();
+    const most = Math.max(-1, (pulledTo - y) * 0.6);
+    if (up > most) rigid.setLinvel({ x: x * 0.98, y: most, z: z * 0.98 }, true);
   }
 
   function step() {
@@ -610,6 +622,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     noticePlayerHit();
     if (limp) moveLimp();
     parts.forEach(movePart);
+    if (pulledTo !== null) for (const { rigid } of parts) holdBelow(rigid, rigid.translation().y);
     let fastest = 0;
     const isCrowd = awake > CROWD;
     awake = 0;
@@ -624,6 +637,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       }
       awake += 1;
       if (body.isLifted) stopRiding(body);
+      if (pulledTo !== null) holdBelow(rigid, to.position.y);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (!piece.leaf && !piece.passes && body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       burstIce(piece, noticeHit(rigid, body.before, []));
@@ -830,6 +844,13 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       wakeAll();
       world.step();
     },
+    // The world upside down: loose things rise, up to this height; null: they fall again.
+    setPull(height) {
+      pulledTo = height;
+      world.gravity = { x: 0, y: height === null ? GRAVITY : UP_GRAVITY, z: 0 };
+      wakeAll();
+    },
+
     forget({ pieces }) {
       for (const part of parts) if (part.pieces.some((p) => pieces.includes(p))) breakPart(part);
       pieces.forEach(removeBody);
