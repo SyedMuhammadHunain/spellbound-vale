@@ -1,6 +1,7 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
 import { chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
+import { HOLLOW } from './dark-places.js';
 import { besideFields, cropAt, fieldAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
 import { ringAt, ringDaisiesAt, ringFernsAt } from './ring-place.js';
@@ -74,15 +75,18 @@ export function fineAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, regi
   return smooth(grass * 5) * smooth((region.hills + region.slopes * 0.5) * 1.6 - 0.2);
 }
 
+// Rolf's tree is bare inside, or the leaves hide him
+const inHollow = (x, z) => Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < HOLLOW.r + 1;
+
 export function fernsAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
   const wild = smooth(noise(x / 9, z / 9, 50) * 2.4 - 0.7) * (region.forest * 0.9 + region.slopes * 0.6 + region.wood * 0.35);
-  return smooth(grass * 5) * Math.max(wild, ringFernsAt(x, z));
+  return inHollow(x, z) ? 0 : smooth(grass * 5) * Math.max(wild, ringFernsAt(x, z));
 }
 
 export function bushesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, region)) {
   const edge = 4 * region.forest * (1 - region.forest);
   const wild = 0.2 * (1 - region.stones) + 0.7 * region.wood + 0.4 * region.slopes + 0.7 * edge;
-  return smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
+  return inHollow(x, z) ? 0 : smooth(grass * 5 - 0.5) * smooth(noise(x / 14, z / 14, 51) * 2.6 - 0.9) * Math.min(1, wild);
 }
 
 // Bushes of one kind stand together.
