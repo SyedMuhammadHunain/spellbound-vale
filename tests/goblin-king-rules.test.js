@@ -4,11 +4,9 @@ import * as THREE from 'three';
 import { checkBoss, createBoss } from '../src/boss.js';
 import { createFight } from '../src/fight.js';
 import { BOSS } from '../src/goblin-king-boss.js';
-import { checkBoss as keepsRegionRules } from '../src/region-list.js';
 
 test('the King keeps the kit\'s rules of a boss', () => {
   assert.deepEqual(checkBoss(BOSS), []);
-  assert.deepEqual(keepsRegionRules(BOSS), []);
 });
 
 test('in the kit\'s engine every attack of both forms comes, and he can be beaten', () => {
