@@ -107,6 +107,8 @@ export function createPlayer(camera, physics) {
   function fly(dt) {
     const { feet } = walker;
     move.applyEuler(direction.set(pitch, yaw, 0)).normalize();
+    const own = move.lengthSq() === 0 && api.autoFly?.(feet); // in a sky fight the broom goes by itself, see sky-fight.js
+    if (own) move.copy(own);
     const height = flight.mode === 'land' ? physics.heightOver(feet) : 0;
     const motion = flight.update(dt, { wish: move.multiplyScalar(slow), isFast: isFast(), place: feet, height });
     const { moved, isOnGround } = walker.fly(motion, dt);
@@ -142,7 +144,8 @@ export function createPlayer(camera, physics) {
 
   const isFast = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
 
-  return {
+  const api = {
+    autoFly: null, // (feet) => where to go while no key is pressed, or null
     hand,
     feet: walker.feet,
     eyes,
@@ -308,4 +311,5 @@ export function createPlayer(camera, physics) {
       hand.update(dt, seenHand, isWalking, time);
     },
   };
+  return api;
 }

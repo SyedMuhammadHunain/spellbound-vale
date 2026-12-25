@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { HIGHEST } from '../src/flight.js';
 import { groundHeight, PONDS, VILLAGES } from '../src/ground.js';
-import { BIG, bigAt, TRAIL_PLACES } from '../src/mountains.js';
+import { BIG, bigAt, TOP, TRAIL_PLACES } from '../src/mountains.js';
+import { SECRETS } from '../src/secrets.js';
 import { forestSites } from '../src/forest.js';
 import { pathDistance, PATHS } from '../src/paths.js';
 import { looks } from '../src/trees.js';
@@ -14,19 +15,26 @@ const RUN = 11;
 const DT = 1 / 60;
 const slope = (x, z) => Math.hypot(groundHeight(x + 1, z) - groundHeight(x - 1, z), groundHeight(x, z + 1) - groundHeight(x, z - 1)) / 2;
 
-test('it is about 120 m high, and stands clear of lakes and villages', () => {
+test('it is about 103 m high, and stands clear of lakes and villages', () => {
   const top = groundHeight(BIG.x, BIG.z);
-  assert.ok(top > 112 && top < 132, `${top}`);
+  assert.ok(top > 98 && top < 112, `${top}`);
   assert.equal(bigAt(BIG.x + BIG.r, BIG.z).height, 0);
   for (const { x, z, r } of [...PONDS.filter((p) => !p.level), ...Object.values(VILLAGES)]) assert.ok(Math.hypot(x - BIG.x, z - BIG.z) > BIG.r + r + 20);
 });
 
-test('on the top there is a level place, and she can fly well above it', () => {
-  for (let a = 0; a < 6.3; a += 0.4) {
-    const [x, z] = [BIG.x + Math.cos(a) * 6, BIG.z + Math.sin(a) * 6];
-    assert.ok(Math.abs(groundHeight(x, z) - groundHeight(BIG.x, BIG.z)) < 2);
+test('on the top there is a level place 44 m wide, for a great dragon, and she can fly well above it', () => {
+  const top = groundHeight(BIG.x, BIG.z);
+  for (let away = 2; away <= 21; away += 3) for (let a = 0; a < 6.3; a += 0.2) {
+    const height = groundHeight(BIG.x + Math.cos(a) * away, BIG.z + Math.sin(a) * away);
+    assert.ok(Math.abs(height - top) < 0.6, `${height - top} m at ${away} m, ${a}`);
   }
-  assert.ok(HIGHEST > groundHeight(BIG.x, BIG.z) + 30);
+  assert.ok(HIGHEST > top + 45);
+});
+
+test('the lost page on the mountain still lies on the level top', () => {
+  const { x, y, z } = SECRETS.mountain;
+  assert.ok(Math.hypot(x - BIG.x, z - BIG.z) < TOP);
+  assert.ok(Math.abs(y - groundHeight(BIG.x, BIG.z) - 1.1) < 0.6);
 });
 
 test('parts of it are too steep to walk, the path never is', () => {
