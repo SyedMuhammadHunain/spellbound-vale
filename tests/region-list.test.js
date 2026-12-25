@@ -39,3 +39,7 @@ test('a boss that lacks a spell, a warning or a form is refused', () => {
   ];
   for (const own of bad) assert.ok(checkBoss({ ...BOSS, ...own }).length > 0, JSON.stringify(own));
 });
+
+test('no page of a region is too long for the strip', () => {
+  for (const { quest } of REGIONS) for (const { say = [] } of quest?.words.steps ?? []) for (const text of say) assert.ok(text.length <= 100, text);
+});
