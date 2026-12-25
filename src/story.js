@@ -1,4 +1,6 @@
 // Every word of the story: what people say, and what the quests are called. Simple English, two short lines at a time.
+// The words of a region stand in its own file, see region-list.js; at the end they are added here.
+import { REGIONS } from './region-list.js';
 
 export const PEOPLE_NAMES = {
   // the town
@@ -311,3 +313,12 @@ export const SECRET_WORDS = {
   glade: { name: 'The hidden glade', clue: 'Follow what is white, and softly', text: 'Flowers that open in the dark. The deer bows, as to an old friend.' },
   tower: { name: 'The broken tower', clue: 'One tower of the black castle fell', text: 'A drawing of a young king with no horns at all. He is smiling.' },
 };
+
+for (const { id, quest, people = {}, secrets = {} } of REGIONS) {
+  if (quest) QUEST_WORDS[id] = quest.words;
+  for (const [person, { name, chats }] of Object.entries(people)) {
+    PEOPLE_NAMES[person] = name;
+    CHATS[person] = chats;
+  }
+  for (const [secret, { name, clue, text }] of Object.entries(secrets)) SECRET_WORDS[secret] = { name, clue, text };
+}

@@ -15,7 +15,7 @@
 // Spells ask nothing else, so a boss needs only this.
 import * as THREE from 'three';
 import { createBody } from './creature-shapes.js';
-import { fadeOf } from './creatures.js';
+import { fadeOf, KINDS } from './creatures.js';
 import { crack, createPiece, freeze, isGone, loosen, vanish } from './debris.js';
 
 const LIES = 7; // seconds until what a creature was made of crumbles
@@ -71,6 +71,9 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
     const { structure, pieces } = body;
     const { kind } = creature;
     const speed = new THREE.Vector3();
+    const own = KINDS[kind];
+    const isHeavy = kind === 'giant' || Boolean(own.heavy); // toppled, taken apart stone by stone, never lifted whole
+    const half = own.half ?? HALF[kind];
     let last = { point: body.middleOf(), spell: 'thing', plane: null, push: null }; // what hit it
     body.onLight = (piece) => effects.burst(piece.position, `#${piece.base.getHexString()}`, 6, 2, 0.25, 0.5, 1);
 
@@ -80,13 +83,13 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         crack(structure, point);
         for (const piece of pieces) if (piece.crackIn !== null) piece.isCounted = true;
       }
-      if (kind === 'giant' && !['hole', 'ball', 'storm'].includes(spell)) {
+      if (isHeavy && !['hole', 'ball', 'storm'].includes(spell)) {
         body.fallApart({ direction: way.subVectors(creature.at, point).setY(0.001).normalize().clone() });
       } else if (plane) body.fallApart({ plane, push });
       else body.fallApart({ from: point.clone(), force: { fireball: 7, lightning: 6, ball: 2, hole: 1, flame: 3 }[spell] ?? (kind === 'knight' ? 2 : 4) });
       if (kind === 'knight') effects.burst(body.middleOf(), PURPLE, 40, 3, 0.4, 1.1, -0.5); // the fire goes out of the armour
       if (kind === 'ghost') homeward.push({ at: body.middleOf(), age: 0 });
-      else effects.puff(creature.at, kind === 'giant' ? 16 : 6, kind === 'giant' ? 2 : 0.8, kind === 'giant' ? 1.8 : 1);
+      else effects.puff(creature.at, isHeavy ? 16 : 6, isHeavy ? 2 : 0.8, isHeavy ? 1.8 : 1);
       dead.push({ body, age: 0 });
       bodies.delete(creature);
       pack.remove(creature);
@@ -123,7 +126,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         }
         owed = (owed % 1) + answer.breaks; // what lasts adds up from picture to picture
         body.breakNear(point, Math.floor(owed), spell === 'fireball' ? 8 : 5);
-        if (answer.burns) body.burn(point, kind === 'giant' ? 2.4 : 1.5);
+        if (answer.burns) body.burn(point, isHeavy ? 2.4 : 1.5);
         if (answer.each) return answer;
         if (spell === 'heal') bloom();
         if (spell === 'lightning') effects.sparks(point);
@@ -135,11 +138,11 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         if (!answer || answer.isBlocked || !creature.isAlive) return [];
         const whole = pieces.filter((p) => p.state === 'solid');
         let icy = whole;
-        if (kind === 'giant') { // the limb that was hit
+        if (isHeavy) { // the limb that was hit
           const { limb } = whole.filter((p) => LIMB.test(p.limb) && p.limb !== 'chest' && p.limb !== 'head').sort((a, b) => a.position.distanceToSquared(point) - b.position.distanceToSquared(point))[0] ?? {};
           icy = whole.filter((p) => p.limb === limb);
         }
-        for (const piece of icy) freeze(piece, kind === 'giant' ? 8 : answer.freezes);
+        for (const piece of icy) freeze(piece, isHeavy ? 8 : answer.freezes);
         return icy;
       },
 
@@ -150,8 +153,8 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         const point = touched.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(touched.length);
         const offset = plane.height(foe.middle);
         const through = { height: (at) => plane.height(at) - offset }; // through its middle, wherever it has run to
-        const limbs = kind === 'giant' ? pieces.filter((p) => isCrossed(p, 0) && /^(arm|leg)/.test(p.limb)).map((p) => p.limb) : [];
-        foe.hit(point, 'slash', 1, { plane: kind === 'wolf' ? through : null, push });
+        const limbs = isHeavy ? pieces.filter((p) => isCrossed(p, 0) && /^(arm|leg)/.test(p.limb)).map((p) => p.limb) : [];
+        foe.hit(point, 'slash', 1, { plane: kind === 'wolf' || own.cutInTwo ? through : null, push });
         if (limbs.length > 0 && creature.isAlive) lose(limbs[0], push);
         return touched;
       },
@@ -159,7 +162,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
       lift(point, piece) {
         foe.hit(point, 'telekinesis');
         if (!creature.isAlive) return [];
-        if (kind !== 'giant') {
+        if (!isHeavy) {
           creature.lift();
           return [];
         }
@@ -171,9 +174,11 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         return [stone];
       },
       // What has to stay of a giant while it lives, so that one hole does not fell it: more than half of all but one arm or leg
+      get isWhole() { return Boolean(body.isOwn); },
       keeps(piece) {
+        if (body.isOwn) return true; // a model is not taken apart
         if (kind === 'knight') return piece.limb !== 'shield' && (shielded > 0 || creature.guards(her()));
-        if (kind !== 'giant' || !/^(chest|head|pelvis|arm|leg)/.test(piece.limb)) return false;
+        if (!isHeavy || !/^(chest|head|pelvis|arm|leg)/.test(piece.limb)) return false;
         asked = piece.limb;
         if (asked === holed && /^(arm|leg)/.test(asked)) return false;
         const limb = pieces.filter((p) => p.limb === piece.limb);
@@ -196,13 +201,13 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
       way.set(x - middle.x, 0, z - middle.z).clampLength(0, radius);
       creature.at.set(middle.x + way.x, 0, middle.z + way.z);
       creature.at.y = floorAt(creature.at.x, creature.at.z);
-      creature.up = Math.max(0, y - creature.at.y - HALF[kind]);
+      creature.up = Math.max(0, y - creature.at.y - half);
     }
 
     function fly(dt) {
-      speed.y -= FALLS[kind] * dt;
+      speed.y -= (own.falls ?? FALLS[kind] ?? 16) * dt;
       if (kind === 'ghost') speed.multiplyScalar(Math.exp(-dt * 0.9));
-      const place = body.middleOf().setY(creature.at.y + creature.up + HALF[kind]);
+      const place = body.middleOf().setY(creature.at.y + creature.up + half);
       const before = place.clone();
       place.addScaledVector(speed, dt);
       putAt(place);
@@ -229,7 +234,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
     function bloom() {
       for (const piece of pieces) {
         if (piece.state !== 'solid' || piece.thawed) continue;
-        if (piece.shape.startsWith('thorn') || (kind === 'giant' && piece.limb === 'moss' && Math.random() < 0.5)) {
+        if (piece.shape.startsWith('thorn') || (isHeavy && piece.limb === 'moss' && Math.random() < 0.5)) {
           piece.color.set(FLOWERS[Math.floor(Math.random() * FLOWERS.length)]);
           if (Math.random() < 0.5) effects.leaves(piece.position, 1);
         }
@@ -265,7 +270,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
       if (lost.includes('shield')) creature.breakShield(); // the ball has taken it
       for (const limb of lost) if (LIMB.test(limb) && creature.isAlive) lose(limb);
       if (creature.burning <= 0) body.putOut();
-      if (kind === 'giant' && creature.state === 'roaming' && Math.random() < dt * 1.5) effects.puff(creature.at, 1, 0.8, 0.6);
+      if (isHeavy && creature.state === 'roaming' && Math.random() < dt * 1.5) effects.puff(creature.at, 1, 0.8, 0.6);
     };
     bodies.set(creature, body);
     add(structure);
@@ -360,6 +365,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
   function tidy(dt) {
     for (const one of dead) {
       one.age += dt;
+      one.body.dying?.(dt);
       if (one.age > LIES) one.isGone = one.body.crumble();
     }
     for (const { body, isGone: isOver } of dead) if (isOver) takeAway(body.structure);
@@ -387,8 +393,11 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
       const body = bodies.get(creature);
       switch (what) {
         case 'waking':
-          addCreature(creature).gather({ fromGround: true, time: 1.1 });
-          effects.puff(creature.at, 7, 0.9, 1.1);
+          if (creature.stepped) addCreature(creature); // it was standing there already
+          else {
+            addCreature(creature).gather({ fromGround: true, time: 1.1 });
+            effects.puff(creature.at, 7, 0.9, 1.1);
+          }
           break;
         case 'dead': body?.structure.foe.die(creature.diesInIce); break;
         case 'leaving': body?.sink(1.2); break;
@@ -405,6 +414,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         body.structure.foe.update(dt);
         if (creature.isAlive && !pack.creatures.includes(creature)) { // back in the ground
           bodies.delete(creature);
+          body.dispose?.();
           takeAway(body.structure);
         }
       }
@@ -416,7 +426,10 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
 
     // All away, at once
     clear() {
-      for (const { structure } of [...bodies.values(), ...dead.map(({ body }) => body)]) takeAway(structure);
+      for (const body of [...bodies.values(), ...dead.map((one) => one.body)]) {
+        body.dispose?.();
+        takeAway(body.structure);
+      }
       for (const structure of views.values()) takeAway(structure);
       bodies.clear();
       views.clear();

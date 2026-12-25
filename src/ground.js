@@ -1,6 +1,7 @@
 // The shape of the land and what grows where. Everything asks groundHeight() where the floor is.
 import { bigAt, edgeAt, FALL } from './mountains.js';
 import { chance, noise, smooth } from './noise.js';
+import { REGIONS as LANDS } from './region-list.js';
 import { createRiver } from './river.js';
 
 export { chance, noise, smooth };
@@ -54,6 +55,56 @@ export const TOWN_GROUND = [
   { x: 146, z: -44, r: 5.6, edge: 4, y: -5.1 }, { x: 148, z: -53, r: 9, edge: 4, y: -5 }, { x: 150.5, z: -34, r: 5.4, edge: 4, y: -4.7 }, // the lower town
   { x: 162, z: -42, r: 10, edge: 4, y: -4.1 }, { x: 162.5, z: -31.5, r: 5.5, edge: 3.5, y: -4.1 }, { x: 175, z: -35, r: 5, edge: 4, y: -4.1 }, { x: 173, z: -43.5, r: 5.4, edge: 4, y: -4 },
 ];
+// What the regions do to the land, see region-list.js
+const discsOf = (name) => LANDS.flatMap((region) => [region[name] ?? []].flat().map((disc) => ({ x: region.x, z: region.z, ...disc })));
+const [LEVELS, CLEAR, DUNES, DRY, GROWS] = ['level', 'clear', 'dunes', 'dry', 'grows'].map(discsOf);
+const DUNE_WAY = [0.8, 0.6]; // the waves of sand lie across this way
+const DRY_EDGE = 6; // metres
+const STEP_UP = 0.6; // metres; so far below a floor in the air one still stands on it
+// How much of a disc is here: 1 inside it, 0 beyond it and its soft edge
+const inDisc = ({ x: cx, z: cz, r }, x, z, soft) => smooth((r + soft - Math.hypot(x - cx, z - cz)) / soft);
+
+export function duneAt(x, z) {
+  let height = 0;
+  for (const dunes of DUNES) {
+    const share = inDisc(dunes, x, z, dunes.soft ?? 30);
+    if (share === 0) continue;
+    const along = ((x * DUNE_WAY[0] + z * DUNE_WAY[1]) / (dunes.wide ?? 24)) * Math.PI * 2;
+    height += dunes.high * share * (0.5 + 0.5 * Math.sin(along + noise(x / 50, z / 50, 301) * 2));
+  }
+  return height;
+}
+
+// From 0 to 1: how much no rain or snow comes here
+export const dryAt = (x, z) => DRY.reduce((most, dry) => Math.max(most, inDisc(dry, x, z, DRY_EDGE)), 0);
+export const DRY_PLACES = DRY.map(({ x, z, r }) => ({ x, z, from: r, to: r + DRY_EDGE }));
+
+// The share of 'trees', 'stones', 'grass' or 'small' (plants) that grows here
+export function growAt(x, z, what) {
+  let share = 1;
+  for (const disc of GROWS) {
+    if (disc[what] !== undefined) share += (disc[what] - share) * inDisc(disc, x, z, disc.soft ?? 20);
+  }
+  return share;
+}
+
+// Whether a region wants no tree or stone here. room: how much the thing needs around it
+export const isLevelled = (x, z, room = 0) => [...LEVELS, ...CLEAR].some((d) => Math.hypot(d.x - x, d.z - z) < d.r + room);
+
+// Floors in the air that are there now: { x, z, r, y }. region-loader.js fills it, land-blocks.js makes them solid.
+export const FLOORS = new Set();
+// The floor under somebody whose feet are at y: the land, or a floor in the air
+export function floorAt(x, z, y = Infinity) {
+  let floor = groundHeight(x, z);
+  for (const own of FLOORS) {
+    if (own.y > floor && y > own.y - STEP_UP && Math.hypot(own.x - x, own.z - z) < own.r) floor = own.y;
+  }
+  return floor;
+}
+
+// The ponds of the regions come before the pool of the waterfall, which stays the last
+PONDS.splice(PONDS.length - 1, 0, ...LANDS.flatMap(({ pond }) => (pond ? [{ ...pond, isOfRegion: true }] : [])));
+
 const townBox = TOWN_GROUND.reduce((box, { x, z, r, edge }) => [Math.min(box[0], x - r - edge), Math.min(box[1], z - r - edge), Math.max(box[2], x + r + edge), Math.max(box[3], z + r + edge)], [Infinity, Infinity, -Infinity, -Infinity]);
 const HILLS = [{ x: -260, z: -265, r: 175, height: 38 }, { x: 320, z: 235, r: 155, height: 32 }, { x: 60, z: -405, r: 105, height: 20 }];
 const REGIONS = {
@@ -70,11 +121,13 @@ function hills(x, z) {
     const distance = Math.hypot(x - hill.x, z - hill.z);
     if (distance < hill.r) height += smooth(1 - distance / hill.r) * hill.height * (1 + noise(x / 60, z / 60, 2) * 0.12);
   }
-  return height + edgeAt(x, z).height + bigAt(x, z).height;
+  return height + edgeAt(x, z).height + bigAt(x, z).height + duneAt(x, z);
 }
 
 const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES), CASTLE].map((s) => (
   { ...s, r: s.r * (1 + (s.wobble ?? 0)) + (s.beach ?? 0), edge: s.edge ?? SITE_EDGE, height: s.level ? s.level + WATER_DROP : hills((s.shore ?? s).x, (s.shore ?? s).z) }));
+// The level places of the regions are made last, so that they stay level
+flatSites.push(...LEVELS.map(({ x, z, r, edge = 8, height }) => ({ x, z, r, edge, height: height ?? hills(x, z) })));
 PONDS.forEach((pond) => { pond.height = pond.level ?? hills(pond.x, pond.z) - WATER_DROP; });
 
 const river = createRiver(PONDS.at(-1).height, PONDS[4].height, PONDS[3].height);

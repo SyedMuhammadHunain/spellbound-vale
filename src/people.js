@@ -260,6 +260,13 @@ export function createPeople({ sites, plants = [], needs = () => false, luck = M
       return person;
     },
 
+    // Somebody who joined has gone again, see region-loader.js
+    leave(id) {
+      if (listened?.id === id) listened = null;
+      if (by[id]) list.splice(list.indexOf(by[id]), 1);
+      delete by[id];
+    },
+
     // now: { feet, eyes, night, rain, dangers: [{ x, z, r }], isEverywhere: moves all, for tests }
     update(dt, now) {
       time += dt;

@@ -2,6 +2,7 @@
 import { GLADE } from './dark-places.js';
 import { groundHeight, waterAt, waterHeight } from './ground.js';
 import { FALL } from './mountains.js';
+import { REGIONS } from './region-list.js';
 
 const TAKES = 2.7; // metres
 const above = (x, z, up = 1.1) => ({ x, y: groundHeight(x, z) + up, z });
@@ -25,6 +26,10 @@ export const SECRETS = {
   tower: above(...TOWER),
 };
 SECRETS.bridge.y = waterHeight(waterAt(SECRETS.bridge.x, SECRETS.bridge.z)) + 0.75;
+// The pages of the regions, see region-list.js
+for (const { secrets = {} } of REGIONS) {
+  for (const [id, { x, y, z, up, light, after, drawing }] of Object.entries(secrets)) SECRETS[id] = { ...(y === undefined ? above(x, z, up) : { x, y, z }), light, after, drawing };
+}
 
 // quests: keeps what is found. onFind(id)
 export function createSecrets(quests, onFind) {
