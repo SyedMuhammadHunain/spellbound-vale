@@ -241,7 +241,7 @@ function createFlare() {
       }`,
   }));
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1; // over the sky and its clouds, behind all that is near
+  mesh.renderOrder = 6; // over the sky and all clouds; walls still hide it
   mesh.visible = false;
   return { mesh, uniforms };
 }
@@ -339,8 +339,10 @@ export function createFarShape(scene, look, shared, body = createBody()) {
 
     // The red light in the clouds, once
     // up: how high above the eye line, as a share of how far; higher where walls stand round her
-    flare(up = FLARE.up) {
+    // size: times as wide and high, where only a part of it is seen
+    flare(up = FLARE.up, size = 1) {
       flared = 0;
+      flare.mesh.scale.setScalar(size);
       flareUp = up;
     },
     flareWay: (out) => out.copy(PLACE.way).setY(flareUp),

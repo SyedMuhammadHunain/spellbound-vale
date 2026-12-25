@@ -20,7 +20,7 @@ export const REACTIONS = {
   miss: { rank: 4, time: 2, steps: [[0, 'afraid', 'jump'], [0.45, 'tired', 'breathe']] },
   dance: { rank: 4, time: 4, steps: [[0, 'laugh', 'dance']] },
   refused: { rank: 3, time: 1.8, steps: [[0, 'puzzled', 'shake']] },
-  kneel: { rank: 7, time: 4.8, steps: [[0, 'tired', 'kneel'], [0.34, 'laugh', 'kneel']] },
+  kneel: { rank: 7, time: 4.8, again: 0, steps: [[0, 'tired', 'kneel'], [0.34, 'laugh', 'kneel']] },
   chosen: { rank: 3, time: 1.3, steps: [[0, 'glad', 'wand']] },
   star: { rank: 2, time: 3, steps: [[0, 'wow', 'point'], [0.35, 'glad', 'point']], when: ({ star }) => star },
   rainbow: { rank: 2, again: 90, time: 3.5, steps: [[0, 'wow', 'point'], [0.3, 'glad', 'point']], when: ({ rainbow }) => rainbow },

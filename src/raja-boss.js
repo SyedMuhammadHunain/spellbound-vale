@@ -10,6 +10,7 @@ import { HALL } from './dark-places.js';
 import { collapse, createPiece, freeze, loosen, vanish } from './debris.js';
 import { CASTLE, groundHeight } from './ground.js';
 import { BLACK_FIRE, COLD, createRajaMagic, createSeat, GOLD, WARNING } from './raja-magic.js';
+import { EAVES } from './castle-shapes.js';
 import { createEntrance, createLastBlow, END, PURPLE_STOP } from './raja-scenes.js';
 import { createRajaShape, loadRaja } from './raja-shape.js';
 import { aheadOf, ARROWS, BURSTS_AT, createRaja as createRules, LINES, STAR, SUN } from './raja.js';
@@ -33,7 +34,6 @@ const BEFORE_THRONE = new THREE.Vector3(HALL.x, LEVEL, HALL.throne.z + 4.5); // 
 const DOORS = new THREE.Vector3(HALL.x, LEVEL + 0.1, HALL.doors.z + 1); // where she stands up again
 const BOX = { x0: HALL.x - HALL.wide / 2, x1: HALL.x + HALL.wide / 2, z0: HALL.z - HALL.long / 2, z1: HALL.z + HALL.long / 2 };
 const PILLAR_BREAKS = 5; // metres of a pillar that his blow knocks out
-const FLARE_IN_HALL = 0.62;
 const SWEPT_EVERY = 1.5; // seconds: what is broken off the hall is gone after one to two of these
 const BROKEN_OFF = ['loose', 'resting', 'joined']; // so high that the red light is seen above the walls
 
@@ -50,6 +50,14 @@ export function sweepHall(structures, seen) {
       } else seen.add(piece);
     }
   }
+}
+
+// How high the red light has to be to be seen over the walls, as a share of how far it is. way: where it lies, flat.
+// top: how high the walls reach.
+export function flareHeight(eyes, way, top) {
+  const toSide = (at, along, from, to) => (along > 0 ? (to - at) / along : along < 0 ? (from - at) / along : Infinity);
+  const wall = Math.max(0.5, Math.min(toSide(eyes.x, way.x, BOX.x0, BOX.x1), toSide(eyes.z, way.z, BOX.z0, BOX.z1)));
+  return Math.min(2, (top - eyes.y) / wall + 0.45);
 }
 
 // Whether the way from a to b, on the floor, goes through a circle
@@ -352,7 +360,10 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
       },
       knees() { girl()?.reactions.react('kneel'); },
       laughs() {}, // part of the same movement
-      red() { world.farShape.flare(self.hall ? FLARE_IN_HALL : undefined); },
+      red() {
+        const up = self.hall && flareHeight(player.eyes, world.farShape.flareWay(chest), LEVEL + EAVES);
+        world.farShape.flare(up || undefined, up ? 3 : 1);
+      },
       done() {},
     };
   }
@@ -370,6 +381,10 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
     const { age } = self.end;
     if (age < END.knees) lookTo(self.shape.jointAt('spine_02', chest), dt);
     else if (age > END.red - 0.8 && !isCalm()) lookTo(world.farShape.flareWay(chest).multiplyScalar(100).add(camera.position), dt);
+    else if (camera) { // down again, to her, while she is on her knees
+      camera.getWorldDirection(chest).setY(0).setLength(10).add(camera.position).y -= 2.5;
+      lookTo(chest, dt);
+    }
     const wanted = age > END.knees && age < END.long - 0.8 ? 1 : 0;
     sink += (wanted * KNEEL - sink) * (1 - Math.exp(-dt * 4));
   }

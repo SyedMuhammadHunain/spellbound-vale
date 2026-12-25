@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { crosses, sweepHall } from '../src/raja-boss.js';
+import { crosses, flareHeight, sweepHall } from '../src/raja-boss.js';
 
 const piece = (state) => ({ state, velocity: new THREE.Vector3(), scale: new THREE.Vector3(1, 1, 1) });
 const structure = (foe, ...states) => ({ foe, pieces: states.map(piece) });
@@ -23,4 +23,12 @@ test('a pillar stands between two places when the way goes through it', () => {
   assert.ok(crosses(at(0, 0), at(10, 0), { x: 5, z: 0.4, r: 0.85 }));
   assert.ok(!crosses(at(0, 0), at(10, 0), { x: 5, z: 2, r: 0.85 }));
   assert.ok(!crosses(at(0, 0), at(3, 0), { x: 5, z: 0, r: 0.85 }));
+});
+
+test('the red light is set higher than the wall of the hall that stands before it', () => {
+  const eyes = new THREE.Vector3(255, 4.6, -382);
+  const way = new THREE.Vector3(-1, 0, 0);
+  const up = flareHeight(eyes, way, 15.8); // 11 m to the wall, which is 11.2 m above her eyes
+  assert.ok(up > 11.2 / 11 + 0.15 && up < 1.6, `${up}`);
+  assert.equal(flareHeight(eyes.setX(245), way, 15.8), 2);
 });
