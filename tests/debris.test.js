@@ -1,3 +1,4 @@
+import './own-story-only.js'; // the far lands bring their own pools
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';

@@ -75,6 +75,7 @@ test('the sign and the sparks stand clear of walls, and the secrets lie on her i
   const [child, high] = Object.values(SECRETS);
   assert.ok(isle.statues.some((s) => s.isBroken && Math.hypot(s.x - child.x, s.z - child.z) < 4), 'by a broken statue');
   assert.ok(high.y - ISLAND.y > 8 && high.y - ISLAND.y < 16 && isle.isOn(high.x, high.z), 'only in the turned world');
+  assert.ok(isle.floating.some((rock) => Math.hypot(rock.x - high.x, rock.y - high.y, rock.z - high.z) < rock.size), 'on a floating stone');
 });
 
 test('when she is gone the people say new things', async () => {
@@ -86,4 +87,24 @@ test('when she is gone the people say new things', async () => {
   assert.equal(far.root.visible, false);
   assert.ok(one.streaks.every((streak) => streak.visible));
   for (const [person, pages] of Object.entries(AFTER_CHATS)) if (CHATS[person]) assert.deepEqual(CHATS[person].any, pages, person);
+});
+
+test('her secrets are found on the island, and only there; the sky after her comes when she is beaten', async () => {
+  const { createAfter } = await import('../src/demon-rani-after.js');
+  const { quests } = world();
+  let loads = 0;
+  const kit = { quests, add: (thing) => thing, realm: { isAway: false } };
+  const after = createAfter(kit, { gift: () => { loads++; return Promise.resolve({ default: () => ({}) }); } });
+  const [child] = after.pages;
+  const there = { feet: new THREE.Vector3(child.x, child.y - 1, child.z) };
+  after.update(0.05, there);
+  assert.equal(quests.story.secrets.length, 0);
+  kit.realm.isAway = true;
+  after.update(0.05, there);
+  assert.deepEqual(quests.story.secrets, ['demon-rani-child']);
+  assert.equal(loads, 0);
+  quests.keepBoss('demon-rani', { beaten: true });
+  kit.realm.isAway = false;
+  after.update(0.05, there);
+  assert.equal(loads, 1);
 });

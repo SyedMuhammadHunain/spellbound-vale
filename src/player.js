@@ -225,8 +225,8 @@ export function createPlayer(camera, physics) {
       else walker.move(dx, dz, dt);
     },
     // A quick leap to where she runs or flies, else backwards. Returns whether she could.
-    leap() {
-      if (!this.isUp || leapAge < LEAP.again) return false;
+    leap(isAgain = false) {
+      if (!this.isUp || (!isAgain && leapAge < LEAP.again)) return false;
       readKeys();
       if (move.lengthSq() === 0) leapWay.set(Math.sin(facing), 0, Math.cos(facing));
       else if (flight.isFlying) leapWay.copy(move).applyEuler(direction.set(pitch, yaw, 0)).normalize();
@@ -253,6 +253,7 @@ export function createPlayer(camera, physics) {
       body?.remove();
       body = null;
       isHeldDown = false;
+      rider?.drop(); // put somewhere else, nothing carries her any more
       walker.feet.copy(physics.findPlace(place));
       walker.isThere = true;
       eyes.copy(walker.feet).setY(walker.feet.y + LYING_VIEW);

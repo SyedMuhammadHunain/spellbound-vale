@@ -2,6 +2,7 @@
 // on the island, and the way home after the fight. The sign and the sparks are demon-rani-sparks.js, the fight itself
 // is the boss's (demon-rani-boss.js), the island's floor is isle.js and its look comes with the boss's shape.
 import * as THREE from 'three';
+import { createAfter } from './demon-rani-after.js';
 import { BOSS } from './demon-rani-boss.js';
 import { isleStructures } from './isle-view.js';
 import { createSparks } from './demon-rani-sparks.js';
@@ -11,6 +12,7 @@ import { groundHeight } from './ground.js';
 const ID = 'demon-rani';
 export const TIMES = { rise: 4.5, clouds: 1.3, home: 8 }; // seconds; home: after the fight, so that her end is seen
 const UP = 32; // metres that the hand lifts her
+const FREE = 3.5; // metres; so far from the middle of every stone and statue she arrives
 export const SAYS = {
   busy: 'Not while there is fighting.',
   home: 'Step on the sign in the garden to go to her again.',
@@ -67,12 +69,20 @@ function createHand() {
   return group;
 }
 
+// Where the fight wants her to stand, or beside it when a great stone lies there
+function freePlace({ x, y, z }, { stones, statues }) {
+  const things = [...stones, ...statues];
+  const aside = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((i) => x + i * 2);
+  return { x: aside.find((at) => things.every((one) => Math.hypot(one.x - at, one.z - z) > FREE)) ?? x, y, z };
+}
+
 export function build(kit, { document = globalThis.document, floor = groundHeight } = {}) {
   const signY = floor(SIGN.x, SIGN.z);
   const hand = kit.add(createHand());
   const veil = createVeil(document);
   if (kit.bosses) kit.bosses.add(BOSS);
   BOSS.arena.setPull = (on, high) => kit.realm.setPull(on, high);
+  BOSS.arena.standAt = freePlace(BOSS.arena.standAt, BOSS.arena.isle);
   // The sparks, the sign and its key E; the sign calls the hand.
   const sky = createSparks(kit, { onRise: call, floor });
 
@@ -83,6 +93,8 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     kit.player.stopFlight?.();
     kit.player.noFly = true;
   }
+
+  const after = createAfter(kit);
 
   let state = 'home'; // home → rising → fight → leaving → home
   let age = 0;
@@ -148,6 +160,7 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     update(dt, now) {
       const real = now.realDt ?? dt;
       if (state === 'home') sky.update(dt, now);
+      after.update(dt, now);
       if (state === 'rising') rise(real);
       else if (state === 'leaving') {
         age += real;

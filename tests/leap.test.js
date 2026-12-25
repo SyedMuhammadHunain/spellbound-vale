@@ -155,3 +155,17 @@ test('when she has swooned she lies until she is stood up at another place', () 
   assert.ok(player.isUp);
   assert.ok(Math.hypot(player.feet.x - 6, player.feet.z - 14) < 1);
 });
+
+test('a second leap right after the first only when a gift asks for it', () => {
+  const { player, play, lookTo } = createGame();
+  lookTo(0, 0);
+  player.face(10, true);
+  play(0.2);
+  const from = player.feet.clone();
+  assert.ok(player.leap());
+  play(0.4);
+  assert.ok(!player.leap(), 'she must wait');
+  assert.ok(player.leap(true));
+  play(0.4);
+  assert.ok(player.feet.clone().sub(from).setY(0).length() > 8);
+});

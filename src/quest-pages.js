@@ -57,9 +57,12 @@ function known(quests) {
 
 // now: { quests: [{ id, state, step, count, isShown }], secrets: ids that are found, light }
 const unknown = Object.keys(QUEST_WORDS).map((id) => ({ id, state: 'hidden' }));
-export function questPages({ quests = unknown, secrets = [], light = null } = {}) {
+const gift = ({ name, about }) => `<li><i>✦</i><div><h3>${name}</h3><p>${about}</p></div></li>`;
+const giftList = (gifts) => (gifts.length ? `<h3>${STORY.gifts}</h3><ul class="quests">${gifts.map(gift).join('')}</ul>` : '');
+
+export function questPages({ quests = unknown, secrets = [], light = null, gifts = [] } = {}) {
   return [
     `<h2>${STORY.page}</h2>${flourish()}<ul class="quests">${known(quests).map(entry).join('')}</ul>`,
-    `<h3>${STORY.secrets} <small>${secrets.length} / ${Object.keys(SECRETS).length}</small></h3><div class="secrets">${Object.keys(SECRETS).map((id) => page(id, secrets.includes(id))).join('')}</div>${lights(secrets, light)}<p class="kept">${STORY.kept}</p><button id="restart" class="written">${STORY.restart}</button>`,
+    `<h3>${STORY.secrets} <small>${secrets.length} / ${Object.keys(SECRETS).length}</small></h3><div class="secrets">${Object.keys(SECRETS).map((id) => page(id, secrets.includes(id))).join('')}</div>${lights(secrets, light)}${giftList(gifts)}<p class="kept">${STORY.kept}</p><button id="restart" class="written">${STORY.restart}</button>`,
   ];
 }

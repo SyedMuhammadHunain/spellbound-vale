@@ -23,7 +23,7 @@ import { createWhiteDeer, createWhiteDeerView } from './white-deer.js';
 
 // meet, isFighting: see combat.js. isFrozenAt: see spells.js. lanterns: see sky-lanterns.js
 // openGate(isAtOnce), closeGate(): of the castle. fightRaja(): starts the fight with him once more
-export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {}, regionPlace = () => null, fightAgain = () => {} }) {
+export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {}, regionPlace = () => null, fightAgain = () => {}, gifts = () => [] }) {
   const quests = createQuests(createSave(store));
   const things = createQuestThings({
     sites: world.buildingSites, haveOf: quests.haveOf,
@@ -92,6 +92,7 @@ export function createStory({ scene, store, world, people, player, day, camera, 
       }),
       secrets: quests.story.secrets,
       light: quests.story.colors.light ?? null,
+      gifts: gifts(),
     });
   }
   document.querySelector('#start').addEventListener('click', ({ target }) => {
