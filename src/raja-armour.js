@@ -138,7 +138,7 @@ export function slab(outline, thick, { color = BLACK, edge = IRON, crack = 1, sh
 
 // The mark on his chest: a jagged crack that runs down and aside, with one cut stone in it
 function chestMark(cy, z) {
-  const ran = [[[-0.19, 0.22], [-0.08, 0.15], [-0.11, 0.09], [0, 0.04], [0.07, -0.06], [0.03, -0.09], [0.11, -0.17]], [[0, 0.04], [0.09, 0.09], [0.08, 0.14], [0.17, 0.19]]];
+  const ran = [[[-0.2, 0.23], [-0.11, 0.17], [-0.13, 0.11], [-0.03, 0.06]], [[0.03, 0.01], [0.04, -0.06], [0.11, -0.07], [0.12, -0.15], [0.18, -0.19]]];
   const at = ([x, y]) => [x, cy + y, z - 0.9 * x * x];
   return [
     ...ran.flatMap((line) => line.slice(1).map((end, i) => spike([at(line[i]), at([(line[i][0] + end[0]) / 2, (line[i][1] + end[1]) / 2]), at(end)], 0.014, { color: PURPLE, sides: 4, shine: 3 }))),
