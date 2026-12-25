@@ -105,15 +105,21 @@ nobody can reach her ([SPEC-living-sky.md](SPEC-living-sky.md), [SPEC-demon-rani
 
 ### People, quests and fights
 
-Twenty people live in the town and the villages. They work, go home at night and in rain, look at magic and hide
-from danger; nothing hurts them. With `E` she talks to them. Five quests lead from a lost hat to the edge
-of the great forest; a golden light shows the way. Ten lost pages of her book are hidden in the
+Twenty-one people live in the town and the villages. They work, go home at night and in rain, look at magic and hide
+from danger; nothing hurts them. With `E` she talks to them. Six quests lead from a lost hat to the throne
+of the Demon Raja; a golden light shows the way. Twelve lost pages of her book are hidden in the
 world. What is done is kept on this computer only ([SPEC-quests.md](SPEC-quests.md)).
 
 In the north-east stands an old ring of stones. `E` at its middle stone wakes thorn wolves, lantern ghosts
 and moss giants, in five rounds. Each attack is announced, `Q` leaps out of the way, and every spell works on
 each of them in its own way. With no life left she falls and stands up again within 3 s; nothing is lost
 ([SPEC-combat.md](SPEC-combat.md)).
+
+In the north lies the great dark forest: mighty old trees, mist, eyes that are gone when she looks, and the shadow
+knight. Three purple flames keep the gate of a black castle shut. Whoever puts them out gets in; a storm cloud keeps
+flyers out ([SPEC-dark-forest.md](SPEC-dark-forest.md)). In its throne hall waits the first boss, the Demon Raja, in two
+forms with five attacks. When he is beaten the forest gets light, and she has the Black Flame
+([SPEC-demon-raja.md](SPEC-demon-raja.md)).
 
 ### Spells
 
@@ -131,6 +137,7 @@ cast again within 10 s the scene is short ([SPEC-power-scenes.md](SPEC-power-sce
 | Thumb, index and little finger up | Ice (Baraf) | Freezes everything within 5 m for 25 s; the next hit lets it burst | `7` |
 | Thumb down | Black hole | For 5 s it pulls in everything within 15 m, which is gone | `8` |
 | Chosen with `9`, then open palm | Purple ball (Jamni gola) | Grows for 1 s, then flies 90 m through everything | `9` |
+| Chosen with `0`, then open palm; only after the Demon Raja | Black Flame | A dragon of black fire that rain and ice do not put out | `0` |
 
 A gesture must be held briefly (about 0.2 s) before it casts, and each spell has
 a short cooldown. Opening the hand to throw must not also cast a fireball.
@@ -139,7 +146,7 @@ a short cooldown. Opening the hand to throw must not also cast a fireball.
 
 `WASD` for an easy run (6 m/s), `Shift` for a run (11 m/s, after 1.5 seconds 14), `C` for
 a slow walk (1.6 m/s) and back, mouse to look and aim, hand to cast. Keys `1` to
-`9` select a spell; left click or `Space` casts it, so the game works without a
+`9` (later also `0`) select a spell; left click or `Space` casts it, so the game works without a
 camera. For the slash, hold the button, draw the line with the mouse, and let go.
 `V` switches between first and third person at any time. `T` goes on to the next
 time of day, `G` to the next weather. `E` talks or touches, `Q` leaps, `Esc` opens her book.
@@ -345,9 +352,9 @@ src/ring-place.js → where the old ring of stones stands, and what has grown th
 src/save.js       → the story so far
 src/scene-view.js → what is drawn only for the scene of a spell, see scenes.js
 src/scenes.js     → the short scene of every spell
-src/secret-art.js → the drawings that the ten secrets leave in her book
+src/secret-art.js → the drawings that the twelve secrets leave in her book
 src/secrets-view.js→ draws the lost pages
-src/secrets.js    → ten lost pages of her book, hidden in the world
+src/secrets.js    → twelve lost pages of her book, hidden in the world
 src/settings.js   → what the player has chosen
 src/sky-colors.js → the sky without stars and moon, in any direction
 src/sky-events.js → what happens in the sky, and which beauty each time and weather has
@@ -365,6 +372,27 @@ src/sun-rays.js   → broad, soft rays of the morning sun that fall around her, 
 src/swing.js      → lets things that hang on her swing
 src/talk.js       → talking with E
 src/words.js      → every word on the screen, in one place
+src/black-flame-view.js→ draws the dragon of black fire
+src/black-flame.js→ its way, and the fire it leaves behind
+src/castle-flames.js→ the purple fires of the castle
+src/castle-shapes.js→ the parts of the castle, piece by piece
+src/castle.js     → the black castle: its gate and its throne hall
+src/dark-air.js   → mist, rays, eyes, ravens and the storm cloud
+src/dark-cloud.js → the cloud pushes whoever flies in down to the gate
+src/dark-forest.js→ where the great trees stand, and how dark it is
+src/dark-glow.js  → tells the shaders where she is in the dark forest
+src/dark-groups.js→ creatures that sleep beside the way
+src/dark-life.js  → eyes, ravens and creaking boughs
+src/dark-places.js→ the places of the dark forest and the castle
+src/dark-story.js → what happens there for quest 6
+src/dark-trees.js → the great old trees, piece by piece
+src/hollow-tree.js→ the hollow tree of Rolf
+src/knight-shape.js→ the shadow knight
+src/purple-flames-view.js→ draws the purple flames
+src/purple-flames.js→ three flames, each put out in another way
+src/rolf.js       → Rolf, the charcoal burner
+src/story-places.js→ where no tree may stand, for the story
+src/white-deer.js → leads to a hidden glade
 public/           → MediaPipe model and WASM files; the girl, the parrots, the stones and the plant pictures, with licenses
 tests/            → unit tests for the pure logic
 ```
