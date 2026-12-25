@@ -79,6 +79,15 @@ export function createLandBlocks(add, remove) {
   return {
     get count() { return squares.size; },
 
+    // The ground is another one now: nothing of the old one may stay.
+    clear() {
+      for (const { colliders } of squares.values()) colliders.forEach(remove);
+      for (const collider of floors.values()) remove(collider);
+      squares.clear();
+      floors.clear();
+      waiting.length = 0;
+    },
+
     // There must be land within reach of this place, now.
     need(x, z, reach) {
       forSquares(x, z, reach, (i, j, number) => {

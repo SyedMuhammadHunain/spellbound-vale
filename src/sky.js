@@ -199,6 +199,7 @@ export function createSky(scene, look) {
   const ahead = new THREE.Vector3(0, 0, -1); // where she looks
 
   return {
+    things: [sky],
     farShape,
     events,
     update(dt, { x, z }, clock) {
@@ -230,9 +231,10 @@ export function createSky(scene, look) {
       uniforms.flash.value.set(x, y, z, 0).normalize().setW(power);
     },
     // Nobody can come closer to the sky.
-    draw(camera) {
+    // isShapeSeen: the one behind the mountains is not drawn where she herself stands before the witch
+    draw(camera, isShapeSeen = true) {
       sky.position.copy(camera.position);
-      farShape.draw(camera);
+      if (isShapeSeen) farShape.draw(camera);
       camera.getWorldDirection(ahead);
     },
   };

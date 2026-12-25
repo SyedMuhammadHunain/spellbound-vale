@@ -26,7 +26,6 @@ added in front.
 All packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
 
-
 parrots.bin
 -----------
 
@@ -46,7 +45,6 @@ in a file format of the game's own.
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
-
 rocks.bin
 ---------
 
@@ -60,7 +58,6 @@ a file format of the game's own.
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
-
 crops.bin
 ---------
 
@@ -72,7 +69,6 @@ away; the colours are the game's own; a file format of the game's own.
 
 Creative Commons Zero 1.0 (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
-
 
 people.bin
 ----------
@@ -87,7 +83,6 @@ at 15 moments a second; a file format of the game's own.
 
 Creative Commons Zero 1.0 (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
-
 
 raja.bin
 --------
@@ -104,6 +99,26 @@ Armour, horns, crown, cloak, sword and wings are made by the game itself.
 Creative Commons Zero 1.0 (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
 
+goddess.bin
+-----------
+
+Aurelle. Two free packs by Quaternius (https://quaternius.com):
+
+- Universal Base Characters [Standard]: head, neck, hands, long hair, brows and eyes of the female body
+- Universal Animation Library [Standard]: standing, walking, sitting, being hit, casting, talking
+
+Her face paint, robes, armour, crown, staff, locks and wings are made by the game.
+
+All packs: CC0 1.0 Universal (CC0 1.0), Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+beast.bin: the wolf, fox and lion people of the southern hills
+Made by tools/make-beast.mjs from two free packs by Quaternius (quaternius.com):
+- Universal Base Characters [Standard]: only the places of the bones of the male and female body
+- Universal Animation Library [Standard]: standing, walking, running, the sword, punches, rolling, leaping, spells,
+  crouching, kneeling, sitting, rising, being hit, dancing
+No skin or picture of the packs is in it. Heads, fur, tails, clothes and weapons are made by the game itself.
+Creative Commons Zero 1.0 (CC0): https://creativecommons.org/publicdomain/zero/1.0/
 
 rani.bin
 --------
