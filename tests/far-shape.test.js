@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from 'three';
 import { createBody, createOrnaments } from '../src/far-body.js';
-import { coverAt, createFarLife, FACE, PLACE, placeFor, seenIn } from '../src/far-shape.js';
+import { coverAt, createFarLife, FACE, glowOf, PLACE, placeFor, seenIn } from '../src/far-shape.js';
+import { farBody } from '../src/rani-far.js';
+import { readRani } from '../src/rani-shape.js';
 import { PEAKS } from '../src/mountains.js';
 
 test('clouds cover the whole face at every moment, however she breathes and turns her head', () => {
@@ -111,4 +114,20 @@ test('all her parts are drawn from outside: horns, chains and shoulders too', ()
     }
     assert.ok(all > 5 && outer / all > 0.95, `${outer} of ${all}`);
   }
+});
+
+test('the model she is made of far away keeps her light, and her diamond glows more with each fallen boss', () => {
+  const bytes = fs.readFileSync(new URL('../public/models/rani.bin', import.meta.url));
+  const made = farBody(readRani(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)));
+  const ornaments = createOrnaments({ towers: false });
+  const parts = [made.still, made.head, ...Object.values(ornaments)];
+  const triangles = parts.reduce((sum, part) => sum + part.index.count / 3, 0);
+  assert.ok(triangles < 15000 && triangles > 5000, `${triangles}`);
+  for (const part of parts) for (const name of ['position', 'normal', 'matter', 'loose']) assert.ok(part.attributes[name].array.every(Number.isFinite), name);
+  // her face lies where the clouds always are
+  made.head.computeBoundingBox();
+  assert.ok(Math.abs(made.head.boundingBox.min.y - (FACE.y - FACE.high)) < 0.03, `${made.head.boundingBox.min.y}`);
+  assert.ok(made.gem.y > FACE.y && made.gem.z < 0.09);
+  assert.equal(glowOf(0), 0.16);
+  assert.ok(Math.abs(glowOf(6) - 0.88) < 1e-9);
 });

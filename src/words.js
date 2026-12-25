@@ -21,8 +21,8 @@ export const SPELL_WORDS = {
     hints: { camera: 'Hold your thumb down', keys: CLICK } },
   ball: { name: 'Purple Ball', sign: 'After 9: open hand', about: 'Grows, then flies through everything.',
     hints: { camera: 'Show your open hand', keys: CLICK } },
-  flame: { name: 'Black Flame', sign: 'After 0: open hand', about: 'A dragon of fire that no water ends.',
-    hints: { camera: 'Show your open hand', keys: CLICK } },
+  flame: { name: 'Black Flame', sign: 'Three fingers up', about: 'A dragon of fire that no water ends.',
+    hints: { camera: 'Hold up first, middle and ring finger', keys: CLICK } },
 };
 
 export const REWARD = 'The black flame is yours now. Press 0.';

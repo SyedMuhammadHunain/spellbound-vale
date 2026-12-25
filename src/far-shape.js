@@ -16,7 +16,9 @@ const MIST = { x: 0, y: 0.352, wide: 0.078, high: 0.08, soft: 0.14 };
 const GEM = new THREE.Vector3(0, 0.462, 0.115); // before the forehead
 const SHARDS = 9;
 const BIRDS = 18;
-const GLOWS = 0.16; // for now, see set power()
+const GLOWS = 0.16; // of diamond and horns while all her bosses stand
+const MORE = 0.12; // for each that has fallen
+export const glowOf = (fallen) => Math.min(1, GLOWS + MORE * fallen);
 
 // How much the clouds before her hide at a place, from 0 to 1. The shader reckons the same.
 export function coverAt(x, y, time) {
@@ -308,9 +310,9 @@ export function createFarShape(scene, look, shared, body = createBody()) {
     parent.add(mesh);
     return mesh;
   };
-  add(root, join([body.still, ornaments.still]));
-  add(head, body.head);
-  add(head, ornaments.head);
+  const torso = add(root, join([body.still, ornaments.still]));
+  const face = add(head, body.head.clone().translate(0, -neck, 0));
+  const worn = add(head, ornaments.head.clone().translate(0, -neck, 0));
   const hand = add(root, ornaments.hand);
   add(root, createFlock(), material(FLOCK));
   const veil = add(root, new THREE.PlaneGeometry(1.6, 0.76, 24, 12).translate(0, 0.25, 0.06), material(VEIL));
@@ -319,9 +321,9 @@ export function createFarShape(scene, look, shared, body = createBody()) {
   const gem = add(crown, shardGeometry(4, 0.22, 0));
   const nearOrder = order;
   gem.scale.set(0.017, 0.031, 0.017);
-  for (const part of [body.head, ornaments.head]) part.translate(0, -neck, 0);
   head.position.y = neck;
-  crown.position.copy(GEM).setY(GEM.y - neck);
+  const stoneAt = GEM.clone(); // the diamond
+  crown.position.copy(stoneAt).setY(stoneAt.y - neck);
   head.add(crown);
   root.add(head);
   const flare = createFlare();
@@ -329,9 +331,25 @@ export function createFarShape(scene, look, shared, body = createBody()) {
   let flareUp = FLARE.up;
   scene.add(root, flare.mesh);
 
+  // Another body in the same place, as createBody() makes it. gem: where her diamond is then; hasShoulders: it brings
+  // its own, so that the towers of far-body.js are left away
+  function setBody(made) {
+    const own = createOrnaments({ towers: !made.hasShoulders });
+    torso.geometry.dispose();
+    torso.geometry = join([made.still, own.still]);
+    face.geometry = made.head.clone().translate(0, -neck, 0);
+    worn.geometry = own.head.translate(0, -neck, 0);
+    if (!made.gem) return;
+    stoneAt.copy(made.gem);
+    crown.position.copy(stoneAt).setY(stoneAt.y - neck);
+  }
+  // In the game she soon wears the body one meets in the last fight; until then, or without its file, the plain one.
+  if (typeof window !== 'undefined') import('./rani-far.js').then((far) => far.loadFarBody()).then(setBody).catch((why) => console.warn('the far figure keeps her plain body', why));
+
   const life = createFarLife();
   let time = 0;
   return {
+    setBody,
     root, life, veil, halo,
     // How brightly diamond and horns glow, from 0 to 1. Each boss that falls raises it.
     get power() { return uniforms.power.value; },
@@ -362,7 +380,7 @@ export function createFarShape(scene, look, shared, body = createBody()) {
       hand.position.set(-0.33, 0.166 - 0.2 * (1 - life.hand), 0.1);
       hand.rotation.set(0.12, 0.2, 0.1);
       hand.visible = life.hand > 0;
-      crown.position.y = GEM.y - neck + 0.004 * Math.sin(time * 0.6);
+      crown.position.y = stoneAt.y - neck + 0.004 * Math.sin(time * 0.6);
       gem.rotation.y = time * 0.25;
       shards.forEach((shard, i) => {
         const angle = (i / SHARDS) * Math.PI * 2 + time * 0.13;
