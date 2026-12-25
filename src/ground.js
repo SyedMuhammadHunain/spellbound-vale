@@ -64,15 +64,25 @@ const STEP_UP = 0.6; // metres; so far below a floor in the air one still stands
 // How much of a disc is here: 1 inside it, 0 beyond it and its soft edge
 const inDisc = ({ x: cx, z: cz, r }, x, z, soft) => smooth((r + soft - Math.hypot(x - cx, z - cz)) / soft);
 
+const waveAt = (dunes, x, z) => Math.sin(((x * DUNE_WAY[0] + z * DUNE_WAY[1]) / (dunes.wide ?? 24)) * Math.PI * 2 + noise(x / 50, z / 50, 301) * 2);
+
 export function duneAt(x, z) {
   let height = 0;
   for (const dunes of DUNES) {
     const share = inDisc(dunes, x, z, dunes.soft ?? 30);
-    if (share === 0) continue;
-    const along = ((x * DUNE_WAY[0] + z * DUNE_WAY[1]) / (dunes.wide ?? 24)) * Math.PI * 2;
-    height += dunes.high * share * (0.5 + 0.5 * Math.sin(along + noise(x / 50, z / 50, 301) * 2));
+    if (share > 0) height += dunes.high * share * (0.5 + 0.5 * waveAt(dunes, x, z));
   }
   return height;
+}
+
+// From -1 in a hollow to 1 on a crest; 0 where there are no dunes. For the colour of the sand.
+export function duneShade(x, z) {
+  let shade = 0;
+  for (const dunes of DUNES) {
+    const share = inDisc(dunes, x, z, dunes.soft ?? 30);
+    if (share > 0) shade += share * waveAt(dunes, x, z);
+  }
+  return shade;
 }
 
 // From 0 to 1: how much no rain or snow comes here

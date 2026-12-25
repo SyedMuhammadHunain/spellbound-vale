@@ -8,7 +8,8 @@
 //     const beacon = kit.add(new THREE.Mesh(geometry, material));
 //     return {                             // everything here may be left out
 //       update(dt, now) {},                // dt: the world's; now: { feet, velocity, isPlaying, camera, night, rain, realDt }
-//       hear(point, radius, isBlast) {},   // her magic strikes here. isBlast: an explosion, which pushes
+//       hear(point, radius, isBlast, spell) {},   // her magic strikes here. isBlast: an explosion, which pushes.
+//                                            // spell: 'slash' or 'telekinesis' for these two, else not given
 //       placeOf(event, feet) {},           // where the golden light stands for a quest event or boss: { x, z, y? } or null
 //       things: [{ isNear(feet), use(), words }], // what the key E works on
 //       dispose() {},                      // only what the kit cannot know of; all that the kit gave is taken back by it
@@ -249,8 +250,8 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
     draw(camera) {
       for (const { state, own } of records) if (state === 'here') own.views.forEach((view) => view.draw(camera));
     },
-    hear(point, radius, isBlast = false) {
-      for (const content of contents()) content.hear?.(point, radius, isBlast);
+    hear(point, radius, isBlast = false, spell) {
+      for (const content of contents()) content.hear?.(point, radius, isBlast, spell);
     },
     placeOf(event, at) {
       for (const content of contents()) {

@@ -198,7 +198,7 @@ const magicHand = { fingertip: new THREE.Object3D() };
 scene.add(magicHand.fingertip);
 const sceneView = createSceneView(scene, effects, camera.position);
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
-const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces) });
+const spells = createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onReach: (point, radius, spell) => regions.hear(point, radius, false, spell), onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces) });
 let lastCast = -Infinity;
 // What she has won for good: unlock('flame') once the Demon Raja is beaten.
 const rewards = createRewards(localStorageOrNone());
@@ -704,7 +704,7 @@ function updateView(dt, now) {
   const isCasting = caster.isHolding || slasher.line || mouseLine || spells.isGrowing || now - lastCast < CAST_TIME;
   player.face(dt, !view.isBehind || isCasting);
   const turned = (1 - Math.cos(player.yaw - player.facing)) / 2; // 0: the camera is behind her, 1: in front of her
-  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake, sink: raja.sink });
+  view.update(dt, player.eyes, player.yaw, player.pitch, { speed: player.velocity.length(), turned, pull: scenes.pull, quake: scenes.shake, sink: raja.sink, away: combat.fight.isOn ? (combat.arena.pull ?? 0) : 0 });
   windLines.update(dt, player.eyes, player.velocity, player.rush);
   const { rain, snow } = lookAround(dt);
   girl?.damp.update(dt, { rain, snow, speed: player.velocity.length(), isInFall: world.waterfall.isOverHer });

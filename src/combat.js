@@ -125,7 +125,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
   // from: where she stands up when she has fallen.
   function meet({ place, kinds = [], foe = null, from = player.feet, onWon: then = () => {} }) {
     if (fight.isOn || !foes.isEmpty || fight.hasFallen) return false;
-    Object.assign(arena, { stones: [], tidy() {} }, place);
+    Object.assign(arena, { stones: [], tidy() {}, pull: 0 }, place);
     boss = foe;
     whenWon = then;
     isTidy = false;
@@ -174,6 +174,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     foes,
     begin,
     meet,
+    get arena() { return arena; },
     get boss() { return boss; },
     // She has just thrown these: they can hit creatures, and a boss that wants to know.
     follow(pieces) {
