@@ -110,6 +110,8 @@ function createCollider(piece, shrink) {
     return createShape(piece, shrink).setCollisionGroups(groups(CHUNK, EVERYTHING & ~LEAF & ~CROWN))
       .setDensity(DENSITY.wood).setFriction(FRICTION).setRestitution(FRUIT_BOUNCE);
   }
+  // What passes (the roof of the black castle as it flies off) meets only the ground, or it would knock the castle down.
+  if (piece.passes) return createShape(piece, shrink).setCollisionGroups(groups(CHUNK, GROUND)).setDensity(DENSITY[materialOf(piece)]).setFriction(FRICTION).setRestitution(BOUNCE);
   // Leaves only touch what stands still, because a crown is full of leaves inside each other.
   const touches = piece.leaf || isSmall(piece) ? groups(LEAF, GROUND | WALL) : groups(CHUNK, EVERYTHING & ~LEAF);
   return createShape(piece, shrink).setCollisionGroups(touches)
@@ -611,7 +613,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       awake += 1;
       if (body.isLifted) stopRiding(body);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
-      if (body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
+      if (body.before.lengthSq() > 1 && !piece.passes) wakeNear(to.position, WAKE_REACH);
       burstIce(piece, noticeHit(rigid, body.before, []));
       const share = float(rigid, piece, to.position);
       slowInWater(body, to.position, share);

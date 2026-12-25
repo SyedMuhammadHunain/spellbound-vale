@@ -1,3 +1,4 @@
+import { bushesAt, fernsAt } from '../src/meadow.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FLAMES, HOLLOW, WAY } from '../src/dark-places.js';
@@ -175,4 +176,11 @@ test('there is nobody in the tree before the quest can begin, and nobody sits on
   Object.assign(tree, { isAwake: true, structure: { pieces: [{ state: 'gone' }] } });
   rolf.update(0.1, { feet: at(SEAT) });
   assert.equal(people.by.rolf.clip, 'crouch');
+});
+
+test('no fern or bush grows in the hollow tree', () => {
+  for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
+    if (Math.hypot(x, z) > 3) continue;
+    assert.equal(fernsAt(HOLLOW.x + x, HOLLOW.z + z) + bushesAt(HOLLOW.x + x, HOLLOW.z + z), 0);
+  }
 });
