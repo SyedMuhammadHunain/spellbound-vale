@@ -66,7 +66,8 @@ const alongRiver = (luck) => {
   return [place.x - place.dz * off, place.z + place.dx * off];
 };
 const onShore = (luck) => {
-  const pond = PONDS[3 + Math.floor(luck(0) * (PONDS.length - 3))];
+  const lakes = PONDS.filter((p) => !p.isOfRegion).slice(3);
+  const pond = lakes[Math.floor(luck(0) * lakes.length)];
   const [a, off] = [luck(1) * ROUND, 0.7 + luck(2) * 3.2];
   let r = pond.r * 0.5; // from the middle outwards, until it is dry
   while (shoreDistance(pond, pond.x + Math.cos(a) * r, pond.z + Math.sin(a) * r) > -off) r += 0.4;

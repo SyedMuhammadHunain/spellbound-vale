@@ -1,7 +1,7 @@
 // Where the lightning of a storm strikes, and what it does there. It never harms her, and no village.
 import * as THREE from 'three';
 import { explode, isDamaged, rebuild } from './debris.js';
-import { groundHeight, waterAt, waterHeight } from './ground.js';
+import { dryAt, groundHeight, waterAt, waterHeight } from './ground.js';
 import { addRound } from './waves.js';
 
 export const boltHigh = (far) => Math.max(70, 30 + far * 0.6); // metres; a far one must begin in the clouds too
@@ -46,7 +46,7 @@ export function createStrikePlaces(trees, buildings, random = Math.random) {
         ({ x, z } = site);
       }
       const distance = Math.hypot(x - eyes.x, z - eyes.z);
-      if (distance < REACH[0] || distance > REACH[1] || !isFree(x, z)) continue;
+      if (distance < REACH[0] || distance > REACH[1] || !isFree(x, z) || dryAt(x, z) > 0) continue;
       const water = waterAt(x, z);
       const point = new THREE.Vector3(x, site ? site.y + site.height * 0.65 : Math.max(groundHeight(x, z), water ? waterHeight(water) : -Infinity), z);
       const high = boltHigh(distance);

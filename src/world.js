@@ -87,7 +87,8 @@ export function createWorld(scene, look) {
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const castle = createCastle(buildingSites.filter((site) => site.village === 'castle'), { sleepers, scene });
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
-  const forestView = createForestView(scene, [...plantSites, ...darkGrowth], createFoliage(pictures, wind, true));
+  const forestMaterials = createFoliage(pictures, wind, true);
+  const forestView = createForestView(scene, [...plantSites, ...darkGrowth], forestMaterials);
   const darkAir = createDarkAir(scene, look, plantSites);
   const movingSites = buildingSites.filter((site) => site.motion);
   let forgetAsleep = () => {};
@@ -123,6 +124,7 @@ export function createWorld(scene, look) {
     sleepers,
     castle, // see castle.js
     pieceMaterials,
+    forestMaterials,
     groundUniforms: plants.groundUniforms,
     set onSleep(listener) { forget = listener; },
     houseLife,

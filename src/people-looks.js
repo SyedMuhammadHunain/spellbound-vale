@@ -7,6 +7,9 @@ const TAN = '#e3a678';
 const BROWN = '#b87a50';
 const DARK = '#8a5638';
 
+// The people of the regions have their looks in their own files, see region-list.js; at the end they are added here.
+import { REGIONS } from './region-list.js';
+
 export const PIMS_HAT = ['feather', '#b3324a', '#f0c050', '#58b8b0'];
 
 export const LOOKS = {
@@ -65,3 +68,7 @@ export const LOOKS = {
   dorte: { body: 'womanPeasant', tall: 1.02, broad: 1.1, belly: 0.3, skin: ROSY, hairColor: '#d8d0c8', hair: 'bun', hat: ['kerchief', '#7aa0c0'],
     colors: colors('#6a88a8', '#fbf4e6', '#5a5660', '#5a6a84', '#5a4840'), skirt: ['#5f7c9c', 0.74, '#f0e6d0'], apron: ['#f5efe0', 0.54, true], head: { jaw: 0.2, cheeks: 0.9, wide: 1.04 }, face: { eyes: '#5a7a90', old: true, blush: 0.6, lashes: true } },
 };
+
+for (const { people = {} } of REGIONS) {
+  for (const [id, { look }] of Object.entries(people)) if (look) LOOKS[id] = look;
+}
