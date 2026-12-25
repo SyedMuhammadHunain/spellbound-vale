@@ -1,10 +1,11 @@
 // Fireballs, explosions, flames, sparks and flashes. Strokes are drawn in strokes.js, bolts in lightning.js.
 import * as THREE from 'three';
 import { createHoleView } from './black-hole.js';
-import { groundHeight } from './ground.js';
+import { CASTLE, groundHeight } from './ground.js';
 import { createIceView } from './ice.js';
 import { createLightning, createMarks } from './lightning.js';
 import { createBallView } from './purple-ball.js';
+import { createDragonView } from './black-flame-view.js';
 import { createStrokes } from './strokes.js';
 import { circleAround, createSweep } from './slash.js';
 
@@ -96,6 +97,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
   const marks = createMarks(scene);
   const ice = createIceView(scene);
   const ball = createBallView(scene);
+  const dragon = createDragonView(scene);
   const hole = createHoleView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
   let glare = 0;
@@ -140,6 +142,10 @@ export function createEffects(scene, storm, daylight, eyes = null) {
 
     // Dust
     puff(point, count, spread, size, kind = 'dust') {
+      // In the black castle it is dark, small and thin, so that it never stands white in her face.
+      if (kind === 'dust' && Math.hypot(point.x - CASTLE.x, point.z - CASTLE.z) < CASTLE.r + CASTLE.edge) {
+        [kind, count, size] = ['gloom', count * 0.25, size * 0.5];
+      }
       for (let i = 0; i < Math.ceil(count * effects.haze); i++) {
         place.copy(point).add(velocity.set(random(spread), random(spread), random(spread)));
         strokes.add(kind, place, velocity.set(random(1.2), between([1, 3]), random(1.2)), size * between([0.4, 0.8]), between([0.9, 1.8]));
@@ -313,6 +319,8 @@ export function createEffects(scene, storm, daylight, eyes = null) {
     showHole: hole.show,
     track: ball.lay,
     showBall: ball.show,
+    showDragon: dragon.show,
+    darkFlame: dragon.flame,
 
     // Strokes that run round something that is held in the air
     grip(center, radius, dt) {
@@ -471,6 +479,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
       marks.update(dt);
       ice.update();
       ball.update(dt);
+      dragon.update(dt);
       hole.update(dt);
       flashes = flashes.map((age) => age + realDt).filter((age) => age <= 1);
     },

@@ -25,8 +25,8 @@ const OPEN_TIME = 2; // seconds
 const OPEN_ANGLE = 1.62; // radians that each wing turns
 const INSIDE_SEEN = 120; // metres; further away nobody sees what is inside the hall
 const SUPPORT_EVERY = 0.4; // seconds
-const FLY = { out: [9, 14], up: [5, 11], wave: 0.012 }; // metres per second; seconds of delay per metre from the point
-const DUST = [1.7, 2.6]; // seconds after which a flying piece of roof turns to nothing, before the pile gets slow
+const FLY = { out: [10, 14], up: [6, 11] }; // metres per second
+const DUST = [2.2, 3.2]; // seconds after which a flying piece of roof turns to nothing, before the pile gets slow
 const LIT = new THREE.Color('#8a4fd0'); // what the torches throw on the stone near them
 const LIT_REACH = 7; // metres
 const PURPLE = new THREE.Color(1.1, 0.28, 2.4);
@@ -197,7 +197,7 @@ function hall() {
         torchPlaces.forEach((torch, n) => {
           if (torch.way !== way || Math.abs(torch.z - z) > third / 2) return;
           own.torches[n] = part.torch(b, along(torch.z), -part.HALL_DEEP / 2, -1);
-          part.banner(b, [along(torch.z), 10.6, -part.HALL_DEEP / 2 - 0.2], n, { wide: 1.9, long: 5.2 });
+          part.banner(b, [along(torch.z), 10.6, -part.HALL_DEEP / 2 - 0.45], n, { wide: 1.9, long: 5.2 });
         });
         part.chain(b, [along(z + third / 2 - 0.9), part.EAVES - 0.4, -part.HALL_DEEP / 2 - 0.45], 12 + i * 4, i);
       },
@@ -219,7 +219,7 @@ function hall() {
     ...inHall, isWarded: true, turn: Math.PI, reach: backLong / 2 + 1, height: 17,
     build: (b) => {
       part.hallWall(b, { long: backLong });
-      for (const x of [-2.9, 2]) part.banner(b, [x * way, 11.4, -part.HALL_DEEP / 2 - 0.2], 9 + x, { wide: 2.2, long: 6.5 });
+      for (const x of [-2.9, 2]) part.banner(b, [x * way, 11.4, -part.HALL_DEEP / 2 - 0.45], 9 + x, { wide: 2.2, long: 6.5 });
       part.chain(b, [way * -0.3, part.EAVES - 0.3, -part.HALL_DEEP / 2 - 0.5], 14, way);
     },
   }));
@@ -245,7 +245,7 @@ function hall() {
     return site('roof', X + way * x0, z, {
       isHall: true, isRoof: true, reach: 8, height: 26, side: way, section: i,
       build: (b) => {
-        part.roof(b, { side: way, x0: way * x0, long: third });
+        part.roof(b, { side: way, x0: way * x0, long: third, tie: i === 1 });
         if (i !== 1) part.gable(b, { side: way, x0: way * x0, z: (i === 0 ? BACK : FRONT) - z, out: i === 0 ? -1 : 1 });
       },
     });
@@ -361,8 +361,8 @@ export function createCastle(sites, { sleepers, scene = null }) {
           away.z += (piece.position.z - point.z) * 0.02;
           away.normalize().multiplyScalar(between(FLY.out)).setY(between(FLY.up));
           piece.state = 'solid';
-          loosen(piece, away, piece.position.distanceTo(point) * FLY.wave);
-          piece.spin.multiplyScalar(0.4);
+          loosen(piece, away, 0); // all at once, or they stop one another
+          piece.spin.multiplyScalar(0.15);
           flying.push({ piece, left: between(DUST) });
         }
       }

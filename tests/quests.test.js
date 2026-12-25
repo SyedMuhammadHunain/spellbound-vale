@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSave } from '../src/save.js';
 import { createQuests, QUESTS } from '../src/quests.js';
 import { CHATS, PEOPLE_NAMES, QUEST_WORDS } from '../src/story.js';
+import { HALL } from '../src/dark-places.js';
 
 const memory = (start) => {
   let text = start ?? null;
@@ -22,9 +23,9 @@ function play(quests, id) {
   for (let i = 0; i < 20 && quests.stateOf(id) !== 'done'; i++) pass(quests, id);
 }
 
-test('the first five quests can be played to their end, one after the other', () => {
+test('all six quests can be played to their end, one after the other', () => {
   const quests = begin();
-  assert.deepEqual(Object.keys(QUESTS), ['hat', 'bread', 'lights', 'ring', 'mountains']);
+  assert.deepEqual(Object.keys(QUESTS), ['hat', 'bread', 'lights', 'ring', 'mountains', 'dark']);
   for (const id of Object.keys(QUESTS)) {
     assert.equal(quests.stateOf(id), 'open', id);
     play(quests, id);
@@ -36,10 +37,10 @@ test('the first five quests can be played to their end, one after the other', ()
 test('the ring waits for two good deeds, and the mountains for the ring', () => {
   const quests = begin();
   const states = () => Object.keys(QUESTS).map(quests.stateOf);
-  assert.deepEqual(states(), ['open', 'open', 'open', 'hidden', 'hidden']);
+  assert.deepEqual(states(), ['open', 'open', 'open', 'hidden', 'hidden', 'hidden']);
   play(quests, 'lights');
   play(quests, 'hat');
-  assert.deepEqual(states(), ['done', 'open', 'done', 'open', 'hidden']);
+  assert.deepEqual(states(), ['done', 'open', 'done', 'open', 'hidden', 'hidden']);
   play(quests, 'ring');
   assert.equal(quests.stateOf('mountains'), 'open');
 });
@@ -160,4 +161,55 @@ test('everybody has a name, and something to say when there is no quest', () => 
     assert.ok(CHATS[id].any.length >= 2, id);
   }
   for (const { steps } of Object.values(QUESTS)) for (const { talk } of steps) if (talk) assert.ok(PEOPLE_NAMES[talk], talk);
+});
+
+const FIRST = ['hat', 'bread', 'lights', 'ring', 'mountains'];
+const upTo5 = (place) => {
+  const quests = begin(place);
+  for (const id of FIRST) play(quests, id);
+  return quests;
+};
+
+test('the dark between the trees begins after the fifth quest: Edwin, Rolf, three flames, the hall, the Raja, Edwin', () => {
+  const quests = begin();
+  for (const id of FIRST.slice(0, 4)) play(quests, id);
+  assert.equal(quests.stateOf('dark'), 'hidden');
+  play(quests, 'mountains');
+  assert.equal(quests.stateOf('dark'), 'open');
+  assert.deepEqual(QUESTS.dark.steps.map((s) => s.talk ?? s.event ?? 'near'), ['edwin', 'rolf', 'flame', 'near', 'raja', 'edwin']);
+  assert.equal(quests.goal().person, 'edwin');
+  assert.equal(quests.speechOf('edwin').quest, 'dark');
+  quests.heard('edwin', 'dark');
+  assert.equal(quests.goal().person, 'rolf');
+  quests.heard('rolf', 'dark');
+  assert.equal(quests.goal().count, '0 / 3');
+  for (const flame of ['wind', 'wind', 'ice', 'fight']) quests.happened('flame', flame);
+  assert.deepEqual(quests.goal().at, { ...HALL.doors, r: 5 });
+  quests.update(0.1, { x: HALL.doors.x, z: HALL.doors.z }, { x: 0, y: 0, z: 1 });
+  assert.equal(quests.goal().event, 'raja');
+  quests.happened('raja');
+  assert.equal(quests.goal().person, 'edwin');
+  quests.heard('edwin', 'dark');
+  assert.equal(quests.stateOf('dark'), 'done');
+  assert.equal(quests.goal(), null);
+});
+
+test('an old save at the end of the fifth quest gets the sixth', () => {
+  const old = memory('{"steps":{"hat":3,"bread":6,"lights":3,"ring":4,"mountains":4},"have":{},"followed":null,"secrets":[],"colors":{}}');
+  const quests = begin(old);
+  assert.equal(quests.stateOf('dark'), 'open');
+  assert.equal(quests.goal().quest, 'dark');
+});
+
+test('a reload in the middle of the dark forest goes on where she was, and what was done early counts', () => {
+  const place = memory();
+  const before = upTo5(place);
+  before.heard('edwin', 'dark');
+  before.happened('flame', 'ice'); // before she has found him
+  before.heard('rolf', 'dark');
+  const after = begin(place);
+  assert.equal(after.goal().count, '1 / 3');
+  after.happened('raja'); // beaten before the hall was marked
+  for (const flame of ['wind', 'fight']) after.happened('flame', flame);
+  assert.equal(after.goal().person, 'edwin', 'not sent to the hall again');
 });

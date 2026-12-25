@@ -2,6 +2,7 @@
 // Each is modelled in metres around the joint it hangs on, then put into a box of one metre as all shapes are.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { knightForms } from './knight-shape.js';
 import { chance, noise } from './noise.js';
 import { packRocks } from './rocks.js';
 
@@ -222,6 +223,8 @@ add('glow-slit', tube([[-0.5, 0.12, 0.05, 0.01], [-0.1, 0.0, -0.02, 0.16, 0.13],
 add('glow-ball', new THREE.IcosahedronGeometry(0.5, 2));
 add('glow-pane', new THREE.BoxGeometry(1, 1, 1)); // a window of the black castle
 add('glow-stone', tube([[0, -0.5, 0, 0.18], [0.03, -0.1, 0.02, 0.3], [0, 0.3, 0, 0.2], [0, 0.5, 0, 0.02]], { sides: 5, steps: 1, rough: 0.15 }), { isFlat: true });
+
+knightForms({ add, addLeft, tube, cloth });
 
 for (const name of Object.keys(forms)) ironed(forms[name].geometry);
 for (const name of ['wolf-shoulder', 'wolf-thigh', 'ghost-mantle-side', 'ghost-mantle-front', 'ghost-sleeve', 'ghost-cuff']) addLeft(name);

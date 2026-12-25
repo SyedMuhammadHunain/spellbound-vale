@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { DARK_KINDS } from '../src/dark-trees.js';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { FRUIT_TREES, forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
@@ -15,10 +16,11 @@ const isStone = (site) => looks[site.look].isStone;
 const trees = sites.filter((s) => !isStone(s));
 const stones = sites.filter((s) => isStone(s) && !s.kind); // the old ones; those from the pack have their own test
 
-test('about 4200 trees of 13 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
-  assert.ok(trees.length > 3900 && trees.length < 4500, `${trees.length} trees`);
-  assert.equal(new Set(trees.map((t) => t.look)).size, 13);
-  const heights = trees.map((t) => t.height);
+test('about 3000 trees of 13 kinds, from 2 to 14 m, and about 1500 stones from small to 5 m', () => {
+  const usual = trees.filter((t) => !(t.look in DARK_KINDS)); // the great ones are in dark-forest.test.js
+  assert.ok(usual.length > 2700 && usual.length < 3300, `${usual.length} trees`);
+  assert.equal(new Set(usual.map((t) => t.look)).size, 13);
+  const heights = usual.map((t) => t.height);
   assert.ok(Math.min(...heights) >= 2 && Math.min(...heights) < 2.6 && Math.max(...heights) > 13 && Math.max(...heights) < 15, `${Math.min(...heights)} to ${Math.max(...heights)} m`);
   assert.ok(stones.length > 1250 && stones.length < 1800, `${stones.length} stones`);
   const sizes = stones.map((s) => s.size);

@@ -40,7 +40,7 @@ function meet({ far = 8, hasCamera = false, losses = 0, arena: shaped = (a) => a
   const announces = (name) => until(() => raja.state === 'announcing' && raja.attack === name);
   const toSecondForm = () => {
     until(() => raja.state !== 'waiting');
-    for (let i = 0; raja.form === 1 && i < 99; i++) raja.hit(raja.at, Object.keys(ANSWERS)[i % 9], 1);
+    for (let i = 0; raja.form === 1 && i < 99; i++) raja.hit(raja.at, Object.keys(ANSWERS)[i % Object.keys(ANSWERS).length], 1);
     assert.equal(raja.form, 2);
     until(() => raja.state !== 'changing');
   };
@@ -222,9 +222,9 @@ test('after three lost fights he hits 15% less', () => {
   assert.equal(blow(2), blow(0));
 });
 
-test('all nine spells do something to him, each in its own way', () => {
+test('every spell does something to him, each in its own way', () => {
   assert.deepEqual(Object.keys(ANSWERS).sort(), Object.keys(SPELLS).sort());
-  assert.equal(new Set(Object.values(ANSWERS).map((a) => a.does)).size, 9);
+  assert.equal(new Set(Object.values(ANSWERS).map((a) => a.does)).size, Object.keys(SPELLS).length);
   for (const spell of Object.keys(ANSWERS)) {
     const m = meet();
     m.run(0.2);

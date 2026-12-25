@@ -10,6 +10,7 @@ export const PEOPLE_NAMES = {
   // the lake
   sanna: 'Sanna, who keeps the lanterns', jorrit: 'Jorrit, the fisher', tove: 'Tove, who smokes fish',
   // the forest and the hill
+  rolf: 'Rolf, who burns charcoal',
   rurik: 'Rurik, the woodcutter', fenna: 'Fenna, who knows herbs', anselm: 'Anselm, who rings the bell', dorte: 'Dorte, who grinds flour',
 };
 
@@ -129,6 +130,36 @@ export const QUEST_WORDS = {
       ] },
     ],
   },
+  dark: {
+    name: 'The dark between the trees',
+    about: 'A castle woke. Rolf went in, and did not come out.',
+    waits: 'Not done yet? Stay near the path, child. And hold on to your hat.',
+    steps: [
+      { goal: 'Old Edwin has not slept since you came back', say: [
+        'You saw the purple light. Good. Now I cannot call it a dream.',
+        'There is a black castle in that forest. Its gate has been shut very long.',
+        'Rolf went in to burn charcoal. His smoke stopped. He did not come back.',
+        'Go in, child. Find Rolf. And if the castle calls, answer politely.',
+      ] },
+      { goal: 'Find Rolf, the charcoal burner, in the forest', say: [
+        'Shh! Not so loud. The trees here repeat things.',
+        'I am Rolf. I was burning charcoal. Then every bird stopped at once.',
+        'Three purple fires woke up. They hold the gate of the castle shut.',
+        'Cold will still one. A great wind will take one. The third has teeth.',
+        'I dare not walk home. May I walk behind you? Quite far behind.',
+      ] },
+      { goal: 'Put out the three purple fires' },
+      { goal: 'The gate is open. Go to the doors of the hall' },
+      { goal: 'Beat the one who waits in the hall' },
+      { goal: 'Tell Edwin what you have seen', say: [
+        'You are back. Sit, before your knees decide it for you.',
+        'A red light behind the mountains? I saw it too. I spilled my tea.',
+        'That was her. She felt her servant fall, and she opened her eyes.',
+        'He was not the only one. Others wait, in the water, the sand, the ice.',
+        'Tonight we light lanterns for you. Tomorrow we worry. In that order.',
+      ] },
+    ],
+  },
 };
 
 // What they say when they need nothing. any: always; the others when it is so.
@@ -207,6 +238,10 @@ export const CHATS = {
     any: ['I smell of smoke, I know. The cats love me.', 'Slow fire, long time. It works for fish, and for people.'],
     broken: ['That was a lot of smoke, even for me.'],
   },
+  rolf: {
+    any: ['Shh. Not so loud. The trees here repeat things.', 'Did that tree just move? Say no, even if it did.'],
+    thanks: ['My own bed! No roots in it. I checked twice.', 'I still burn charcoal. Only by daylight now.'],
+  },
   rurik: {
     any: ['I say sorry to every tree. Then I say “timber”.', 'You cut a trunk with one finger? … I need to sit down.'],
     broken: ['My cabin is firewood. Very good firewood. Still, I would like it back.'],
@@ -244,9 +279,24 @@ export const STORY = {
   restart: 'Start the story again',
   sure: 'Really? Everything begins anew. Press again.',
   restarted: 'A new story begins.',
+  touch: 'E: reach into the purple fire',
+  // The hint of a flame at a wrong spell
+  flame: {
+    ice: 'It hisses and grows. Something very cold might still it.',
+    wind: 'It leans and laughs. Only a great wind could take it.',
+    fight: 'It shows its teeth. No spell takes this one. Reach into it.',
+    early: 'The purple fire does not even look at you. Not yet.',
+  },
+  out: {
+    ice: 'The fire turns to glass, and is gone.',
+    wind: 'The storm carries the fire away, still hissing.',
+    fight: 'The third fire sinks back into the old stone.',
+  },
+  gate: 'Far off, a great gate groans and opens.',
+  again: 'Fight him again',
 };
 
-// Ten lost pages of her book. clue: stands in the book until it is found
+// Twelve lost pages of her book. clue: stands in the book until it is found
 export const SECRET_WORDS = {
   pond: { name: 'The first pond', clue: 'Right where you began. Did you look?', text: 'A frog with a crown. He says he is only visiting.' },
   waterfall: { name: 'Behind the water', clue: 'Where water hides a door', text: 'Somebody painted a hand on this rock. It is as small as yours.' },
@@ -258,4 +308,6 @@ export const SECRET_WORDS = {
   scarecrow: { name: 'The scarecrow’s pocket', clue: 'He waits in a field with open arms', text: 'A love letter from a crow. So he is not very good at his job.' },
   ruin: { name: 'The last knight', clue: 'In the fort that nobody guards', text: 'A helmet, with a nest in it. Now it guards three eggs.' },
   chapel: { name: 'Behind the chapel', clue: 'On the hill, where nobody goes to pray', text: 'A cat asleep on warm stones. She has been here longer than the chapel.' },
+  glade: { name: 'The hidden glade', clue: 'Follow what is white, and softly', text: 'Flowers that open in the dark. The deer bows, as to an old friend.' },
+  tower: { name: 'The broken tower', clue: 'One tower of the black castle fell', text: 'A drawing of a young king with no horns at all. He is smiling.' },
 };

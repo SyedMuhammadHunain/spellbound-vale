@@ -102,6 +102,11 @@ article figure { text-align: center; }
 article .sign { height: 3.6rem; }
 article figcaption { margin-top: -.1rem; font: italic .84rem/1.05 var(--serif); }
 .page.spells.right { padding-top: 3rem; }
+/* With the tenth spell, five stand above the steps of the slash */
+.page.spells.right:has(article:nth-of-type(5)) { padding-top: 2.2rem; }
+.page.spells.right:has(article:nth-of-type(5)) article { height: 4.6rem; }
+.page.spells.right article:nth-of-type(5) ~ aside { margin-top: .2rem; padding-top: .4rem; }
+.page.spells.right article:nth-of-type(5) ~ aside p { margin-top: .2rem; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); font: italic 1rem/1.1 var(--serif); }
 .steps svg { display: block; height: 3.7rem; margin: 0 auto .1rem; }
 .page aside { margin-top: .5rem; padding: .7rem 0 0; border-top: .16rem double var(--ink); font: italic 1.02rem/1.3 var(--serif); text-align: center; }

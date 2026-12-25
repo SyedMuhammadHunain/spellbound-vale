@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { forms } from './creature-forms.js';
 import { createPiece, ignite, isGone, join, loosen } from './debris.js';
+import { KNIGHT_BONES, knightParts, poseKnight } from './knight-shape.js';
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const { abs, sin, cos, PI, max, random } = Math;
@@ -18,7 +19,7 @@ const both = (list) => [1, -1].flatMap((s) => list(s, s > 0 ? 'R' : 'L')); // it
 // ---- The thorn wolf ----
 const BARK = ['#7a5160', '#694759', '#885e68', '#745057'];
 const PALE = '#ecc79c';
-const EYES = { wolf: ['#ffb02e', '#ff4a1c'], ghost: ['#ffd98a', '#ffb347'], giant: ['#7dffc4', '#d6ff5a'] }; // calm, and before it attacks
+const EYES = { wolf: ['#ffb02e', '#ff4a1c'], ghost: ['#ffd98a', '#ffb347'], giant: ['#7dffc4', '#d6ff5a'], knight: ['#b98cff', '#ff5ad0'] }; // calm, and before it attacks
 const wood = { burns: true, matter: 'plain' };
 const FUR = { ...wood, dry: true, limb: 'mane' };
 const LEAF = { burns: true, leaf: true, dry: true };
@@ -391,12 +392,13 @@ function poseGiant(c, { set, time, gait, speed, lift }) {
 }
 
 const vecOf = ([x, y, z]) => vec(x, y, z);
-const GAIT = { wolf: 0.42, ghost: 0, giant: 0.34 }; // steps of all legs for each metre
-const HEAVY = { wolf: 15, ghost: 8, giant: 7 }; // how quickly the body follows the pose; a heavy one is slower
+const GAIT = { wolf: 0.42, ghost: 0, giant: 0.34, knight: 0.5 }; // steps of all legs for each metre
+const HEAVY = { wolf: 15, ghost: 8, giant: 7, knight: 10 }; // how quickly the body follows the pose; a heavy one is slower
 export const PLANS = {
   wolf: { bones: WOLF_BONES, parts: wolfParts(), pose: poseWolf, middle: 0.95 },
   ghost: { bones: GHOST_BONES, parts: ghostParts(), pose: poseGhost, middle: 1.5 },
   giant: { bones: GIANT_BONES, parts: giantParts(), pose: poseGiant, middle: 2.1 },
+  knight: { bones: KNIGHT_BONES, parts: knightParts(part, EYES.knight[0]), pose: poseKnight, middle: 1.35 },
 };
 
 const matrix = new THREE.Matrix4();

@@ -194,7 +194,14 @@ function branchesGeometry(count, wide, rows) {
 export const TILE_TAPER = 0.7;
 solids.tile = cube(0.5).map(({ corners }) => ({ corners: corners.map((c) => (c.z < 0 ? c.setX(c.x * TILE_TAPER) : c)), isInner: false }));
 
+// The cap of a mushroom: the upper half of a ball, closed below
+function capGeometry() {
+  const line = [[0, -0.3], [0.5, -0.5], [0.46, -0.1], [0.32, 0.27], [0, 0.5]];
+  return new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x, y)), 9);
+}
+
 const plain = {
+  cap: capGeometry,
   box: () => new THREE.BoxGeometry(1, 1, 1),
   pane: () => new THREE.BoxGeometry(1, 1, 1), // a window
   room: () => { // what is seen behind an open door, painted in foliage.js
@@ -215,7 +222,7 @@ const plain = {
 export const addShape = (name, make) => { plain[name] = make; };
 
 // Which material of foliage.js a shape needs
-export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane', room: 'pane' }[shape] ?? (isGlowing(shape) ? 'glow' : 'solid'));
+export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', cap: 'shroom', pane: 'pane', room: 'pane' }[shape] ?? (isGlowing(shape) ? 'glow' : 'solid'));
 
 // White; a piece brings its own colour.
 function withColor(geometry) {

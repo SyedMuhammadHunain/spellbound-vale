@@ -57,7 +57,7 @@ export function createSecretsView(scene, secrets, effects) {
       if (isGlittering) wait = 0.14;
       pages.forEach(({ id, mesh, y }, i) => {
         const far = mesh.position.distanceTo(eyes);
-        mesh.visible = far < SHOWN && !secrets.isFound(id);
+        mesh.visible = far < SHOWN && !secrets.isFound(id) && !secrets.isHidden(id);
         if (!mesh.visible) return;
         mesh.position.y = y + Math.sin(time * 1.4 + i) * 0.07;
         mesh.rotation.set(0.12, time * 0.8 + i, 0.08);

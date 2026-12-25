@@ -30,6 +30,7 @@ function meet(kind, { far = 8, isCalm = true } = {}) {
     each();
   });
   run(1.6);
+  creature.breakShield(); // the knight's shield has tests of its own, see knight.test.js
   const body = foes.bodies.get(creature);
   return { ...w, w, creature, body, pack, foes, run, fight, her, told, aim() { w.camera.lookAt(body.middleOf()); w.camera.updateMatrixWorld(); } };
 }

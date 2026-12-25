@@ -118,6 +118,19 @@ export const SCENES = {
     },
     isOwn: true,
   },
+  // The world goes dark and nearly stands still while the dragon rears out of the wand.
+  flame: {
+    dark: '#05000a', light: '#6a1fb0',
+    cast: {
+      world: [[0, 1], [0.07, 0.08], [0.4, 0.08], [0.7, 1]],
+      magic: [[0, 1], [0.12, 1], [0.2, 0.45], [0.55, 0.45], [0.75, 1]],
+      amount: [[0, 0], [0.12, 0.96], [0.6, 0.92], [1.05, 0]],
+      ink: [[0, 0], [0.1, 0.55], [0.4, 0.55], [0.6, 0]],
+      lines: [[0, 0], [0.1, 0.85], [0.5, 0.8], [0.7, 0]],
+      pull: [[0, 0], [0.18, -3], [0.55, 3.5], [1.02, 0]],
+      shake: [[0, 0], [0.15, 0], [0.2, 0.011], [0.55, 0.003], [0.8, 0]],
+    },
+  },
 };
 
 // In between: only a breath of it

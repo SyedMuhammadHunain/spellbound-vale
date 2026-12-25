@@ -52,6 +52,10 @@ export const LOOKS = {
   tove: { body: 'womanPeasant', tall: 0.98, broad: 1.0, skin: DARK, hairColor: '#2a2028', hair: 'curls',
     colors: colors('#b86a3a', '#e8d4b0', '#4a4048', '#5f4438', '#4a3630'), skirt: ['#6a5a6a', 0.62, '#d88a4a'], apron: ['#8a7f78', 0.46, true], face: { eyes: '#8a5a24', lashes: true, mouth: 'crooked', eye: 1.05 } },
 
+  // The charcoal burner: soot on everything, and a hood against the drips
+  rolf: { body: 'manRanger', tall: 0.98, broad: 1.02, stoop: 0.1, skin: TAN, gloves: '#2e2a30', hairColor: '#35282a', hair: 'messy', beard: 'curled', hat: ['wool', '#8a3f30', '#d8a24a'],
+    colors: colors('#3f3a44', '#b8a488', '#4a3c34', '#2f2620', '#2a2224'), apron: ['#5a4434', 0.55, true], scarf: '#c9723a', head: { jaw: 0.3, cheeks: 0.3, nose: 1.6 }, face: { eyes: '#8a7a50', eye: 1.08, lids: 0.5, brow: 1.8, stubble: true, blush: 0.2 } },
+
   rurik: { body: 'manRanger', tall: 1.14, broad: 1.16, skin: ROSY, gloves: '#7a5a40', hairColor: '#b8502a', hair: 'messy', beard: 'full', tool: 'axe',
     colors: colors('#4f7a4a', '#c9503c', '#5a4a40', '#7a5236', '#4f3a2c'), head: { jaw: 0.18, wide: 1.05 }, face: { eyes: '#4a8a5a', brow: 1.7, eye: 0.95, mouth: 'smile', blush: 0.45 } },
   fenna: { body: 'womanRanger', tall: 0.95, broad: 0.92, skin: BROWN, hairColor: '#5a7048', hair: 'long', hat: ['floppy', '#7a6a3c', '#a8c060'],

@@ -22,19 +22,19 @@
 body:has(#start:not(.hidden)) :is(#talk, #goal) { visibility: hidden; }
 
 /* The page of the quests */
-.page .quests { margin: .4rem 0 0; padding: 0; list-style: none; }
-.quests li { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .2rem .7rem; align-items: center; min-height: 5.1rem; padding: .55rem 0; border-bottom: .07rem solid #3b231240; }
+.page .quests { margin: 0; padding: 0; list-style: none; }
+.quests li { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .2rem .7rem; align-items: center; min-height: 4.1rem; padding: .2rem 0; border-bottom: .07rem solid #3b231240; }
 .quests li:last-child { border: 0; }
 .quests i { font: 700 1.9rem/1 var(--serif); text-align: center; color: #b07818; }
 .quests .done i { color: #2f6b57; }
 .quests .hidden { opacity: .5; }
-.quests p { font-size: 1.04rem; line-height: 1.25; }
+.quests p { font-size: .95rem; line-height: 1.15; }
 .quests b { font-weight: 600; }
 .quests .done p { font-style: italic; opacity: .8; }
 .quests .follow { padding: .3rem .8rem .4rem; border: .09rem solid #3b2312; border-radius: .4rem .5rem .42rem .55rem; background: #fff8e0aa; color: var(--ink-red); font: 700 1rem/1.2 var(--serif); cursor: pointer; }
 .quests .follow:is(:hover, :focus-visible) { background: #ffe9a8; outline: none; }
 .quests .shown { width: 6.6rem; font: italic .95rem/1.15 var(--serif); text-align: center; color: #96650f; }
-.secrets { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem .3rem; margin-top: .5rem; }
+.secrets { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem .25rem; margin-top: .5rem; }
 .secrets figure { text-align: center; }
 .secrets :is(svg, i) { display: block; width: 100%; height: 4.5rem; }
 .secrets i { font: 700 2.6rem/4.5rem var(--serif); color: #3b2312; opacity: .28; }

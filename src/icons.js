@@ -25,6 +25,7 @@ const EDGES = {
   ice: curve(12, (a) => (Math.round((a * 12) / (2 * PI)) % 2 ? 24.5 : 31)), // a star of ice
   hole: curve(72, () => 29.5), // round
   ball: curve(90, (a) => 28 + 2.8 * cos(3 * a)), // heavy, with three corners
+  flame: curve(96, (a) => 26 + 5.5 * (1 - ((a * 6) / (2 * PI) + 0.3) % 1) ** 2.2), // hooked tongues that turn the other way
 };
 const TURNED = { telekinesis: PI / 8 };
 const edgeOf = (id, shrink = 1) => EDGES[id].map((far, i, { length }) => {
@@ -147,6 +148,17 @@ const PICTURES = {
     <circle cx="32" cy="32" r="16.5" fill="url(#orb-ball)" stroke="#22054a" stroke-width="2.2"/>
     <path fill="none" stroke="#7a14b8" stroke-width="2.2" stroke-linecap="round" opacity=".7" d="M24 42c6 4 14 2 18-5"/><ellipse cx="26" cy="24.5" rx="4.6" ry="3" fill="#fff" opacity=".95" transform="rotate(-36 26 24.5)"/>
     <g class="crackle" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#22054a" stroke-width="5" d="m7 41 8-3-1 7 9-2M43 7l-2 8 7-1-3 8M38 58l1-7 7 2 2-8"/><path stroke="#ffd2ff" stroke-width="2.3" d="m7 41 8-3-1 7 9-2M43 7l-2 8 7-1-3 8M38 58l1-7 7 2 2-8"/></g>`),
+  // The head of the dragon of black fire, with open jaws
+  flame: () => seal('flame', 'dark', '#6d2aa8', '#0b0214', `
+    <circle class="pulse" cx="33" cy="33" r="20" fill="#c04bff" opacity=".4"/>`, `
+    <defs>${shade('dark-scale', [[0, '#5a2a7c'], [0.45, '#230a38'], [1, '#08020f']])}${shade('dark-fire', [[0, '#ff8ae8'], [0.5, '#a43cff'], [1, '#3c0a78']], false, inWorldOf(46, 16, 14, 56))}</defs>
+    <path class="flicker" fill="url(#dark-fire)" stroke="#12021f" stroke-width="1.6" stroke-linejoin="round" d="M12 52C4 40 8 28 18 22c-3 6-2 9 0 10 0-10 6-19 17-24-3 6-2 9 0 11 5-6 12-8 22-6-8 3-10 8-11 11l-20 30c-4 4-9 3-14-2z"/>
+    <path fill="url(#dark-scale)" stroke="#d98bff" stroke-width="1.5" stroke-linejoin="round" d="M17 55c-3-10 0-19 8-24 2-6 7-10 13-10 5 0 8 2 10 5l10 4c1 3-1 5-4 5l-12 1-7 5 13 0 8 4c0 4-4 6-8 6-6 0-11-1-14 1-4 3-4 7-4 10-4 0-9-3-13-7z"/>
+    <path fill="#f4e6ff" stroke="#12021f" stroke-width=".7" d="m45 35 2.500 4 1.500-4.3zM52 34.500l1.500 3.500 2-4zM40 41.500l2-3.500 2 3.500zM50 42.500l2-3 2 3.300z"/>
+    <path fill="#e9d2ff" stroke="#12021f" stroke-width="1.4" stroke-linejoin="round" d="M33 23C27 16 19 13 10 15c9 1 13 6 16 13zM40 21c-1-6-5-11-11-14 4 6 4 10 3 15z"/>
+    <path fill="#ffd0fb" stroke="#12021f" stroke-width="1" d="m35 29 10-1.500c-2 4-7 5-10 1.500z"/><circle cx="40.500" cy="29" r="1.2" fill="#3c0a78"/>
+    <path fill="none" stroke="#ff8ae8" stroke-width="1.4" stroke-linecap="round" d="M57 32c4 2 3 8-1 10M25 43c3-1 5-3 6-5M23 50c3 0 5-2 6-4"/>
+    <g class="ember" fill="#ff9af0"><circle cx="50" cy="49" r="1.7"/><circle cx="55" cy="22" r="1.3"/><circle cx="42" cy="55" r="1.3"/></g>`),
 };
 
 export const spellIcon = (id) => PICTURES[id]();

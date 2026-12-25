@@ -26,6 +26,7 @@ export const ANSWERS = {
   ice: { does: 'he is frozen, and the next hit is worse', life: 20, freezes: 1.8, tears: 0 },
   hole: { does: 'it drags him and pulls at his armour', life: 16, each: true, drags: 2.2, tears: 0.25 },
   ball: { does: 'it goes through him, and he falls back', life: 100, stuns: 1.4, tears: 1.5 },
+  flame: { does: 'black fire of his own kind clings to him', life: 120, stuns: 0.8, tears: 1.5, burns: 3 }, // hers only when she fights him once more
 };
 const SHATTERS = 60; // more by the hit that breaks his ice
 const THING = 35; // life, by what she throws, or an arrow that comes back

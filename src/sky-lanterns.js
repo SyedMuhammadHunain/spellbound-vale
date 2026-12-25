@@ -23,8 +23,8 @@ export function createSkyLanterns() {
   let time = 0;
   let untilNext = 0;
 
-  function start(one, feet) {
-    const homes = HOMES.toSorted((a, b) => Math.hypot(a.x - feet.x, a.z - feet.z) - Math.hypot(b.x - feet.x, b.z - feet.z)).slice(0, NEAREST);
+  function start(one, feet, feast) {
+    const homes = feast ? [feast] : HOMES.toSorted((a, b) => Math.hypot(a.x - feet.x, a.z - feet.z) - Math.hypot(b.x - feet.x, b.z - feet.z)).slice(0, NEAREST);
     const home = homes[Math.floor(Math.random() ** 2 * homes.length)];
     const [angle, away] = [Math.random() * 6.28, Math.sqrt(Math.random()) * home.r];
     const [x, z] = [home.x + Math.cos(angle) * away, home.z + Math.sin(angle) * away];
@@ -32,19 +32,21 @@ export function createSkyLanterns() {
     one.position.set(x, groundHeight(x, z) + 1.6, z);
     one.pushed.set(0, 0, 0);
     Object.assign(one, { age: 0.001, lasts: between(LASTS), rises: between(RISES), rocks: 0 });
-    untilNext = between(WAIT);
+    untilNext = between(WAIT) / (feast ? 3 : 1);
   }
 
   return {
     list,
+    feast: null, // a place of which all rise, more of them: for her, see dark-story.js
 
     // share: how much of a lantern evening it is. storm: the whirlwind and, as z, the storm wind
     update(dt, { feet, share, storm }) {
       time += dt;
       untilNext -= dt;
+      if (this.feast) share = 1;
       if (share > 0.5 && untilNext < 0) {
         const free = list.find((one) => one.age === 0);
-        if (free) start(free, feet);
+        if (free) start(free, feet, this.feast);
       }
       for (const one of list) {
         if (one.age === 0) continue;

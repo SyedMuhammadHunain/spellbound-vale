@@ -49,7 +49,7 @@ const lightAt = (share) => COOL.clone().lerp(WARM, share);
 
 // A crown of several round heaps of leaves. heaps: [x, y, z, radius]; each gets so many bunches, most of them
 // on its upper side. Every heap is light on top and dark below, and so is the crown.
-function crown(each, { heaps, colors, layer, flat = 0.85 }) {
+export function crown(each, { heaps, colors, layer, flat = 0.85 }) {
   const low = Math.min(...heaps.map(([, y, , r]) => y - r));
   const high = Math.max(...heaps.map(([, y, , r]) => y + r));
   return heaps.flatMap(([x, y, z, radius], h) => Array.from({ length: each }, (_, i) => {

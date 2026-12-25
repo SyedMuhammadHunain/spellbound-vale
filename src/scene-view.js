@@ -376,6 +376,19 @@ export function createSceneView(scene, effects, eyes) {
     ice: {
       hit: ({ at }) => lay('flake', at, sizeFor(at, 8, 0.34), 0.75, 0.22),
     },
+    flame: {
+      cast({ from }) {
+        runTogether('gather', from, 26, { far: [1, 3.5], time: [0.1, 0.22], size: [0.012, 0.03], delay: 0.05 });
+        // Black fire stands up round her
+        for (let i = 0; i < 46; i++) {
+          const angle = ((i + random(0.4)) / 46) * 6.28;
+          const far = between(4, 8.5);
+          place.set(from.x + Math.cos(angle) * far, 0, from.z + Math.sin(angle) * far);
+          place.y = groundHeight(place.x, place.z);
+          effects.darkFlame(place, between(0.35, 0.8), between(0.5, 0.95), way.set(0, between(1, 3), 0), Math.random() * 0.2);
+        }
+      },
+    },
     hole: {
       cast({ at }) {
         runTogether('pull', at, 60, { far: [6, 17], time: [0.2, 0.42], size: [0.05, 0.12], spiral: 0.45, delay: 0.1 });
