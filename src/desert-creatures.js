@@ -21,8 +21,9 @@ const { smoothstep, lerp, clamp } = THREE.MathUtils;
 const sides = (make) => [1, -1].flatMap((s) => make(s, s > 0 ? 'R' : 'L'));
 const sided = (name, s) => (s > 0 ? name : `${name}-left`);
 const both = (name, geometry) => {
+  const other = mirrored(geometry); // before addForm, which resizes the geometry it is given
   addForm(name, geometry);
-  addForm(`${name}-left`, mirrored(geometry));
+  addForm(`${name}-left`, other);
 };
 const loop = (radius, y, tilt, n = 14, squash = 0.75) => Array.from({ length: n + 1 }, (_, i) => {
   const a = (i / n) * PI * 2;

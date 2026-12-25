@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDragonCreatures, DRAGON_GROUPS, MOST_AWAKE, registerDragonCreatures } from '../src/dragon-creatures.js';
 import { groundHeight } from '../src/ground.js';
-import { checkAttacks, checkGroups, checkSpells, setup } from './creature-arena.js';
+import { forms } from '../src/creature-forms.js';
+import { checkAttacks, checkSides, checkGroups, checkSpells, setup } from './creature-arena.js';
 
 registerDragonCreatures();
 
@@ -32,3 +33,5 @@ test('a kite flies, and comes down to her when it dives', () => {
 test('the groups sleep on the path, at most 6 awake, and wake when she comes', () => {
   checkGroups(createDragonCreatures, DRAGON_GROUPS, { most: MOST_AWAKE, floorAt: groundHeight });
 });
+
+test('left pieces are as large as right ones', () => checkSides(forms));

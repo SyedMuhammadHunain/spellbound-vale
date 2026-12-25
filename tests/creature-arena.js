@@ -110,3 +110,12 @@ export function checkGroups(create, groups, { most, floorAt }) {
   assert.equal(scene.children.length, 0);
   assert.equal(kit.structures.length, 0);
 }
+
+// A left piece is as large as its right one (forms are keyed by name)
+export function checkSides(forms) {
+  const left = Object.keys(forms).filter((name) => name.endsWith('-left'));
+  for (const name of left) {
+    const [a, b] = [forms[name].size, forms[name.slice(0, -5)].size];
+    assert.ok(a.distanceTo(b) < 0.01, `${name} ${a.toArray()} against ${b.toArray()}`);
+  }
+}

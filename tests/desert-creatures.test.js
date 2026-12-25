@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDesertCreatures, DESERT_GROUPS, MOST_AWAKE, registerDesertCreatures } from '../src/desert-creatures.js';
 import { groundHeight } from '../src/ground.js';
-import { checkAttacks, checkGroups, checkSpells, setup } from './creature-arena.js';
+import { forms } from '../src/creature-forms.js';
+import { checkAttacks, checkSides, checkGroups, checkSpells, setup } from './creature-arena.js';
 
 registerDesertCreatures();
 
@@ -23,3 +24,5 @@ test('of an eel under the sand only the fin is seen', () => {
 test('the groups sleep in the desert, at most 6 awake, and wake when she comes', () => {
   checkGroups(createDesertCreatures, DESERT_GROUPS, { most: MOST_AWAKE, floorAt: groundHeight });
 });
+
+test('left pieces are as large as right ones', () => checkSides(forms));

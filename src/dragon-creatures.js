@@ -20,8 +20,9 @@ const { smoothstep, lerp } = THREE.MathUtils;
 const sides = (make) => [1, -1].flatMap((s) => make(s, s > 0 ? 'R' : 'L'));
 const sided = (name, s) => (s > 0 ? name : `${name}-left`);
 const both = (name, geometry) => {
+  const other = mirrored(geometry); // before addForm, which resizes the geometry it is given
   addForm(name, geometry);
-  addForm(`${name}-left`, mirrored(geometry));
+  addForm(`${name}-left`, other);
 };
 
 // ---- Forms of the ember lizard. All look along -z. ----
@@ -57,7 +58,7 @@ function lizardForms() {
   addForm('glow-lizard-eye', lump(O, 1, { squash: [0.5, 0.75, 1] }));
 }
 
-const HIDE = ['#a8413a', '#8f3540', '#bd5238'];
+const HIDE = ['#d4563a', '#b84236', '#ea7040']; // warm enough to be seen on its shadow side
 const wood = { burns: false, matter: 'plain' };
 const PLATE = '#ff8a24';
 function lizardParts() {

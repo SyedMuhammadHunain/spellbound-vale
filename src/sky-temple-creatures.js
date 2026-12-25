@@ -23,8 +23,9 @@ const { smoothstep, lerp, clamp } = THREE.MathUtils;
 const sides = (make) => [1, -1].flatMap((s) => make(s, s > 0 ? 'R' : 'L'));
 const sided = (name, s) => (s > 0 ? name : `${name}-left`);
 const both = (name, geometry) => {
+  const other = mirrored(geometry); // before addForm, which resizes the geometry it is given
   addForm(name, geometry);
-  addForm(`${name}-left`, mirrored(geometry));
+  addForm(`${name}-left`, other);
 };
 const circle = (radius, n, at = (a) => [sin(a) * radius, cos(a) * radius, 0]) => Array.from({ length: n + 1 }, (_, i) => at((i / n) * PI * 2));
 const BELOW = '#b9aede'; // the shadows of the temple are lavender
@@ -177,10 +178,13 @@ const moths = Array.from({ length: MOTHS }, (_, i) => {
 });
 
 function mothForms() {
+  // a rounded fore wing and hind wing, each with an eye spot, so that it reads as a moth and not as a shard
   both('moth-wing', shade(join(
-    sheet([[0.01, 0, -0.02], [0.12, 0.02, -0.17], [0.27, 0.035, -0.19], [0.2, 0.02, -0.03]]),
-    sheet([[0.01, 0, 0.0], [0.21, 0.02, -0.01], [0.17, 0.01, 0.12], [0.07, 0, 0.14]]),
+    sheet([[0.01, 0, -0.02], [0.05, 0.008, -0.09], [0.11, 0.015, -0.125], [0.165, 0.022, -0.12], [0.185, 0.022, -0.085], [0.16, 0.018, -0.035], [0.11, 0.012, -0.012]]),
+    sheet([[0.01, 0, 0.0], [0.07, 0.006, 0.0], [0.12, 0.01, 0.03], [0.125, 0.01, 0.075], [0.09, 0.008, 0.105], [0.055, 0.004, 0.09], [0.06, 0.002, 0.14], [0.035, 0, 0.09]]),
   ), 0.8, 1.2));
+  both('moth-spot', join(...[[0.115, 0.02, -0.078, 0.022], [0.078, 0.012, 0.05, 0.016]].map(([x, y, z, r]) => lump([x, y, z], r, { squash: [1, 0.25, 1], detail: 0, isHard: true }))));
+  addForm('moth-feelers', join(...sides((v) => [tube([[v * 0.01, 0.005, -0.09], [v * 0.035, 0.035, -0.15], [v * 0.06, 0.045, -0.165]], [0.004, 0.003, 0.006], { sides: 4 })])));
   addForm('glow-moth-body', tube([[0, 0, -0.1], [0, 0, -0.03], [0, 0, 0.11]], [0.012, 0.03, 0.004], { sides: 5, isHard: true }));
   addForm('glow-moth-heart', lump(O, 0.12, { isHard: true, detail: 0 }));
 }
@@ -190,7 +194,8 @@ function mothParts() {
     part('swarm', 'glow-moth-heart', O, O, 1, '#bfe4ff', { glow: 'heart', core: true }),
     ...moths.flatMap((m, i) => [
       part(`moth${i}`, 'glow-moth-body', O, O, 1, i % 3 ? '#8fd4ff' : '#c9a8ff', { glow: 'sign', limb: `moth${i}`, core: i < 3 }),
-      ...sides((s, side) => [part(`wing${side}${i}`, sided('moth-wing', s), O, O, 1, GLASS[(i + (s > 0 ? 0 : 1)) % 5], { matter: 'plain', limb: `moth${i}`, core: i < 3 })]),
+      ...sides((s, side) => [part(`wing${side}${i}`, sided('moth-wing', s), O, O, 1, GLASS[(i + (s > 0 ? 0 : 1)) % 5], { matter: 'plain', limb: `moth${i}`, core: i < 3 }), part(`wing${side}${i}`, sided('moth-spot', s), O, O, 1, '#5b4a9e', { matter: 'plain', limb: `moth${i}` })]),
+      part(`moth${i}`, 'moth-feelers', O, O, 1, '#4a3f80', { matter: 'plain', limb: `moth${i}` }),
     ]),
   ];
 }

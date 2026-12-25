@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSkyCreatures, MOST_AWAKE, registerSkyCreatures, SKY_GROUPS, TEMPLE_FLOOR } from '../src/sky-temple-creatures.js';
-import { checkAttacks, checkGroups, checkSpells, setup } from './creature-arena.js';
+import { forms } from '../src/creature-forms.js';
+import { checkAttacks, checkSides, checkGroups, checkSpells, setup } from './creature-arena.js';
 
 registerSkyCreatures();
 
@@ -23,3 +24,5 @@ test('they stand on the floor in the air, all on the terrace, at most 6 awake', 
   checkGroups(createSkyCreatures, SKY_GROUPS, { most: MOST_AWAKE, floorAt: () => TEMPLE_FLOOR });
   for (const { x, z, r } of SKY_GROUPS) assert.ok(Math.hypot(x + 95, z + 335) + r <= 18);
 });
+
+test('left pieces are as large as right ones', () => checkSides(forms));
