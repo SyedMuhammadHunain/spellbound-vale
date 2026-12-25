@@ -8,7 +8,7 @@ import { createPuzzle, PUZZLES } from './light-puzzle.js';
 import { PYRAMID, roomAt, roomOf } from './pyramid-plan.js';
 import { createTraps, swing, WARNS } from './trap-rules.js';
 
-const HIGH = 1.55; // metres of the beams over the floor
+const HIGH = 1.4; // metres of the beams over the floor
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -44,15 +44,17 @@ export function createPlay({ scene, pyramid }) {
   const puzzles = Object.entries(PUZZLES).map(([name, data]) => {
     const rules = createPuzzle(data, { room: reach(roomOf(name)) });
     const mirrors = data.mirrors.map(({ id, at: [x, z] }) => {
-      add(new THREE.CylinderGeometry(0.5, 0.62, 0.22, 8), bronze, x, 0.11, z);
-      add(new THREE.CylinderGeometry(0.09, 0.14, 1.1, 8), gold, x, 0.7, z);
+      const own = new THREE.Group(); // all of one stand, so that it can give way to the camera
+      group.add(own);
+      add(new THREE.CylinderGeometry(0.34, 0.46, 0.18, 8), bronze, x, 0.09, z, own);
+      add(new THREE.CylinderGeometry(0.06, 0.1, 1.0, 8), bronze, x, 0.62, z, own);
       const head = new THREE.Group();
       head.position.set(x, HIGH, z);
-      group.add(head);
-      add(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 24).rotateX(Math.PI / 2).rotateY(Math.PI / 2), shine, 0, 0, 0, head);
-      add(new THREE.TorusGeometry(0.5, 0.07, 8, 6).rotateY(Math.PI / 2), gold, 0, 0, 0, head);
-      add(new THREE.BoxGeometry(0.16, 0.34, 0.1), flat('#2f9089'), -0.12, -0.55, 0, head); // its back
-      return { id, head };
+      own.add(head);
+      add(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 24).rotateX(Math.PI / 2).rotateY(Math.PI / 2), shine, 0, 0, 0, head);
+      add(new THREE.TorusGeometry(0.38, 0.055, 8, 6).rotateY(Math.PI / 2), gold, 0, 0, 0, head);
+      add(new THREE.BoxGeometry(0.12, 0.26, 0.08), flat('#2f9089'), -0.09, -0.42, 0, head); // its back
+      return { id, head, own, x, z };
     });
     const discs = data.receivers.map(({ id, at: [x, z] }) => {
       add(new THREE.CylinderGeometry(0.34, 0.5, 0.3, 6), bronze, x, 0.15, z);
@@ -91,9 +93,9 @@ export function createPlay({ scene, pyramid }) {
   const jetZ = (jets.z0 + jets.z1) / 2;
   const mouths = [];
   for (const x of [11.52, 16.48]) for (const y of [0.5, 1.3, 2.1]) {
-    add(new THREE.CircleGeometry(0.24, 16).rotateY(x < 14 ? Math.PI / 2 : -Math.PI / 2), flat('#1c0f0c'), x, y, jetZ);
+    add(new THREE.CircleGeometry(0.15, 16).rotateY(x < 14 ? Math.PI / 2 : -Math.PI / 2), flat('#1c0f0c'), x, y, jetZ);
     const ring = flat('#a8762c');
-    add(new THREE.TorusGeometry(0.28, 0.06, 6, 18).rotateY(Math.PI / 2), ring, x, y, jetZ);
+    add(new THREE.TorusGeometry(0.17, 0.035, 6, 6).rotateY(Math.PI / 2), ring, x, y, jetZ);
     mouths.push(ring);
   }
   const STREAKS = 260;
@@ -186,8 +188,13 @@ export function createPlay({ scene, pyramid }) {
     group, puzzles, traps,
     // Seconds of the warning of every trap, for the hint on the screen
     warns: WARNS,
-    update(dt, { feet = null, night = false } = {}) {
+    update(dt, { feet = null, night = false, camera = null } = {}) {
       clock += dt;
+      // A stand right before the camera, or between it and her, is not drawn: the beams tell where it is.
+      for (const { mirrors } of puzzles) for (const { own, x, z } of mirrors) {
+        const [mx, mz] = [PYRAMID.x + x, PYRAMID.z + z];
+        own.visible = !camera || !feet || Math.hypot(camera.x - mx, camera.z - mz) > Math.min(2.6, Math.hypot(camera.x - feet.x, camera.z - feet.z) - 0.4);
+      }
       const happened = [];
       for (const puzzle of puzzles) {
         drawPuzzle(puzzle, night);

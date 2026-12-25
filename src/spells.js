@@ -54,6 +54,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   let storm = null;
   let assist = null; // (origin, direction) => { point, piece, structure } or null
   let held = null;
+  let grip = SMALL_STONE; // metres: stones smaller than this are lifted whole
   let waiting = []; // { left, spell, begin }: spells whose scene has begun
   const moment = createSlashMoment();
   const direction = new THREE.Vector3();
@@ -226,7 +227,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       return;
     }
     if (taken?.length === 0) return;
-    const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < SMALL_STONE) || structure.site?.isLight;
+    const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < grip) || structure.site?.isLight;
     const pieces = taken ?? structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
@@ -453,6 +454,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   return {
     set assist(help) { assist = help; },
+    set grip(size) { grip = Math.max(SMALL_STONE, size); }, // for a gift, see rewards.js
     cast(spell) {
       // They all leave the tip of the wand.
       const tip = tipOfWand();

@@ -61,6 +61,9 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
     return registry.get(boss.id).loading ?? Promise.resolve();
   }
 
+  // Resolves when the files of his shapes are there
+  const ready = (id) => registry.get(id)?.loading ?? Promise.resolve();
+
   // The next fight of a boss that has several in a row
   const nextOf = (boss) => (boss.before ?? []).find((one) => !record(one.id).beaten) ?? boss;
 
@@ -79,7 +82,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
   const placeOf = (arena, stood) => ({
     middle: arena.middle, radius: arena.radius, stones: arena.stones, endsAt: arena.endsAt ?? arena.radius + 12, endsAbove: arena.endsAbove ?? ENDS_ABOVE,
     endsBelow: arena.endsBelow, floorAt: arena.floorAt, ceiling: arena.ceiling, sky: arena.sky, noFly: arena.noFly, catches: arena.catches,
-    standAt: arena.standAt, tidy: () => arena.tidy?.(), stood,
+    standAt: arena.standAt, pull: arena.pull, tidy: () => arena.tidy?.(), stood,
   });
 
   // from: where she stands up after a fall, when the arena has no standAt. again: fought once more, with the short entrance.
@@ -469,6 +472,8 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
   return {
     add,
     start,
+    ready,
+    def: (id) => registry.get(id)?.boss ?? null,
     record,
     get isBusy() { return now !== null; },
     get current() { return now?.rules ?? null; },

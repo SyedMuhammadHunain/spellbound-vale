@@ -14,9 +14,40 @@ const STEP = 0.75; // metres from one footprint to the next
 const PRINT_LASTS = 14; // seconds
 const { clamp, smoothstep } = THREE.MathUtils;
 
+// A round soft dot, or points are drawn as squares
+export function dot() {
+  const size = 16;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const far = Math.hypot((i % size) - 7.5, Math.floor(i / size) - 7.5) / 7.5;
+    data.set([255, 255, 255, Math.round(255 * Math.min(1, Math.max(0, (1 - far) * 2.5)))], i * 4);
+  }
+  const map = new THREE.DataTexture(data, size, size);
+  map.needsUpdate = true;
+  return map;
+}
+
+// The land never changes here, so its height is asked once for each square metre and kept: asking it thousands of
+// times in each picture was far too dear.
+export function remembered(floorAt) {
+  const kept = new Map();
+  const corner = (i, j) => {
+    const key = i * 4096 + j;
+    let h = kept.get(key);
+    if (h === undefined) kept.set(key, h = floorAt(i, j));
+    return h;
+  };
+  return (x, z) => {
+    const [i, j] = [Math.floor(x), Math.floor(z)];
+    const [a, b] = [x - i, z - j];
+    return (corner(i, j) * (1 - a) + corner(i + 1, j) * a) * (1 - b) + (corner(i, j + 1) * (1 - a) + corner(i + 1, j + 1) * a) * b;
+  };
+}
+
 const wrap = (v, middle, size) => middle + ((((v - middle + size / 2) % size) + size) % size) - size / 2;
 
-export function createDesertSand({ scene, floorAt, isSand = () => true }) {
+export function createDesertSand({ scene, floorAt: land, isSand = () => true }) {
+  const floorAt = remembered(land);
   // ---- Streamers: thin soft strokes along the wind, low over the sand, most of them where the land rises ----
   const stroke = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const shade = new Float32Array(STREAMERS);
@@ -59,7 +90,7 @@ export function createDesertSand({ scene, floorAt, isSand = () => true }) {
   const dust = new THREE.BufferGeometry();
   dust.setAttribute('position', new THREE.BufferAttribute(places, 3).setUsage(THREE.DynamicDrawUsage));
   dust.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
-  const grains = new THREE.Points(dust, new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
+  const grains = new THREE.Points(dust, new THREE.PointsMaterial({ size: 0.09, map: dot(), alphaTest: 0.4, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
   const flying = []; // { n, at, velocity, age, lasts }
   let free = 0;
   const DEVIL = 320; // the first grains are its

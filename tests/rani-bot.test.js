@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createFight } from '../src/fight.js';
+import { checkBoss, createBoss } from '../src/boss.js';
 import { BOSS, raniArena } from '../src/demon-rani-boss.js';
 import { createIsle } from '../src/isle.js';
 
-const kit = await import('../src/boss.js').catch(() => null);
 const STEP = 0.05;
 const BETWEEN = 2.4; // seconds from one spell to the next: looking where to, a sign, aiming
 const AIM = 0.85;
@@ -23,7 +23,7 @@ function duel(seed, spells = ORDER) {
   const fight = createFight();
   const arena = raniArena(createIsle(new THREE.Vector3(0, 400, 0)));
   arena.setPull = () => {};
-  const b = kit.createBoss(BOSS, { fight, arena, random, floorAt: arena.floorAt });
+  const b = createBoss(BOSS, { fight, arena, random, floorAt: arena.floorAt });
   const her = { feet: new THREE.Vector3(0, 400, -10), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, -1) };
   fight.begin(her.feet);
   b.begin();
@@ -65,13 +65,13 @@ function duel(seed, spells = ORDER) {
   return { won: false, t: 1200, times, falls };
 }
 
-test('she can be beaten, and the fight takes 5 to 8 minutes', { skip: !kit && 'region-kit is not joined yet' }, () => {
-  assert.deepEqual(kit.checkBoss(BOSS), []);
+test('she can be beaten, and the fight takes 5 to 8 minutes', () => {
+  assert.deepEqual(checkBoss(BOSS), []);
   const fights = [1, 2, 3, 4, 5].map((seed) => duel(seed));
   console.log(fights.map((f) => `${Math.round(f.t)} s (forms at ${f.times.join(', ')}; ${f.falls} falls)`).join('\n'));
   for (const fight of fights) assert.ok(fight.won && fight.t > 280 && fight.t < 500, `${fight.t}`);
 });
 
-test('no spell alone wins', { skip: !kit && 'region-kit is not joined yet' }, () => {
+test('no spell alone wins', () => {
   for (const spell of ORDER) assert.ok(!duel(1, [spell]).won, spell);
 });

@@ -76,3 +76,8 @@ test('the view follows the island: parts that break off fall and are gone', () =
   view.dispose();
   assert.equal(scene.children.length, 0);
 });
+
+test('the view from the place where she arrives to the Demon Rani is free', () => {
+  const isle = createIsle(new THREE.Vector3(0, 400, 0));
+  for (const stone of [...isle.stones, ...isle.floating]) assert.ok(Math.abs(stone.x) >= 8 || stone.z <= 8, `${stone.x} ${stone.z}`);
+});

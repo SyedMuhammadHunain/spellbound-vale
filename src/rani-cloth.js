@@ -121,10 +121,11 @@ export function locks() {
   // And one long stream that the wind carries out to her left, as has always been seen from afar
   for (let i = 0; i < 7; i++) {
     const t = i / 6;
-    const high = 1.69 - 0.13 * t;
     list.push({ wide: 0.045 + 0.015 * luck(i, 17), own: luck(i, 18), path: [
       onSkull(1.9 + t * 0.7, 0.45 + t * 0.6, 0.99), onSkull(2.0 + t * 0.5, 1.4, 1.1),
-      [0.17, 1.55 - 0.08 * t, -0.19], [0.33, high - 0.17, -0.27], [0.5 + 0.06 * t, high - 0.15, -0.32], [0.68 + 0.16 * luck(i, 16), high - 0.05, -0.34],
+      // one soft wave: down with its weight, then lifted by the wind, the tips close together
+      [0.16, 1.53 - 0.06 * t, -0.19], [0.28, 1.43 - 0.05 * t, -0.26], [0.42, 1.39 - 0.02 * t, -0.3],
+      [0.56 + 0.03 * t, 1.43 + 0.02 * luck(i, 19), -0.33], [0.64 + 0.18 * luck(i, 16), 1.53 - 0.04 * t, -0.34],
     ] });
   }
   return strands(list);

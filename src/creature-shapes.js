@@ -425,7 +425,7 @@ export function createBody(creature) {
   const plan = PLANS[creature.kind];
   if (plan.make) return plan.make(creature);
   const root = { y: 0, pitch: 0, roll: 0, world: new THREE.Matrix4(), spin: new THREE.Quaternion() };
-  const bones = Object.fromEntries(Object.entries(plan.bones).map(([name, [parent, x, y, z]]) => [name, { parent, at: vec(x, y, z), now: [0, 0, 0], world: new THREE.Matrix4(), spin: new THREE.Quaternion() }]));
+  const bones = Object.fromEntries(Object.entries(plan.bones).map(([name, [parent, x, y, z]]) => [name, { parent, at: vec(x, y, z), home: vec(x, y, z), now: [0, 0, 0], world: new THREE.Matrix4(), spin: new THREE.Quaternion() }]));
   const last = creature.at.clone();
   const speeds = vec(0, 0, 0); // how fast it is seen to move, softly
   let time = random() * 20;
@@ -455,6 +455,14 @@ export function createBody(creature) {
       now[0] += (x - now[0]) * share;
       now[1] += (y - now[1]) * share;
       now[2] += (z - now[2]) * share;
+    },
+    // A bone leaves its place by so much, for what gathers, stretches or swirls
+    shift(name, x, y, z, pace = HEAVY[creature.kind]) {
+      const { at, home } = bones[name];
+      const share = isPosed ? 1 - Math.exp(-tools.dt * pace) : 1;
+      at.x += (home.x + x - at.x) * share;
+      at.y += (home.y + y - at.y) * share;
+      at.z += (home.z + z - at.z) * share;
     },
     lift(y, pitch, roll, pace = HEAVY[creature.kind]) {
       const share = isPosed ? 1 - Math.exp(-tools.dt * pace) : 1;

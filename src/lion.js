@@ -17,7 +17,7 @@ export const CIRCLES = { count: 5, out: 5, r: 2.2 };
 const { PI, sin, cos } = Math;
 
 export const ODRAN = {
-  id: 'odran', name: 'Odran, the Lion King',
+  id: 'beast-people', name: 'Odran, the Lion King',
   life: 3400, // so that the fight takes two to four minutes, see tests/lion.test.js
   forms: [
     { from: 1, order: ['sweep', 'ring', 'roar', 'sweep', 'ring'], rests: 1.5 },

@@ -9,6 +9,7 @@ const made = (id) => ({
   id, x: 0, z: 0, r: 10,
   quest: { steps: [{ talk: 'edwin' }, { beat: id }], words: { name: id, about: 'a', waits: 'w', steps: [{ goal: 'g', say: ['s'] }, { goal: 'h' }] }, places: {} },
 });
+REGIONS.length = 0; // only the made-up ones here
 REGIONS.push(made('mummy-king'), made('goblin-king'), testRegion);
 const { createSave } = await import('../src/save.js');
 const { createQuests, QUESTS } = await import('../src/quests.js');

@@ -1,19 +1,23 @@
 // What stands and lives in the desert of Oshenne, built by the region kit when she comes near: the pyramid with its
-// puzzles and traps, the living sand, and the king.
+// puzzles and traps, the camp and the oasis, the sun lenses, the living sand, the king, and the first rain.
 import * as THREE from 'three';
+import { createCamp } from './desert-camp.js';
 import { createDesertSand } from './desert-sand.js';
+import { createFirstRain } from './first-rain.js';
 import { floorAt as landAt, groundHeight } from './ground.js';
 import { BOSS } from './mummy-king-boss.js';
 import { createPlay } from './pyramid-play.js';
 import { PYRAMID, roomAt } from './pyramid-plan.js';
 import { createPyramid } from './pyramid.js';
-import { DESERT } from './region-mummy-king.js';
+import region, { DESERT, LENSES } from './region-mummy-king.js';
 
-const SLEEPS_AT = 9; // metres from the throne: nearer, and he wakes
 export const SAYS = {
   noFlying: 'The stones are too heavy with sand. You cannot fly in here.',
   caught: 'The sand has brought you back to the door.',
   solved: 'Somewhere a stone door sinks into the floor.',
+  freed: 'Something bright comes up out of its hiding place.',
+  lens: 'A sun lens. It is warm in your hand.',
+  rain: 'Rain.',
 };
 
 const isSand = (x, z) => Math.hypot(x - DESERT.x, z - DESERT.z) < DESERT.bare + 6 && !roomAt(x, z);
@@ -21,42 +25,109 @@ const broken = (structure) => structure.pieces.filter((p) => p.state !== 'solid'
 
 export function build(kit) {
   const floor = groundHeight(PYRAMID.x, PYRAMID.z);
-  const floorUnder = landAt ?? groundHeight;
+  const floorUnder = (x, z) => landAt(x, z);
   // The kit puts away what it was given, so nothing is taken back by hand here.
-  const pyramid = createPyramid({ scene: { add: kit.add, remove() {} }, structures: { push: (...all) => all.forEach(kit.structure), indexOf: () => -1 }, floor });
-  const play = createPlay({ scene: { add: kit.add, remove() {} }, pyramid });
-  const sand = createDesertSand({ scene: { add: kit.add, remove() {} }, floorAt: (x, z) => floorUnder(x, z), isSand });
+  const scene = { add: kit.add, remove() {} };
+  const pyramid = createPyramid({ scene, structures: { push: (...all) => all.forEach(kit.structure), indexOf: () => -1 }, floor });
+  const play = createPlay({ scene, pyramid });
+  const sand = createDesertSand({ scene, floorAt: floorUnder, isSand });
+  const camp = createCamp({ floorAt: groundHeight });
+  kit.sites?.(camp.sites);
+  kit.plants?.(camp.plants);
+  kit.add(camp.camels);
+  const rain = createFirstRain({ floorAt: floorUnder });
+  kit.add(rain.group);
   kit.bosses?.add(BOSS);
+
+  // The people of the camp stand and turn to her
+  const people = Object.entries(region.people).map(([id, { at }]) => kit.person?.({ id, x: at.x, z: at.z, y: groundHeight(at.x, at.z), facing: -1.9 })).filter(Boolean);
+
+  // The sun lenses: hidden until magic strikes near, then they float and can be taken
+  const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.6) });
+  const rim = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.85, 0.25) });
+  const taken = new Set(kit.quests?.haveOf('mummy-lens') ?? []);
+  const lenses = LENSES.filter(({ id }) => !taken.has(id)).map(({ id, x, z }) => {
+    const lens = new THREE.Group();
+    lens.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12).scale(1, 1, 0.35), glass), new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.05, 6, 6), rim));
+    const ground = groundHeight(x, z);
+    lens.position.set(x, ground, z);
+    kit.add(lens);
+    return { id, lens, ground, isFree: false, rise: 0 };
+  });
+
   let wake = 0;
   let isWoken = false;
+  let wasInside = false;
+  let clock = 0;
 
   return {
     update(dt, now) {
       const { feet, night } = now;
-      for (const happened of play.update(dt, { feet, night })) {
-        if (happened.what === 'solved') kit.say(SAYS.solved, 4);
-        else {
+      clock += dt;
+      for (const happened of play.update(dt, { feet, night, camera: now.camera?.position ?? now.camera })) {
+        if (happened.what === 'solved') {
+          kit.say(SAYS.solved, 4);
+          kit.quests?.happened('mummy-mirrors', happened.door);
+        } else {
           kit.player.feet.copy(happened.back);
+          kit.player.eyes.set(happened.back.x, happened.back.y + 1.4, happened.back.z);
           kit.say(SAYS.caught, 3);
         }
       }
       const isInside = pyramid.isInside(feet);
-      if (isInside && kit.player.flightMode !== 'walk') {
-        kit.player.changeFlight();
-        kit.say(SAYS.noFlying, 3);
+      if (isInside !== wasInside) {
+        wasInside = isInside;
+        kit.player.noFly = isInside; // set only when she comes or goes: a fight has its own say
+        if (isInside) kit.say(SAYS.noFlying, 3);
       }
-      // He sleeps until she stands before him.
-      const throne = BOSS.arena.statues;
-      if (!isWoken && isInside && roomAt(feet.x, feet.z)?.id === 'king' && feet.x - (PYRAMID.x - 11) < SLEEPS_AT + 8) {
-        isWoken = Boolean(kit.bosses?.start(BOSS.id, {}));
+
+      for (let i = lenses.length - 1; i >= 0; i--) {
+        const own = lenses[i];
+        const { position } = own.lens;
+        own.rise = own.isFree ? Math.min(1, own.rise + dt) : 0;
+        // Hidden, only its top glints now and then
+        position.y = own.ground + (own.isFree ? own.rise * 1.1 + Math.sin(clock * 2) * 0.08 : -0.16 + Math.max(0, Math.sin(clock * 2.3 + i * 2)) * 0.07);
+        own.lens.rotation.y = clock * (own.isFree ? 2 : 0.4);
+        if (own.isFree && Math.hypot(feet.x - position.x, feet.z - position.z) < 2.2) {
+          kit.quests?.happened('mummy-lens', own.id);
+          kit.say(SAYS.lens, 3);
+          own.lens.visible = false;
+          lenses.splice(i, 1);
+        }
       }
-      wake += ((isWoken && throne ? 1 : 0) - wake) * Math.min(1, dt * 0.7);
+
+      for (const person of people) {
+        const isTalking = person.mode === 'talk';
+        const isNear = Math.hypot(feet.x - person.x, feet.z - person.z) < 12;
+        Object.assign(person, { clip: isTalking ? 'talk' : 'idle', isTalking, see: isNear ? { x: feet.x, y: feet.y + 1.5, z: feet.z } : null });
+        if (isNear) person.facing = Math.atan2(feet.x - person.x, feet.z - person.z);
+      }
+
+      // He sleeps until she comes into his hall. Then two golden eyes open, and all statues turn their heads to her.
+      const isInHall = isInside && roomAt(feet.x, feet.z)?.id === 'king';
+      // Out of his hall and no fight any more: she has fallen or fled, and he sleeps again
+      if (isWoken && !isInHall && !kit.fight?.isOn) isWoken = false;
+      if (!isWoken && isInHall && !kit.quests?.boss(BOSS.id).beaten) {
+        isWoken = Boolean(kit.bosses?.start(BOSS.id, {
+          onWon() {
+            rain.begin();
+            kit.say(SAYS.rain, 4);
+          },
+        }));
+      }
+      wake += ((isWoken ? 1 : 0) - wake) * Math.min(1, dt * 0.7);
       pyramid.update(dt, { look: kit.player.eyes, wake });
       sand.update(dt, { feet, night });
+      rain.update(dt, { feet, camera: now.camera?.position ?? now.camera ?? feet });
     },
     hear(point, radius, isBlast) {
       play.hear(point, radius, isBlast);
       sand.hear(point, radius);
+      for (const own of lenses) {
+        if (own.isFree || Math.hypot(point.x - own.lens.position.x, point.z - own.lens.position.z) > radius + 3) continue;
+        own.isFree = true;
+        kit.say(SAYS.freed, 3);
+      }
       const wall = pyramid.structures.find((s) => s.name === 'beamwall');
       if (wall && broken(wall)) play.breakWall('statues', 'crack');
     },

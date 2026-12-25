@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBoss, checkRegion, REGIONS, SPELL_IDS } from '../src/region-list.js';
+import { checkBoss } from '../src/boss.js';
+import { checkRegion, REGIONS, SPELL_IDS } from '../src/region-list.js';
 import { SPELLS } from '../src/gestures.js';
 import testRegion from './region-test.js';
 
@@ -37,4 +38,8 @@ test('a boss that lacks a spell, a warning or a form is refused', () => {
     { forms: BOSS.forms.slice(0, 1) }, { forms: [BOSS.forms[0], { ...BOSS.forms[1], order: ['none'] }] }, { ending: {} },
   ];
   for (const own of bad) assert.ok(checkBoss({ ...BOSS, ...own }).length > 0, JSON.stringify(own));
+});
+
+test('no page of a region is too long for the strip', () => {
+  for (const { quest } of REGIONS) for (const { say = [] } of quest?.words.steps ?? []) for (const text of say) assert.ok(text.length <= 100, text);
 });

@@ -1,4 +1,4 @@
-// All regions, and the rules that the data of a region and of a boss must keep.
+// All regions, and the rules that the data of a region must keep. Those of a boss are in boss.js.
 //
 // A REGION is one small file, src/region-<id>.js, read at the start. Add one import and one name to REGIONS below.
 // Such a file is DATA. It may import only 'three' and './noise.js' (ground.js reads this list, so anything that
@@ -39,25 +39,24 @@
 // Event names, people ids and secret ids must be new in the whole game: begin them with the region's name.
 // Events are told with kit.quests.happened(event, name). The boss of a region has the region's id.
 //
-// A BOSS is src/<id>-boss.js with `export const BOSS = {...}`; checkBoss(BOSS) must give [] (put that in your test):
-//   { id, name, life,
-//     forms: [{ from: 1, order: ['slam'], rests: 1.5 }, { from: 0.5, order: ['slam', 'breath'], rests: 1 }],
-//     attacks: { slam: { announces: 1.3, lasts: 0.5, life: 20, begin(b, her), during(b, dt, her), warn(b, marks) } },
-//     answers: { fireball: { does: '..', life, each, stuns, freezes, calms, slows, drags, burns, tears }, ...all ten },
-//     move(b, dt, her), shape(scene, files),
-//     arena: { middle: { x, z }, radius, stones, endsAt, endsAbove, endsBelow, floorAt, box, ceiling, pull, standAt },
-//     entrance: { long, again, lines, at(age) }, ending: { kind: 'bursts'|'kneels'|'sinks'|'falls', words } (or { during }),
-//     reward: { id, name, about } }
+// A BOSS is src/<id>-boss.js with `export const BOSS = {...}`: its whole form is at the top of boss.js.
+// checkBoss(BOSS) of boss.js must give [] (put that in your test).
+// GIFTS that work everywhere once their boss is beaten: `gifts: [...]` in the data of the region, see rewards.js.
+// Inside a building the region sets player.noFly = true (or a line to say) and false again outside.
 
 import dragons from './region-dragons.js';
+import goblinKing from './region-goblin-king.js';
+import beastPeople from './region-beast-people.js';
+import stoneGiant from './region-stone-giant.js';
+import mummyKing from './region-mummy-king.js';
+import demonRani from './region-demon-rani.js';
 
-export const REGIONS = [dragons];
+export const REGIONS = [dragons, goblinKing, beastPeople, stoneGiant, mummyKing, demonRani];
 
 // The order of the story. A quest opens when the nearest one before it that is built is done, the first after quest 6.
 export const STORY_ORDER = ['dragons', 'goddess', 'goblin-king', 'beast-people', 'stone-giant', 'mummy-king', 'demon-rani'];
 
 export const SPELL_IDS = ['fireball', 'lightning', 'telekinesis', 'storm', 'heal', 'slash', 'ice', 'hole', 'ball', 'flame'];
-const ENDINGS = ['bursts', 'kneels', 'sinks', 'falls'];
 const STEPS = ['talk', 'near', 'look', 'event', 'beat'];
 const STEEPEST = 0.16; // of dunes: high for each metre of wide
 
@@ -94,27 +93,5 @@ export function checkRegion(region) {
   }
   need(Object.values(people).every((p) => isText(p.name) && p.chats?.any?.length > 0), 'people: name and chats.any');
   need(Object.values(secrets).every((s) => isNumber(s.x) && isNumber(s.z) && isText(s.name) && isText(s.clue) && isText(s.text)), 'secrets: x, z, name, clue, text');
-  return wrong;
-}
-
-export function checkBoss(boss) {
-  const wrong = [];
-  const need = (isGood, what) => isGood || wrong.push(`${boss.id}: ${what}`);
-  const { id, name, life, forms = [], attacks = {}, answers = {}, arena = {}, entrance = {}, ending = {}, reward = {} } = boss;
-  need(isText(id) && isText(name) && life > 0, 'id, name, life');
-  need(forms.length >= 2, '2 forms or more');
-  need(forms[0]?.from === 1 && forms.every((f, i) => f.from > 0 && (i === 0 || f.from < forms[i - 1].from)), 'forms begin at 1 and get smaller');
-  need(forms.every((f) => f.order?.length > 0 && f.order.every((a) => attacks[a]) && f.rests >= 0), 'forms: order of known attacks, rests');
-  need(Object.keys(attacks).length > 0, 'attacks');
-  for (const [attack, own] of Object.entries(attacks)) {
-    need(own.announces > 0 && isDo(own.warn), `${attack}: without warning`);
-    need(own.lasts >= 0 && own.life >= 0 && isDo(own.begin), `${attack}: lasts, life, begin`);
-  }
-  for (const spell of SPELL_IDS) need(isText(answers[spell]?.does), `no answer to ${spell}`);
-  need(isDo(boss.move) && isDo(boss.shape), 'move, shape');
-  need(isNumber(arena.middle?.x) && isNumber(arena.middle?.z) && arena.radius > 0, 'arena: middle, radius');
-  need(entrance.long > 0 && entrance.again > 0 && entrance.again <= entrance.long && Array.isArray(entrance.lines), 'entrance: long, again, lines');
-  need(ENDINGS.includes(ending.kind) || isDo(ending.during), 'ending');
-  need(isText(reward.id) && isText(reward.name) && isText(reward.about), 'reward: id, name, about');
   return wrong;
 }

@@ -195,9 +195,9 @@ export function createKing(scene, file) {
       const isDead = b.state === 'dead';
       const sinks_ = isDead ? (b.ending?.share ?? 0) : 0;
       const isHiding = b.attack === 'hidden' && ['announcing', 'attacking'].includes(b.state) && !b.data.shadow?.hasStruck && !(b.data.clear > 0);
-      const lift = b.state === 'changing' ? Math.sin(clamp(b.share, 0, 1) * Math.PI) * 5 : b.form > 1 && !isDead ? 0.35 + Math.sin(clock * 1.3) * 0.12 : 0;
+      const lift = b.state === 'changing' ? Math.sin(clamp(b.share, 0, 1) * Math.PI) * 1.5 : b.form > 1 && !isDead ? 0.35 + Math.sin(clock * 1.3) * 0.12 : 0;
       at.copy(b.at);
-      at.y += (b.up ?? 0) + lift - smoothstep(sinks_, 0.25, 1) * 2.6;
+      at.y += (b.up ?? 0) + lift - smoothstep(sinks_, 0.25, 1) * 5.2;
       const ball = b.data.ball && !b.data.ball.isScattered ? b.data.ball : null;
       if (ball) {
         swarm.at.copy(ball.at);
@@ -263,7 +263,7 @@ export function createKing(scene, file) {
         if (!mirror) return;
         own.position.copy(mirror.at);
         own.rotation.y = mirror.isTurned ? Math.atan2(b.at.x - mirror.at.x, b.at.z - mirror.at.z) : clock * 0.3 + i * 2;
-        if (mirror.isTurned) beam(beams[4 + i], at.copy(mirror.at).setY(mirror.at.y + 1.7), side.copy(b.at).setY(b.at.y + 2.6), 0.22, 0.9);
+        if (mirror.isTurned) beam(beams[4 + i], at.copy(mirror.at).setY(mirror.at.y + 1.7), side.copy(b.at).setY(b.at.y + 5.2), 0.22, 0.9);
       });
       // The column of sand that lifts them out
       if (b.state === 'changing') {

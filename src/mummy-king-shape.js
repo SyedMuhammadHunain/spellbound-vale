@@ -14,6 +14,8 @@ import { createPaint } from './paint.js';
 import { addShape } from './shapes.js';
 
 export const SIZE = 1.93; // of the model in the file, so that he is 4 m to the tips of his crown
+export const GROWN = 2; // and then twice that: 8 m
+const HEM = '#2b2f6e'; // of his royal mantle
 export const BREAKS = ['mask', 'crown', 'staff', 'plateL', 'plateR', 'linen'];
 export const SCARABS = 80;
 const BLEND = 0.3; // seconds from one movement to the next
@@ -142,11 +144,17 @@ export function regalia(joints) {
   wear('mask', 'mask', 'Head', [
     at(gold(skull), 0, face, head.z),
     at(gold(new THREE.CylinderGeometry(0.014, 0.032, 0.14, 6), GOLD), 0, face - 0.012, head.z + 0.222), // nose
+    ...[-1, 1].map((s) => tinted(new THREE.BoxGeometry(0.012, 0.13, 0.012).rotateZ(-s * 0.12).translate(s * 0.094, face - 0.06, head.z + 0.212), '#ffd873', { shine: 0.9 })),
     at(gold(new THREE.SphereGeometry(0.05, 10, 6).scale(1, 0.24, 0.4), GOLD_DEEP), 0, face - 0.125, head.z + 0.198), // mouth
     ...eyes,
-    // Lappets that hang down beside the face, in bands
-    ...[-1, 1].flatMap((s) => Array.from({ length: 8 }, (_, i) => at((i % 2 ? gold : (g) => cloth(g, BLUE))(new THREE.BoxGeometry(0.13 - i * 0.006, 0.072, 0.075).rotateZ(s * 0.1)),
-      s * (0.215 + i * 0.008), face + 0.06 - i * 0.07, head.z + 0.03))),
+    // Drops of gold and green stone on fine chains beside his face, like water that waits to fall
+    ...[-1, 1].flatMap((s) => [0, 1, 2].flatMap((n) => {
+      const [x, long] = [s * (0.2 + n * 0.045), 0.3 + n * 0.11];
+      return [
+        at(gold(new THREE.CylinderGeometry(0.007, 0.007, long, 5), GOLD_DEEP), x, face + 0.1 - long / 2, head.z + 0.06 - n * 0.04),
+        at((n === 1 ? (g) => tinted(g, '#49d8c0', { shine: 0.8 }) : gold)(new THREE.SphereGeometry(0.033, 8, 6).scale(1, 1.9, 1)), x, face + 0.05 - long, head.z + 0.06 - n * 0.04),
+      ];
+    })),
   ]);
   // The crown: a band, a fan of seven blades like a bursting seed, and his sign above
   const top = face + 0.2;
@@ -306,6 +314,8 @@ const STRIPS = [
   ['upperarm_r', -0.22, -0.06, -0.06, 1.4, 0.09], ['spine_03', 0.22, 0.18, -0.24, 2.55, 0.2], ['spine_03', -0.2, 0.2, -0.24, 2.75, 0.22],
   ['spine_03', 0.02, 0.12, -0.27, 2.3, 0.17], ['pelvis', 0.27, 0, -0.08, 1.5, 0.15], ['pelvis', -0.27, 0.02, -0.05, 1.7, 0.14],
   ['pelvis', -0.12, -0.02, -0.19, 1.85, 0.18], ['Head', 0.14, 0.02, -0.18, 1.1, 0.1], ['Head', -0.16, 0.06, -0.16, 1.45, 0.09],
+  // The mantle: three broad strips of night blue from his shoulders to the floor
+  ['spine_03', 0.2, 0.24, -0.23, 2.9, 0.34, HEM], ['spine_03', -0.2, 0.24, -0.23, 2.9, 0.34, HEM], ['spine_03', 0, 0.22, -0.26, 3.1, 0.36, HEM],
 ];
 
 function createRibbons(joints) {
@@ -317,7 +327,9 @@ function createRibbons(joints) {
   STRIPS.forEach((strip, s) => {
     for (let j = 0; j < RIBBON; j++) for (let side = 0; side < 2; side++) {
       const n = (s * RIBBON + j) * 2 + side;
-      tone.set(LINEN).multiplyScalar(0.72 + 0.34 * chance(j, s, 81) - (j > RIBBON - 3 ? 0.18 : 0)).toArray(colors, n * 3);
+      if (strip[6]) tone.set(j > RIBBON - 3 || j % 4 === 3 ? GOLD_DEEP : strip[6]).multiplyScalar(0.85 + 0.3 * chance(j, s, 82));
+      else tone.set(LINEN).multiplyScalar(0.72 + 0.34 * chance(j, s, 81) - (j > RIBBON - 3 ? 0.18 : 0));
+      tone.toArray(colors, n * 3);
     }
     for (let j = 0; j < RIBBON - 1; j++) {
       const a = (s * RIBBON + j) * 2;
@@ -345,12 +357,13 @@ function createRibbons(joints) {
       time += dt;
       const t = Math.min(dt, 1 / 30);
       const [sin_, cos_] = [sin(yaw), cos(yaw)];
-      STRIPS.forEach(([bone, , , , long, wide], s) => {
+      STRIPS.forEach(([bone, , , , short, thin], s) => {
+        const [long, wide] = [short * GROWN, thin * GROWN];
         const [p, q] = [now[s], before[s]];
         const step = long / (RIBBON - 1);
         const m = bones[bone].matrixWorld;
         way.setFromMatrixPosition(m);
-        p[0].set(way.x + tops[s].x * cos_ + tops[s].z * sin_, way.y + tops[s].y, way.z - tops[s].x * sin_ + tops[s].z * cos_);
+        p[0].set(way.x + (tops[s].x * cos_ + tops[s].z * sin_) * GROWN, way.y + tops[s].y * GROWN, way.z + (tops[s].z * cos_ - tops[s].x * sin_) * GROWN);
         if (!isHung) for (let j = 1; j < RIBBON; j++) {
           p[j].set(p[0].x - sin_ * j * 0.04, p[0].y - j * step, p[0].z - cos_ * j * 0.04);
           q[j].copy(p[j]);
@@ -431,7 +444,8 @@ export function createKingShape(scene, file) {
     geometries.push(made);
     const { size, middle } = shapeOf(`ossaren-${part.name}`, part.geometry);
     const piece = createPiece({ shape: `ossaren-${part.name}`, position: middle, scale: size, color: '#ffffff', moves: true, lives: { part: 'creature' } });
-    piece.radius = Math.min(0.5, Math.max(size.x, size.y, size.z) * 0.3);
+    piece.scale.multiplyScalar(GROWN);
+    piece.radius = Math.min(0.9, Math.max(size.x, size.y, size.z) * 0.3);
     piece.worn = true; // drawn with him
     piece.name = part.name;
     return { ...part, dummy: bone, piece, offset: middle.clone().sub(joints[part.bone]), isWorn: true };
@@ -446,6 +460,7 @@ export function createKingShape(scene, file) {
   mesh.castShadow = true;
   const root = new THREE.Group(); // at his feet; he looks along +z of it
   root.add(mesh);
+  root.scale.setScalar(GROWN);
   const ribbons = createRibbons(joints);
   const scarabs = new THREE.InstancedMesh(beetle(), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.35, 1.2, 1) }), SCARABS);
   scarabs.frustumCulled = false;
@@ -509,11 +524,11 @@ export function createKingShape(scene, file) {
     for (let i = 0; i < number; i++) {
       const turn = chance(i, 1, 83) * PI * 2 + clock * (0.55 + chance(i, 2, 83) * 0.8) * (i % 3 === 0 ? -1 : 1);
       const band = (chance(i, 3, 83) - 0.5) * 2;
-      const r = swarmWide * (0.62 + 0.5 * chance(i, 4, 83));
+      const r = swarmWide * (pose.swarm ? 1 : GROWN) * (0.62 + 0.5 * chance(i, 4, 83));
       const bob = sin(clock * 2.4 + i) * 0.14;
-      place.set(swarmAt.x + cos(turn) * r, swarmAt.y + swarmHigh * (0.62 + band * 0.5 * Math.min(1, swarmWide)) + bob + sin(turn * 2 + i) * 0.2, swarmAt.z + sin(turn) * r);
+      place.set(swarmAt.x + cos(turn) * r, swarmAt.y + swarmHigh * (pose.swarm ? 1 : GROWN) * (0.62 + band * 0.5 * Math.min(1, swarmWide)) + bob + sin(turn * 2 + i) * 0.2, swarmAt.z + sin(turn) * r);
       euler.set(sin(clock * 9 + i) * 0.15, (i % 3 === 0 ? 0 : PI) - turn, sin(clock * 13 + i * 3) * 0.25);
-      matrix.compose(place, spin.setFromEuler(euler), scale.setScalar(0.62 + chance(i, 5, 83) * 0.55));
+      matrix.compose(place, spin.setFromEuler(euler), scale.setScalar((0.62 + chance(i, 5, 83) * 0.55) * 1.5));
       scarabs.setMatrixAt(i, matrix);
     }
     scarabs.instanceMatrix.needsUpdate = true;
@@ -541,6 +556,7 @@ export function createKingShape(scene, file) {
       });
       shown.hips.lerpVectors(left.hips, wanted.hips, blend);
       by.pelvis.position.copy(joints.pelvis).add(shown.hips);
+      by.Head.rotateX(pose.bow ?? 0.26); // he looks down at her, and grieves
       root.position.copy(feet);
       const yaw = facing + PI;
       root.rotation.set(lean, yaw, 0, 'YXZ');

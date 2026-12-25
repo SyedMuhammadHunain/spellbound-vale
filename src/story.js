@@ -270,6 +270,7 @@ export const STORY = {
   haveHat: 'You have the hat',
   secret: 'A lost page of your book!',
   secrets: 'Lost pages',
+  gifts: 'Gifts',
   light: 'The light of your wand',
   noLight: 'Some lost pages bring a new light for your wand.',
   ownLight: 'As the spell',
