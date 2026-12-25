@@ -39,8 +39,10 @@ const HARD_JOLT = 3.5; // slower than this is never a hit
 const HEAVY = 15; // this much weight also crushes what it only leans on
 const CRUSH_JOLT = 0.4;
 const SMASH_SPEED = 3; // what is hit breaks loose and falls; it does not fly
+const BUSY = 100; // moving pieces; with more of them and slow pictures, longer steps (1/30 would keep rubble trembling)
+const SLOW = 1 / 45; // seconds; a picture that takes longer is slow
 const CROWD = 300; // from so many pieces in motion on, steps are longer and what is calm sleeps at once, or the picture stutters
-const stepFor = (awake) => (awake > CROWD + 100 ? 1 / 30 : awake > CROWD ? 1 / 40 : STEP);
+export const stepFor = (awake, dt) => (awake > CROWD + 100 ? 1 / 30 : awake > CROWD || (awake > BUSY && dt > SLOW) ? 1 / 40 : STEP);
 const MANY = 300; // pieces moving at once; then the engine works a little less exactly
 const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piece can take
 const WATER_DRAG = 2.5;
@@ -613,7 +615,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       awake += 1;
       if (body.isLifted) stopRiding(body);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
-      if (body.before.lengthSq() > 1 && !piece.passes) wakeNear(to.position, WAKE_REACH);
+      if (!piece.leaf && !piece.passes && body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
       burstIce(piece, noticeHit(rigid, body.before, []));
       const share = float(rigid, piece, to.position);
       slowInWater(body, to.position, share);
@@ -821,7 +823,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
 
     update(dt) {
       prepare(dt);
-      tick = stepFor(awake);
+      tick = stepFor(awake, dt);
       unspent = Math.min(unspent + dt, tick * MOST_STEPS);
       while (unspent >= tick) {
         step();
