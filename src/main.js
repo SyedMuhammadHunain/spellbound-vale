@@ -58,6 +58,8 @@ import { createDarkGroups } from './dark-groups.js';
 import { createRealm } from './realm.js';
 import { createRegionLoader } from './region-loader.js';
 import { createRaja } from './raja-boss.js';
+import { createBossGame } from './boss-game.js';
+import { createLooseLimit } from './loose-limit.js';
 import { looks } from './trees.js';
 import { createWake, waveHeight } from './waves.js';
 import { createWeather } from './weather.js';
@@ -298,9 +300,11 @@ const menu = createMenu($('#menu'), (spell) => {
 }, hasSpell);
 book.write('spells', { has: hasSpell });
 
+let bossGame = null; // made with the regions, below
 const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
   meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns,
-  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), fightRaja: () => fightRaja(), regionPlace: (event, feet) => regions.placeOf(event, feet), closeGate() {
+  openGate: (isAtOnce) => world.castle.gate.open(isAtOnce), fightRaja: () => fightRaja(), regionPlace: (event, feet) => regions.placeOf(event, feet),
+  fightAgain: (id) => bossGame.again(id), closeGate() {
     world.castle.gate.close();
     // Not shut in: she stands before the gate again
     if (Math.hypot(player.feet.x - CASTLE.x, player.feet.z - CASTLE.z) < CASTLE.r) player.feet.set(LANDING.x, groundHeight(LANDING.x, LANDING.z), LANDING.z);
@@ -332,21 +336,26 @@ const combat = taken(() => createCombat({
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 // Away from the land, see realm.js
 const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => spells.letGo() });
+// What a region's content gets, see region-loader.js
+const kit = {
+  realm, world, effects, combat, fight: combat.fight, player, camera, spells, quests: story.quests, day, scenes, forget, unlock,
+  say: (text, seconds) => hint.say(text, seconds), clock: () => pause.now(), isCalm: () => view.isCalm,
+  isTalking: () => story.talk.shown !== null, wand: () => magicHand.fingertip.position, girl: () => girl,
+};
+bossGame = createBossGame({ kit, scene, rewards, regions: () => regions, isPlaying: () => pause.isPlaying && !pause.isOpen });
 // The regions of the far lands come and go as she draws near, see region-loader.js
 const regions = createRegionLoader({
   scene, sleepers: world.sleepers, structures: world.structures, people, materials: world.pieceMaterials, forestMaterials: world.forestMaterials, forget,
   compile: (group) => renderer.compileAsync(group, camera, scene), isFighting: () => combat.fight.isOn, dropPerson: (id) => crowd?.drop(id),
-  kit: {
-    realm, world, effects, combat, fight: combat.fight, player, camera, quests: story.quests, day, scenes, forget, unlock,
-    say: (text, seconds) => hint.say(text, seconds), clock: () => pause.now(), isCalm: () => view.isCalm,
-    isTalking: () => story.talk.shown !== null, wand: () => magicHand.fingertip.position, girl: () => girl,
-  },
+  kit,
 });
 day.shade = (look) => {
   world.darkAir.shade(look);
   regions.shade(look);
 };
 
+// So that a long fire does not make the game stutter, see loose-limit.js
+const looseLimit = createLooseLimit(world.structures, { onCrumble: (point) => effects.puff(point, 3, 0.5, 0.8) });
 // The Demon Raja, on the throne of the black castle
 const raja = createRaja({
   scene, world, effects, fight: combat.fight, combat, scenes, player, camera, forget, say: (text, seconds) => hint.say(text, seconds),
@@ -863,6 +872,7 @@ renderer.setAnimationLoop(() => {
   if (isHome) darkGroups.update(worldDt);
   dizzyStars.update(dt, { hasFallen: combat.fight.hasFallen, head: girl && !view.isInEyes ? girl.headAt : null, camera });
   updateStructures(world.structures, worldDt, day.look.rain, spells.shatter);
+  looseLimit.update(worldDt);
   physics.update(worldDt);
   if (isHome && isPlaying) day.update(worldDt);
   if (isHome) updateThunder(isPlaying ? worldDt : 0);
@@ -913,7 +923,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
   // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
   window.game.raja = Object.assign(raja, {
     meetHere(options = {}) {

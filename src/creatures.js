@@ -439,14 +439,16 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
         rings.push(ring);
         tell('slams', creature, ring);
       },
-      bolt(at, velocity, life = attack.life) {
-        const light = { at: at.clone(), velocity: velocity.clone(), from: creature, life, age: 0, n: lights.length, isSent: false, isHeld: false, isPast: false, hasLost: false };
+      // color: of the light, else as that of a ghost
+      bolt(at, velocity, life = attack.life, color = null) {
+        const light = { at: at.clone(), velocity: velocity.clone(), from: creature, life, color, age: 0, n: lights.length, isSent: false, isHeld: false, isPast: false, hasLost: false };
         lights.push(light);
         tell('throws', creature, light);
       },
     };
     const inRange = ([least, most]) => far >= least && far <= most;
-    const movesInRange = () => Object.keys(own.attacks).filter((name) => inRange(own.attacks[name].range));
+    // needs: a limb without which this attack cannot be made
+    const movesInRange = () => Object.keys(own.attacks).filter((name) => inRange(own.attacks[name].range) && !lost.has(own.attacks[name].needs));
     function customAttack() {
       const move = () => own.attacks[creature.move];
       return {
@@ -483,6 +485,8 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
         const wanted = creature.state === 'waking' ? 0 : clamp(her.feet.y - floorAt(her.feet.x, her.feet.z), 0, 9);
         creature.up += (wanted - creature.up) * (1 - Math.exp(-dt * 1.2));
       }
+      // floats: metres above its floor where a flying one of a region's kind stays
+      if (own.floats && ['roaming', 'announcing', 'resting', 'gathering', 'waking', 'swept'].includes(creature.state)) creature.up += (own.floats - creature.up) * (1 - Math.exp(-dt * 2));
       switch (creature.state) {
         case 'waking':
         case 'gathering':
@@ -539,7 +543,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
           wish.set(0, 0, 0);
           walk(dt);
           if (creature.state === 'resting' && creature.share > 0.4 && kind !== 'knight') lookAtHer(dt, her, 0.7);
-          if (creature.up > 0 && kind !== 'ghost') creature.up = Math.max(0, creature.up - dt * 6);
+          if (creature.up > 0 && kind !== 'ghost' && !(own.floats && creature.state === 'resting')) creature.up = Math.max(0, creature.up - dt * 6);
           if (isOver) go('roaming', Infinity);
           break;
         case 'frozen':

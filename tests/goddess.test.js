@@ -4,12 +4,15 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { createFight } from '../src/fight.js';
 import { SPELLS } from '../src/gestures.js';
-import { ANSWERS, ATTACKS, AURELLE, createMirrors, entrance, change, isInGap, isInWind, isSheltered, lanceNow, LIFE, nearestOn, takeSun } from '../src/goddess.js';
+import { ANSWERS, ATTACKS, AURELLE, createMirrors, mirrorsOf, entrance, change, isInGap, isInWind, isSheltered, lanceNow, LIFE, nearestOn, takeSun } from '../src/goddess.js';
 import { KINDS } from '../src/creatures.js';
+import { checkBoss } from '../src/boss.js';
+import { BOSS } from '../src/goddess-boss.js';
 import { FLOOR, MIDDLE, pillarPlaces } from '../src/sky-temple.js';
 import { createStandIn } from './goddess-stand-in.js';
 
 const DT = 1 / 60;
+KINDS['stone-guardian'] ??= {}; // as when the temple's creatures are there
 const vec = (x, z, y = FLOOR) => new THREE.Vector3(MIDDLE.x + x, y, MIDDLE.z + z);
 
 function meet({ hasCamera = false, at = [1, 6], random = () => 0.3 } = {}) {
@@ -18,7 +21,7 @@ function meet({ hasCamera = false, at = [1, 6], random = () => 0.3 } = {}) {
   let time = 0;
   const fight = createFight({ onHurt: (blow) => hurts.push({ time, ...blow }) });
   fight.hasCamera = hasCamera;
-  const her = { feet: vec(...at), velocity: new THREE.Vector3() };
+  const her = { feet: vec(...at), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, -1) };
   const b = createStandIn({ fight, random, tell: (what, more, own) => told.push({ what, time, more, attack: own?.attack }) });
   fight.begin(her.feet);
   b.begin();
@@ -43,6 +46,10 @@ function meet({ hasCamera = false, at = [1, 6], random = () => 0.3 } = {}) {
   };
   return { b, fight, her, hurts, told, run, until, announces, toNight, get time() { return time; } };
 }
+
+test('she is a boss that the kit can bring into the world', () => {
+  assert.deepEqual(checkBoss(AURELLE && BOSS), []);
+});
 
 test('she has 20 times the life of a giant, two forms, and an answer to all ten spells', () => {
   assert.equal(LIFE, KINDS.giant.life * 20);
@@ -76,7 +83,7 @@ test('the lance goes only where its thin line showed: who steps off is not hit',
   const m = meet();
   m.announces('lance');
   const before = m.hurts.length;
-  const way = m.b.own.lance.way.map((p) => p.clone());
+  const way = m.b.data.lance.way.map((p) => p.clone());
   assert.ok(way.length >= 4, 'it bounces from mirror to mirror');
   m.her.feet.add(new THREE.Vector3(5, 0, 2));
   const body = m.her.feet.clone().setY(FLOOR + 0.8);
@@ -98,7 +105,7 @@ test('a frozen or broken mirror ends the way there, a broken staff takes one bou
   const m = meet();
   m.b.broken.add('staff');
   m.announces('lance');
-  assert.equal(m.b.own.lance.way.length, 3);
+  assert.equal(m.b.data.lance.way.length, 3);
 });
 
 test('behind a column the morning wind does not reach', () => {
@@ -115,7 +122,7 @@ test('through the bright gap of the shards one gets out unhurt', () => {
   const m = meet();
   m.announces('ring');
   m.until(() => m.b.share > 0.75);
-  const { ring } = m.b.own;
+  const { ring } = m.b.data;
   assert.ok(isInGap(ring.at.clone().add(new THREE.Vector3(Math.sin(ring.gap) * 3, 0, Math.cos(ring.gap) * 3)), ring));
   m.until(() => m.b.state === 'attacking');
   const before = m.hurts.length;
@@ -132,8 +139,8 @@ test('the low halo is jumped over, the high one is walked under', () => {
     m.until(() => m.b.state === 'attacking');
     const before = m.hurts.length;
     m.until(() => {
-      const gap = Math.hypot(m.her.feet.x - m.b.own.haloAt?.x, m.her.feet.z - m.b.own.haloAt?.z);
-      const low = m.b.own.halos?.[0];
+      const gap = Math.hypot(m.her.feet.x - m.b.data.haloAt?.x, m.her.feet.z - m.b.data.haloAt?.z);
+      const low = m.b.data.halos?.[0];
       if (low) m.her.feet.y = FLOOR + heightAt(Math.abs(low.r - gap) < 2);
       return m.b.state !== 'attacking';
     });
@@ -148,7 +155,7 @@ test('of three mornings only the true one can be hurt, and finding her staggers 
   const m = meet();
   m.toNight();
   m.announces('mornings');
-  const { images, truth } = m.b.own.mornings;
+  const { images, truth } = m.b.data.mornings;
   assert.equal(images.length, 3);
   assert.ok(m.b.at.distanceTo(images[truth].at) < 1);
   const life = m.b.life;
@@ -170,7 +177,7 @@ test('each spell does its own thing to her', () => {
     return b.hit(point, spell, strength);
   };
   for (const spell of Object.keys(ANSWERS)) assert.ok(hit(spell).taken > 0, spell);
-  const mirrors = b.arena.mirrors;
+  const mirrors = mirrorsOf(b);
   const whole = () => mirrors.filter((x) => !x.broken).length;
   mirrors.forEach((x) => { x.broken = false; x.frozen = 0; });
   hit('lightning');
@@ -178,18 +185,22 @@ test('each spell does its own thing to her', () => {
   const behind = mirrors.find((x) => !x.broken);
   b.at.set(behind.at.x * 0.5 + MIDDLE.x * 0.5, FLOOR, behind.at.z * 0.5 + MIDDLE.z * 0.5);
   m.her.feet.copy(vec(0, 0)).add(vec(0, 0).sub(behind.at.clone().setY(FLOOR)).multiplyScalar(0.3));
+  b.data.from.copy(m.her.feet);
   hit('ball');
   assert.equal(whole(), 4, 'the ball breaks the mirror behind her');
   hit('ice', mirrors.find((x) => !x.broken).at);
   assert.ok(mirrors.some((x) => x.frozen > 0), 'ice freezes a mirror');
   hit('hole', vec(2, 2));
-  assert.ok(b.own.hole.at.equals(vec(2, 2)));
-  b.own.dim = 0;
+  assert.ok(b.data.hole.at.equals(vec(2, 2)));
+  b.data.dim = 0;
+  hit('fireball'); // this one shatters the ice
+  b.data.dim = 0;
   const bright = hit('fireball').taken;
   hit('flame');
-  assert.ok(b.own.dim > 3.5);
-  assert.ok(Math.abs(hit('fireball').taken - bright * 1.3) < 0.01, 'black fire eats her light');
-  assert.ok(b.broken.size > 3, 'her armour comes off');
+  assert.ok(b.data.dim > 3.5);
+  const dimmed = hit('fireball').taken;
+  assert.ok(Math.abs(dimmed - bright * 1.3) < 0.01, 'black fire eats her light');
+  assert.ok(Object.keys(ANSWERS).reduce((sum, spell) => sum + hit(spell).tears, 0) >= 3, 'her armour comes off');
 });
 
 test('healing her makes her lower her staff, ice makes her stiffen', () => {

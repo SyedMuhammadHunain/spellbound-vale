@@ -124,9 +124,12 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
   }
 
   // What an arena asks of her: how high she may fly, whether she may at all, and whether a hit can knock her down
+  let kept = null; // { noFly } of before the fight: a building may forbid flying on its own
   function bind(isBound) {
     player.ceiling = isBound ? arena.ceiling : undefined;
-    player.noFly = isBound && Boolean(arena.noFly);
+    if (isBound) kept ??= { noFly: player.noFly ?? false };
+    if (kept) player.noFly = isBound && arena.noFly ? true : kept.noFly;
+    if (!isBound) kept = null;
     player.isSteady = isBound && Boolean(arena.sky);
   }
   // Each of these may be left out of an arena.
@@ -268,7 +271,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       boss?.update(dt, her);
       foes.update(dt);
       rings.update(dt, pack.rings, foes.fadeOf);
-      if (!fight.isOn && !fight.hasFallen && (player.isSteady || player.noFly || player.ceiling !== undefined)) bind(false);
+      if (!fight.isOn && !fight.hasFallen && kept) bind(false);
       if (!isTidy && !fight.isOn && !fight.hasFallen && foes.isEmpty) {
         isTidy = true;
         effects.haze = 1;

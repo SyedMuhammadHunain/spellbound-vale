@@ -190,22 +190,26 @@ part('arms', [-1, 1].flatMap((s) => [
 // The head turns round a place in the neck, so it is one piece with all that is on it. Its eyes are two of their own.
 export const NECK = vec(0, 4.75, -0.2);
 export const EYES = [vec(-0.23, 5.42, 0.42), vec(0.23, 5.42, 0.42)];
-const flap = (s) => {
-  const shape = new THREE.Shape([[0.34, 6], [0.72, 5.75], [0.98, 4.75], [0.93, 4.3], [0.52, 4.42], [0.46, 5.2]].map(([x, y]) => new THREE.Vector2(x * s, y)));
-  const out = new THREE.Color();
-  const [teal, gold] = [new THREE.Color(HUES.teal), new THREE.Color(HUES.gold)];
-  return paint(new THREE.ExtrudeGeometry(shape, { depth: 0.42, bevelSize: 0.04, bevelThickness: 0.05, bevelSegments: 1 }).translate(0, 0, -0.42), (p, n) =>
-    out.copy(Math.floor(p.y * 6.5) % 2 ? gold : teal).multiplyScalar(n.z > 0.5 ? 1 : 0.6));
+// Their own headdress: a seed that has opened. Two broad petals rise from the temples, each with a golden vein,
+// and between them stands a ring of six sides that holds the seed.
+const petal = (s, wide, long, deep, hex, z) => {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(wide, long * 0.25, wide * 0.9, long * 0.7, 0, long);
+  shape.bezierCurveTo(-wide * 0.35, long * 0.65, -wide * 0.45, long * 0.3, 0, 0);
+  const made = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 10 });
+  return paint(made.scale(s, 1, 1).rotateZ(-s * 0.42).translate(s * 0.34, 5.45, z), carved(hex, 0.6));
 };
 part('head', [
   ball(0.6, [0.9, 1.18, 0.9], 0, 5.3, -0.12, STONE),
   ball(0.63, [1, 0.85, 0.95], 0, 5.62, -0.3, HUES.teal),
-  post(0.6, 0.6, 0.17, 0, 5.72, -0.16, HUES.gold, 0.95, 24),
+  post(0.58, 0.6, 0.12, 0, 5.74, -0.16, HUES.gold, 0.95, 24),
   post(0.075, 0.11, 0.42, 0, 5.3, 0.42, STONE, 0.9, 6), // nose
   ball(0.1, [1.5, 0.35, 0.6], 0, 4.93, 0.38, '#9a6550'), // mouth
   ...[-1, 1].map((s) => ball(0.17, [1.1, 0.24, 0.5], s * 0.23, 5.53, 0.37, '#8d5f47')), // brows
-  flap(-1), flap(1),
-  post(0.3, 0.42, 0.55, 0, 6.14, -0.22, STONE, 0.9),
+  ...[-1, 1].flatMap((s) => [petal(s, 0.55, 1.55, 0.2, HUES.teal, -0.4), petal(s, 0.18, 1.2, 0.08, HUES.gold, -0.18),
+    ball(0.11, [1, 1.7, 1], s * 0.6, 5.0, 0.05, HUES.gold), ball(0.08, [1, 1.5, 1], s * 0.62, 4.68, 0.05, HUES.teal)]),
+  post(0.2, 0.34, 0.5, 0, 6.12, -0.22, HUES.terracotta, 0.9, 6),
   paint(new THREE.TorusGeometry(0.27, 0.07, 8, 6).translate(0, 6.6, -0.18), carved(HUES.gold)),
   ball(0.11, [0.8, 1.5, 0.8], 0, 6.6, -0.18, HUES.ivory),
 ]);

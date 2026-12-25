@@ -26,7 +26,7 @@ function duel(seed, spells = ORDER, { dodges = true } = {}) {
   const random = seeded(seed);
   const fight = createFight();
   const b = createStandIn({ fight, random });
-  const her = { feet: new THREE.Vector3(MIDDLE.x, FLOOR, MIDDLE.z + 9), velocity: new THREE.Vector3() };
+  const her = { feet: new THREE.Vector3(MIDDLE.x, FLOOR, MIDDLE.z + 9), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, -1) };
   fight.begin(her.feet);
   b.begin();
   const ready = {};
@@ -44,8 +44,8 @@ function duel(seed, spells = ORDER, { dodges = true } = {}) {
 
     // What she has seen of the announcement tells her when it will come, and where to be.
     const attack = b.state === 'announcing' || b.state === 'attacking' ? b.attack : null;
-    if (attack && planned !== b.own[attack] && b.age > LATE) {
-      planned = b.own[attack];
+    if (attack && planned !== b.data[attack] && b.age > LATE) {
+      planned = b.data[attack];
       const left = b.state === 'announcing' ? fight.announceTime(ATTACKS[attack].announces) - b.age : 0;
       const forgets = random() < 0.15;
       const comes = { lance: 0, mornings: 0, ring: 0.7, wind: 0.3 }[attack];
@@ -61,8 +61,8 @@ function duel(seed, spells = ORDER, { dodges = true } = {}) {
       fight.leap(her.feet);
     }
     // The low halo is jumped, if she sees it in time.
-    const low = b.own.halos?.[0];
-    if (dodges && low && b.state === 'attacking' && jumping <= -0.3 && Math.abs(Math.hypot(her.feet.x - b.own.haloAt.x, her.feet.z - b.own.haloAt.z) - low.r - HALOS.pace * 0.2) < 1.2 && random() < 0.6) jumping = 0.55;
+    const low = b.data.halos?.[0];
+    if (dodges && low && b.state === 'attacking' && jumping <= -0.3 && Math.abs(Math.hypot(her.feet.x - b.data.haloAt.x, her.feet.z - b.data.haloAt.z) - low.r - HALOS.pace * 0.2) < 1.2 && random() < 0.6) jumping = 0.55;
     jumping -= STEP;
     her.feet.y = FLOOR + (jumping > 0 ? 1.2 : 0);
 
@@ -89,10 +89,10 @@ function duel(seed, spells = ORDER, { dodges = true } = {}) {
     next = BETWEEN;
     ready[name] = t + SPELLS[name].cooldown;
     if (random() > AIM) continue;
-    const { mornings } = b.own;
+    const { mornings } = b.data;
     const point = b.attack === 'mornings' && mornings ? mornings.images[random() < 0.7 ? mornings.truth : 0].at : b.at;
     const lasts = { storm: 2.5, hole: 2 }[name] ?? 1;
-    b.hit(point, name, lasts, her.feet);
+    b.hit(point, name, lasts);
   }
   return { won: false, t: 400 };
 }
