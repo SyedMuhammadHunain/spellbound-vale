@@ -1,3 +1,4 @@
+import beastPeople from './region-beast-people.js';
 // All regions, and the rules that the data of a region and of a boss must keep.
 //
 // A REGION is one small file, src/region-<id>.js, read at the start. Add one import and one name to REGIONS below.
@@ -48,7 +49,7 @@
 //     entrance: { long, again, lines, at(age) }, ending: { kind: 'bursts'|'kneels'|'sinks'|'falls', words } (or { during }),
 //     reward: { id, name, about } }
 
-export const REGIONS = [];
+export const REGIONS = [beastPeople];
 
 // The order of the story. A quest opens when the nearest one before it that is built is done, the first after quest 6.
 export const STORY_ORDER = ['dragons', 'goddess', 'goblin-king', 'beast-people', 'stone-giant', 'mummy-king', 'demon-rani'];
