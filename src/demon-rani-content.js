@@ -2,6 +2,7 @@
 // on the island, and the way home after the fight. The sign and the sparks are demon-rani-sparks.js, the fight itself
 // is the boss's (demon-rani-boss.js), the island's floor is isle.js and its look comes with the boss's shape.
 import * as THREE from 'three';
+import { createAfter } from './demon-rani-after.js';
 import { BOSS } from './demon-rani-boss.js';
 import { isleStructures } from './isle-view.js';
 import { createSparks } from './demon-rani-sparks.js';
@@ -84,6 +85,8 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     kit.player.noFly = true;
   }
 
+  const after = createAfter(kit);
+
   let state = 'home'; // home → rising → fight → leaving → home
   let age = 0;
   let idle = 0;
@@ -148,6 +151,7 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     update(dt, now) {
       const real = now.realDt ?? dt;
       if (state === 'home') sky.update(dt, now);
+      after.update(dt, now);
       if (state === 'rising') rise(real);
       else if (state === 'leaving') {
         age += real;

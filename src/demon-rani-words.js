@@ -57,8 +57,8 @@ export const SECRETS = {
     text: 'A child’s drawing: a girl with small horns, holding up a red stone to see the sun through it.',
   },
   'demon-rani-high': {
-    // high up: only when the world is upside down does one come there
-    x: ISLAND.x - 24, y: ISLAND.y + 13, z: ISLAND.z + 6, after: 'demon-rani-sign', light: '#b98cff',
+    // on a floating stone of isle.js: only when the world is upside down does one come there
+    x: ISLAND.x - 26.1, y: ISLAND.y + 13, z: ISLAND.z - 23, after: 'demon-rani-sign', light: '#b98cff',
     name: 'On the stone that floats', clue: 'Only when up is down',
     text: 'Scratched very small: “From up here the mountains are not big. I can hide behind them.”',
   },
