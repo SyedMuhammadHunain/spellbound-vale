@@ -13,6 +13,8 @@
 //              onFall?() }                // she fell FAR under the floor and was put back
 //   realm.leave()                         // back to where she was, on foot
 //   realm.isAway
+//   realm.setPull(on, high = 16)          // the world upside down: loose things and she rise, to `high` metres
+//                                         // over the floor at most. Off: all comes down, she lands softly.
 //
 // While she is away: world.structures holds only what was put into it here (statues, stones: push structures as
 // sleepers do); they are forgotten at leave(). regions.update, hear and the key E go on; no region comes or goes.
@@ -21,6 +23,7 @@
 
 const FALLEN = 40; // metres under the floor; then she is put back. The fight of the Rani catches her sooner.
 const CEILING = 60; // metres over the floor; so high can she fly
+const PULLED_TO = 16;
 
 // scene, world (see world.js), physics, player, forget(structure), setElsewhere (ground.js).
 // kept(object): whether this object of the scene goes with her. onSwitch(): just before she goes and comes back.
@@ -45,9 +48,17 @@ export function createRealm({ scene, world, physics, player, forget, kept, setEl
     return hidden;
   }
 
+  function setPull(on, high = PULLED_TO) {
+    if (!away && on) return;
+    const to = on ? away.floor.middle.y + high : null;
+    physics.setPull(to);
+    player.setPull(to);
+  }
+
   return {
     get isAway() { return away !== null; },
     get floor() { return away?.floor ?? null; },
+    setPull,
 
     enter(floor, visit = {}) {
       if (away || isFighting()) return false;
@@ -65,6 +76,7 @@ export function createRealm({ scene, world, physics, player, forget, kept, setEl
     leave() {
       if (!away) return false;
       onSwitch();
+      setPull(false);
       const { place, structures, hidden } = away;
       for (const structure of world.structures.splice(0)) forget(structure);
       away = null;

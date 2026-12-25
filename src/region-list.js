@@ -43,7 +43,9 @@
 // checkBoss(BOSS) of boss.js must give [] (put that in your test).
 // Inside a building the region sets player.noFly = true (or a line to say) and false again outside.
 
-export const REGIONS = [];
+import demonRani from './region-demon-rani.js';
+
+export const REGIONS = [demonRani];
 
 // The order of the story. A quest opens when the nearest one before it that is built is done, the first after quest 6.
 export const STORY_ORDER = ['dragons', 'goddess', 'goblin-king', 'beast-people', 'stone-giant', 'mummy-king', 'demon-rani'];

@@ -140,6 +140,11 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     },
     // The colour she has chosen for the light of her wand, or nothing
     get wandLight() { return quests.story.colors.light || null; },
+    // While she is away from the land (realm.js) only the hidden pages go on: two lie on the island of the Rani.
+    aloft(dt) {
+      secrets.update(player.feet);
+      secretsView.update(dt, camera.position);
+    },
     update(dt, isPlaying) {
       const { feet } = player;
       if (isPlaying) {
