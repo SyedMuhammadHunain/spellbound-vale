@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBoss, checkRegion, REGIONS, SPELL_IDS } from '../src/region-list.js';
+import { checkBoss } from '../src/boss.js';
+import { checkRegion, REGIONS, SPELL_IDS } from '../src/region-list.js';
 import { SPELLS } from '../src/gestures.js';
 import testRegion from './region-test.js';
 

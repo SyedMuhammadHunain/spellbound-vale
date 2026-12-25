@@ -31,7 +31,7 @@ function entry({ id, state, step, count, isShown, again }) {
   const goal = `${steps[step]?.goal}${count ? ` (${count})` : ''}`;
   const text = state === 'done' ? about : `<b>${goal}</b>`;
   const button = isShown ? `<span class="shown">${STORY.shown}</span>`
-    : again ? `<button data-again class="follow">${STORY.again}</button>`
+    : again ? `<button data-again="${id}" class="follow">${QUEST_WORDS[id].again ?? STORY.again}</button>`
       : state === 'done' ? '' : `<button data-follow="${id}" class="follow">${STORY.follow}</button>`;
   return `<li class="${state}"><i>${state === 'done' ? '✓' : '✦'}</i><div><h3>${name}</h3><p>${text}</p></div>${button}</li>`;
 }
