@@ -35,6 +35,7 @@ const PURPLE = '#a65cff';
 
 const { clamp } = THREE.MathUtils;
 const way = new THREE.Vector3();
+const glow = new THREE.Color();
 
 // A spell works around a point: tells every foe there. seconds: for spells that last, how long since the last picture.
 export function hitFoes(structures, point, radius, spell, seconds = null) {
@@ -153,7 +154,7 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
         const point = touched.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(touched.length);
         const offset = plane.height(foe.middle);
         const through = { height: (at) => plane.height(at) - offset }; // through its middle, wherever it has run to
-        const limbs = isHeavy ? pieces.filter((p) => isCrossed(p, 0) && /^(arm|leg)/.test(p.limb)).map((p) => p.limb) : [];
+        const limbs = isHeavy || own.cutLimbs ? pieces.filter((p) => isCrossed(p, 0) && /^(arm|leg)/.test(p.limb)).map((p) => p.limb) : [];
         foe.hit(point, 'slash', 1, { plane: kind === 'wolf' || own.cutInTwo ? through : null, push });
         if (limbs.length > 0 && creature.isAlive) lose(limbs[0], push);
         return touched;
@@ -315,9 +316,9 @@ export function createFoes({ structures, effects, pack, floorAt, arena, forget =
       const [piece] = (views.get(light) ?? addLight(light)).pieces;
       piece.position.copy(light.at);
       piece.scale.setScalar(0.36 + 0.05 * Math.sin(light.age * 14 + light.n * 2));
-      piece.color.copy(light.isSent || light.isHeld ? SENT : LOST);
+      piece.color.copy(light.isSent || light.isHeld ? SENT : light.color ? glow.set(light.color).multiplyScalar(2.2) : LOST);
       piece.changed = true;
-      if (Math.random() < dt * 40) effects.burst(light.at, light.isSent ? '#9fd8ff' : '#ffb347', 1, 0.35, 0.3, 0.55, -0.4);
+      if (Math.random() < dt * 40) effects.burst(light.at, light.isSent ? '#9fd8ff' : light.color ?? '#ffb347', 1, 0.35, 0.3, 0.55, -0.4);
     }
     for (const [light, structure] of [...views]) {
       if (pack.lights.includes(light)) continue;
