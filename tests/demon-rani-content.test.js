@@ -55,6 +55,8 @@ test('talk, three sparks, the sign: the great hand carries her up, the boss star
   g.run(TIMES.rise);
   assert.ok(g.log.includes('enter') && g.log.includes('start demon-rani'), g.log.join());
   assert.ok(g.kit.world.structures.length > 10, 'statues and stones stand there');
+  const { standAt } = BOSS.arena;
+  assert.ok(g.kit.world.structures.every((s) => Math.hypot(s.thing.x - standAt.x, s.thing.z - standAt.z) > 3), 'she does not arrive inside a stone');
   assert.equal(BOSS.arena.structures.length, g.kit.world.structures.length);
   BOSS.arena.setPull(true, 16);
   assert.ok(g.log.includes('pull true'));
