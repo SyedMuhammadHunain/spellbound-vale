@@ -4,10 +4,10 @@ export const PLACES = {
   ysolde: { x: 116, z: 188 }, // where the path to the mountain begins
   scales: { lake: { x: -150, z: 255 }, hill: { x: 304, z: 237 }, falls: { x: 143.7, z: 230 } },
   path: { x: 126, z: 284, r: 10 },
-  nim: { x: 138, z: 290 },
+  nim: { x: 129, z: 294 },
   garden: { x: 13, z: -15 }, // where Nim sleeps afterwards
-  moss: { x: 205, z: 290 },
-  nest: { x: -264, z: -228 },
+  moss: { x: 186, z: 249 },
+  nest: { x: 72, z: -402 },
 };
 
 export default {
@@ -66,12 +66,12 @@ export default {
   },
   secrets: {
     'dragons-moss': {
-      x: 197, z: 288, name: 'The old ridge', clue: 'Some rocks breathe. Be kind to one, and be kind again.',
+      x: 178, z: 246, name: 'The old ridge', clue: 'Some rocks breathe. Be kind to one, and be kind again.',
       text: 'He was young when the mountain was.\nHe opens one eye for those who heal.', light: '#a8e070', after: 'dragons-moss-woke',
       drawing: '<path d="M8 70 C25 40 40 58 52 44 C64 30 76 46 92 66 M20 66 q8 -8 16 0 M58 52 q7 -6 13 1"/>',
     },
     'dragons-eggs': {
-      x: -261, z: -224, name: 'Three golden eggs', clue: 'Where no path goes, something shines on a high rock.',
+      x: 75, z: -398, name: 'Three golden eggs', clue: 'Where no path goes, something shines on a high rock.',
       text: 'Their mother let you look.\nShe does not let many.', light: '#ffc850',
       drawing: '<path d="M22 62 a10 14 0 1 0 20 0 a10 14 0 1 0 -20 0 M44 56 a10 15 0 1 0 20 0 a10 15 0 1 0 -20 0 M64 64 a9 13 0 1 0 18 0 a9 13 0 1 0 -18 0 M12 78 q38 12 78 0"/>',
     },
