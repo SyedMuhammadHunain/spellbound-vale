@@ -1,3 +1,4 @@
+const LOOK = { body: 'womanRanger', tall: 1, broad: 1, skin: '#f9c7a4', hairColor: '#7a4a2c', hair: 'plait', colors: { coat: '#3f7f78', shirt: '#fbf0dc', trousers: '#5a4a48', leather: '#8a4a3a', boots: '#6a4434' }, face: { eyes: '#4f9fc8' } };
 // A region only for tests and browser scripts. It is never in the game.
 export default {
   id: 'test-land', x: 120, z: 150, r: 60,
@@ -16,6 +17,6 @@ export default {
     words: { name: 'The test land', about: 'Only a test.', waits: 'Go on.', steps: [{ goal: 'Talk', say: ['Two stones, please.'] }, { goal: 'Stones' }, { goal: 'Beat it' }, { goal: 'Tell', say: ['Good.'] }] },
     places: { 'test-stone': { x: 130, z: 150 } },
   },
-  people: { testwen: { name: 'Wen, who tests', at: { x: 112, z: 150 }, chats: { any: ['Hm.', 'Ha.'] } } },
+  people: { testwen: { name: 'Wen, who tests', at: { x: 112, z: 150 }, chats: { any: ['Hm.', 'Ha.'] }, look: LOOK } },
   secrets: { 'test-page': { x: 120, z: 190, name: 'A page', clue: 'Here', text: 'Text.' } },
 };

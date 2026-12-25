@@ -29,12 +29,25 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
   let untilLook = 0;
   let time = 0;
 
-  for (const site of sites) {
+  const all = new Set();
+  sites.forEach(take);
+
+  function take(site) {
     site.structure = null;
     site.isAwake = false;
     const key = numberOf(site.x, site.z);
     if (!squares.has(key)) squares.set(key, []);
     squares.get(key).push(site);
+    all.add(site);
+  }
+
+  function drop(site) {
+    if (!all.delete(site)) return;
+    if (site.isAwake) sleep(site);
+    ready.delete(site);
+    site.structure = null;
+    const square = squares.get(numberOf(site.x, site.z));
+    square.splice(square.indexOf(site), 1);
   }
 
   function numberOf(x, z) { return Math.floor(x / GRID) * 4096 + Math.floor(z / GRID); }
@@ -75,7 +88,8 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
   }
 
   function sleep(site) {
-    structures.splice(structures.indexOf(site.structure), 1);
+    const at = structures.indexOf(site.structure);
+    if (at >= 0) structures.splice(at, 1);
     onSleep(site.structure);
     site.structure = null;
     site.isAwake = false;
@@ -94,7 +108,10 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
   }
 
   return {
-    sites,
+    sites, // those of the start
+    // Sites that come and go, see region-loader.js. Those that are removed are forgotten, whether awake or not.
+    add: (more) => more.forEach(take),
+    remove: (some) => some.forEach(drop),
     get awake() { return awake.size; },
 
     // The pieces of the sleepers here, to look at. They stay asleep.
@@ -105,7 +122,7 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
     // isHit(middle, radius) says whether something reaches into this ball.
     wakeWhere(isHit) {
       const middle = new THREE.Vector3();
-      for (const site of sites) {
+      for (const site of all) {
         if (!site.isAwake && isHit(middle.set(site.x, site.y + site.height / 2, site.z), Math.max(site.height / 2, site.reach))) wake(site);
       }
     },
