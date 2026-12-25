@@ -1,552 +1,488 @@
-// Orrud in the world: brings together his rules (stone-giant.js), his body (stone-giant-shape.js) and the walking on
-// him (stone-giant-walk.js), draws what warns her, and lets her spells reach his 16 parts.
+// Orrud, the Sleeping Hill, as a boss of boss.js: his two forms, his six attacks, his plates and arms, his slow
+// walk and the pose of every moment. Only rules, nothing is drawn: stone-giant-body.js draws him.
 import * as THREE from 'three';
-import { createBossBar } from './boss-bar.js';
-import { createPiece, freeze } from './debris.js';
-import { groundHeight } from './ground.js';
-import { ORRUD } from './stone-giant-words.js';
-import { createStoneGiantShape } from './stone-giant-shape.js';
-import { PARTS } from './stone-giant-pose.js';
-import { createRider, decksOf, freeWay, pushOut, shapesOf } from './stone-giant-walk.js';
-import { ANSWERS, ATTACKS, createOrrud, FORMS, LIFE, REWARD } from './stone-giant.js';
+import { ANKLE, copyPose, kneelPose, mixPose, PLATE_NAMES, PLATES, POSES, solve, SPLINTER } from './stone-giant-pose.js';
 
-export const PLACE = { x: -30, z: 395, radius: 45, endsAt: 75, endsAbove: 100 };
-const SHOWN = { time: 5, calm: 2, far: 66, high: 17 }; // the view of him when he stands up
-const HIT_STOP = { time: 0.45, pace: 0.2 }; // a blink of slow time when a great thing falls
-const DIP = { most: 0.55, reach: 80 }; // metres
-const MOST_TORN = 90; // stones that spells tear out of him in one fight
-const WARNING = '#ff7a3c';
+export const PLACE = { x: -30, z: 395 };
+export const LIFE = 1800;
+const PLATE = 90; // what a plate takes; it cracks in three stages
+const BEHIND_PLATE = 0.7; // share of the life of a spell that goes through a plate that holds
+const WEAK = 2.2; // on the open splinter
+const NEAR_PLATE = 6; // metres from its middle
+const NEAR_ELBOW = 5.5;
+const CUTS = 3; // until an arm comes off
+export const KNEELS = 8;
+const SHAKES_AFTER = 7; // seconds before he shakes again
+const PACE = { 1: 2.6, 2: 3.8 }; // metres a second
+const TURN = { 1: 0.45, 2: 0.7 }; // radians a second
+const STEP = { 1: 2.5, 2: 1.8 }; // seconds from one step to the next
+const SWING = 0.6; // share of a step in which the foot is in the air
+const BOULDER_FLIES = 1.2; // seconds
+const GRAVITY = 9.81;
+
+// life: taken at once, or in a second (each: true). plate: what a plate takes. tears: stones that come off him
+export const ANSWERS = {
+  fireball: { does: 'his moss and trees burn, and a plate cracks a little', life: 40, plate: 26, burns: 4, tears: 2 },
+  lightning: { does: 'it splits a cracked plate', life: 50, plate: 32, splits: 2, tears: 2 },
+  telekinesis: { does: 'it pulls a stone out of him, or catches his boulder', life: 24, plate: 20, tears: 1 },
+  storm: { does: 'moss and loose stones fly off, the cracks show, and he is slow', life: 8, plate: 3, each: true, slows: 0.45, tears: 3 },
+  heal: { does: 'he stops and looks at her', life: 30, plate: 0, calms: 4 },
+  slash: { does: 'it cuts plates, and the elbow behind a broken one', life: 55, plate: 46, cuts: 1, tears: 3 },
+  ice: { does: 'he stands frozen, and the hit that breaks the ice counts more', life: 18, plate: 8, freezes: 5 },
+  hole: { does: 'stones are sucked out of him', life: 16, plate: 12, each: true, tears: 8 },
+  ball: { does: 'it bores a hole through him', life: 60, plate: 46, cuts: 1, tears: 10 },
+  flame: { does: 'black fire clings to him, worst on the splinter', life: 75, plate: 24, burns: 6, tears: 2 },
+};
+export const REWARD = { id: 'wardensGrip', name: 'Warden\'s Grip', about: 'With 3 she lifts and throws great stones and boulders.' };
 
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const { clamp, smoothstep, lerp } = THREE.MathUtils;
+const smooth = (t) => smoothstep(clamp(t, 0, 1), 0, 1);
+const way = v();
+const other = v();
+const spot = v();
+const sideOf = (s) => (s === 'L' ? -1 : 1);
+const limbSide = (part) => (part.endsWith('L') ? 'L' : part.endsWith('R') ? 'R' : null);
+const ARM = /^(upperArm|forearm|hand)/;
 
-// The data of a boss in the form of the region kit, see SPEC-region-kit.md
-export const BOSS = {
-  id: 'orrud', name: ORRUD.name, life: LIFE, forms: FORMS, attacks: ATTACKS, answers: ANSWERS,
-  move(b, dt, her) { b.update(dt, her); },
-  shape: (scene, files) => createStoneGiantShape(scene, files.materials),
-  arena: { middle: { x: PLACE.x, z: PLACE.z }, radius: PLACE.radius, stones: [], endsAt: PLACE.endsAt, endsAbove: PLACE.endsAbove, pull: 6.8, standAt: { x: PLACE.x + 21, z: PLACE.z + 26 } },
-  entrance: { long: 7, again: 2.5, lines: [ORRUD.rises], at: () => null },
-  ending: { kind: 'sinks', words: [ORRUD.falls] },
-  reward: REWARD,
-};
+// ---- Where his parts are ----
+function frame(b) {
+  b.data.root.makeRotationY(b.facing).setPosition(b.at);
+  b.data.inverse.copy(b.data.root).invert();
+  b.data.solved = solve(b.data.pose, b.data.solved ?? undefined);
+}
+const toLocal = (b, place, out) => out.copy(place).applyMatrix4(b.data.inverse);
+export const joint = (b, name, out = v()) => out.copy(b.data.solved.joints[name]).applyMatrix4(b.data.root);
+export const pointOn = (b, part, place, out = v()) => out.copy(place).applyMatrix4(b.data.solved.parts[part].matrix).applyMatrix4(b.data.root);
+export const splinter = (b, out = v()) => pointOn(b, SPLINTER.part, SPLINTER.at, out);
+export const plateAt = (b, name, out = v()) => pointOn(b, PLATES[name].part, spot.set(...PLATES[name].at), out);
 
-// combat: see combat.js; fight is combat.fight. view and player: theirs get the moving body to stop at and to stand on.
-export function createStoneGiantBoss({ scene, world, effects, combat, player, view, say = () => {}, forget = () => {}, isCalm = () => view.isCalm, kept = null, keep = () => {}, onWon = () => {} }) {
-  let now = null; // the body that is there
-  let memory = { lost: 0, beaten: false };
-  const saved = () => (kept ? kept() ?? { lost: 0, beaten: false } : memory);
-  const record = (change) => keep((memory = { ...saved(), ...change }));
-  const bar = createBossBar(document);
-  const [way, spot] = [v(), v()];
-  const decks = { byId: new Map(), list: [] };
-  const shapes = [];
-  const hut = { a: v(), b: v(), r: 2.4 }; // her view does not go into the hut
-  const rider = createRider(() => decks.list);
-
-  // Where he lies: the sleeping hill
-  const home = v(PLACE.x, groundHeight(PLACE.x, PLACE.z), PLACE.z);
-
-  function ghost(position, radius) {
-    const piece = createPiece({ shape: 'glow-ball', position, scale: v(1, 1, 1), color: '#ffffff', matter: 'plain', moves: true, lives: { part: 'creature' } });
-    piece.radius = radius;
-    piece.worn = true; // nothing draws it
-    return piece;
-  }
-  function takeAway(structure) {
-    const at = world.structures.indexOf(structure);
-    if (at >= 0) world.structures.splice(at, 1);
-    forget(structure);
-  }
-
-  // His body lies there as a hill, asleep, and can be walked on.
-  function lie() {
-    if (now) return now;
-    const shape = createStoneGiantShape(scene, world.pieceMaterials);
-    const self = { shape, structures: [], isFighting: false, torn: 0, time: 0, stop: 0, shown: null, shiver: 0, eyes: 0, warn: null, marks: [], falls: new Set(), thrown: null, deadFor: 0, pebbleFor: 0 };
-    self.rules = newRules(self);
-    for (const part of PARTS) {
-      const structure = { kind: 'creature', part, center: v(), pieces: shape.pieces[part], site: {} };
-      structure.foe = foeOf(self, part, structure);
-      self.structures.push(structure);
-      world.structures.push(structure);
-    }
-    self.boulder = { kind: 'creature', center: v(), pieces: [ghost(v(0, -100, 0), 2.6)], site: {} };
-    self.boulder.foe = boulderFoe(self);
-    self.marks = createMarks();
-    player.rider = rider;
-    view.blocker = (from, direction, distance) => freeWay(shapes, from, direction, distance);
-    now = self;
-    place(self, 0);
-    return self;
-  }
-
-  const newRules = (self) => createOrrud({ arena: { middle: home, radius: PLACE.radius }, fight: combat.fight, floorAt: groundHeight, losses: saved().lost, tell: (what, more) => tell(self, what, more) });
-
-  // Away for good, when she is far off
-  function remove() {
-    if (!now) return;
-    for (const structure of [...now.structures, now.boulder]) takeAway(structure);
-    now.marks.dispose();
-    now.shape.dispose();
-    rider.drop();
-    player.rider = null;
-    view.blocker = null;
-    now = null;
-  }
-
-  // He wakes and stands up. Returns false while another fight is on.
-  function rise({ from = player.feet } = {}) {
-    const self = lie();
-    if (self.isFighting) return false;
-    const where = { middle: home, radius: PLACE.radius, stones: [], endsAt: PLACE.endsAt, endsAbove: PLACE.endsAbove, tidy() {} };
-    const stand = v(BOSS.arena.standAt.x, 0, BOSS.arena.standAt.z);
-    stand.y = groundHeight(stand.x, stand.z);
-    if (!combat.meet({ place: where, foe: boss, from: stand, onWon() { onWon(REWARD); } })) return false;
-    self.isFighting = true;
-    self.rules.begin();
-    const isShort = saved().lost > 0;
-    say(isShort ? ORRUD.again : ORRUD.rises, 4);
-    self.shown = { age: 0, long: isShort || isCalm() ? SHOWN.calm : SHOWN.time, wasInEyes: view.isInEyes, side: Math.atan2(player.feet.x - home.x, player.feet.z - home.z) };
-    if (self.shown.wasInEyes) view.toggle();
-    for (const type of ['keydown', 'mousedown']) addEventListener(type, skip);
-    return true;
-  }
-
-  function skip(event) {
-    if (!now?.shown || now.shown.age < 0.5 || event.repeat) return;
-    now.shown.age = now.shown.long;
-  }
-  function endView(self) {
-    if (self.shown.wasInEyes && !view.isInEyes) view.toggle();
-    self.shown = null;
-    for (const type of ['keydown', 'mousedown']) removeEventListener(type, skip);
-  }
-
-  // ---- Weight ----
-  function thud(self, at, size) {
-    const far = Math.hypot(at.x - player.feet.x, at.z - player.feet.z);
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2;
-      spot.set(at.x + Math.cos(angle) * 4.5 * size, 0, at.z + Math.sin(angle) * 4.5 * size);
-      spot.y = groundHeight(spot.x, spot.z) + 0.4;
-      effects.puff(spot, 1, 1.2, 2.6 * size);
-    }
-    self.shape.hop(at, size);
-    self.shiver = 1;
-    if (isCalm() || far > DIP.reach) return;
-    player.eyes.y -= DIP.most * size * (1 - far / DIP.reach); // the picture dips once, and comes back by itself
-  }
-  const blink = (self, kind) => {
-    if (self.falls.has(kind) || isCalm()) return;
-    self.falls.add(kind);
-    self.stop = HIT_STOP.time;
-  };
-
-  function burst(self, stones, from, speed) {
-    for (const piece of stones) {
-      way.subVectors(piece.position, from).setY(0).setLength(speed * (0.6 + Math.random() * 0.8)).setY(Math.random() * speed * 0.6);
-      self.shape.breakOff(piece, way);
-    }
-  }
-
-  function tell(self, what, more) {
-    const { shape, rules } = self;
-    switch (what) {
-      case 'step': thud(self, more.at, 1); break;
-      case 'stomp': thud(self, more.at, 1.5); break;
-      case 'clap':
-        effects.puff(more.at, 26, 3, 2.4);
-        self.shiver = 1;
-        break;
-      case 'heart':
-        effects.burst(more.at, '#ff3a2a', 90, 26, 1.3, 0.8, 0);
-        effects.light(more.at, '#ff3a2a', 900, 1);
-        break;
-      case 'hit': spellOn(self, more); break;
-      case 'plate cracks': {
-        const at = rules.plateAt(more.name, v());
-        effects.burst(at, '#ffb23c', 22, 7, 0.5, 0.6, 5);
-        effects.puff(at, 6, 1, 1.4);
-        break;
-      }
-      case 'plate breaks': {
-        const at = rules.plateAt(more.name, v());
-        const middle = rules.pointOn(shape.stones.find((o) => o.data.plate === more.name).data.part, v(), v());
-        burst(self, shape.platePieces(more.name), middle, 9);
-        shape.losePlate(more.name);
-        effects.burst(at, '#ffd27a', 40, 11, 0.6, 0.9, 7);
-        effects.puff(at, 18, 2.4, 2.2);
-        blink(self, 'plate');
-        if (more.name.startsWith('knee')) say(ORRUD.knee, 4);
-        break;
-      }
-      case 'kneeling': thud(self, rules.joint(rules.kneel < 0 ? 'kneeL' : 'kneeR', v()).setY(home.y), 1.6); break;
-      case 'elbow cut': effects.burst(rules.elbow(more.side, v()), '#ffd27a', 30, 9, 0.5, 0.7, 6); break;
-      case 'arm falls': {
-        effects.puff(rules.elbow(more.side, v()), 24, 2.4, 2.4);
-        const cover = shape.dropArm(more.side, home.y);
-        rules.covers.push({ x: cover.x, z: cover.z, r: 4.5 });
-        say(ORRUD.arm, 4);
-        break;
-      }
-      case 'heart opens':
-        say(ORRUD.heart, 4);
-        effects.burst(more.at, '#ff3a2a', 80, 16, 0.9, 1.1, 2);
-        effects.light(more.at, '#ff3a2a', 600, 2);
-        blink(self, 'heart');
-        break;
-      case 'boulder lands': thud(self, more.at, 0.9); effects.puff(more.at, 20, 2.5, 2); break;
-      case 'boulder breaks':
-      case 'boulder strikes him': effects.puff(more.at, 30, 3, 2.4); effects.burst(more.at, '#c8c2b0', 40, 12, 0.6, 0.9, 12); break;
-      case 'thrown off':
-        rider.drop();
-        self.flung = { age: 0, way: v().subVectors(player.feet, rules.at).setY(0).setLength(14) };
-        break;
-      case 'last blow':
-        effects.burst(more.at, '#ff5a3a', 160, 24, 1.2, 1.4, 3);
-        effects.light(more.at, '#ffd9a0', 700, 3);
-        say(ORRUD.falls, 6);
-        self.stop = isCalm() ? 0 : 1.2;
-        break;
-      default:
-    }
-  }
-
-  // What each spell leaves on his body
-  function spellOn(self, { part, point, spell, answer, strength }) {
-    const { shape, rules } = self;
-    const tears = (answer.tears ?? 0) * (answer.each ? strength : 1) + (self.owed ?? 0);
-    const count = Math.min(Math.floor(tears), MOST_TORN - self.torn);
-    self.owed = tears % 1;
-    if (count > 0) {
-      self.torn += count;
-      burst(self, shape.stonesNear(part, point, count), rules.pointOn(part, v(), v()), spell === 'hole' || spell === 'storm' ? 4 : 8);
-    }
-    if (spell === 'fireball' || spell === 'flame') {
-      shape.burnLeaves(point, 6);
-      self.fire = { at: point.clone(), left: answer.burns };
-    }
-    if (spell === 'storm') shape.burnLeaves(point, 9, true);
-    if (!answer.each) effects.puff(point, 5, 0.8, 1.4);
-    if (spell === 'lightning') effects.sparks(point);
-    if (spell === 'heal') effects.light(point, '#c8ffc0', 200, 2);
-  }
-
-  // ---- What spells ask, see foes.js ----
-  function foeOf(self, part, structure) {
-    const lost = () => self.rules.lostArms.has(part.slice(-1)) && /^(forearm|hand)/.test(part);
-    const hit = (point, spell, strength = 1) => (lost() ? null : self.rules.hit(part, point, spell, strength));
-    return {
-      get isAlive() { return self.rules.isAlive; },
-      get state() { return self.rules.state; },
-      get announce() { return self.rules.announce; },
-      get middle() { return structure.center.clone(); },
-      keeps: () => true,
-      isWhole: true,
-      hit,
-      freeze(point) {
-        if (!hit(point, 'ice')) return [];
-        const icy = structure.pieces.filter((p) => p.state === 'solid' && p.position.distanceTo(point) < 6);
-        for (const piece of icy) freeze(piece, ANSWERS.ice.freezes);
-        return icy;
-      },
-      cut(plane) {
-        const touched = structure.pieces.filter((p) => p.state === 'solid' && plane.isCrossed(p.position, p.radius + 0.5));
-        if (touched.length === 0) return [];
-        const middle = touched.reduce((sum, p) => sum.add(p.position), v()).divideScalar(touched.length);
-        return hit(middle, 'slash') ? touched.slice(0, 8) : [];
-      },
-      lift(point) {
-        if (!hit(point, 'telekinesis')) return [];
-        const [stone] = self.shape.stonesNear(part, point, 1);
-        if (stone) stone.isCounted = true;
-        return stone ? [stone] : [];
-      },
-      get isHeldWhole() { return false; },
-      carry() {},
-      throw() {},
-    };
-  }
-
-  function boulderFoe(self) {
-    const { rules } = self; // replaced by a fresh one after a lost fight
-    const flying = () => self.rules.boulder;
-    return {
-      get isAlive() { return Boolean(flying()?.isFlying); },
-      state: 'thing',
-      announce: 0,
-      get middle() { return flying()?.at ?? rules.at; },
-      keeps: () => true,
-      isWhole: true,
-      hit(point, spell) { if (spell !== 'heal' && spell !== 'telekinesis' && spell !== 'ice') self.rules.breakBoulder(); },
-      freeze: () => [],
-      cut(plane) {
-        const boulder = flying();
-        if (!boulder || !plane.isCrossed(boulder.at, 3)) return [];
-        self.rules.breakBoulder();
-        return self.boulder.pieces;
-      },
-      lift() {
-        self.rules.catchBoulder();
-        return [];
-      },
-      get isHeldWhole() { return Boolean(flying()?.isHeld); },
-      carry(center) { flying()?.at.copy(center); },
-      throw(velocity) {
-        if (velocity.lengthSq() > 1) self.rules.sendBack(velocity);
-        else self.rules.breakBoulder();
-      },
-    };
-  }
-
-  // ---- What warns her: a growing shadow, circles of light and the rings in the dust ----
-  function createMarks() {
-    const flat = (geometry) => geometry.rotateX(-Math.PI / 2);
-    const material = (color, opacity, blending) => new THREE.MeshBasicMaterial({ color, opacity, blending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
-    const shadow = new THREE.InstancedMesh(flat(new THREE.CircleGeometry(1, 40)), material('#1a0d12', 0.45, THREE.NormalBlending), 2);
-    const rings = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.88, 1, 64)), material('#ffffff', 0.9, THREE.AdditiveBlending), 8);
-    for (const mesh of [shadow, rings]) {
-      mesh.frustumCulled = false;
-      mesh.count = 0;
-      scene.add(mesh);
-    }
-    const matrix = new THREE.Matrix4();
-    const color = new THREE.Color();
-    const put = (mesh, at, r, tint) => {
-      matrix.makeScale(r, 1, r).setPosition(at.x, groundHeight(at.x, at.z) + 0.25, at.z);
-      mesh.setMatrixAt(mesh.count, matrix);
-      if (tint !== undefined) mesh.setColorAt(mesh.count, color.set(WARNING).multiplyScalar(tint));
-      mesh.count += 1;
-    };
-    return {
-      draw(warnings, waves, time) {
-        shadow.count = rings.count = 0;
-        const beat = 1.4 + 0.6 * Math.sin(time * 14);
-        for (const { kind, at, r, share, far, beat: pulse } of warnings) {
-          if (kind === 'shadow') { put(shadow, at, r * (0.3 + 0.7 * share)); put(rings, at, r, beat * share); }
-          if (kind === 'circle') { put(shadow, at, r); put(rings, at, r, beat); }
-          if (kind === 'hand') put(shadow, at, 5);
-          if (kind === 'clap') put(rings, at, r, beat * share);
-          if (kind === 'heart') put(rings, at, 4 + pulse * 9, 2 * pulse);
-          if (kind === 'hand') put(rings, at, 4.5, beat * share);
-        }
-        for (const wave of waves) if (rings.count < 8) put(rings, wave.at, wave.r, 0.8);
-        for (const mesh of [shadow, rings]) {
-          mesh.visible = mesh.count > 0;
-          mesh.instanceMatrix.needsUpdate = true;
-          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        }
-      },
-      dispose() {
-        for (const mesh of [shadow, rings]) {
-          scene.remove(mesh);
-          mesh.geometry.dispose();
-          mesh.material.dispose();
-          mesh.dispose();
-        }
-      },
-    };
-  }
-
-  // ---- Every picture ----
-  const warnings = [];
-  const herNow = { feet: player.feet, part: null };
-  const partOf = (deck) => {
-    if (!deck || deck.startsWith('path')) return null;
-    if (deck.startsWith('plateau') || deck.startsWith('shoulder') || deck === 'back') return 'chest';
-    return deck;
-  };
-
-  // Puts his body where the rules want it, with what can be walked on.
-  function place(self, dt) {
-    const { shape, rules } = self;
-    shape.setPose(rules.pose, rules.at, rules.facing);
-    const root = self.root ?? (self.root = new THREE.Matrix4());
-    root.makeRotationY(rules.facing).setPosition(rules.at);
-    const gone = new Set([...rules.lostArms].flatMap((s) => [`forearm${s}`, `hand${s}`]));
-    const body = { pose: shape.pose, root, facing: rules.facing, gone, isAsleep: rules.state === 'waiting' };
-    decksOf(body, decks);
-    shapesOf(body, shapes);
-    shape.hutAt(hut.a);
-    hut.b.copy(hut.a);
-    shapes.push(hut);
-    for (const structure of self.structures) shape.worlds[structure.part] && structure.center.setFromMatrixPosition(shape.worlds[structure.part]);
-    if (!player.isUp || rider.isOn || dt <= 0) return;
-    const push = pushOut(shapes, player.feet);
-    if (push) player.drift(push.x, push.z, dt); // his sides are solid, also while they move
-  }
-
-  // dt: seconds of the world
-  function draw(self, dt) {
-    const { shape, rules } = self;
-    self.time += dt;
-    const isAwake = !['waiting', 'dead'].includes(rules.state);
-    const rising = rules.state === 'rising' ? rules.age : 0;
-    // The turf and the path break off the hill as he stands up.
-    if (rising > 1 && rising < 6) {
-      const turf = shape.loosePieces();
-      for (let i = 0; i < turf.length && i < 2; i++) {
-        if (Math.random() > dt * 20) continue;
-        const piece = turf[Math.floor(Math.random() * turf.length)];
-        way.subVectors(piece.position, rules.at).setY(0).setLength(3 + Math.random() * 4).setY(Math.random() * 2);
-        shape.breakOff(piece, way);
-        effects.puff(piece.position, 2, 1.5, 2.4);
-      }
-      if (Math.random() < dt * 25) {
-        const angle = Math.random() * 6.28;
-        spot.set(rules.at.x + Math.cos(angle) * 17, rules.at.y + 1, rules.at.z + Math.sin(angle) * 17);
-        effects.puff(spot, 3, 2, 3.4);
-      }
-    }
-    if (rising > 2.5) shape.shedTufts();
-    self.shiver = Math.max(0, self.shiver - dt * 1.2);
-    const eyes = rules.state === 'waiting' ? 0 : rules.state === 'rising' ? THREE.MathUtils.smoothstep(rules.age, 0.5, 2) : rules.state === 'dead' ? 1 - rules.share : 1;
-    self.eyes += (eyes - self.eyes) * Math.min(1, dt * 4);
-    rules.warnings(warnings);
-    const shaking = warnings.find((w) => w.kind === 'part');
-    const heart = warnings.find((w) => w.kind === 'heart');
-    shape.draw(dt, {
-      eyes: self.eyes,
-      wake: isAwake ? 1 : rules.state === 'waiting' ? 0.12 : 0,
-      anger: rules.state === 'calm' ? 0 : rules.isOpen ? 1 : 0.35,
-      heart: rules.state === 'calm' ? 0 : heart ? heart.beat : rules.isOpen ? 0.6 : 0.15,
-      plates: Object.fromEntries(Object.entries(rules.plates).map(([name, p]) => [name, p.stage])),
-      shiver: self.shiver,
-      birds: rules.state !== 'waiting',
-      warn: shaking,
-    });
-    for (const struck of shape.fallArms(dt)) {
-      thud(self, struck, 2);
-      blink(self, 'arm');
-    }
-    shape.drawPebbles(dt);
-    self.marks.draw(warnings, rules.rings, self.time);
-
-    const boulder = rules.boulder;
-    shape.drawBoulder(boulder?.at ?? null, boulder?.isFlying ? self.time * 5 : 0);
-    const [ghostPiece] = self.boulder.pieces;
-    const at = world.structures.indexOf(self.boulder);
-    if (boulder?.isFlying) {
-      self.boulder.center.copy(boulder.at);
-      ghostPiece.position.copy(boulder.at);
-      if (at < 0) world.structures.push(self.boulder);
-    } else if (at >= 0) takeAway(self.boulder);
-  }
-
-  // The view of the whole of him, with her on top
-  function show(self, real) {
-    const { camera } = boss;
-    const { shown, rules } = self;
-    shown.age += real;
-    if (shown.age >= shown.long) return endView(self);
-    if (!camera) return;
-    const angle = shown.side + shown.age * 0.05;
-    camera.position.set(rules.at.x + Math.sin(angle) * SHOWN.far, rules.at.y + SHOWN.high, rules.at.z + Math.cos(angle) * SHOWN.far);
-    camera.position.y = Math.max(camera.position.y, groundHeight(camera.position.x, camera.position.z) + 3);
-    camera.lookAt(rules.at.x, rules.at.y + 14 + Math.min(10, shown.age * 3), rules.at.z);
-    camera.updateMatrixWorld();
-  }
-
-  // Asleep: for every picture while the hill is there. dt: seconds
-  function idle(dt) {
-    const self = now;
-    if (!self || self.isFighting) return;
-    self.rules.update(dt, herNow);
-    // The hill breathes.
-    self.rules.pose.hips[1] += Math.sin(self.time * 0.9) * (saved().beaten ? 0.1 : 0.3);
-    place(self, dt);
-    draw(self, dt);
-  }
-
-  const boss = {
-    camera: null, // set by whoever wants the view of him when he rises
-    get isAlive() { return Boolean(now?.isFighting) && (now.rules.isAlive || now.deadFor < 8); },
-    get isInDanger() { return now?.rules.state === 'announcing'; },
-    get dangers() {
-      if (!now || now.rules.state !== 'announcing') return [];
-      return [{ at: now.rules.at, near: now.rules.announce }];
-    },
-    follow(pieces) {
-      if (now && pieces.length > 0) now.thrown = { pieces, age: 0 };
-    },
-    // dt: seconds of the world. her: not needed, it knows the player
-    update(dt) {
-      const self = now;
-      if (!self?.isFighting) return;
-      self.stop -= dt;
-      const slow = self.stop > 0 ? HIT_STOP.pace : 1;
-      const { rules } = self;
-      herNow.part = partOf(rider.deck);
-      rules.update(dt * slow, herNow);
-      place(self, dt);
-      if (self.flung) {
-        self.flung.age += dt;
-        player.drift(self.flung.way.x * dt, self.flung.way.z * dt, dt);
-        if (self.flung.age > 0.6) self.flung = null;
-      }
-      if (self.thrown) {
-        self.thrown.age += dt;
-        const hit = self.thrown.pieces.find((p) => p.state !== 'gone' && p.velocity.lengthSq() > 40 && self.structures.some((s) => s.center.distanceTo(p.position) < 5));
-        if (hit) {
-          const struck = self.structures.find((s) => s.center.distanceTo(hit.position) < 5);
-          rules.hit(struck.part, hit.position, 'telekinesis', 1);
-        }
-        if (hit || self.thrown.age > 2.5) self.thrown = null;
-      }
-      if (self.fire?.left > 0) {
-        self.fire.left -= dt;
-        if (Math.random() < dt * 20) effects.flame(spot.copy(self.fire.at).add(way.set(Math.random() * 4 - 2, Math.random() * 3 - 1, Math.random() * 4 - 2)), 1.4);
-      }
-      draw(self, dt * slow);
-      if (self.shown) show(self, dt);
-      if (!bar.isShown && rules.state !== 'rising') bar.show(ORRUD.name, rules.life / rules.full);
-      bar.update(dt, rules.life / rules.full);
-      if (!rules.isAlive) {
-        self.deadFor += dt;
-        if (self.deadFor >= 8) finish(self);
-      }
-    },
-    // She fell or went away, or he was beaten and the fight is over.
-    leave() {
-      const self = now;
-      if (!self?.isFighting) return;
-      const isDead = !self.rules.isAlive;
-      if (!isDead && combat.fight.hasFallen) record({ lost: saved().lost + 1 });
-      finish(self);
-      if (isDead) onWon(REWARD);
-    },
-  };
-
-  // The fight is over: he lies down again, whole and asleep.
-  function finish(self) {
-    if (self.shown) endView(self);
-    bar.hide();
-    if (!self.rules.isAlive) record({ lost: 0, beaten: true });
-    self.isFighting = false;
-    self.deadFor = 0;
-    self.torn = 0;
-    self.flung = self.fire = self.thrown = null;
-    self.falls.clear();
-    rider.drop();
-    takeAway(self.boulder);
-    self.shape.mend();
-    self.shape.drawBoulder(null);
-    self.rules = newRules(self);
-    self.marks.draw([], [], 0);
-  }
-
-  // defineProperties, not assign: the getters have to stay getters.
-  return Object.defineProperties(boss, Object.getOwnPropertyDescriptors({
-    lie,
-    rise,
-    remove,
-    idle,
-    decks: () => decks.list,
-    rider,
-    get rules() { return now?.rules ?? null; },
-    get shape() { return now?.shape ?? null; },
-    get structures() { return now?.structures ?? []; },
-    bar,
-  }));
+// What is new in b.data, at the first moment
+export function ready(b) {
+  if (b.data.pose) return b.data;
+  Object.assign(b.data, {
+    pose: copyPose(POSES.sleep), root: new THREE.Matrix4(), inverse: new THREE.Matrix4(), solved: null, time: 0, frame: 0, seen: {},
+    plates: Object.fromEntries(PLATE_NAMES.map((name) => [name, { taken: 0, stage: 0 }])),
+    lostArms: new Set(), cuts: { L: 0, R: 0 }, aim: null, kneel: 0, kneelAge: 0, onHim: 0, shaken: 0, part: null,
+    step: null, stepIn: 0, planted: null, isMoving: false,
+  });
+  frame(b);
+  return b.data;
 }
 
+const armFor = (b, want) => (b.data.lostArms.has(want) ? (want === 'L' ? 'R' : 'L') : want);
+const gapTo = (b, her) => Math.hypot(her.feet.x - b.at.x, her.feet.z - b.at.z);
+
+// How he holds himself while an attack is announced and struck
+const HOLD = {
+  stomp(b, pose) {
+    const { side, at } = b.data.aim;
+    const local = toLocal(b, at, way);
+    local.setY(0).clampLength(0, 17);
+    const foot = pose[`foot${side}`];
+    const late = b.state === 'attacking';
+    const lift = late ? 1 : smooth(b.share * 1.3);
+    const down = late ? b.share ** 2 : 0;
+    pose.hips[0] = lerp(pose.hips[0], -sideOf(side) * 3, lift * (1 - down));
+    pose.hips[1] = lerp(pose.hips[1], 20, lift);
+    foot[0] = lerp(foot[0], local.x, lift);
+    foot[2] = lerp(foot[2], local.z, lift);
+    foot[1] = lerp(ANKLE, 14, lift) * (1 - down) + ANKLE * down;
+    pose[`knee${side}`][1] = 0.3 * lift * (1 - down);
+    pose.pitch = lerp(pose.pitch, 0.32, lift);
+  },
+  sweep(b, pose) {
+    const { side, far } = b.data.aim;
+    const s = sideOf(side);
+    const late = b.state === 'attacking';
+    const draw = late ? 1 : smooth(b.share * 1.4);
+    // From far out on its side, before him, to far over on the other
+    const angle = late ? lerp(1.75, -1.15, smooth(b.share)) : 1.75;
+    const hand = pose[`hand${side}`];
+    hand[0] = lerp(hand[0], s * Math.sin(angle) * far, draw);
+    hand[1] = lerp(hand[1], late ? 3 : 12, draw);
+    hand[2] = lerp(hand[2], -Math.cos(angle) * far, draw);
+    pose[`elbow${side}`] = [s, 0.6, 0.4];
+    pose.hips[1] = lerp(pose.hips[1], 15.5, draw);
+    pose.pitch = lerp(pose.pitch, 1.05, draw);
+    pose.twist = draw * s * (late ? lerp(-0.45, 0.45, smooth(b.share)) : -0.45);
+    pose.head = [0.45 * draw, 0];
+  },
+  boulder(b, pose) {
+    const { side } = b.data.aim;
+    const s = sideOf(side);
+    const hand = pose[`hand${side}`];
+    const late = b.state === 'attacking';
+    const tear = smooth(b.share / 0.3);
+    const hold = late ? 1 : smooth((b.share - 0.35) / 0.45);
+    const throwIt = late ? smooth(b.share * 3) : 0;
+    // Behind his shoulder, high over his head, and down to the front
+    hand[0] = lerp(lerp(hand[0], s * 8, tear), s * 6, hold);
+    hand[1] = lerp(lerp(hand[1], 36, tear), 52, hold) - throwIt * 32;
+    hand[2] = lerp(lerp(hand[2], 9, tear), 0, hold) - throwIt * 16;
+    pose[`elbow${side}`] = [s, 0, 0.5 - tear];
+    pose.pitch += 0.18 * throwIt - 0.2 * hold * (1 - throwIt);
+    pose.twist = s * 0.25 * hold * (1 - throwIt);
+  },
+  shake(b, pose) {
+    const hard = b.state === 'attacking' ? 1 : 0.12 * b.share;
+    pose.twist += Math.sin(b.data.time * 19) * 0.22 * hard;
+    pose.roll += Math.sin(b.data.time * 23) * 0.12 * hard;
+  },
+  clap(b, pose) {
+    const { high, far } = b.data.aim;
+    const late = b.state === 'attacking';
+    const spread = smooth(b.share * 1.5);
+    const meet = late ? b.share ** 2 : 0;
+    for (const [side, s] of [['L', -1], ['R', 1]]) {
+      const hand = pose[`hand${side}`];
+      hand[0] = lerp(hand[0], lerp(s * 27, s * 2.4, meet), late ? 1 : spread);
+      hand[1] = lerp(hand[1], high, late ? 1 : spread);
+      hand[2] = lerp(hand[2], lerp(-4, -far, meet), late ? 1 : spread);
+      pose[`elbow${side}`] = [s, -0.2, 0.3];
+    }
+    const bent = smooth((30 - high) / 20) * (late ? 1 : spread);
+    pose.hips[1] = lerp(pose.hips[1], 17, bent);
+    pose.pitch = lerp(pose.pitch, 0.95, bent);
+  },
+  heart(b, pose) {
+    const open = b.state === 'attacking' ? 1 : smooth(b.share * 2);
+    for (const [side, s] of [['L', -1], ['R', 1]]) {
+      const hand = pose[`hand${side}`];
+      hand[0] = lerp(hand[0], s * 20, open);
+      hand[1] = lerp(hand[1], 26, open);
+      hand[2] = lerp(hand[2], 5, open);
+    }
+    pose.pitch = lerp(pose.pitch, -0.06, open);
+    pose.head = [-0.25 * open, 0];
+  },
+};
+
+// ---- The attacks ----
+// stage: what is told what happens, for pictures (see stone-giant-body.js); null in tests of the rules.
+function attacksFor(stage) {
+  const tell = (what, more) => stage?.tell(what, more);
+  return {
+    stomp: {
+      announces: 2, lasts: 0.35, life: 30,
+      can: (b, her) => gapTo(b, her) < 19 && her.feet.y - b.floorAt(her.feet.x, her.feet.z) < 8,
+      begin(b, her) {
+        const d = ready(b);
+        d.aim = { side: toLocal(b, her.feet, way).x < 0 ? 'L' : 'R', at: her.feet.clone(), isDone: false };
+        d.aim.at.y = b.floorAt(her.feet.x, her.feet.z);
+      },
+      during(b) {
+        const { aim } = b.data;
+        if (b.share < 1 || aim.isDone) return;
+        aim.isDone = true;
+        b.data.planted?.[aim.side].copy(aim.at);
+        tell('stomp', { at: aim.at });
+        b.strike({ at: aim.at, reach: 6.5 });
+        b.wave(aim.at.clone(), { r: 6, pace: 14, far: 24, reach: 1.1, life: 14 });
+      },
+      warn(b, marks) { marks.circle(b.data.aim.at, 6.5, b.state === 'attacking' ? 1 : b.share); },
+    },
+
+    sweep: {
+      announces: 2, lasts: 1.2, life: 26,
+      can: (b, her) => gapTo(b, her) >= 6 && gapTo(b, her) < 26 && b.data.lostArms?.size !== 2,
+      begin(b, her) {
+        const d = ready(b);
+        const at = toLocal(b, her.feet, v());
+        d.aim = { side: armFor(b, at.x < 0 ? 'L' : 'R'), far: clamp(Math.hypot(at.x, at.z), 12, 22), isDone: false };
+      },
+      during(b, dt, her) {
+        const { aim } = b.data;
+        if (aim.isDone) return;
+        const elbow = joint(b, `elbow${aim.side}`, other);
+        const wrist = joint(b, `wrist${aim.side}`, spot);
+        for (const share of [1.2, 1, 0.6, 0.2]) {
+          way.lerpVectors(elbow, wrist, share);
+          if (Math.hypot(way.x - her.feet.x, way.z - her.feet.z) > 4.2 || her.feet.y > way.y + 3.4 || her.feet.y < way.y - 8) continue;
+          aim.isDone = true;
+          b.strike({ at: her.feet.clone(), reach: 1 });
+          return;
+        }
+      },
+      // The way of the hand over the ground
+      warn(b, marks) {
+        const { side, far } = b.data.aim;
+        for (let i = 0; i < 5; i++) {
+          const angle = lerp(1.75, -1.15, i / 4);
+          way.set(sideOf(side) * Math.sin(angle) * far, 0, -Math.cos(angle) * far).applyMatrix4(b.data.root);
+          way.y = b.floorAt(way.x, way.z);
+          marks.circle(way.clone(), 4.2, b.share);
+        }
+      },
+    },
+
+    boulder: {
+      announces: 2.2, lasts: BOULDER_FLIES, life: 24,
+      can: (b) => b.data.lostArms?.size !== 2 && b.shots.length === 0,
+      begin(b) {
+        const d = ready(b);
+        d.aim = { side: armFor(b, b.random() < 0.5 ? 'L' : 'R'), at: null, shot: null, from: v() };
+      },
+      during(b, dt, her) {
+        const { aim } = b.data;
+        if (aim.shot) return;
+        const from = joint(b, `wrist${aim.side}`, v());
+        from.y += 3;
+        const to = aim.at ?? her.feet;
+        const velocity = v((to.x - from.x) / BOULDER_FLIES, (to.y + 1 - from.y) / BOULDER_FLIES + GRAVITY * BOULDER_FLIES * 0.5, (to.z - from.z) / BOULDER_FLIES);
+        const at = to.clone();
+        aim.shot = b.shoot({
+          at: from, velocity, gravity: GRAVITY, reach: 3.8, life: 24, back: 90, size: 2.6, radius: 2.6, lasts: 5, isHidden: true, isBoulder: true,
+          land: () => tell('boulder lands', { at }),
+        });
+        tell('throws', { at: from });
+      },
+      // The circle is drawn while he still holds it, so that there is time to step off.
+      warn(b, marks) {
+        const { aim } = b.data;
+        if (b.state === 'announcing' && b.share > 0.6) aim.at ??= (stage?.feet ?? b.at).clone();
+        if (aim.at) marks.circle(aim.at, 3.8, 1);
+      },
+    },
+
+    // Only while she is on him; then it goes before all others.
+    shake: {
+      announces: 1.6, lasts: 0.9, life: 22, first: true,
+      can: (b) => b.data.onHim > 3 && b.data.shaken <= 0,
+      begin(b) {
+        ready(b).aim = { part: b.data.part, isDone: false };
+        b.data.shaken = SHAKES_AFTER;
+      },
+      during(b) {
+        const { aim } = b.data;
+        if (aim.isDone || b.share < 0.4) return;
+        aim.isDone = true;
+        if (b.data.part !== aim.part) return; // she has got away
+        const result = b.strike({ at: (stage?.feet ?? b.at).clone(), reach: 1 });
+        if (result !== 'spared' && result !== 'missed') tell('thrown off', aim);
+      },
+      warn(b, marks) { marks.ball(pointOn(b, b.data.aim.part ?? 'chest', way.set(0, 0, 0), v()), 5, b.share); },
+    },
+
+    clap: {
+      announces: 2, lasts: 0.45, life: 30,
+      can: (b, her) => gapTo(b, her) < 24 && b.data.lostArms?.size === 0,
+      begin(b, her) {
+        const d = ready(b);
+        const at = toLocal(b, her.feet, v());
+        d.aim = { high: clamp(at.y + 1, 6, 40), far: clamp(Math.hypot(at.x, at.z), 12, 20), at: v(), isDone: false };
+        d.aim.at.set(0, d.aim.high, -d.aim.far).applyMatrix4(d.root);
+      },
+      during(b, dt, her) {
+        const { aim } = b.data;
+        if (b.share < 0.9 || aim.isDone) return;
+        aim.isDone = true;
+        tell('clap', { at: aim.at });
+        way.copy(her.feet).setY(her.feet.y + 0.9);
+        if (way.distanceTo(aim.at) < 7.5) b.strike({ at: her.feet.clone(), reach: 1 });
+      },
+      warn(b, marks) { marks.ball(b.data.aim.at, 7.5, b.share); },
+    },
+
+    heart: {
+      announces: 2.2, lasts: 0.6, life: 34,
+      can: (b, her) => gapTo(b, her) < 42,
+      begin(b) { ready(b).aim = { isDone: false }; },
+      during(b, dt, her) {
+        if (b.data.aim.isDone) return;
+        b.data.aim.isDone = true;
+        tell('heart', { at: splinter(b) });
+        if (!isShielded(b, her.feet, stage?.covers ?? [])) b.strike({ at: her.feet.clone(), reach: 1 });
+      },
+      // three beats before it breaks out
+      warn(b, marks) {
+        const beat = Math.abs(Math.sin(b.share * Math.PI * 3));
+        marks.ball(splinter(b), 4 + beat * 4, b.share);
+        marks.cone(b.at, b.facing, 40, 2.4, b.share);
+      },
+    },
+  };
+}
+
+// The light of his heart does not reach behind him, behind his legs, or behind what lies there.
+export function isShielded(b, feet, covers) {
+  const at = toLocal(b, feet, v());
+  if (at.z > -2 || Math.abs(Math.atan2(at.x, -at.z)) > 1.2) return true;
+  const from = splinter(b);
+  const [dx, dz] = [feet.x - from.x, feet.z - from.z];
+  const hides = (x, z, r) => {
+    const share = ((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz || 1);
+    return share > 0 && share < 1 && Math.hypot(from.x + dx * share - x, from.z + dz * share - z) < r;
+  };
+  if (covers.some((c) => Math.hypot(feet.x - c.x, feet.z - c.z) < c.r + 3.5 && hides(c.x, c.z, c.r))) return true;
+  return ['shinL', 'shinR', 'footL', 'footR'].some((part) => {
+    const leg = pointOn(b, part, way.set(0, 0, 0), v());
+    return hides(leg.x, leg.z, 2.6);
+  });
+}
+
+// ---- The pose of this moment ----
+const restOf = (b, side, out) => out.fromArray(POSES.stand[`foot${side}`]).setY(0).applyMatrix4(b.data.root);
+
+// One foot at a time: it lifts, swings to where he is going, and comes down with all his weight.
+function walk(b, dt, stage) {
+  const d = b.data;
+  d.planted ??= { L: restOf(b, 'L', v()).setY(b.at.y), R: restOf(b, 'R', v()).setY(b.at.y) };
+  d.stepIn -= dt;
+  if (!d.step && d.stepIn <= 0) {
+    const far = ['L', 'R'].map((side) => ({ side, far: d.planted[side].distanceTo(restOf(b, side, other)) })).sort((x, y) => y.far - x.far)[0];
+    if (far.far > 1.2) {
+      const to = restOf(b, far.side, v()).addScaledVector(b.velocity, STEP[b.form] * 0.8);
+      d.step = { side: far.side, from: d.planted[far.side].clone(), to, age: 0, long: STEP[b.form] * SWING };
+      d.stepIn = STEP[b.form];
+    }
+  }
+  if (!d.step) return;
+  const { step } = d;
+  step.age += dt;
+  const t = Math.min(1, step.age / step.long);
+  const at = d.planted[step.side].lerpVectors(step.from, step.to, smooth(t));
+  at.y = b.floorAt(at.x, at.z) + Math.sin(Math.PI * t) * 4;
+  if (t < 1) return;
+  stage?.tell('step', { at: at.clone() });
+  d.step = null;
+}
+
+function posed(b, dt) {
+  const d = b.data;
+  const wanted = copyPose(POSES.stand, d.wanted ?? (d.wanted = copyPose(POSES.stand)));
+  wanted.twist = POSES.stand.twist ?? 0;
+  if (d.planted) {
+    for (const side of ['L', 'R']) {
+      const at = toLocal(b, d.planted[side], way);
+      wanted[`foot${side}`] = [at.x, ANKLE + at.y, at.z];
+    }
+  }
+  const up = d.step ? Math.sin(Math.PI * Math.min(1, d.step.age / d.step.long)) : 0;
+  wanted.hips[1] += Math.sin(d.time * 0.9) * 0.35 - up * 0.7;
+  wanted.roll = d.step ? sideOf(d.step.side) * -0.04 * up : 0;
+  if (b.state === 'calm') wanted.head = [0.55, 0];
+  if (b.state === 'changing') {
+    const t = Math.sin(Math.PI * b.share);
+    wanted.pitch -= 0.35 * t;
+    wanted.head = [-0.5 * t, 0];
+    wanted.handL = [-24, 30, 2];
+    wanted.handR = [24, 30, 2];
+  }
+  if ((b.state === 'announcing' || b.state === 'attacking') && d.aim && HOLD[b.attack]) HOLD[b.attack](b, wanted);
+  if (d.kneel) {
+    const t = smooth(d.kneelAge / 1.4) * (1 - smooth((d.kneelAge - (KNEELS - 1.6)) / 1.6));
+    mixPose(copyPose(POSES.stand, wanted), kneelPose(d.kneel), t, wanted);
+  }
+  if (b.state === 'dead') return mixPose(d.pose, POSES.sleep, 1 - Math.exp(-dt * 0.8), d.pose);
+  // Everything goes over softly into what comes next, slow and heavy.
+  return mixPose(d.pose, wanted, 1 - Math.exp(-dt * (b.state === 'attacking' ? 30 : 5)), d.pose);
+}
+
+// ---- What spells do ----
+const plateNear = (b, point) => PLATE_NAMES.find((name) => b.data.plates[name].stage < 3 && plateAt(b, name, other).distanceTo(point) < NEAR_PLATE) ?? null;
+
+export function crack(b, name, much, stage) {
+  const plate = b.data.plates[name];
+  if (plate.stage === 3 || much <= 0) return;
+  plate.taken = Math.min(PLATE, plate.taken + much);
+  const now = Math.min(3, Math.floor(plate.taken / (PLATE / 3) + 1e-6));
+  if (now === plate.stage) return;
+  plate.stage = now;
+  if (now < 3) return stage?.tell('plate cracks', { name, stage: now });
+  stage?.tell('plate breaks', { name });
+  if (name.startsWith('knee') && b.isAlive && !b.data.kneel) {
+    b.data.kneel = name.endsWith('L') ? -1 : 1;
+    b.data.kneelAge = 0;
+    b.data.step = null;
+  }
+}
+
+function cut(b, side, stage) {
+  b.data.cuts[side] += 1;
+  stage?.tell('elbow cut', { side, cuts: b.data.cuts[side] });
+  if (b.data.cuts[side] < CUTS) return;
+  b.data.lostArms.add(side);
+  stage?.tell('arm falls', { side });
+}
+
+export function giantBoss(stage = null) {
+  return {
+    id: 'stone-giant',
+    name: 'Orrud, the Sleeping Hill',
+    life: LIFE,
+    forms: [
+      { from: 1, order: ['shake', 'stomp', 'sweep', 'boulder', 'stomp', 'boulder', 'sweep'], rests: 2.2 },
+      { from: 0.5, order: ['shake', 'stomp', 'clap', 'heart', 'sweep', 'boulder', 'heart'], rests: 1.5, changes: 4, words: 'His back bursts. The red splinter in his chest is open!' },
+    ],
+    attacks: attacksFor(stage),
+    answers: ANSWERS,
+    reach: 9,
+    high: 30,
+    wide: 10,
+
+    // One spell reaches several of his parts at once: only the first counts.
+    counts(b, part, spell, point) {
+      const d = ready(b);
+      d.isTwin = d.seen[spell] === d.frame;
+      if (d.isTwin) return 0;
+      d.seen[spell] = d.frame;
+      if (b.form === 2 && point.distanceTo(splinter(b, other)) < 5) return WEAK;
+      return plateNear(b, point) ? BEHIND_PLATE : 1;
+    },
+    onHit(b, spell, point, { strength, part }) {
+      const d = ready(b);
+      if (d.isTwin || !part) return;
+      const answer = ANSWERS[spell];
+      const name = plateNear(b, point);
+      stage?.tell('hit', { part, point, spell, strength, answer });
+      if (name) crack(b, name, answer.plate * strength * (d.plates[name].stage > 0 ? answer.splits ?? 1 : 1), stage);
+      const side = limbSide(part);
+      if (answer.cuts && side && ARM.test(part) && !(name && PLATES[name].part === part) && !d.lostArms.has(side) && d.plates[`forearm${side}`].stage === 3 && point.distanceTo(joint(b, `elbow${side}`, other)) < NEAR_ELBOW) cut(b, side, stage);
+    },
+
+    // He is slow and patient: he turns to her, and walks until she is within reach of him.
+    move(b, dt, her) {
+      ready(b);
+      if (b.data.kneel || b.state === 'announcing') return;
+      const far = gapTo(b, her);
+      if (!b.data.part) b.face(dt, her.feet, TURN[b.form]);
+      if (b.state !== 'open' && far > 15) b.walk(dt, her.feet, 14, PACE[b.form]);
+      else b.velocity.set(0, 0, 0);
+    },
+
+    always(b, dt) {
+      const d = ready(b);
+      d.frame += 1;
+      d.time += dt;
+      d.shaken -= dt;
+      d.onHim = d.part ? d.onHim + dt : 0;
+      frame(b);
+      if (d.kneel) {
+        // He goes down as soon as nothing else holds him.
+        if (d.kneelAge === 0 && b.state !== 'stunned') b.stun(KNEELS);
+        if (b.state === 'stunned' || d.kneelAge > 0) {
+          if (d.kneelAge === 0) b.openFor(KNEELS);
+          d.kneelAge += dt;
+        }
+        if (d.kneelAge > KNEELS) d.kneel = 0;
+      } else if (b.state !== 'dead') walk(b, dt, stage);
+      posed(b, dt);
+      frame(b);
+    },
+
+    shape: (scene, files) => stage.shape(scene, files),
+    arena: {
+      middle: { x: PLACE.x, z: PLACE.z }, radius: 45, stones: [], endsAt: 75, endsAbove: 100, pull: 6.8,
+      standAt: { x: PLACE.x + 21, z: PLACE.z + 26 },
+    },
+    entrance: {
+      long: 7, again: 2.5, lines: ['The hill is breathing... it stands up!'],
+      at: (age, { b }) => stage?.rise(age, b),
+    },
+    ending: { kind: 'sinks', words: 'The splinter breaks. The old warden can sleep now.', long: 6 },
+    reward: REWARD,
+  };
+}
+
+export const BOSS = giantBoss();
