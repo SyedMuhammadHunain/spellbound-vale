@@ -2,6 +2,7 @@
 // fire bowls, and sand that runs from cracks. A few drawings for all of it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { dot } from './desert-sand.js';
 import { HUES, paint } from './pyramid-art.js';
 import { ROOMS } from './pyramid-plan.js';
 import { chance, noise } from './noise.js';
@@ -120,7 +121,7 @@ export function createDecor({ lit, shafts, bowls, trickles }) {
   const motes = new Float32Array(shafts.length * MOTES * 3);
   const dust = new THREE.BufferGeometry();
   dust.setAttribute('position', new THREE.BufferAttribute(motes, 3));
-  const points = new THREE.Points(dust, new THREE.PointsMaterial({ color: new THREE.Color(1.9, 1.35, 0.6), size: 0.045, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const points = new THREE.Points(dust, new THREE.PointsMaterial({ color: new THREE.Color(1.9, 1.35, 0.6), size: 0.05, map: dot(), alphaTest: 0.05, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   points.frustumCulled = false;
   group.add(points);
 
