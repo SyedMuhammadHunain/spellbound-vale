@@ -1,3 +1,4 @@
+import './own-story-only.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REGIONS, STORY_ORDER } from '../src/region-list.js';
