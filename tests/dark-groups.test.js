@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { createCombat } from '../src/combat.js';
 import { createDarkGroups, treesNear } from '../src/dark-groups.js';
 import { GROUPS, QUIET } from '../src/dark-places.js';
+import { magicWorld } from './magic-world.js';
 import { forestSites } from '../src/forest.js';
 import { groundHeight } from '../src/ground.js';
 
@@ -42,7 +44,7 @@ test('nothing wakes far away, and each group wakes when she comes near', () => {
     g.go(beside(group, group.wakes - 1));
     assert.equal(g.fights.length, 1);
     const [{ place, kinds, from }] = g.fights;
-    assert.deepEqual(kinds, group.kinds);
+    assert.deepEqual(kinds.map(({ kind }) => kind), group.kinds);
     assert.deepEqual([place.middle.x, place.middle.z, place.radius], [group.x, group.z, group.r]);
     assert.ok(place.endsAt > place.radius && place.endsAbove > 12 && Array.isArray(place.stones));
     assert.ok(from.isVector3);
@@ -129,4 +131,76 @@ test('the trees near a group are what its creatures go round', () => {
     assert.ok(stones.length > 0, 'the forest is there');
     for (const { x, z, r, high } of stones) assert.ok(Math.hypot(x - group.x, z - group.z) < group.r + 3 && r > 0 && r < 3 && high > 0);
   }
+});
+
+// ---- With the real fight and spells ----
+const element = () => ({ style: {}, classList: { toggle() {} }, animate() {}, setAttribute() {}, querySelector: element, querySelectorAll: () => [element()],
+  set innerHTML(text) { this.children = Array.from({ length: text.split('<i>').length - 1 }, element); } });
+
+function real(group, far) {
+  const AT = [group.x, group.z + far];
+  const w = magicWorld({ at: AT });
+  w.effects.strokes = { add() {} };
+  const player = { feet: at({ x: AT[0], z: AT[1] }), velocity: new THREE.Vector3() };
+  const scene = new THREE.Scene();
+  const combat = createCombat({ scene, camera: w.camera, world: w.world, effects: w.effects, player, forget: (own) => w.physics.forget(own), say() {}, elements: { life: element(), dangers: element(), hurt: element() } });
+  const sites = forestSites();
+  const groups = createDarkGroups({ scene, combat, player, sites, structures: w.structures });
+  const run = (seconds) => w.run(seconds, () => { combat.update(1 / 60, 1 / 60); groups.update(1 / 60); });
+  run(0.3);
+  return { ...w, combat, groups, player, run };
+}
+
+test('creatures rise exactly where they slept, and look the same way', () => {
+  for (const group of GROUPS) {
+    const g = real(group, group.wakes + 1);
+    const slept = g.groups.sleepers[GROUPS.indexOf(group)];
+    assert.equal(slept.length, group.kinds.length);
+    g.player.feet.copy(at(group, 0)).z += group.wakes - 0.5;
+    g.run(0.02);
+    assert.ok(g.combat.fight.isOn);
+    g.combat.pack.creatures.forEach((c, i) => {
+      assert.equal(c.kind, slept[i].kind);
+      assert.ok(Math.hypot(c.at.x - slept[i].x, c.at.z - slept[i].z) < 0.05, `${c.kind}: ${c.at.x}, ${c.at.z}`);
+      assert.ok(Math.abs(Math.sin((c.facing - slept[i].facing) / 2)) < 0.1, c.kind); // it begins to turn to her at once
+    });
+  }
+});
+
+test('a sleeper does not stand in a tree', () => {
+  const sites = forestSites();
+  const g = real(GROUPS[0], 20);
+  GROUPS.forEach((group, i) => {
+    for (const own of g.groups.sleepers[i]) for (const t of treesNear(sites, group)) assert.ok(Math.hypot(own.x - t.x, own.z - t.z) > t.r + 0.5);
+  });
+});
+
+test('a spell that hits a sleeping group wakes it', () => {
+  for (const spell of ['fireball', 'lightning', 'heal', 'ice', 'storm', 'hole', 'ball', 'slash', 'telekinesis']) {
+    const group = GROUPS[2];
+    const g = real(group, group.wakes + 3);
+    const [own] = g.groups.sleepers[2];
+    assert.ok(!g.combat.fight.isOn);
+    g.camera.lookAt(own.x, groundHeight(own.x, own.z) + 0.8, own.z);
+    g.camera.updateMatrixWorld();
+    if (spell === 'slash') {
+      const to = (x) => new THREE.Vector3(x, 0, 0.5).unproject(g.camera);
+      g.spells.slash(to(-0.5), to(0.5));
+    } else g.spells.cast(spell);
+    for (let i = 0; i < 40 && !g.combat.fight.isOn; i++) g.run(0.1);
+    assert.ok(g.combat.fight.isOn, spell);
+    assert.deepEqual(g.combat.pack.creatures.map((c) => c.kind), group.kinds, spell);
+  }
+});
+
+test('what is asleep is no wall, and is gone from the spells once it has woken', () => {
+  const g = real(GROUPS[0], 20);
+  const sleeping = () => g.structures.filter((s) => s.kind === 'sleeper').length;
+  const here = () => g.structures.filter((s) => s.kind === 'sleeper' && Math.hypot(s.center.x - GROUPS[0].x, s.center.z - GROUPS[0].z) < 6).length;
+  assert.equal(here(), 1);
+  assert.ok(sleeping() >= 1);
+  assert.ok(g.structures.filter((s) => s.kind === 'sleeper').every((s) => s.pieces.every((p) => !p.body || p.body.kind === 'none')));
+  g.player.feet.copy(at(GROUPS[0], 0));
+  g.run(0.1);
+  assert.equal(here(), 0);
 });

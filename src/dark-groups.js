@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBody } from './creature-shapes.js';
+import { createPiece } from './debris.js';
 import { GROUPS, QUIET } from './dark-places.js';
 import { groundHeight } from './ground.js';
 import { createShapeGeometry } from './shapes.js';
@@ -51,14 +52,46 @@ function asleep(kind, x, z, facing, parts) {
   }
 }
 
-// What is seen of a group while it sleeps: at most two calls to draw
-function sleepingLook({ x, z, kinds }) {
-  const parts = { solid: [], glow: [] };
-  kinds.forEach((kind, i) => {
-    const angle = i * 2.3;
+// Where each of a group sleeps and where it looks: round its middle, and clear of the trees
+function sleepersOf({ x, z, kinds }, trees) {
+  return kinds.map((kind, i) => {
     const out = kinds.length > 1 ? 2.2 : 0;
-    asleep(kind, x + Math.cos(angle) * out, z + Math.sin(angle) * out, angle + 1, parts);
+    let place;
+    for (let tries = 0; tries < 40; tries++) {
+      const angle = i * 2.3 + tries * 0.45;
+      const far = out + Math.floor(tries / 14) * 0.9;
+      place = { kind, x: x + Math.cos(angle) * far, z: z + Math.sin(angle) * far, facing: angle + 1 };
+      if (trees.every((tree) => Math.hypot(place.x - tree.x, place.z - tree.z) > tree.r + 0.8)) break;
+    }
+    return place;
   });
+}
+
+// What spells meet of a group while it sleeps: nothing that is drawn, and nothing that she walks into.
+// Whatever reaches it wakes them.
+function sleepingTarget(sleepers, wake) {
+  const pieces = sleepers.map(({ x, z }) => {
+    const piece = createPiece({ shape: 'glow-ball', position: new THREE.Vector3(x, groundHeight(x, z) + 0.8, z), scale: new THREE.Vector3(1, 1, 1), color: '#ffffff', lives: { part: 'sleeper' } });
+    piece.radius = 0.8;
+    piece.changed = false;
+    return piece;
+  });
+  const center = pieces[0].position;
+  const foe = {
+    isAlive: true, state: 'sleeping', announce: 0, middle: center,
+    keeps() { wake(); return true; },
+    hit: wake,
+    freeze() { wake(); return []; },
+    cut(plane) { if (pieces.some((p) => plane.isCrossed(p.position, 0.8))) wake(); return []; },
+    lift() { wake(); return []; },
+  };
+  return { kind: 'sleeper', center, pieces, site: {}, foe };
+}
+
+// What is seen of a group while it sleeps: at most two calls to draw
+function sleepingLook(sleepers) {
+  const parts = { solid: [], glow: [] };
+  for (const { kind, x, z, facing } of sleepers) asleep(kind, x, z, facing, parts);
   const look = new THREE.Group();
   const materials = { solid: new THREE.MeshLambertMaterial({ vertexColors: true }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
   for (const [name, list] of Object.entries(parts)) {
@@ -70,29 +103,44 @@ function sleepingLook({ x, z, kinds }) {
   return look;
 }
 
-// sites: all trees and rocks (world.plantSites). isTalking(): somebody is speaking with her.
-export function createDarkGroups({ scene, combat, player, sites, isTalking = () => false }) {
-  const groups = GROUPS.map((own) => ({ ...own, stones: null, isBeaten: false, isArmed: true, away: 0, look: sleepingLook(own) }));
+// sites: all trees and rocks (world.plantSites). structures: what spells can hit. isTalking(): somebody is speaking with her.
+export function createDarkGroups({ scene, combat, player, sites, structures = [], isTalking = () => false }) {
+  const groups = GROUPS.map((own) => {
+    const stones = treesNear(sites, own);
+    const sleepers = sleepersOf(own, stones);
+    const group = { ...own, stones, sleepers, isBeaten: false, isArmed: true, isHit: false, away: 0, look: sleepingLook(sleepers) };
+    group.target = sleepingTarget(sleepers, () => { group.isHit = true; });
+    return group;
+  });
   for (const { look } of groups) scene.add(look);
+  function show(group, isAsleep) {
+    group.look.visible = isAsleep;
+    const at = structures.indexOf(group.target);
+    if (isAsleep && at < 0) structures.push(group.target);
+    else if (!isAsleep && at >= 0) structures.splice(at, 1);
+  }
   let quiet = QUIET[0]; // where she stands up again
   let awake = null;
 
   function wake(group) {
-    group.stones ??= treesNear(sites, group);
+    const { feet } = player;
     const middle = new THREE.Vector3(group.x, groundHeight(group.x, group.z), group.z);
     const hasBegun = combat.meet({
-      place: { middle, radius: group.r, stones: group.stones, endsAt: group.r + ENDS_BEYOND, endsAbove: ENDS_ABOVE, tidy() {} },
-      kinds: group.kinds,
+      // who has hit them from far off has not run away
+      place: { middle, radius: group.r, stones: group.stones, endsAt: Math.max(group.r, Math.hypot(feet.x - group.x, feet.z - group.z)) + ENDS_BEYOND, endsAbove: ENDS_ABOVE, tidy() {} },
+      kinds: group.sleepers,
       from: new THREE.Vector3(quiet.x, groundHeight(quiet.x, quiet.z), quiet.z),
       onWon() { group.isBeaten = true; },
     });
     if (!hasBegun) return;
     awake = group;
     group.isArmed = false;
+    show(group, false);
   }
 
   return {
     get looks() { return groups.map((group) => group.look); },
+    get sleepers() { return groups.map((group) => group.sleepers); },
 
     update(dt) {
       const { feet } = player;
@@ -106,9 +154,10 @@ export function createDarkGroups({ scene, combat, player, sites, isTalking = () 
         }
         // Who has just been woken sleeps till she has gone and comes anew.
         if (far > group.wakes && group !== awake) group.isArmed = true;
-        const canWake = !group.isBeaten && group.isArmed && !combat.fight.isOn && !isTalking();
-        if (canWake && far < group.wakes && feet.y - groundHeight(feet.x, feet.z) <= TOO_HIGH) wake(group);
-        group.look.visible = !group.isBeaten && group !== awake && far < SEEN_TO;
+        const mayWake = !group.isBeaten && group !== awake && !combat.fight.isOn && !isTalking() && feet.y - groundHeight(feet.x, feet.z) <= TOO_HIGH;
+        if (mayWake && (group.isHit || (group.isArmed && far < group.wakes))) wake(group);
+        group.isHit = false;
+        show(group, !group.isBeaten && group !== awake && far < SEEN_TO);
       }
     },
   };

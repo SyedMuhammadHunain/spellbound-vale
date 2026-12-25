@@ -293,7 +293,7 @@ const combat = createCombat({
   },
 });
 
-const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, isTalking: () => story.talk.shown !== null });
+const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
 const things = [story.talk, combat.stone];
