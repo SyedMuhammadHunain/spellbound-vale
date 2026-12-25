@@ -143,7 +143,13 @@ PONDS.forEach((pond) => { pond.height = pond.level ?? hills(pond.x, pond.z) - WA
 const river = createRiver(PONDS.at(-1).height, PONDS[4].height, PONDS[3].height);
 export const { courses, riverAt } = river;
 
+// Another ground for a while, far from the land: the floor of an island, see realm.js. No water is there.
+let elsewhere = null; // { floorAt(x, z), ceiling }
+export function setElsewhere(floor) { elsewhere = floor; }
+export const ceilingElsewhere = () => elsewhere?.ceiling ?? null;
+
 export function groundHeight(x, z) {
+  if (elsewhere) return elsewhere.floorAt(x, z);
   let height = hills(x, z);
   for (const site of flatSites) {
     const distance = Math.hypot(x - site.x, z - site.z);
@@ -181,6 +187,7 @@ export function shoreDistance(pond, x, z) {
 }
 
 export function pondAt(x, z) {
+  if (elsewhere) return null;
   for (const pond of PONDS) {
     const reach = pond.r * (1 + (pond.wobble ?? 0));
     if (Math.abs(x - pond.x) < reach && Math.abs(z - pond.z) < reach && shoreDistance(pond, x, z) > 0) return pond;
@@ -190,6 +197,7 @@ export function pondAt(x, z) {
 
 // All water: a pond, a lake or the river. undefined on land
 export function waterAt(x, z) {
+  if (elsewhere) return null;
   const pond = pondAt(x, z);
   if (pond) return pond;
   const running = riverAt(x, z);
@@ -201,6 +209,7 @@ export function waterAt(x, z) {
 const POOL_PULL = 0.9;
 const TO_MIDDLE = 0.8;
 export function flowAt(x, z) {
+  if (elsewhere) return null;
   const pond = pondAt(x, z);
   const running = riverAt(x, z);
   if (running?.off < running?.half) {

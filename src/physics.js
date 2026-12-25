@@ -590,6 +590,16 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     land.tidy();
   }
 
+  // Also what has lain still moves again, and does not fall asleep at once.
+  function wakeAll() {
+    stillTime = 0;
+    for (const { body } of moving) {
+      body.calmFor = 0;
+      body.rigid.wakeUp();
+    }
+    for (const part of parts) part.rigid.wakeUp();
+  }
+
   function step() {
     world.numSolverIterations = moving.size > MANY ? 2 : 4;
     world.timestep = tick;
@@ -813,6 +823,13 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     heightOver,
     isUnderRoof,
     // This structure is not awake any more, see sleepers.js.
+    // The ground has changed, see realm.js: it is made again, and everything looks for a new place to lie.
+    reshapeLand(at) {
+      land.clear();
+      land.need(at.x, at.z, LAND_AHEAD);
+      wakeAll();
+      world.step();
+    },
     forget({ pieces }) {
       for (const part of parts) if (part.pieces.some((p) => pieces.includes(p))) breakPart(part);
       pieces.forEach(removeBody);

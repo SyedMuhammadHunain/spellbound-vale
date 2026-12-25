@@ -238,9 +238,9 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
     // dt: the world's. now: see update of a content, with realDt
     update(dt, now) {
       feet.copy(now.feet);
-      choose();
+      if (!now.isAway) choose(); // on the island of the Rani no region comes or goes, see realm.js
       for (const record of records) {
-        if (record.state === 'building') carryOn(record, distanceTo(record) < HURRY || record.held ? BUDGET[1] : BUDGET[0]);
+        if (record.state === 'building' && !now.isAway) carryOn(record, distanceTo(record) < HURRY || record.held ? BUDGET[1] : BUDGET[0]);
         if (record.state !== 'here') continue;
         const { own } = record;
         updateMotion(own.moving, dt);

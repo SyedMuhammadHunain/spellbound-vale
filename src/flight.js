@@ -1,6 +1,6 @@
 // The rules of flying: how fast, how softly, how high, and how she comes down.
 import * as THREE from 'three';
-import { groundHeight, LAND_CELL, waterAt, WALK_RADIUS, waterHeight } from './ground.js';
+import { ceilingElsewhere, groundHeight, LAND_CELL, waterAt, WALK_RADIUS, waterHeight } from './ground.js';
 
 const FLY = { slow: 10, fast: 20, stopTime: 1 }; // metres per second, seconds
 const BROOM = { slow: 22, fast: 40, stopTime: 2 };
@@ -34,6 +34,9 @@ const surfaceAt = (x, z) => {
   return pond ? Math.max(groundHeight(x, z), waterHeight(pond)) : groundHeight(x, z);
 };
 
+// Or less high over another ground, see realm.js
+export const highest = () => ceilingElsewhere() ?? HIGHEST;
+
 export function createFlight() {
   const velocity = new THREE.Vector3(); // what she has gathered
   const motion = new THREE.Vector3(); // how she moves now, with lifting and bobbing
@@ -44,7 +47,7 @@ export function createFlight() {
 
   // Slows her on the way out, so that there is no wall to bang into.
   function stayInside({ x, y, z }) {
-    motion.y = Math.min(motion.y, (HIGHEST - y) * EDGE_PACE);
+    motion.y = Math.min(motion.y, (highest() - y) * EDGE_PACE);
     const far = Math.hypot(x, z);
     if (far < 1) return;
     const outwards = (motion.x * x + motion.z * z) / far;
