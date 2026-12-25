@@ -87,6 +87,7 @@ export default {
   dry: { r: 82 },
   path: [{ x: -302, z: 92 }, { x: -298, z: 160 }, { x: -318, z: 200 }, { x: -340, z: 210 }, { x: -365, z: 220 }, { x: -365, z: 236 }],
   quest: QUEST,
+  gifts: [{ id: 'gold-scarab', name: 'The golden scarab', about: 'It flies with you, and grows bright near a lost page.', always: () => import('./golden-scarab.js') }],
   people: PEOPLE,
   secrets: SECRETS,
   air: { r: DESERT.rim, soft: 50, tint: '#ffbe7a', amount: 0.3, haze: 1, power: 1.05 },

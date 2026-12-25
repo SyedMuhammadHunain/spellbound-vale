@@ -61,15 +61,17 @@ const NOISE = `
 
 const glowing = (uniforms, fragment) => new THREE.ShaderMaterial({
   uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  vertexShader: `varying vec2 at; varying float facing; uniform float clock;
+  vertexShader: `varying vec2 at; varying float facing; varying float away; uniform float clock;
     void main() {
       at = uv;
       vec4 seen = modelViewMatrix * vec4(position, 1.0);
       facing = abs(dot(normalize(normalMatrix * normal), normalize(-seen.xyz)));
+      away = length(seen.xyz);
       gl_Position = projectionMatrix * seen;
     }`,
-  fragmentShader: `uniform float clock; uniform float power; varying vec2 at; varying float facing;${NOISE}
-    void main() { ${fragment} }`,
+  fragmentShader: `uniform float clock; uniform float power; varying vec2 at; varying float facing; varying float away;${NOISE}
+    // The camera may come into a flame or a shaft: there it fades, or all would be white
+    void main() { ${fragment} gl_FragColor.rgb *= smoothstep(0.7, 3.0, away); }`,
 });
 
 // A shaft of light from a hole in the ceiling to a pool on the floor. from, to: [x, y, z]
