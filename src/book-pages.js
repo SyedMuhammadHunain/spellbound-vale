@@ -32,8 +32,9 @@ const entry = (id) => `<article data-spell="${id}">
     <div class="text"><h3>${SPELL_WORDS[id].name} <kbd>${SPELLS[id].key}</kbd></h3><p>${SPELL_WORDS[id].about}</p></div>
     <figure>${handDrawing(id)}<figcaption>${SPELL_WORDS[id].sign}</figcaption></figure>
   </article>`;
-const spells = () => {
-  const entries = Object.keys(SPELLS).map(entry);
+// A reward that she has not won yet is not in the book. now: { has(spell) }
+const spells = (now) => {
+  const entries = Object.keys(SPELLS).filter((id) => !SPELLS[id].isReward || now?.has(id)).map(entry);
   return [
     heading(BOOK.pages.spells) + entries.slice(0, 5).join(''),
     `${entries.slice(5).join('')}<aside><div class="steps">${slashSteps.map((step, i) => `<div>${step}${BOOK.slashSteps[i]}</div>`).join('')}</div><p>${BOOK.handOrKeys}</p></aside>`,

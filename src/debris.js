@@ -67,6 +67,7 @@ export function createPiece(options) {
     part: null, // see join()
     delay: 0,
     burning: 0,
+    black: false, // it burns with black fire: no water and no ice puts it out
     isBursting: false, // a bunch of leaves that falls apart
     charred: false,
     frozen: 0, // seconds left
@@ -175,10 +176,22 @@ export function ignite(piece) {
   piece.changed = true;
 }
 
+// Black fire, see black-flame.js. It takes what is wet or frozen too, stone as well, and only heal or time ends it.
+export function igniteBlack(piece, seconds) {
+  if (piece.isFixed || isGone(piece) || piece.state === 'returning' || (piece.black && piece.burning > 0)) return false;
+  if (piece.thawed) melt(piece);
+  if (piece.charred && piece.burns) return false; // burnt out already
+  piece.burning = seconds;
+  piece.black = piece.changed = true;
+  return true;
+}
+
 function updateFire(piece, structure, dt, rain) {
-  piece.burning -= dt * (1 + (RAIN_QUENCHES - 1) * rain);
-  const spreads = 1 + (RAIN_SPREADS - 1) * rain;
-  piece.color.lerp(CHARCOAL, dt * 0.9);
+  const { black } = piece;
+  const wet = black ? 0 : rain;
+  piece.burning -= dt * (1 + (RAIN_QUENCHES - 1) * wet);
+  const spreads = black ? 0 : 1 + (RAIN_SPREADS - 1) * wet; // the dragon has taken what it takes
+  piece.color.lerp(CHARCOAL, dt * (black && !piece.burns ? 0.07 : 0.9)); // stone only gets sooty
   if (piece.leaf || piece.dry) piece.scale.multiplyScalar(Math.exp(-dt * (piece.dry ? 1.2 : 0.7)));
   const burnsDown = structure.site?.burnsDown;
   const catches = (other) => other.burns && other.position.distanceTo(piece.position) < FIRE_REACH;
@@ -193,10 +206,11 @@ function updateFire(piece, structure, dt, rain) {
   }
   if (piece.burning <= 0) {
     piece.burning = 0;
+    piece.black = false;
     piece.charred = true;
     putOut(piece);
     if (piece.leaf || piece.dry) piece.scale.setScalar(0.001);
-    if (burnsDown && piece.state === 'solid') { // it cannot hold anything any more
+    if (burnsDown && (piece.burns || !black) && piece.state === 'solid') { // it cannot hold anything any more
       loosen(piece, STILL);
       collapse(structure);
     }
@@ -235,6 +249,7 @@ export function sendHome(piece) {
   piece.isBursting = false;
   piece.progress = -piece.layer * 0.12; // bottom layers go first
   piece.burning = 0;
+  piece.black = false;
   piece.charred = false;
   Object.assign(piece, { frozen: 0, frost: 0, thawed: null, crackIn: null });
 }
@@ -260,7 +275,7 @@ export const isGone = ({ state }) => state === 'gone' || state === 'swallowed';
 
 // Ice holds a piece for some seconds: it cannot burn, and breaks at the next hit.
 export function freeze(piece, seconds) {
-  if (piece.isFixed || isGone(piece) || piece.state === 'returning') return;
+  if (piece.isFixed || isGone(piece) || piece.state === 'returning' || (piece.black && piece.burning > 0)) return;
   piece.burning = 0;
   piece.isBursting = false;
   piece.thawed ??= piece.color.clone();
@@ -286,7 +301,7 @@ export function vanish(piece) {
   if (piece.isFixed) return;
   if (piece.thawed) melt(piece);
   putOut(piece);
-  Object.assign(piece, { state: 'gone', burning: 0, crackIn: null, isBursting: false, delay: 0, changed: true });
+  Object.assign(piece, { state: 'gone', burning: 0, black: false, crackIn: null, isBursting: false, delay: 0, changed: true });
   piece.velocity.set(0, 0, 0);
   piece.scale.setScalar(0.001);
 }

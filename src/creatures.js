@@ -35,6 +35,7 @@ export const ANSWERS = {
     ice: { does: 'frozen as it stands, and brittle', life: 4, freezes: 5, breaks: 0 },
     hole: { does: 'dragged over the ground and unravelled', life: 34, each: true, drags: 9, breaks: 9 },
     ball: { does: 'nothing is left where it went through', life: 90, stuns: 0.6, breaks: 8 },
+    flame: { does: 'the black fire eats through its roots, and it falls to ash', life: 56, burns: 8, stuns: 0.6, breaks: 7 },
   },
   ghost: {
     fireball: { does: 'the hem catches fire, and it flutters', life: 12, burns: 2, stuns: 0.4, breaks: 2 },
@@ -46,6 +47,7 @@ export const ANSWERS = {
     ice: { does: 'stiff as a board, its light grows small', life: 8, freezes: 6, breaks: 0 },
     hole: { does: 'drawn in at once, for it weighs nothing', life: 40, each: true, drags: 14, breaks: 8 },
     ball: { does: 'put out', life: 100, stuns: 0.5, breaks: 9 },
+    flame: { does: 'its cold light burns black from the inside', life: 46, burns: 6, stuns: 1, breaks: 5 },
   },
   giant: {
     fireball: { does: 'its moss burns away', life: 14, burns: 3, breaks: 2 },
@@ -57,8 +59,11 @@ export const ANSWERS = {
     ice: { does: 'one limb is frozen, and the next hit breaks it', life: 6, freezes: 2.5, breaks: 0 },
     hole: { does: 'too heavy to be moved, so it goes stone by stone', life: 22, each: true, drags: 0, breaks: 4 },
     ball: { does: 'a round hole in it', life: 100, stuns: 1.2, breaks: 2 },
+    flame: { does: 'the dragon coils round it, and its moss and stones glow black', life: 75, burns: 12, stuns: 1.4, breaks: 4 },
   },
 };
+// For a kind that says nothing about a spell, so that nothing fails
+export const OTHERWISE = { does: 'it is hurt', life: 30, stuns: 0.4, breaks: 2 };
 
 const WAKES = 1.5; // seconds
 const KEEPS_ITS_FEET = 2.6; // seconds after it has staggered
@@ -159,7 +164,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
 
     // A spell reaches it. strength is 1 for a full hit; what works for a while gives seconds. Returns how it answers.
     function hit(point, spell, strength = 1) {
-      const answer = ANSWERS[kind][spell];
+      const answer = ANSWERS[kind]?.[spell] ?? OTHERWISE;
       if (!creature.isAlive || creature.state === 'leaving') return { ...answer, breaks: 0 };
       const breaksIce = frost > 0 && !answer.freezes && !answer.calms;
       const life = answer.life * strength * (creature.state === 'waking' ? HALF_THERE : 1) + (breaksIce ? own.shatters : 0);

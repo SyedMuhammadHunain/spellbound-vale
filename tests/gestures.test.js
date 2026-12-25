@@ -75,7 +75,7 @@ test('cooldown limits how often a held palm casts', () => {
 test('the wheel goes around in both directions', () => {
   const { caster } = setup();
   caster.selectNext(-1);
-  assert.equal(caster.selected, 'ball');
+  assert.equal(caster.selected, 'flame');
   caster.selectNext(1);
   assert.equal(caster.selected, 'fireball');
 });

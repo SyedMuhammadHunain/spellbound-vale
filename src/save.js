@@ -44,3 +44,29 @@ export function createSave(store) {
     },
   };
 }
+
+const REWARDS_AS = 'wizard-hands-rewards';
+
+// What she has won for good, such as the black flame. Kept on its own, so that the story cannot write over it.
+export function createRewards(store) {
+  let won = [];
+  try {
+    won = names(JSON.parse(store.getItem(REWARDS_AS)));
+  } catch {
+    // broken, or the browser keeps nothing
+  }
+  return {
+    has: (name) => won.includes(name),
+    // Returns whether it is new
+    unlock(name) {
+      if (won.includes(name)) return false;
+      won = [...won, name];
+      try {
+        store.setItem(REWARDS_AS, JSON.stringify(won));
+      } catch {
+        // then it holds until the page is closed
+      }
+      return true;
+    },
+  };
+}

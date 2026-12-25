@@ -10,7 +10,7 @@ const LIGHT = 0.046; // metres, half as wide as the soft light
 const PINCH = 2.4; // how much bigger it is in a pinch
 const MOST = 1.25; // it never gets brighter than this, so that the aim stays visible
 
-const SHAPES = { flame: 0, bolt: 1, ring: 2, wisp: 3, leaf: 4, star: 5, flake: 6, speck: 7, orb: 8 };
+const SHAPES = { flame: 0, bolt: 1, ring: 2, wisp: 3, leaf: 4, star: 5, flake: 6, speck: 7, orb: 8, tongue: 9 };
 // rate: new parts in a second. size: half width in metres. rise, spread: metres per second.
 // long: how much longer than wide. grows: from birth to end. spin: radians per second.
 // around: it circles the tip this fast. sinks: it begins so many metres away and runs into the tip. shine: brighter than white glows, see glow.js.
@@ -24,6 +24,8 @@ export const TIP_LOOKS = {
   ice: { shape: 'flake', rate: 11, size: 0.017, life: 0.95, rise: -0.05, spread: 0.05, long: 1, grows: [0.5, 1], colors: ['#ffffff', '#a8f0ff', '#7fdcf6'], shine: 1.3, spin: 0.8, drifts: 0.6, turned: true },
   hole: { shape: 'speck', rate: 24, size: 0.0085, life: 0.7, rise: 0, spread: 0, long: 2.2, grows: [1, 0.4], colors: ['#ff6a5a', '#ffb08a', '#14060c', '#14060c'], shine: 1.6, around: 7, sinks: 0.085 },
   ball: { shape: 'orb', rate: 7, size: 0.021, life: 0.85, rise: 0.05, spread: 0.05, long: 1, grows: [0.25, 1], colors: ['#e04bff', '#9b1fe0', '#ff8af0'], shine: 1.5, drifts: 0.3 },
+  // Black tongues with a purple edge, which curl round the tip
+  flame: { shape: 'tongue', rate: 24, size: 0.02, life: 0.6, rise: 0.14, spread: 0.02, long: 2.1, grows: [1, 0.25], colors: ['#a43cff', '#6a14c4', '#ff6ad8'], shine: 1.7, around: 4 },
 };
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -61,7 +63,10 @@ const partMaterial = () => new THREE.ShaderMaterial({
         return max(0.1 - arm.y, 0.08 - side) - 4.0 * max(0.0, length(p) - 0.95);
       }
       if (vLook.x < 7.5) return 0.7 * (1.0 - p.y * p.y) - abs(p.x);
-      return min(0.9 - length(p), abs(length(p - vec2(-0.25, 0.3)) - 0.2) + 0.02); // a ball with a small ring of light
+      if (vLook.x < 8.5) return min(0.9 - length(p), abs(length(p - vec2(-0.25, 0.3)) - 0.2) + 0.02); // a ball with a small ring of light
+      float high = p.y * 0.5 + 0.5; // a tongue of fire that forks at its end
+      float sway = 0.3 * sin(high * 4.0 + vLook.y);
+      return 0.8 * sqrt(min(high * 3.0, 1.0)) * pow(1.0 - high, 0.6) - abs(p.x + sway) - 0.16 * step(0.55, high) * max(0.0, 0.5 - abs(p.x + sway) * 4.0);
     }
     void main() {
       float depth = inside(vPlace);
@@ -69,6 +74,7 @@ const partMaterial = () => new THREE.ShaderMaterial({
       float alpha = smoothstep(-edge, edge, depth) * vTint.a;
       if (alpha < 0.01) discard;
       float inner = vLook.x > 3.5 && vLook.x < 4.5 ? 0.3 * step(0.0, vPlace.x) : 0.0; // a leaf has a dark half
+      if (vLook.x > 8.5 && depth > 0.2) inner = 0.93; // a black flame has a black heart
       gl_FragColor = vec4(vTint.rgb * (1.0 - inner), alpha);
       #include <colorspace_fragment>
     }`,

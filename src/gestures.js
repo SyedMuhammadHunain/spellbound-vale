@@ -12,6 +12,7 @@ export const SPELLS = {
   ice: spell('ice', { key: '7', color: '#a8f0ff', cooldown: 1.5 }),
   hole: spell('hole', { key: '8', color: '#ff6a5a', cooldown: 10 }),
   ball: spell('ball', { key: '9', color: '#e04bff', cooldown: 10 }),
+  flame: spell('flame', { key: '0', color: '#9d3bff', cooldown: 12, isReward: true }), // hers once the Demon Raja is beaten
 };
 
 const SHORTCUTS = {
@@ -31,7 +32,8 @@ const CAREFUL_TIME = 0.35;
 const holdTime = (gesture) => (CAREFUL.includes(gesture) ? CAREFUL_TIME : HOLD_TIME);
 
 // refuse is told of a press that came before the spell was ready.
-export function createCaster({ cast, release, refuse = () => {} }) {
+// has(spell): whether she has it yet; one that she has not cannot be chosen.
+export function createCaster({ cast, release, refuse = () => {}, has = () => true }) {
   const names = Object.keys(SPELLS);
   const readyAt = Object.fromEntries(names.map((n) => [n, 0]));
   let selected = 'fireball';
@@ -91,11 +93,12 @@ export function createCaster({ cast, release, refuse = () => {} }) {
     // No spell starts before this time.
     pauseUntil(time) { pausedUntil = time; },
 
-    select(spell) { selected = spell; },
+    select(spell) { if (has(spell)) selected = spell; },
 
     selectNext(step) {
-      const i = names.indexOf(selected) + step;
-      selected = names[(i + names.length) % names.length];
+      const hers = names.filter((name) => has(name));
+      const i = hers.indexOf(selected) + step;
+      selected = hers[((i % hers.length) + hers.length) % hers.length];
     },
 
     cooldownLeft: (spell, now) => (isGift ? 0 : Math.max(0, readyAt[spell] - now) / SPELLS[spell].cooldown),

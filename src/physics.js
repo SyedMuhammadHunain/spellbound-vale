@@ -342,7 +342,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     const surface = waveHeight(pond, position.x, position.z);
     const size = piece.leaf ? piece.scale.y / 2 : Math.min(piece.scale.x, piece.scale.y, piece.scale.z);
     const share = THREE.MathUtils.clamp((surface - position.y) / size + 0.5, 0, 1);
-    if (share > 0.3 && piece.burning > 0) piece.burning = 0.001; // water puts it out
+    if (share > 0.3 && piece.burning > 0 && !piece.black) piece.burning = 0.001; // water puts it out
     if (share > 0) {
       const volume = piece.leaf ? size ** 3 / 2 : piece.scale.x * piece.scale.y * piece.scale.z * SHRINK ** 3;
       rigid.applyImpulseAtPoint({ x: 0, y: -GRAVITY * volume * share * tick, z: 0 }, position, materialOf(piece) !== 'stone');
@@ -377,7 +377,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     if (!water) return;
     const speed = jolt.copy(rigid.linvel());
     rigid.setLinvel(speed.lerp(water, 1 - Math.exp(-FALL_DRAG * tick)), true);
-    if (piece?.burning > 0.01) {
+    if (piece?.burning > 0.01 && !piece.black) {
       piece.burning = 0.001;
       onQuench(piece.position);
     }
