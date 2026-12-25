@@ -10,7 +10,10 @@ export const KINDS = {
   wolf: { life: 72, pace: 8, quick: 16, turn: 6, near: 7, wide: 0.8, from: 10.5, attack: { announces: 0.8, lasts: 0.55, rests: 1.1, waits: [1.2, 3], life: 18 }, limb: 14, vital: ['head', 'chest'], shatters: 999 },
   ghost: { life: 66, pace: 3.6, quick: 5, turn: 3, near: 9, wide: 0.6, from: 16, attack: { announces: 1, lasts: 1.7, rests: 0.9, waits: [2, 4], life: 14 }, limb: 0, vital: [], shatters: 999 },
   giant: { life: 300, pace: 2.1, quick: 4, turn: 1.3, near: 6, wide: 1.6, from: 12, attack: { announces: 1.3, lasts: 1.6, rests: 1.6, waits: [1.4, 2.6], life: 26 }, limb: 30, vital: ['chest', 'head'], shatters: 45 },
+  // The shadow knight. attack is his wide cut, thrust the other one.
+  knight: { life: 150, pace: 2.9, quick: 6, turn: 1.7, near: 2.8, wide: 0.8, from: 5.6, attack: { announces: 1.1, lasts: 0.8, rests: 1.7, waits: [0.8, 2], life: 22 }, thrust: { announces: 0.9, lasts: 0.7, rests: 1.5, waits: [0.8, 2], life: 18 }, limb: 0, vital: [], shatters: 40 },
 };
+export const SHIELD = 100; // what his shield stands before it breaks
 
 // What wakes when she lays her hand on the middle stone, one round after the other
 export const ROUNDS = [
@@ -58,6 +61,18 @@ export const ANSWERS = {
     hole: { does: 'too heavy to be moved, so it goes stone by stone', life: 22, each: true, drags: 0, breaks: 4 },
     ball: { does: 'a round hole in it', life: 100, stuns: 1.2, breaks: 2 },
   },
+  // shield: what a spell takes off his shield when that stops it; telekinesis goes past it
+  knight: {
+    fireball: { does: 'his old cloak burns, and the black plates glow', life: 22, burns: 2.5, stuns: 0.4, breaks: 2, shield: 34 },
+    lightning: { does: 'light runs through the iron, and plates spring off', life: 30, stuns: 1.2, breaks: 4, shield: 40 },
+    telekinesis: { does: 'he is lifted, shield and all, and his armour clatters', life: 4, lifts: true, breaks: 0 },
+    storm: { does: 'the wind gets inside him and tugs at the plates', life: 9, each: true, drags: 2.5, breaks: 2.5, shield: 20 },
+    heal: { does: 'the purple fire grows quiet, and he kneels', life: 0, calms: 4.5, breaks: 0, shield: 15 },
+    slash: { does: 'a plate is cut clean off him', life: 36, stuns: 0.5, breaks: 4, shield: 100 },
+    ice: { does: 'frost fills the empty armour, and he stands like a statue', life: 6, freezes: 4, breaks: 0, shield: 34 },
+    hole: { does: 'the fire is drawn out of him, and the armour comes apart', life: 26, each: true, drags: 4, breaks: 5, shield: 40 },
+    ball: { does: 'a clean hole through the black iron', life: 90, stuns: 1, breaks: 3, shield: 100 },
+  },
 };
 
 const WAKES = 1.5; // seconds
@@ -77,6 +92,12 @@ const LANDS_ON = 1.6; // metres further than where it struck
 const MOUTH = 1.5; // metres
 const LIGHT = { count: 3, apart: 0.24, pace: 7.5, turn: 0.55, lasts: 4, reach: 0.95, back: 20, hurts: 17, catches: 1.5 };
 export const RING = { pace: 11, far: 17, reach: 0.85, inAir: 2.2 };
+// cut: a wide sweep, ahead metres before him. thrust: he lunges, and the point of the sword is ahead of him.
+const CUT = { strikes: 0.3, ahead: 1.8, reach: 2.4 }; // seconds after he begins
+const THRUST = { strikes: 0.2, lunge: 3.2, takes: 0.3, ahead: 1.6, reach: 1.1 };
+const THRUSTS_FROM = 3.4; // metres: further away he thrusts, nearer he mostly cuts
+const GUARDS = 0.3; // cosine: so far to each side of where he faces the shield is
+const SHIELD_STAGGERS = 1.4; // seconds
 const HER_MIDDLE = 0.8; // metres above her feet
 
 const { clamp, smoothstep } = THREE.MathUtils;
@@ -91,6 +112,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
   let lights = []; // { at, velocity, from, age, isSent, isHeld, isPast }
   let rings = []; // { at, r, y, far, isPast }
   let untilNext = 0;
+  let herFeet = null; // where she was in the last picture
   const between = ([least, most]) => least + random() * (most - least);
 
   function create(kind, at) {
@@ -117,6 +139,8 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
       facing: Math.atan2(at.x - arena.middle.x, at.z - arena.middle.z), // to the middle
       life: own.life,
       full: own.life,
+      shield: kind === 'knight' ? SHIELD : 0,
+      move: 'cut', // which of his attacks a knight makes
       state: 'waking',
       age: 0, // seconds in this state
       share: 0, // of it, from 0 to 1
@@ -131,6 +155,8 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
       hit,
       stagger,
       loses,
+      guards,
+      breakShield,
       update,
       // Telekinesis has it, and lets it go.
       lift() { if (creature.isAlive) go('lifted', Infinity); },
@@ -157,10 +183,31 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
       go('dead', Infinity);
     }
 
+    // Whether his shield is between him and a blow from there: from her, and for what lasts from where that is
+    function guards(source) {
+      if (creature.shield <= 0 || creature.state === 'lifted' || creature.state === 'thrown') return false;
+      const dx = source.x - creature.at.x;
+      const dz = source.z - creature.at.z;
+      return (-Math.sin(creature.facing) * dx - Math.cos(creature.facing) * dz) / (Math.hypot(dx, dz) || 1) > GUARDS;
+    }
+
+    function breakShield(by = SHIELD) {
+      if (creature.shield <= 0 || (creature.shield -= by) > 0) return;
+      creature.shield = 0;
+      tell('shield breaks', creature);
+      steady = 0;
+      if (creature.isAlive) stagger(SHIELD_STAGGERS);
+    }
+
     // A spell reaches it. strength is 1 for a full hit; what works for a while gives seconds. Returns how it answers.
     function hit(point, spell, strength = 1) {
       const answer = ANSWERS[kind][spell];
       if (!creature.isAlive || creature.state === 'leaving') return { ...answer, breaks: 0 };
+      if (answer.shield && guards(answer.each || !herFeet ? point : herFeet)) {
+        tell('blocked', creature, { point, spell });
+        breakShield(answer.shield * strength);
+        return { ...answer, breaks: 0, burns: 0, isBlocked: true };
+      }
       const breaksIce = frost > 0 && !answer.freezes && !answer.calms;
       const life = answer.life * strength * (creature.state === 'waking' ? HALF_THERE : 1) + (breaksIce ? own.shatters : 0);
       if (breaksIce) frost = 0;
@@ -262,7 +309,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
       const gap = Math.max(0.01, way.length());
       const inwards = clamp((gap - own.near) / 3, -1, 1);
       wish.copy(way).multiplyScalar(inwards / gap);
-      const round = kind === 'giant' ? 0.15 : 0.85 * (1 - Math.abs(inwards) * 0.6);
+      const round = kind === 'giant' ? 0.15 : kind === 'knight' ? 0.3 : 0.85 * (1 - Math.abs(inwards) * 0.6);
       wish.x += (-way.z / gap) * side * round;
       wish.z += (way.x / gap) * side * round;
       wish.multiplyScalar(own.pace);
@@ -318,6 +365,26 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
           thrown += 1;
         },
       },
+      knight: {
+        begin() { from.copy(creature.at); },
+        update(dt, her) {
+          wish.set(0, 0, 0);
+          creature.velocity.set(0, 0, 0);
+          const [sinF, cosF] = [Math.sin(creature.facing), Math.cos(creature.facing)];
+          const isCut = creature.move === 'cut';
+          const own = isCut ? CUT : THRUST;
+          if (creature.age < own.strikes) return;
+          if (!isCut) { // he lunges
+            const gone = smoothstep(creature.age, own.strikes, own.strikes + THRUST.takes) * THRUST.lunge;
+            move(from.x - sinF * gone - creature.at.x, from.z - cosF * gone - creature.at.z);
+          }
+          if (hasStruck || (!isCut && creature.age > own.strikes + THRUST.takes + 0.1)) return;
+          const at = new THREE.Vector3(creature.at.x - sinF * own.ahead, 0, creature.at.z - cosF * own.ahead);
+          at.y = floorAt(at.x, at.z);
+          const result = strike({ at, reach: own.reach, life: moveOf().life, from: creature }, her);
+          hasStruck = isCut || result !== 'missed';
+        },
+      },
       giant: {
         begin(her) {
           const hasBoth = !lost.has('armL') && !lost.has('armR');
@@ -336,6 +403,8 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
         },
       },
     };
+
+    const moveOf = () => (kind === 'knight' && creature.move === 'thrust' ? own.thrust : attack);
 
     function update(dt, her) {
       creature.age += dt;
@@ -362,7 +431,8 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
           roam(dt, her);
           if (wantsToAttack(dt, her)) {
             untilNext = PAUSE;
-            go('announcing', fight.announceTime(attack.announces));
+            if (kind === 'knight') creature.move = far > THRUSTS_FROM || random() < 0.25 ? 'thrust' : 'cut';
+            go('announcing', fight.announceTime(moveOf().announces));
           }
           break;
         case 'announcing':
@@ -370,18 +440,19 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
           wish.set(0, 0, 0);
           if (kind === 'wolf' && creature.share < 0.5) wish.subVectors(creature.at, her.feet).setY(0).setLength(1.2); // draws back
           walk(dt);
-          lookAtHer(dt, her, 1.4);
+          // A knight fixes his aim in the middle of it.
+          if (kind !== 'knight' || creature.share < 0.6) lookAtHer(dt, her, 1.4);
           if (!isOver) break;
           hasStruck = false;
-          go('attacking', attack.lasts);
+          go('attacking', moveOf().lasts);
           ATTACKS[kind].begin(her);
           break;
         case 'attacking':
           ATTACKS[kind].update(dt, her);
           if (!isOver) break;
           ATTACKS[kind].end?.();
-          waits = between(attack.waits);
-          go('resting', attack.rests);
+          waits = between(moveOf().waits);
+          go('resting', moveOf().rests);
           break;
         case 'swept': {
           way.subVectors(from, creature.at).setY(0);
@@ -401,7 +472,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
         case 'calm':
           wish.set(0, 0, 0);
           walk(dt);
-          if (creature.state === 'resting' && creature.share > 0.4) lookAtHer(dt, her, 0.7);
+          if (creature.state === 'resting' && creature.share > 0.4 && kind !== 'knight') lookAtHer(dt, her, 0.7);
           if (creature.up > 0 && kind !== 'ghost') creature.up = Math.max(0, creature.up - dt * 6);
           if (isOver) go('roaming', Infinity);
           break;
@@ -495,6 +566,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
     get creatures() { return creatures; },
     get lights() { return lights; },
     get rings() { return rings; },
+    get herFeet() { return herFeet; },
 
     add(kind, at) {
       if (creatures.length >= MOST) return null;
@@ -502,6 +574,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
       // Something that is no spell of hers hits it: a light that came back, or a thing she has thrown.
       creature.struck = (point, life) => {
         if (!creature.isAlive) return;
+        if (creature.guards(point)) { creature.breakShield(life); return; }
         tell('hit', creature, { point, spell: 'thing', strength: life / 25 });
         creature.life = Math.max(0, creature.life - life);
         if (creature.life === 0) creature.go('dead', Infinity);
@@ -529,7 +602,9 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
     // Seconds until something strikes her where she is now, or null
     dangerFor({ feet }) {
       let soonest = Infinity;
-      for (const { kind, state, age, at } of creatures) {
+      for (const { kind, state, age, at, move } of creatures) {
+        const own = move === 'thrust' ? THRUST : CUT;
+        if (kind === 'knight' && state === 'attacking' && at.distanceTo(feet) < 7 && own.strikes > age) soonest = Math.min(soonest, own.strikes - age);
         if (kind === 'wolf' && state === 'attacking' && at.distanceTo(feet) < 14) {
           const left = KINDS.wolf.attack.lasts * STRIKES_AT - age;
           if (left > 0) soonest = Math.min(soonest, left);
@@ -548,6 +623,7 @@ export function createPack({ arena, fight, floorAt, random = Math.random, tell =
 
     update(dt, her) {
       untilNext -= dt;
+      herFeet = her.feet;
       for (const creature of [...creatures]) {
         creature.update(dt, her);
         if (creature.state === 'leaving' && creature.age >= LEAVES) this.remove(creature);
