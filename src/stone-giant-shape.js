@@ -294,6 +294,7 @@ export function hutGeometry() {
     ['#d9c7a2', [4.1, 0.6, 2], [0, 2.95, 0]], ['#d9c7a2', [4.1, 0.55, 1], [0, 3.5, 0]],
     ['#5a3b26', [0.9, 1.7, 0.15], [-0.8, 0.95, -1.62]], ['#ffd98a', [0.8, 0.7, 0.15], [1, 1.5, -1.62]], ['#7a5a3a', [1, 0.12, 0.2], [1, 1.5, -1.65]],
     ['#8d8a80', [0.6, 1.7, 0.6], [1.4, 4, 0.5]],
+    ['#8b8b80', [4.1, 2.4, 3.1], [0, -1.2, 0]], ['#77786f', [3.2, 3, 2.4], [0, -3.6, 0]], // the footing that reaches into the hill
   ];
   return mergeGeometries(boxes.map(([color, size, at, roll = 0]) => {
     const geometry = new THREE.BoxGeometry(...size).rotateX(roll).translate(...at).toNonIndexed();

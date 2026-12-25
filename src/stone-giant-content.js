@@ -1,6 +1,7 @@
 // What stands and lives on the stone field, built by the region kit when she comes near: the hill that breathes, the
 // three red chips and their crawlers, the three stone faces, Marn, and what the hill is after the fight.
 import * as THREE from 'three';
+import { createBosses } from './boss-world.js';
 import { createGroups } from './groups.js';
 import { groundHeight } from './ground.js';
 import { CHIPS, FACES, MARN_AT } from './region-stone-giant.js';
@@ -19,7 +20,14 @@ const FLOWERS = 140;
 export function build(kit) {
   const body = createStoneGiantBody(kit);
   const boss = giantBoss(body.stage);
-  kit.bosses?.add(boss);
+  // Until the game hands every region its `bosses`, the field has its own, which the story saves for it.
+  const bosses = kit.bosses ?? createBosses({
+    scene: { add: kit.add, remove: (object) => object.removeFromParent() }, world: kit.world, effects: kit.effects, combat: kit.combat, scenes: kit.scenes,
+    player: kit.player, camera: kit.camera, forget: kit.forget, say: kit.say, clock: kit.clock, isCalm: kit.isCalm,
+    kept: (id) => kit.quests.boss?.(id), keep: (id, record) => kit.quests.keepBoss?.(id, record),
+  });
+  bosses.add(boss);
+  body.stage.record = () => bosses.record(ID);
   knowCrawlers();
   const groups = createGroups({
     scene: { add: kit.add, remove() {} }, combat: kit.combat, player: kit.player, sites: kit.world.plantSites, structures: kit.world.structures, isTalking: kit.isTalking,
@@ -61,7 +69,7 @@ export function build(kit) {
   }
   flowers.frustumCulled = false;
 
-  const isBeaten = () => Boolean(kit.bosses?.record(ID).beaten);
+  const isBeaten = () => Boolean(bosses.record(ID).beaten);
   const isFound = (event, name) => kit.quests.haveOf(event).includes(name);
   const isNear = (thing) => (feet) => Math.hypot(feet.x - thing.x, feet.z - thing.z) < PICKS + (thing.name.startsWith('face') ? 2 : 0);
   // The hill rises when the story has come so far; before that it only breathes.
@@ -98,7 +106,7 @@ export function build(kit) {
         const angle = Math.random() * 6.28;
         kit.effects.puff({ x: body.home.x + Math.cos(angle) * 16, y: body.home.y + 1, z: body.home.z + Math.sin(angle) * 16 }, 2, 1.5, 2.5);
       }
-      if (waited >= BREATHES && kit.bosses?.start(ID, {})) waited = 0;
+      if (waited >= BREATHES && bosses.start(ID, {})) waited = 0;
     },
     placeOf(event) {
       if (event === 'stone-giant-chip') return chips.find((chip) => !isFound(event, chip.name)) ?? null;

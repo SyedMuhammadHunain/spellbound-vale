@@ -236,7 +236,7 @@ export function createStoneGiantBody(kit) {
     },
     // What boss-world.js asks of the shape of a boss
     shape() {
-      const isShort = (kit.bosses?.record('stone-giant').lost ?? 0) > 0 || isCalm();
+      const isShort = (stage.record?.().lost ?? 0) > 0 || isCalm();
       fight = { b: null, long: isShort ? RISES.again : RISES.long, rising: 0, torn: 0, owed: 0, flung: null, isShown: true, wasInEyes: view.isInEyes, side: Math.atan2(player.feet.x - home.x, player.feet.z - home.z) };
       if (fight.wasInEyes) view.toggle();
       return {
