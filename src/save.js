@@ -15,7 +15,9 @@ function entries(value, check) {
 }
 
 function clean(kept) {
-  const { steps, have, followed, secrets, colors, raja } = isPlain(kept) ? kept : {};
+  const { steps, have, followed, secrets, colors, raja, bosses } = isPlain(kept) ? kept : {};
+  const count = (value, least) => (Number.isInteger(value) && value >= least && value < 1000 ? value : least);
+  const beaten = entries(bosses, (boss) => (isPlain(boss) ? { lost: count(boss.lost, 0), beaten: boss.beaten === true, form: count(boss.form, 1) } : undefined));
   return {
     steps: entries(steps, (step) => (Number.isInteger(step) && step > 0 && step < 1000 ? step : undefined)), // how many steps of a quest are done
     have: entries(have, (list) => (names(list).length > 0 ? names(list) : undefined)), // what has happened, see quests.js
@@ -23,6 +25,7 @@ function clean(kept) {
     secrets: names(secrets),
     colors: entries(colors, (color) => (typeof color === 'string' ? color : undefined)), // chosen for her things
     ...(isPlain(raja) && { raja: { lost: Number.isInteger(raja.lost) && raja.lost > 0 && raja.lost < 1000 ? raja.lost : 0, beaten: raja.beaten === true } }),
+    ...(Object.keys(beaten).length > 0 && { bosses: beaten }), // of the regions, see quests.js
   };
 }
 

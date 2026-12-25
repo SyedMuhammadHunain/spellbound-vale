@@ -1,12 +1,13 @@
 // The quests: their steps, and what is done of them. Only rules; the words are in story.js.
 import { HALL } from './dark-places.js';
 import { BEHIND, FOREST, RING } from './quest-places.js';
+import { REGIONS, STORY_ORDER } from './region-list.js';
 import { CHATS, QUEST_WORDS } from './story.js';
 
 // A step is one of these:
 // talk: to this person, who feels happy or sad about it. near: come to this place. look: this way, for a moment.
-// event: this has happened, count times, each time with another name.
-// after: so many other quests must be done before.
+// event: this has happened, count times, each time with another name. beat: this boss has been beaten.
+// after: so many other quests must be done before. needs: that quest must be done before (the quests of the regions).
 export const QUESTS = {
   hat: { after: 0, steps: [{ talk: 'pim', feels: 'sad' }, { event: 'hat' }, { talk: 'pim', feels: 'happy' }] },
   bread: { after: 0, steps: [{ talk: 'berta', feels: 'sad' }, { talk: 'tomlin', feels: 'sad' }, { event: 'wheel' }, { talk: 'tomlin', feels: 'happy' }, { talk: 'berta', feels: 'happy' }, { talk: 'osk', feels: 'happy' }] },
@@ -15,6 +16,16 @@ export const QUESTS = {
   mountains: { after: 3, steps: [{ talk: 'edwin' }, { look: BEHIND }, { talk: 'edwin' }, { near: FOREST }] },
   dark: { after: 5, steps: [{ talk: 'edwin' }, { talk: 'rolf', feels: 'sad' }, { event: 'flame', count: 3 }, { near: { ...HALL.doors, r: 5 } }, { event: 'raja' }, { talk: 'edwin' }] },
 };
+
+// The quests of the regions, in the order of the story; each needs the one before it that is built. See region-list.js
+const inOrder = (id) => (STORY_ORDER.includes(id) ? STORY_ORDER.indexOf(id) : STORY_ORDER.length);
+let before = 'dark';
+for (const { id, quest } of REGIONS.filter((region) => region.quest).sort((a, b) => inOrder(a.id) - inOrder(b.id))) {
+  QUESTS[id] = { needs: before, steps: quest.steps };
+  before = id;
+}
+const LAST = STORY_ORDER.at(-1); // it opens only when all bosses before it are beaten
+
 const LOOK_TIME = 1.4; // seconds
 const LOOK_SHARP = 0.94; // the cosine of how far beside it she may look
 
@@ -22,6 +33,7 @@ export function createQuests(save) {
   let story = save.read();
   let looked = 0;
   const listeners = [];
+  const forced = new Set(); // opened by name, to try them
   const ids = Object.keys(QUESTS);
   const giverOf = (id) => QUESTS[id].steps[0].talk;
   const doneOf = (id) => Math.min(QUESTS[id].steps.length, story.steps[id] ?? 0);
@@ -31,12 +43,19 @@ export function createQuests(save) {
   function stateOf(id) {
     if (isDone(id)) return 'done';
     if (doneOf(id) > 0) return 'running';
-    return ids.filter(isDone).length >= QUESTS[id].after ? 'open' : 'hidden';
+    return forced.has(id) || mayOpen(id) ? 'open' : 'hidden';
+  }
+  const bossOf = (id) => ({ lost: 0, beaten: false, form: 1, ...story.bosses?.[id] });
+  function mayOpen(id) {
+    const { after, needs } = QUESTS[id];
+    if (!needs) return ids.filter(isDone).length >= after;
+    if (id === LAST) return STORY_ORDER.slice(0, -1).every((boss) => bossOf(boss).beaten);
+    return isDone(needs);
   }
   const isActive = (id) => ['open', 'running'].includes(stateOf(id));
 
   const haveOf = (event) => story.have[event] ?? [];
-  const isFull = (step) => step?.event && haveOf(step.event).length >= (step.count ?? 1);
+  const isFull = (step) => (step?.beat ? bossOf(step.beat).beaten : step?.event && haveOf(step.event).length >= (step.count ?? 1));
 
   function changed(news) {
     save.write(story);
@@ -69,7 +88,7 @@ export function createQuests(save) {
       const id = shown();
       if (!id) return null;
       const step = stepOf(id);
-      const goal = { quest: id, step: doneOf(id), person: step.talk ?? null, event: step.event ?? null, at: step.near ?? null, look: step.look ?? null };
+      const goal = { quest: id, step: doneOf(id), person: step.talk ?? null, event: step.event ?? null, boss: step.beat ?? null, at: step.near ?? null, look: step.look ?? null };
       if (step.count) goal.count = `${haveOf(step.event).length} / ${step.count}`;
       return goal;
     },
@@ -96,6 +115,21 @@ export function createQuests(save) {
     // Something else that has to be kept, see save.js
     keep(name, value) {
       story[name] = value;
+      changed({});
+    },
+    // What is kept of a boss: { lost: fights, beaten, form: that was reached }
+    boss: bossOf,
+    keepBoss(id, record) {
+      story.bosses = { ...story.bosses, [id]: { ...bossOf(id), ...record } };
+      const waiting = ids.find((quest) => stateOf(quest) === 'running' && stepOf(quest).beat === id && isFull(stepOf(quest)));
+      if (waiting) goOn(waiting);
+      else changed({ boss: id });
+    },
+    // Opens a quest by its name, to try it; only until the page is closed.
+    open(id) {
+      if (!ids.includes(id)) return;
+      forced.add(id);
+      story.followed = id;
       changed({});
     },
     // Something of the story has happened. name: which one, when there are several

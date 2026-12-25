@@ -106,3 +106,15 @@ test('with less movement a blast does not shake the picture, and fast flight doe
   for (let i = 0; i < 180; i++) view.update(1 / 60, eyes, 0, 0, { speed: 40 });
   assert.equal(camera.fov, fov);
 });
+
+test('for a giant the camera goes back and up, also from her eyes, and comes again', () => {
+  const camera = new THREE.PerspectiveCamera(70, 1.6);
+  const view = createView(camera, { freeWay: (from, way, far) => far });
+  const eyes = new THREE.Vector3(0, 1.6, 0);
+  const run = (away) => { for (let i = 0; i < 300; i++) view.update(1 / 60, eyes, 0, 0, { away }); return camera.position; };
+  assert.ok(run(0).distanceTo(eyes) < 0.01);
+  const far = run(14);
+  assert.ok(far.z > 16 && far.y > 5, `${far.z} back, ${far.y} up`);
+  assert.ok(view.isGirlVisible && !view.isInEyes);
+  assert.ok(run(0).distanceTo(eyes) < 0.01 && view.isInEyes);
+});

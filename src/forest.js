@@ -1,7 +1,7 @@
 // Where the thousands of trees and stones stand. They sleep until something comes near, see sleepers.js.
 import * as THREE from 'three';
 import { darkGrowthSites, darkTreeSites, inDark, isKept } from './dark-forest.js';
-import { CASTLE, chance, ditchAt, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { CASTLE, chance, ditchAt, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, growAt, isLevelled, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
 import { isKeptClear } from './story-places.js';
 import { BIG, FALL } from './mountains.js';
 import { fieldSites } from './field-things.js';
@@ -169,5 +169,12 @@ export function forestSites() {
   sites.push(...packStones(isClear, isOpen, sites));
   // No stone in a great trunk, and none where the story needs its place
   const isInTheWay = (s) => looks[s.look].isStone && inDark(s.x, s.z) && (isKept(s.x, s.z, 1) || great.some((t) => Math.hypot(t.x - s.x, t.z - s.z) < 2.6));
-  return sites.filter((s) => !isInTheWay(s)).map(finish);
+  return sites.filter((s) => !isInTheWay(s) && isAllowed(s)).map(finish);
+}
+
+// What the regions leave of it: see level, clear and grows in region-list.js
+function isAllowed({ look, x, z }) {
+  if (isLevelled(x, z, 1)) return false;
+  const share = growAt(x, z, looks[look].isStone ? 'stones' : 'trees');
+  return share === 1 || chance(Math.round(x * 7), Math.round(z * 7), 931) < share;
 }

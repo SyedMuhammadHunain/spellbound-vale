@@ -228,5 +228,10 @@ knightForms({ add, addLeft, tube, cloth });
 
 for (const name of Object.keys(forms)) ironed(forms[name].geometry);
 for (const name of ['wolf-shoulder', 'wolf-thigh', 'ghost-mantle-side', 'ghost-mantle-front', 'ghost-sleeve', 'ghost-cuff']) addLeft(name);
+// A form that a region brings, see groups.js
+export function addForm(name, geometry, options) {
+  add(name, geometry, options);
+  return forms[name];
+}
 export const isGlowing = (shape) => shape.startsWith('glow-');
 export const creatureShapes = Object.fromEntries(Object.entries(forms).map(([name, { geometry }]) => [name, () => geometry.clone()]));
