@@ -1,5 +1,6 @@
 // The player's own character: her body, how she walks and flies, and her right arm.
 import * as THREE from 'three';
+import { forgetMatrices, keepMatrices } from './matrix-cache.js';
 import { createPaint } from './paint.js';
 import { addMovements, addSmile, createFace } from './face.js';
 import { paintFace } from './girl-face.js';
@@ -123,7 +124,16 @@ function prepare(root) {
   });
 }
 
+// What the last girl made from this model has hung on it. The game makes one; tests make many from one model.
+function takeOff(root) {
+  forgetMatrices(root);
+  for (const part of root.userData.hung ?? []) part.removeFromParent();
+}
+
 export function createGirl({ scene: root, animations }) {
+  takeOff(root);
+  const bare = new Set();
+  root.traverse((part) => bare.add(part));
   prepare(root);
   root.rotation.order = 'YXZ';
   const bone = Object.fromEntries(root.getObjectByName('root').getObjectsByProperty('isBone', true).map((b) => [b.name, b]));
@@ -706,6 +716,11 @@ export function createGirl({ scene: root, animations }) {
     arm.forEach((part, i) => part.quaternion.slerpQuaternions(hanging[i], rotation.copy(part.quaternion), raised));
     upper.updateMatrixWorld(true);
   }
+
+  root.userData.hung = [];
+  root.traverse((part) => { if (!bare.has(part) && bare.has(part.parent)) root.userData.hung.push(part); });
+  keepMatrices(root);
+  keepMatrices(clothes.group);
 
   return {
     root,

@@ -149,7 +149,9 @@ function pullsOn(point) {
   return pulls.map((p) => ({ bone: p.bone, pull: p.pull / total }));
 }
 
-export function createSkin(color = '#d99a6c') {
+// The same for every hand, and slow to make, so it is made once.
+let shape = null;
+function createShape() {
   const box = new THREE.Box3().setFromPoints(REST).expandByScalar(0.024);
   box.min.y -= ARM_LENGTH;
   const { positions, index } = wrapSurface(toHand, box);
@@ -166,7 +168,12 @@ export function createSkin(color = '#d99a6c') {
   geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pulls, 4));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
+  return geometry;
+}
 
+export function createSkin(color = '#d99a6c') {
+  shape ??= createShape();
+  const geometry = shape.clone();
   const mesh = new THREE.SkinnedMesh(geometry, createPaint({ color }));
   mesh.frustumCulled = false;
   const skeleton = Array.from({ length: BONES.length + 2 }, () => new THREE.Bone());
