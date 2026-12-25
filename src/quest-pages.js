@@ -24,12 +24,14 @@ export function askTwice(act) {
   };
 }
 
-function entry({ id, state, step, count, isShown }) {
+function entry({ id, state, step, count, isShown, again }) {
   if (state === 'hidden') return `<li class="hidden"><i>?</i><div><h3>${STORY.hidden}</h3></div></li>`;
   const { name, about, steps } = QUEST_WORDS[id];
   const goal = `${steps[step]?.goal}${count ? ` (${count})` : ''}`;
   const text = state === 'done' ? about : `<b>${goal}</b>`;
-  const button = isShown ? `<span class="shown">${STORY.shown}</span>` : state === 'done' ? '' : `<button data-follow="${id}" class="follow">${STORY.follow}</button>`;
+  const button = isShown ? `<span class="shown">${STORY.shown}</span>`
+    : again ? `<button data-again class="follow">${STORY.again}</button>`
+      : state === 'done' ? '' : `<button data-follow="${id}" class="follow">${STORY.follow}</button>`;
   return `<li class="${state}"><i>${state === 'done' ? '✓' : '✦'}</i><div><h3>${name}</h3><p>${text}</p></div>${button}</li>`;
 }
 

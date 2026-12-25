@@ -1,13 +1,16 @@
 // Puts the story together for the game: quests, talk, the things in the world, the golden light, the page in the book.
 import * as THREE from 'three';
+import { createDarkStory } from './dark-story.js';
 import { createGuideLight } from './guide-light.js';
 import { groundHeight, waterAt } from './ground.js';
 import { LOOKS, PIMS_HAT } from './people-looks.js';
+import { createPurpleFlamesView } from './purple-flames-view.js';
 import { RING } from './quest-places.js';
 import { askTwice } from './quest-pages.js';
 import { createQuestThings } from './quest-things.js';
 import { createQuestThingsView } from './quest-things-view.js';
 import { createQuests, QUESTS } from './quests.js';
+import { createRolf } from './rolf.js';
 import { createSave } from './save.js';
 import { createSecrets } from './secrets.js';
 import { createSecretsView } from './secrets-view.js';
@@ -15,8 +18,11 @@ import { QUEST_WORDS, SECRET_WORDS, STORY } from './story.js';
 import { createStoryView } from './story-view.js';
 import { createTalk } from './talk.js';
 import { waveHeight } from './waves.js';
+import { createWhiteDeer, createWhiteDeerView } from './white-deer.js';
 
-export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock }) {
+// meet, isFighting: see combat.js. isFrozenAt: see spells.js. lanterns: see sky-lanterns.js
+// openGate(isAtOnce), closeGate(): of the castle. fightRaja(): starts the fight with him once more
+export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {} }) {
   const quests = createQuests(createSave(store));
   const things = createQuestThings({
     sites: world.buildingSites, haveOf: quests.haveOf,
@@ -32,6 +38,11 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     view.tell(STORY.secret, SECRET_WORDS[id].text);
   });
   const secretsView = createSecretsView(scene, secrets, effects);
+  const dark = createDarkStory({ quests, say, meet, isFighting, isFrozenAt, openGate, closeGate, lanterns });
+  const flamesView = createPurpleFlamesView(scene, dark.flames, effects, dark.isOut);
+  const rolf = createRolf({ quests, people, tree: world.buildingSites.find(({ kind }) => kind === 'hollowTree') });
+  const deer = createWhiteDeer({ onArrive: () => quests.happened('glade') });
+  const deerView = createWhiteDeerView(scene, deer, effects);
   const light = createGuideLight(scene);
   const view = createStoryView();
   const isNight = () => day.look.stars > 0.35;
@@ -54,7 +65,7 @@ export function createStory({ scene, store, world, people, player, day, camera, 
   const spot = new THREE.Vector3();
   function goalPlace(goal) {
     if (!goal || talk.shown) return null;
-    const at = goal.person ? people.by[goal.person] : goal.event === 'ring' ? RING : goal.event ? things.placeOf(goal.event, player.feet) : goal.at;
+    const at = goal.person ? people.by[goal.person] : goal.event === 'ring' ? RING : goal.event ? dark.placeOf(goal.event, player.feet) ?? things.placeOf(goal.event, player.feet) : goal.at;
     return at && spot.set(at.x, at.y ?? groundHeight(at.x, at.z), at.z);
   }
 
@@ -68,7 +79,7 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     book.write('quests', {
       quests: Object.keys(QUESTS).map((id) => {
         const step = quests.stepOf(id);
-        return { id, state: quests.stateOf(id), step: quests.doneOf(id), isShown: shown?.quest === id, count: step?.count && `${quests.haveOf(step.event).length} / ${step.count}` };
+        return { id, state: quests.stateOf(id), step: quests.doneOf(id), isShown: shown?.quest === id, again: id === 'dark' && quests.haveOf('raja').length > 0, count: step?.count && `${quests.haveOf(step.event).length} / ${step.count}` };
       }),
       secrets: quests.story.secrets,
       light: quests.story.colors.light ?? null,
@@ -85,6 +96,10 @@ export function createStory({ scene, store, world, people, player, day, camera, 
       quests.wear('light', color.dataset.light);
       write();
     }
+    if (target.closest('[data-again]')) {
+      play(); // the book closes and the game goes on
+      fightRaja();
+    }
     const restart = target.closest('#restart');
     if (!restart) return;
     const said = ask.press(clock());
@@ -93,10 +108,25 @@ export function createStory({ scene, store, world, people, player, day, camera, 
   });
   write();
 
-  quests.listen(({ quest, isDone }) => { if (isDone) view.tell(QUEST_WORDS[quest].name, STORY.done); });
+  quests.listen(({ quest, isDone }) => {
+    if (isDone) view.tell(QUEST_WORDS[quest].name, STORY.done);
+  });
 
   return {
     quests, talk, things, write, light,
+    flames: dark.flames,
+    flame: dark.flame, // for the key E
+    get quiet() { return dark.quiet; }, // where she stands up again in the forest
+    deer,
+    // A fireball or lightning bursts, and she casts: the flames answer, and the white deer is afraid.
+    blast(point, radius) {
+      dark.flames.blast(point, radius);
+      deer.scare(point, radius);
+    },
+    cast(spell) {
+      dark.flames.cast(spell, camera.position, camera.getWorldDirection(way));
+      deer.scare(player.feet, 6);
+    },
     // The colour she has chosen for the light of her wand, or nothing
     get wandLight() { return quests.story.colors.light || null; },
     update(dt, isPlaying) {
@@ -106,11 +136,16 @@ export function createStory({ scene, store, world, people, player, day, camera, 
         talk.update(dt, feet);
         things.update(dt, { feet, storm: world.wind.storm, isNight: isNight() });
         secrets.update(feet);
+        deer.update(dt, { feet, speed: Math.hypot(player.velocity.x, player.velocity.z) });
+        dark.update(dt, { feet, storm: world.wind.storm, isNight: isNight() });
         const goal = quests.goal();
         view.update(dt, talk, goal);
         light.update(dt, settings.get('guide') ? goalPlace(goal) : null, camera.position, day.look.stars);
       }
+      rolf.update(isPlaying ? dt : 0, { feet, isFighting: isFighting() });
+      flamesView.update(dt, camera.position, { night: day.look.stars, isCalm: settings.get('calm') });
       secretsView.update(dt, camera.position);
+      deerView.update(isPlaying ? dt : 0, camera.position, day.look.stars);
       dressPim();
       thingsView.update(dt, camera.position, day.look.stars, (x, z) => {
         const water = waterAt(x, z);

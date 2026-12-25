@@ -14,15 +14,16 @@ import { villageSites } from '../src/villages.js';
 import { canalSites } from '../src/canal.js';
 import { fieldSites } from '../src/field-things.js';
 import { forestSites } from '../src/forest.js';
+import { CASTLE, GLADE } from '../src/dark-places.js';
 
 const ids = Object.keys(SECRETS);
 const sites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...iceCaveSites()];
 
-test('ten secrets, each with its own words and its own drawing', () => {
-  assert.equal(ids.length, 10);
+test('twelve secrets, each with its own words and its own drawing', () => {
+  assert.equal(ids.length, 12);
   assert.deepEqual(ids.toSorted(), Object.keys(SECRET_WORDS).toSorted());
   const drawings = new Set(ids.map(secretDrawing));
-  assert.equal(drawings.size, 10);
+  assert.equal(drawings.size, 12);
   for (const id of ids) {
     const { name, clue, text } = SECRET_WORDS[id];
     for (const words of [name, clue, text]) assert.ok(words.length > 3 && words.length < 100, id);
@@ -100,4 +101,21 @@ test('the book shows found drawings, only a clue for the others, and the colours
   const all = questPages({ secrets: ids, light: SECRETS[wins[0]].light })[1];
   for (const id of wins) assert.ok(all.includes(`data-light="${SECRETS[id].light}"`), id);
   assert.doesNotMatch(questPages({ secrets: [] })[1], /data-light/);
+});
+
+test('the page of the glade is not there before the white deer has led to it', () => {
+  const quests = createQuests(createSave(null));
+  const found = [];
+  const secrets = createSecrets(quests, (id) => found.push(id));
+  const { x, y, z } = SECRETS.glade;
+  assert.ok(Math.hypot(x - GLADE.x, z - GLADE.z) < GLADE.r);
+  secrets.update({ x, y: y - 1, z });
+  assert.deepEqual([found, secrets.isHidden('glade')], [[], true]);
+  quests.happened('glade');
+  secrets.update({ x, y: y - 1, z });
+  assert.deepEqual(found, ['glade']);
+});
+
+test('the page of the broken tower lies within the castle', () => {
+  assert.ok(Math.hypot(SECRETS.tower.x - CASTLE.x, SECRETS.tower.z - CASTLE.z) < CASTLE.r);
 });

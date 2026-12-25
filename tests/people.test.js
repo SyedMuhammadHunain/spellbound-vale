@@ -55,9 +55,9 @@ function wallAt(x, z) {
 test('about twenty people, each with a name, a look and a life of their own', () => {
   const ids = Object.keys(LIVES);
   assert.ok(ids.length >= 18 && ids.length <= 24);
-  assert.deepEqual(ids.toSorted(), Object.keys(PEOPLE_NAMES).toSorted());
-  assert.deepEqual(ids.toSorted(), Object.keys(LOOKS).toSorted());
-  assert.equal(new Set(Object.values(LOOKS).map((look) => JSON.stringify([look.colors, look.hair, look.hat?.[0], look.tool]))).size, ids.length);
+  assert.deepEqual(ids.toSorted(), Object.keys(PEOPLE_NAMES).filter((id) => id !== 'rolf').toSorted());
+  assert.deepEqual([...ids, 'rolf'].toSorted(), Object.keys(LOOKS).toSorted()); // Rolf lives nowhere, see rolf.js
+  assert.equal(new Set(Object.values(LOOKS).map((look) => JSON.stringify([look.colors, look.hair, look.hat?.[0], look.tool]))).size, ids.length + 1);
 });
 
 test('every place of work and every door can be reached, and none is in a wall or in water', () => {

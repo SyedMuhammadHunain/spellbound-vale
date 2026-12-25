@@ -23,6 +23,7 @@ import { createFoliage, loadPictures } from './foliage.js';
 import { forestSites, growthSites, plantedTree } from './forest.js';
 import { createForestView } from './forest-view.js';
 import { gardenSites, orchardTrees } from './house-gardens.js';
+import { hollowSites } from './hollow-tree.js';
 import { iceCaveSites } from './ice-cave.js';
 import { createHouseLife } from './house-life.js';
 import { updateMotion } from './motion.js';
@@ -80,7 +81,7 @@ export function createWorld(scene, look) {
   let onMown = () => {};
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
-  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites(), ...castleSites()];
+  const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites(), ...castleSites(), ...hollowSites()];
   const darkGrowth = growthSites(plantSites);
   const sleepers = createSleepers(structures, [...plantSites, ...darkGrowth, ...buildingSites], { onSleep: (structure) => forget(structure) });
   const pieceMaterials = createFoliage(pictures, wind, false, windows);

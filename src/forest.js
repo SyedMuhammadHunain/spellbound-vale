@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { darkGrowthSites, darkTreeSites, inDark, isKept } from './dark-forest.js';
 import { CASTLE, chance, ditchAt, groundHeight, HOUSES, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, TREES, VILLAGES, WALK_RADIUS } from './ground.js';
+import { isKeptClear } from './story-places.js';
 import { BIG, FALL } from './mountains.js';
 import { fieldSites } from './field-things.js';
 import { fieldAt } from './fields.js';
@@ -91,6 +92,7 @@ function isClear(x, z, room) {
   if ([...FRUIT_TREES, ...TOWN_TREES].some(([, tx, tz]) => Math.hypot(tx - x, tz - z) < 5 + room)) return false;
   if (TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 4 + room)) return false;
   if (pathDistance(x, z) < 2.6 + room) return false;
+  if (isKeptClear(x, z, room)) return false;
   if (fieldAt(x, z)?.inside > -1.8 - room) return false;
   if (Math.hypot(x - BIG.x, z - BIG.z) < 9) return false; // the view from the top
   const water = riverAt(x, z);

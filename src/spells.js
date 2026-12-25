@@ -450,6 +450,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     get ball() { return purpleBall.ball; },
     get hole() { return blackHole.hole; },
     get dragons() { return blackFlame.dragons; },
+    isFrozenAt: (point) => ice.isFrozenAt(point),
     letGo: purpleBall.letGo, // the ball flies off at once
     // A piece of ice bursts, see updateStructures in debris.js.
     shatter: (piece) => effects.shatter(piece.position, piece.radius),

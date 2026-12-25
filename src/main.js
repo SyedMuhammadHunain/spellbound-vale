@@ -211,6 +211,7 @@ const caster = createCaster({
     lastCast = pause.now();
     girl?.reactions.cast(spell);
     player.hand.castMotion(spell);
+    story.cast(spell);
     if (spell !== 'telekinesis' || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
     people.wonder(magicHand.fingertip.position);
     livingSky.answer(player.yaw);
@@ -238,6 +239,7 @@ const slasher = createSlasher((from, to) => {
   }
   lastCast = now;
   girl?.reactions.cast('slash');
+  story.cast('slash');
   const inWorld = ({ x, y }) => new THREE.Vector3(x, y, 0.5).unproject(camera);
   player.hand.castMotion('release');
   livingSky.answer(player.yaw);
@@ -280,7 +282,8 @@ const menu = createMenu($('#menu'), (spell) => {
 }, hasSpell);
 book.write('spells', { has: hasSpell });
 
-const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime });
+const story = createStory({ scene, store: localStorageOrNone(), world, people, player, day, camera, effects, settings, book, say: (text, seconds) => hint.say(text, seconds), dress: (id, look) => crowd && (crowd.dress(id, look), true), clock: realTime,
+  meet: (fight) => combat.meet(fight), play: resume, isFighting: () => combat.fight.isOn, isFrozenAt: (point) => spells.isFrozenAt(point), lanterns: livingSky.lanterns });
 
 const hint = createHint();
 const dizzyStars = createDizzyStars(scene);
@@ -306,7 +309,7 @@ const combat = createCombat({
 });
 
 // What the key E works on. Each has isNear(feet), use(), and words for the line at the bottom; the first that is near answers.
-const things = [story.talk, combat.stone];
+const things = [story.talk, combat.stone, story.flame];
 const nearThing = () => (player.isUp ? things.find((thing) => thing.isNear(player.feet)) : null);
 const useNear = () => nearThing()?.use();
 function updateHint(now, seesHand) {
@@ -335,13 +338,18 @@ let mustDraw = true; // while the world stands still, a new picture is only draw
 addEventListener('resize', resize);
 resize();
 
+// From the book into the game, the way that was chosen last
+function resume() {
+  $(pause.isOpen ? '#go-on' : settings.get('camera') ? '#with-camera' : '#without-camera').click();
+}
+
 addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && !event.repeat) pause.escape();
   if (!pause.isPlaying || pause.isOpen) {
     // On a button, Enter presses that button; else the way to play that was chosen last
     if (event.code === 'Enter' && [document.body, $('#start')].includes(document.activeElement)) {
       event.preventDefault();
-      $(pause.isOpen ? '#go-on' : settings.get('camera') ? '#with-camera' : '#without-camera').click();
+      resume();
     }
     return;
   }
@@ -520,6 +528,7 @@ function onBlast(point, radius, force) {
   wells.hit(point, radius);
   townLife.hit(point, radius);
   story.things.magic(point, radius);
+  story.blast(point, radius);
   world.houseLife.hit(point, radius);
   people.scare(point, radius);
   world.waterfall.hit(point, radius);
