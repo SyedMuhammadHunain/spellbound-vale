@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BIG } from '../src/mountains.js';
-import { CASTLE, groundHeight, HOUSES, pondAt, PONDS, regionAt, regionName, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
+import { ditchAt, CASTLE, groundHeight, HOUSES, pondAt, PONDS, regionAt, regionName, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 
 const EYES = 1.75;
 const RUN_SPEED = 11;
@@ -42,7 +42,7 @@ test('there are high hills, and all of them can be walked up; only the big mount
     if (Math.hypot(x - BIG.x, z - BIG.z) < BIG.r) continue;
     const height = groundHeight(x, z);
     highest = Math.max(highest, height);
-    if (pondAt(x, z)) continue;
+    if (pondAt(x, z) || ditchAt(x, z) + ditchAt(x + 1, z) + ditchAt(x, z + 1) > 0) continue; // the ditch of the castle has steep sides on purpose
     const slope = Math.hypot(groundHeight(x + 1, z) - height, groundHeight(x, z + 1) - height);
     assert.ok(slope < 1, `too steep at ${x}, ${z}: ${slope}`);
   }
@@ -85,6 +85,9 @@ test('the game begins on open meadow between the buildings', () => {
 
 test('the black castle stands on level ground', () => {
   const heights = [];
-  for (let angle = 0; angle < 6.28; angle += 0.3) for (const r of [0, 12, 24, CASTLE.r - 1]) heights.push(groundHeight(CASTLE.x + Math.cos(angle) * r, CASTLE.z + Math.sin(angle) * r));
+  for (let angle = 0; angle < 6.28; angle += 0.3) for (const r of [0, 12, 24, CASTLE.r - 1]) {
+    const [x, z] = [CASTLE.x + Math.cos(angle) * r, CASTLE.z + Math.sin(angle) * r];
+    if (ditchAt(x, z) === 0) heights.push(groundHeight(x, z));
+  }
   assert.ok(Math.max(...heights) - Math.min(...heights) < 0.01);
 });

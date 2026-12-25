@@ -4,7 +4,7 @@ import { BUSH_NAMES, bushesAt, bushKindAt, cloverAt, earsAt, fernsAt, fineAt, FL
 import { pathAt } from './paths.js';
 import { ringAt } from './ring-place.js';
 import { bigAt, edgeAt } from './mountains.js';
-import { chance, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight } from './ground.js';
+import { castleAt, chance, ditchAt, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
 export const TILE = 64; // cells
@@ -14,7 +14,7 @@ export const MAP_SIZE = CELLS + 1; // points along each side of the maps
 
 const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
-  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', moss: '#6d9a62', gravel: '#c3bda6', high: '#5f9a4c', woods: '#3f7f4a', rock: '#8597b4', shade: '#566c95', top: '#eef3fa',
+  deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', moss: '#6d9a62', gravel: '#c3bda6', high: '#5f9a4c', woods: '#3f7f4a', rock: '#8597b4', slate: '#565c78', pit: '#2c2b44', shade: '#566c95', top: '#eef3fa',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
 
 // Green feet, bluish rock with darker folds, snow on the highest tops
@@ -38,6 +38,8 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
     const steep = Math.hypot(groundHeight(x + 1, z) - height, groundHeight(x, z + 1) - height);
     color.lerp(noise(x / 5, z / 5, 72) > 0.1 ? COLORS.rock : COLORS.shade, smooth((steep - 1.15) / 0.5)); // cliffs
   }
+  color.lerp(COLORS.slate, castleAt(x, z) * (0.85 + 0.15 * noise(x / 6, z / 6, 87)));
+  color.lerp(COLORS.pit, ditchAt(x, z));
   color.lerp(COLORS.moss, ringAt(x, z) * (0.55 + 0.4 * noise(x / 5, z / 5, 86)));
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   const river = riverAt(x, z);
