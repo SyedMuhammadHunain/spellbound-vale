@@ -96,7 +96,7 @@ export function isSafe({ site, part }) {
 
 // sites: all trees and buildings. foods: lists of what lies on the ground, see lying.js.
 export function createParrots(sites, ...foods) {
-  const places = sites.filter((site) => (site.look ? !looks[site.look].isStone && !NO_PERCH.includes(site.look) : site.isBuilding && !site.isOnWater));
+  const places = sites.filter((site) => (site.look ? !looks[site.look].isStone && !NO_PERCH.includes(site.look) : site.isBuilding && !site.isOnWater && !site.isDark));
   const flocks = FLOCKS.map(([kind, size]) => ({
     kind, isFlying: false, isNew: true, time: 0, circleFor: 0, turnsLeft: false, middle: new THREE.Vector3(), circle: new THREE.Vector3(), stayFor: 0,
     besideFor: 0, side: 1, daresIn: Math.random() * 10, isHuddled: false,
