@@ -407,6 +407,7 @@ export function createPieceRenderer(scene, materials) {
       for (const structure of structures) {
         const isTree = structure.kind === 'tree';
         for (const piece of structure.pieces) {
+          if (piece.worn) continue; // drawn with the body that wears it, see raja-shape.js
           if (!piece.changed && !((isTree || piece.waves) && piece.state === 'solid')) continue;
           const isNew = piece.index === undefined;
           piece.index ??= takePlace(piece.shape);

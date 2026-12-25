@@ -87,3 +87,19 @@ at 15 moments a second; a file format of the game's own.
 
 Creative Commons Zero 1.0 (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
+
+
+raja.bin
+--------
+
+The body of the Demon Raja and his movements, from two free packs by Quaternius (https://quaternius.com):
+
+- Universal Base Characters [Standard]: the male body, brows, eyes and the short beard
+- Universal Animation Library [Standard]: standing, walking, the sword, sitting, rising, being hit, spells, falling
+
+Changed for this game: hands and feet left out; fingers joined to the hands; the pictures left out, the
+colours are the game's own; 13 movements at 20 moments a second; a file format of the game's own.
+Armour, horns, crown, cloak, sword and wings are made by the game itself.
+
+Creative Commons Zero 1.0 (CC0)
+https://creativecommons.org/publicdomain/zero/1.0/

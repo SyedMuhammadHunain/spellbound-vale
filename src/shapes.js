@@ -211,6 +211,9 @@ const plain = {
   frond: () => branchesGeometry(FRONDS, 0.12, [[0.02, 0.3, 1], [0.24, 0, 0.6], [0.42, 0.25, 0.25], [0.5, 0.8, 0]]), // first up, then down
 };
 
+// A shape that somebody makes while the game runs, as the armour of the Raja, see raja-shape.js
+export const addShape = (name, make) => { plain[name] = make; };
+
 // Which material of foliage.js a shape needs
 export const materialOf = (shape) => ({ leaves: 'leaves', fir: 'fir', frond: 'fir', pane: 'pane', room: 'pane' }[shape] ?? (isGlowing(shape) ? 'glow' : 'solid'));
 
