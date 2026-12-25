@@ -1,6 +1,7 @@
 // Draws the people around her: the nearest with every fold, further ones simply, and nobody who is far away or at home.
 import { createLookedPerson, createPerson } from './people-view.js';
 import { createFacePicture } from './people-faces.js';
+import { LOOKS } from './people-looks.js';
 
 export const MOST_NEAR = 12;
 const NEAR = 42; // metres
@@ -36,8 +37,18 @@ export function createCrowd(scene, file, people) {
       for (const mesh of old.root.children) mesh.geometry?.dispose();
     },
 
+    // Somebody who has gone, see people.js
+    drop(id) {
+      const old = drawn[id];
+      if (!old) return;
+      scene.remove(old.root);
+      for (const mesh of old.root.children) mesh.geometry?.dispose();
+      delete drawn[id];
+      delete waits[id];
+    },
+
     draw(dt, eyes) {
-      const shown = choose(people.list, eyes);
+      const shown = choose(people.list.filter(({ id }) => drawn[id] || LOOKS[id]), eyes); // some are drawn by others
       for (const id of Object.keys(drawn)) if (!shown.has(id)) drawn[id].root.visible = false;
       let isBuilt = false;
       for (const [id, detail] of shown) {
