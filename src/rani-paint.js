@@ -123,8 +123,29 @@ const VERTEX = `
 
 // Her face, painted on the standing head: x to the sides, y up. The mouth lies at y 1.601, the eyes at 1.656.
 const FACE = `
+  // Her hands (at rest they point to the sides, palm down): creases at the joints, shade between the fingers,
+  // dark nails, a lined palm and a line of gold, so that a hand in the sky is never one flat red
+  vec3 handAt(vec3 p, vec3 n, vec3 view) {
+    float ax = abs(p.x);
+    float across = p.z;
+    float crease = max(smoothstep(0.0035, 0.0006, abs(ax - 0.729)), smoothstep(0.003, 0.0005, abs(ax - 0.763)));
+    float between = smoothstep(0.0045, 0.0008, min(min(abs(across + 0.030), abs(across + 0.054)), abs(across + 0.076))) * smoothstep(0.69, 0.73, ax);
+    float palm = smoothstep(1.415, 1.4, p.y) * smoothstep(0.73, 0.71, ax);
+    float lines = smoothstep(0.0022, 0.0004, abs(across + 0.03 + 0.5 * (ax - 0.68) + 0.006 * sin(ax * 90.0)));
+    lines = max(lines, smoothstep(0.0022, 0.0004, abs(across + 0.056 - 0.3 * (ax - 0.68))));
+    lines = max(lines, smoothstep(0.002, 0.0004, abs(ax - 0.668 - 0.25 * (across + 0.05)))) * palm;
+    float nail = smoothstep(0.783, 0.787, ax);
+    float dark = clamp(crease * 0.85 + between * 0.75 + lines * 0.8, 0.0, 1.0);
+    vec3 base = mix(vec3(0.6, 0.07, 0.13), vec3(0.2, 0.0, 0.08), dark);
+    base = mix(base, vec3(0.08, 0.0, 0.05), nail);
+    vec3 color = lit(base, base * 0.3, n, view, 0.6);
+    color *= mix(0.45, 1.0, smoothstep(0.0, 0.85, abs(dot(n, view)))); // round: dark towards its edges
+    float gold = smoothstep(0.0016, 0.0003, abs(across + 0.044 - 0.25 * (ax - 0.69))) * smoothstep(0.64, 0.66, ax) * smoothstep(0.725, 0.69, ax);
+    return min(color, vec3(0.92)) * (1.0 - dark * 0.3) + vec3(1.0, 0.6, 0.2) * gold * 0.6;
+  }
   vec3 skinAt(vec3 p, vec3 n, vec3 view) {
     float ax = abs(p.x);
+    if (ax > 0.62) return handAt(p, n, view);
     vec3 base = vec3(0.7, 0.1, 0.15);
     vec3 shade = vec3(0.34, 0.022, 0.12);
     float front = smoothstep(0.03, 0.065, p.z);
@@ -154,7 +175,8 @@ const FACE = `
     shade = mix(shade, vec3(0.06, 0.0, 0.035), line);
     // two fine lines of gold run down from the eyes: the mark of a queen
     float run = clamp((1.64 - p.y) / 0.045, 0.0, 1.0);
-    float gold = smoothstep(0.0011 * (1.0 - run), 0.0001, abs(ax - 0.035 - 0.012 * run * run)) * step(0.001, run) * step(run, 0.999) * front;
+    // (they end high on the cheek; the first edge of smoothstep stays above the second, or the line runs over all her chin)
+    float gold = smoothstep(0.0012 * (1.0 - run) + 0.0002, 0.0001, abs(ax - 0.035 - 0.012 * run * run)) * step(0.001, run) * step(run, 0.62) * front;
     // the lips: clean and full, a bow above, a gloss on the lower one
     float t = clamp(p.x / 0.0205, -1.0, 1.0);
     float round1 = 1.0 - t * t;
@@ -164,20 +186,30 @@ const FACE = `
     float inLip = min(top - p.y, p.y - bottom);
     float lips = smoothstep(-0.0003, 0.0004, inLip) * step(ax, 0.0205) * step(0.07, p.z);
     if (lips > 0.0) {
-      vec3 lip = p.y > mouth ? vec3(0.45, 0.0, 0.17) : vec3(0.62, 0.015, 0.22);
-      lip += vec3(0.38, 0.32, 0.36) * smoothstep(1.0, 0.25, length(vec2((abs(p.x - 0.002)) / 0.008, (p.y - 1.5945) / 0.0022)));
+      vec3 lip = p.y > mouth ? vec3(0.14, 0.0, 0.09) : vec3(0.24, 0.0, 0.13); // dark wine, read from far
+      lip += vec3(0.22, 0.14, 0.24) * smoothstep(1.0, 0.25, length(vec2((abs(p.x - 0.002)) / 0.008, (p.y - 1.5945) / 0.0022)));
       lip = mix(lip, vec3(0.2, 0.0, 0.08), smoothstep(0.0009, 0.0001, abs(p.y - mouth)));
       base = mix(base, lip, lips);
       shade = mix(shade, lip * 0.6, lips);
     }
     // a light edge above the upper lip
     base = mix(base, vec3(1.0, 0.36, 0.3), smoothstep(0.0012, 0.0, abs(p.y - top - 0.0012)) * step(ax, 0.012) * step(0.07, p.z) * 0.6);
+    // form: hollows under the cheek bones, the crease of the lids, the sides of the nose, under lip and jaw
+    float hollow = smoothstep(1.0, 0.0, length(vec2((ax - 0.047) / 0.02, (p.y - 1.611 - (ax - 0.047) * 0.55) / 0.011)));
+    float crease = smoothstep(0.0026, 0.0002, abs(p.y - 1.6665 - 0.0035 * (1.0 - pow(clamp((ax - 0.035) / 0.02, -1.0, 1.0), 2.0)))) * smoothstep(0.022, 0.012, abs(ax - 0.035));
+    float side = smoothstep(0.005, 0.0, abs(ax - 0.011)) * smoothstep(1.622, 1.636, p.y) * smoothstep(1.674, 1.656, p.y);
+    float under = smoothstep(1.0, 0.0, length(vec2(p.x / 0.015, (p.y - 1.5835) / 0.0045)));
+    float jaw = smoothstep(1.592, 1.565, p.y - ax * 0.35);
+    float form = clamp(hollow * 0.8 + crease * 0.7 + side * 0.55 + under * 0.5 + jaw * 0.6, 0.0, 1.0) * front * (1.0 - lips);
+    base = mix(base, vec3(0.3, 0.012, 0.1), form);
+    shade = mix(shade, vec3(0.13, 0.0, 0.07), form);
     // the face is lit as a smooth oval, so that no dark patches lie on it
     vec3 oval = normalize(vec3(p.x / 0.0058, (p.y - 1.655) / 0.0095, (p.z + 0.01) / 0.0062));
-    vec3 soft = normalize(mix(n, normalize(headTurn * oval), 0.72 * front));
+    vec3 soft = normalize(mix(n, normalize(headTurn * oval), 0.62 * front));
     vec3 color = lit(base, shade, soft, view, 0.5);
-    color += base * 0.14 * front; // a fill, so that she is read in any light
-    color = min(color, vec3(1.0));
+    color = mix(color, base, lips * 0.75); // the light never washes her mouth out
+    color += base * 0.09 * front; // a fill, so that she is read in any light
+    color = min(color, vec3(1.0)) * (1.0 - form * 0.28);
     color += vec3(1.0, 0.62, 0.22) * gold * (0.55 + 0.2 * sin(raniClock * 1.3 + p.y * 120.0));
     return color;
   }`;

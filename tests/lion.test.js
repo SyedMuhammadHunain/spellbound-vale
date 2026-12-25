@@ -147,7 +147,7 @@ test('every state of each has a movement that is in beast.bin', () => {
   const long = bytes.readUInt32LE(0);
   const clips = JSON.parse(bytes.subarray(4, 4 + long).toString()).clips.map((clip) => clip.name);
   for (const boss of FIGHTS) {
-    const who = boss.id;
+    const who = boss === ODRAN ? 'odran' : boss.id;
     for (const state of ['waiting', 'roaming', 'announcing', 'attacking', 'open', 'stunned', 'frozen', 'calm', 'changing', 'dead']) {
       for (const attack of Object.keys(boss.attacks)) {
         const act = actOf(who, { state, attack, share: 0.5, age: 1, data: {}, form: 1, velocity: v() });

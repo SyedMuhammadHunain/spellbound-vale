@@ -31,7 +31,7 @@ function entry({ id, state, step, count, isShown, again }) {
   const goal = `${steps[step]?.goal}${count ? ` (${count})` : ''}`;
   const text = state === 'done' ? about : `<b>${goal}</b>`;
   const button = isShown ? `<span class="shown">${STORY.shown}</span>`
-    : again ? `<button data-again class="follow">${STORY.again}</button>`
+    : again ? `<button data-again="${id}" class="follow">${QUEST_WORDS[id].again ?? STORY.again}</button>`
       : state === 'done' ? '' : `<button data-follow="${id}" class="follow">${STORY.follow}</button>`;
   return `<li class="${state}"><i>${state === 'done' ? '✓' : '✦'}</i><div><h3>${name}</h3><p>${text}</p></div>${button}</li>`;
 }
@@ -57,9 +57,12 @@ function known(quests) {
 
 // now: { quests: [{ id, state, step, count, isShown }], secrets: ids that are found, light }
 const unknown = Object.keys(QUEST_WORDS).map((id) => ({ id, state: 'hidden' }));
-export function questPages({ quests = unknown, secrets = [], light = null } = {}) {
+const gift = ({ name, about }) => `<li><i>✦</i><div><h3>${name}</h3><p>${about}</p></div></li>`;
+const giftList = (gifts) => (gifts.length ? `<h3>${STORY.gifts}</h3><ul class="quests">${gifts.map(gift).join('')}</ul>` : '');
+
+export function questPages({ quests = unknown, secrets = [], light = null, gifts = [] } = {}) {
   return [
     `<h2>${STORY.page}</h2>${flourish()}<ul class="quests">${known(quests).map(entry).join('')}</ul>`,
-    `<h3>${STORY.secrets} <small>${secrets.length} / ${Object.keys(SECRETS).length}</small></h3><div class="secrets">${Object.keys(SECRETS).map((id) => page(id, secrets.includes(id))).join('')}</div>${lights(secrets, light)}<p class="kept">${STORY.kept}</p><button id="restart" class="written">${STORY.restart}</button>`,
+    `<h3>${STORY.secrets} <small>${secrets.length} / ${Object.keys(SECRETS).length}</small></h3><div class="secrets">${Object.keys(SECRETS).map((id) => page(id, secrets.includes(id))).join('')}</div>${lights(secrets, light)}${giftList(gifts)}<p class="kept">${STORY.kept}</p><button id="restart" class="written">${STORY.restart}</button>`,
   ];
 }

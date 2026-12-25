@@ -321,6 +321,8 @@ export function createRaniShape(scene, file) {
   }
   const rootPlace = (bone, out) => root.worldToLocal(out.setFromMatrixPosition(bone.matrixWorld));
 
+  const SPREAD = { index: 1, middle: 0.2, ring: -0.55, pinky: -1.35 };
+
   // The arm from the shoulder, so that the wrist comes to target (in the space of the root)
   const [shoulder, elbow, way, pole, ahead, back] = [V(), V(), V(), V(), V(), V()];
   function reach(s, L, target, fingers, palmUp, curl) {
@@ -344,6 +346,7 @@ export function createRaniShape(scene, file) {
     aim(hand, V(s, 0, 0), V(0, 1, 0), fingers, palmUp);
     for (const finger of ['index', 'middle', 'ring', 'pinky']) {
       for (const [joint, share] of [['01', 0.55], ['02', 1]]) by[`${finger}_${joint}_${L}`].rotation.set(0, 0, -s * curl * share * (finger === 'pinky' ? 1.25 : 1));
+      by[`${finger}_01_${L}`].rotation.y = -s * SPREAD[finger] * clamp(0.36 - curl, 0, 0.32); // an open hand spreads
     }
     by[`thumb_01_${L}`].rotation.set(curl * 0.3, s * curl * 0.2, -s * curl * 0.35);
     by[`thumb_02_${L}`].rotation.set(0, 0, -s * curl * 0.5);
@@ -377,6 +380,8 @@ export function createRaniShape(scene, file) {
       if (!hand.isPlaced) hand.at.copy(want);
       hand.isPlaced = true;
       hand.at.lerp(want, 1 - Math.exp(-dt * (asked?.fast ?? 3)));
+      hand.grow = THREE.MathUtils.lerp(hand.grow ?? 1, asked?.grow ?? 1, 1 - Math.exp(-dt * 3)); // larger when it falls on her
+      by[`hand_${hand.L}`].scale.setScalar(hand.grow);
       hand.curl += ((asked?.curl ?? (pose.shield ? 0.15 : 0.38)) - hand.curl) * (1 - Math.exp(-dt * 4));
       reach(hand.s, hand.L, hand.at, hand.fingers, hand.up, hand.curl);
     }

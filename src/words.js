@@ -49,6 +49,7 @@ export const FIGHT = {
   left: 'They go back to sleep.',
   busy: 'Not now. First come out of this fight.',
   fallen: 'You stand up again in a moment',
+  noFly: 'You cannot fly in here.',
 };
 
 export const RAJA = {

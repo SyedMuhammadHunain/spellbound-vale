@@ -2,27 +2,68 @@
 // See region-loader.js for what a region's content is given and gives back.
 import * as THREE from 'three';
 import { createDragonSky } from './dragon-sky.js';
+import { createDragonStory } from './dragon-story.js';
+import { BOSS } from './dragons-boss.js';
 import { createLair } from './dragon-lair.js';
 import { createDragonView } from './dragon-view.js';
+import { createSkyFight } from './sky-fight.js';
 
 export const STROKE_WORDS = 'Stroke the dragon';
+export const WAKE_WORDS = 'Wake the Storm Wyrm';
+const WAKES_WITHIN = 18; // metres of the middle of the top
+const FAR_OFF = 110; // metres from the top
+
+// What a fight in the air needs to know of him now, or null
+function him(kit) {
+  const rules = kit.bosses.current;
+  const shape = kit.bosses.shape;
+  if (!rules || !shape || !rules.data.wings) return null;
+  const structure = kit.structures?.find((one) => one.pieces.includes(shape.pieces[0]));
+  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing' };
+}
 
 export function build(kit) {
   // the kit takes what it was given back out of the world by itself
   const view = createDragonView({ add: (...meshes) => meshes.forEach((mesh) => kit.add(mesh)), remove() {} });
   const sky = createDragonSky({ nosePlace: (dragon) => view.placeOf(dragon, 'nose', new THREE.Vector3()) });
   const lair = createLair((...meshes) => meshes.forEach((mesh) => kit.add(mesh)));
+  const story = createDragonStory(kit);
   let time = 0;
+  let skyFight = null;
+  kit.bosses?.add(BOSS);
+  const { x, z } = BOSS.arena.middle;
+  const wake = {
+    isNear: (feet) => Boolean(kit.bosses) && !kit.bosses.isBusy && Math.hypot(feet.x - x, feet.z - z) < WAKES_WITHIN && feet.y > BOSS.arena.endsAbove,
+    use: () => kit.bosses.start(BOSS.id, {}),
+    words: WAKE_WORDS,
+  };
   return {
     update(dt, { feet, camera }) {
       lair.update((time += dt));
       const { player } = kit;
       sky.update(dt, { place: feet, yaw: player.yaw, isFlying: player.flightMode !== 'walk' });
-      view.draw(sky.dragons, camera.position);
+      const isFought = Boolean(kit.bosses && him(kit));
+      story.update(dt, feet, isFought);
+      // in a fight the good dragons keep far off
+      const others = isFought ? sky.dragons.filter((d) => Math.hypot(d.x - x, d.z - z) > FAR_OFF) : sky.dragons;
+      view.draw([...others, ...story.dragons], camera.position);
+      if (isFought && !skyFight) skyFight = createSkyFight({ player, spells: kit.spells, combat: kit.combat, camera: kit.camera, him: () => him(kit) });
+      if (!isFought && skyFight) {
+        skyFight.end();
+        skyFight = null;
+      }
+      skyFight?.update(dt);
     },
-    // the kit does not say which spell it was; a blast startles them, anything gentle makes them dance
-    hear(point, radius, isBlast) { sky.magic(point, isBlast ? 'fireball' : 'heal'); },
-    things: [{ isNear: (feet) => Boolean(sky.strokable(feet)), use: () => sky.stroke(kit.player.feet), words: STROKE_WORDS }],
-    dispose: () => view.dispose(),
+    // a blast startles them, a Heal makes them dance
+    hear(point, radius, isBlast, spell = isBlast ? 'fireball' : 'heal') {
+      sky.magic(point, spell);
+      if (spell === 'heal') story.heal(point);
+    },
+    placeOf: (event) => story.placeOf(event),
+    things: [{ isNear: (feet) => Boolean(sky.strokable(feet)), use: () => sky.stroke(kit.player.feet), words: STROKE_WORDS }, wake],
+    dispose() {
+      skyFight?.end();
+      view.dispose();
+    },
   };
 }

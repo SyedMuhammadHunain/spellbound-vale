@@ -1,7 +1,7 @@
 // Aurelle in the world: the rules of goddess.js with her body (goddess-shape.js) and her magic (goddess-magic.js), as a
-// boss of SPEC-region-kit.md. The kit makes BOSS.shape(scene, files) once and calls update(dt, b, camera) every picture.
+// boss of boss.js: boss-world.js makes BOSS.shape(scene, files) once and calls update(dt, b) every picture.
 import * as THREE from 'three';
-import { AURELLE, change, ending, entrance, FROZEN_MIRROR } from './goddess.js';
+import { AURELLE, change, ending, entrance, FROZEN_MIRROR, mirrorsOf } from './goddess.js';
 import { createGoddessMagic } from './goddess-magic.js';
 import { createGoddessShape, loadGoddess } from './goddess-shape.js';
 import { FLOOR, GREAT_MIRROR, MIDDLE } from './sky-temple.js';
@@ -63,7 +63,7 @@ function createImage(scene, shape) {
 }
 
 // scene: a three.js scene. file: see loadGoddess. structures: those of the temple, for its mirrors and lamps.
-export function createAurelleShape(scene, file, { structures = [] } = {}) {
+export function createAurelleShape(scene, file, { structures = [], camera = null, isCalm = () => false } = {}) {
   const shape = createGoddessShape(scene, file);
   const magic = createGoddessMagic(scene);
   const images = [createImage(scene, shape), createImage(scene, shape)];
@@ -79,6 +79,8 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
   let dimmed = 0;
   let lastLamps = 0;
   let dim = 0;
+  let enteringAge = null;
+  const eye = new THREE.Vector3();
 
   // Her armour breaks off when the rules say so, and a mirror when it cracks.
   const lostNow = new Set();
@@ -92,7 +94,7 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
   const mirrorSites = () => structures.filter((s) => s.site.part === 'templeMirror');
   // The glass of the temple tells the rules which mirrors stand, and theirs breaks the glass.
   function watchMirrors(b) {
-    for (const m of b.arena.mirrors) {
+    for (const m of mirrorsOf(b)) {
       const own = mirrorSites().find((s) => Math.hypot(s.site.x - m.at.x, s.site.z - m.at.z) < 1);
       if (!own) continue;
       const glass = own.pieces.filter((p) => p.shape === 'box' && p.layer >= 2 && p.layer <= 5);
@@ -129,12 +131,16 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
     get pieces() { return shape.pieces; },
     get night() { return night; }, // for takeSun of goddess.js
     get dim() { return dim; }, // for dimLook
-    // entering: { age } while she steps out of the great mirror. leaving: { age } during the last blow.
-    update(dt, b, camera, { entering = null, leaving = null, isCalm = false } = {}) {
+    set enteringAge(age) { enteringAge = age; }, // while she steps out of the great mirror, see entrance.at
+    get parts() { return shape.parts; },
+    update(dt, b) {
       time += dt;
+      const calm = isCalm();
+      const entering = b.state === 'waiting' && enteringAge !== null ? { age: enteringAge } : null;
+      const leaving = b.ending;
       const wanted = poseOf(b);
       let [wings, white, taken, wave, beamsMuch, nightNow] = [b.form === 2 ? 1 : 0, 0, null, null, 0, b.form === 2 ? 1 : 0];
-      at.copy(b.at).setY(b.at.y + b.up);
+      at.copy(b.at).setY(b.at.y + (b.data.up ?? 0));
       let { facing } = b;
       if (entering) {
         const now = entrance.at(entering.age);
@@ -179,8 +185,8 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
       night = nightNow;
       const blazes = (b.state === 'announcing' || b.state === 'attacking') && (b.attack === 'lance' || b.attack === 'mornings');
       const wantsDim = beamsMuch > 0 ? 0.55 * beamsMuch : blazes ? 0.45 : 0;
-      dim += (wantsDim * (1 - night * 0.6) - dim) * (1 - Math.exp(-dt * (isCalm ? 2 : 5)));
-      dimmed += ((b.own.dim > 0 ? 1 : 0) - dimmed) * (1 - Math.exp(-dt * 5));
+      dim += (wantsDim * (1 - night * 0.6) - dim) * (1 - Math.exp(-dt * (calm ? 2 : 5)));
+      dimmed += ((b.data.dim > 0 ? 1 : 0) - dimmed) * (1 - Math.exp(-dt * 5));
       takeOff(b);
       watchMirrors(b);
       shape.update(dt, {
@@ -189,7 +195,7 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
         lean: b.state === 'stunned' ? 0.12 : 0,
       });
       // Three mornings: two more of her, where the rules have them
-      const mornings = b.attack === 'mornings' && (b.state === 'announcing' || b.state === 'attacking') ? b.own.mornings : null;
+      const mornings = b.attack === 'mornings' && (b.state === 'announcing' || b.state === 'attacking') ? b.data.mornings : null;
       shadow.visible = Boolean(mornings);
       let n = 0;
       if (mornings) {
@@ -204,10 +210,10 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
       } else for (const image of images) image.hide();
       lamps(night);
       shape.staffTip(staff);
-      magic.update(dt, b, camera, { night, taken, wave: isCalm ? null : wave, isCalm, beamsTo: beamsMuch > 0 ? shape.jointAt('spine_03', hand) : null, beamsMuch });
+      magic.update(dt, b, camera?.position ?? eye.set(MIDDLE.x, FLOOR + 3, MIDDLE.z + 14), { night, taken, wave: calm ? null : wave, isCalm: calm, beamsTo: beamsMuch > 0 ? shape.jointAt('spine_03', hand) : null, beamsMuch });
     },
     breakOff: (group, velocity) => shape.breakOff(group, velocity),
-    jointAt: (name, out) => shape.jointAt(name, out),
+    jointAt: (name, out) => shape.jointAt(name === 'middle' ? 'spine_02' : name, out),
     set isVisible(value) { shape.isVisible = value; },
     dispose() {
       lamps(0);
@@ -220,4 +226,4 @@ export function createAurelleShape(scene, file, { structures = [] } = {}) {
     },
   };
 }
-export const BOSS = { ...AURELLE, files: loadGoddess, shape: createAurelleShape };
+export const BOSS = { ...AURELLE, load: loadGoddess, shape: createAurelleShape };

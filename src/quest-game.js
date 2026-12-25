@@ -23,7 +23,7 @@ import { createWhiteDeer, createWhiteDeerView } from './white-deer.js';
 
 // meet, isFighting: see combat.js. isFrozenAt: see spells.js. lanterns: see sky-lanterns.js
 // openGate(isAtOnce), closeGate(): of the castle. fightRaja(): starts the fight with him once more
-export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {}, regionPlace = () => null }) {
+export function createStory({ scene, store, world, people, player, day, camera, effects, settings, book, say, dress, clock, meet, isFighting, isFrozenAt, lanterns, openGate = () => {}, closeGate = () => {}, fightRaja = () => {}, play = () => {}, regionPlace = () => null, fightAgain = () => {}, gifts = () => [] }) {
   const quests = createQuests(createSave(store));
   const things = createQuestThings({
     sites: world.buildingSites, haveOf: quests.haveOf,
@@ -88,10 +88,11 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     book.write('quests', {
       quests: Object.keys(QUESTS).map((id) => {
         const step = quests.stepOf(id);
-        return { id, state: quests.stateOf(id), step: quests.doneOf(id), isShown: shown?.quest === id, again: id === 'dark' && quests.haveOf('raja').length > 0, count: step?.count && `${quests.haveOf(step.event).length} / ${step.count}` };
+        return { id, state: quests.stateOf(id), step: quests.doneOf(id), isShown: shown?.quest === id, again: id === 'dark' ? quests.haveOf('raja').length > 0 : quests.boss(id).beaten, count: step?.count && `${quests.haveOf(step.event).length} / ${step.count}` };
       }),
       secrets: quests.story.secrets,
       light: quests.story.colors.light ?? null,
+      gifts: gifts(),
     });
   }
   document.querySelector('#start').addEventListener('click', ({ target }) => {
@@ -105,9 +106,11 @@ export function createStory({ scene, store, world, people, player, day, camera, 
       quests.wear('light', color.dataset.light);
       write();
     }
-    if (target.closest('[data-again]')) {
+    const again = target.closest('[data-again]');
+    if (again) {
       play(); // the book closes and the game goes on
-      fightRaja();
+      if (again.dataset.again === 'dark') fightRaja();
+      else fightAgain(again.dataset.again);
     }
     const restart = target.closest('#restart');
     if (!restart) return;
@@ -138,6 +141,11 @@ export function createStory({ scene, store, world, people, player, day, camera, 
     },
     // The colour she has chosen for the light of her wand, or nothing
     get wandLight() { return quests.story.colors.light || null; },
+    // While she is away from the land (realm.js) only the hidden pages go on: two lie on the island of the Rani.
+    aloft(dt) {
+      secrets.update(player.feet);
+      secretsView.update(dt, camera.position);
+    },
     update(dt, isPlaying) {
       const { feet } = player;
       if (isPlaying) {

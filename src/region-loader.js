@@ -217,7 +217,8 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
   }
 
   function load(id) {
-    const record = recordOf(id);
+    // One that has only a part that is always there is never held; it is here once that is built.
+    const record = recordOf(id) ?? records.find((r) => r.region.id === id);
     if (!record) return Promise.reject(new Error(`no region ${id}`));
     record.held = true;
     if (record.state === 'here') return Promise.resolve();
@@ -227,7 +228,7 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
     const record = recordOf(id);
     if (record) record.held = false;
   }
-  const isHere = (id) => recordOf(id)?.state === 'here';
+  const isHere = (id) => (recordOf(id) ?? records.find((r) => r.region.id === id))?.state === 'here';
   const contents = () => records.filter((record) => record.state === 'here').map((record) => record.own.content);
   let used = null; // the thing that is near, for E
 

@@ -120,12 +120,19 @@ export function createRaniFight(scene, file, arena) {
     if (hand) { // it lies where it struck
       const one = hands[hand.side];
       one.at.copy(hand.at).setY(middle.y + 2.2);
-      pose[`hand_${hand.side}`] = Object.assign(one, { curl: 0.2, fast: 7 });
+      pose[`hand_${hand.side}`] = Object.assign(one, { curl: 0.2, fast: 7, grow: 1.5 });
     } else if (isRising) { // high over the place where it will fall, then down
       const one = hands[blow.side];
       const falls = b.state === 'attacking';
-      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 16 + 22 * b.announce));
-      pose[`hand_${blow.side}`] = Object.assign(one, { curl: falls ? 0.25 : 0.95, fast: falls ? 11 : 2.2 });
+      // over her head and a little to the side of it, so that her face is still seen past the fingers
+      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 16 + 9 * b.announce));
+      const s = blow.side === 'l' ? 1 : -1;
+      if (!falls) one.at.x += s * 17;
+      pose[`hand_${blow.side}`] = Object.assign(one, { curl: falls ? 0.2 : 0.06, fast: falls ? 11 : 2.2, grow: 2.3 });
+      // Raised, the witch sees it from the side: the fingers spread and reaching across the sky above her, each
+      // one by itself; then it turns over and comes down flat.
+      pose[`hand_${blow.side}`].fingers = falls ? null : V(-s * 0.92, 0.3, 0.28);
+      pose[`hand_${blow.side}`].up = falls ? null : V(0, 0.35, -1);
     }
     // She lifts both hands, palms up, when she calls her army or turns the world over.
     if (!hand && !isRising && b.state !== 'roaming' && (b.running.includes('army') || b.running.includes('upside'))) {
@@ -288,8 +295,8 @@ export function createRaniFight(scene, file, arena) {
       shadow.visible = b.running.includes('hand') && Boolean(blow) && !blow.isStruck;
       if (shadow.visible) {
         shadow.position.copy(blow.at).y += 0.08;
-        shadow.scale.setScalar(2 + 5 * b.announce);
-        shadow.material.opacity = 0.25 + 0.4 * b.announce;
+        shadow.scale.setScalar(4 + 16 * b.announce); // wider than the blow: the whole sky is coming down
+        shadow.material.opacity = 0.3 + 0.35 * b.announce;
       }
       const isToCome = b.state === 'announcing' || b.state === 'attacking';
       view.update(dt, { form: b.form, names: isToCome ? b.running : [], share: b.announce, ...last });

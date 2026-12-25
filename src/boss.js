@@ -69,6 +69,8 @@
 //   resume: true,              // a lost fight begins at the form that she had reached
 //   atOnce: true,              // after she has fallen, the fight begins again by itself
 //   helper: { at: 0.25, come(b, her) }, // once, when he has this share of his life left
+//   bring(),                  // only when fighting him once more from the book needs a way of its own (an island):
+//                             // carry her there (a promise is waited for); else she is set before arena.middle
 //   before: [trial, trial],    // up to 2 earlier fights in a row, each a BOSS (1 form is enough, no reward), saved by its own id
 //   reward: { id, name, about },
 // }

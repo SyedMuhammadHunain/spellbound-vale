@@ -7,10 +7,10 @@ const sites = beastSites();
 const all = sites.map((site) => site.create());
 const pieces = all.flatMap((one) => one.pieces);
 
-test('the floors are 32 m wide, lie in the hills and keep apart', () => {
+test('the floors are 26 m wide, lie in the hills and keep apart', () => {
   const list = Object.values(FLOORS);
   for (const floor of list) {
-    assert.equal(floor.r, 16);
+    assert.equal(floor.r, 13);
     assert.ok(Math.hypot(floor.x - BEAST_LAND.x, floor.z - BEAST_LAND.z) < BEAST_LAND.r);
     for (const other of list) if (other !== floor) assert.ok(Math.hypot(floor.x - other.x, floor.z - other.z) > floor.r + other.r);
   }
@@ -31,7 +31,7 @@ test('all that stands there is at most 900 pieces, each in its place', () => {
 test('nothing but flat stones stands in an arena', () => {
   for (const [name, arena] of Object.entries(ARENAS)) {
     all.forEach((one, i) => {
-      if (/floor/.test(sites[i].kind)) return;
+      if (/floor/.test(sites[i].kind) || sites[i].kind === 'court-column') return; // the columns are meant to stand there, as cover
       for (const piece of one.pieces) assert.ok(Math.hypot(piece.position.x - arena.x, piece.position.z - arena.z) > arena.radius - 0.5, `${sites[i].kind} in ${name}`);
     });
   }

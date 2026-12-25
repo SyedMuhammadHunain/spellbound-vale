@@ -21,15 +21,19 @@ export function createIsle(middle = new THREE.Vector3()) {
     const angle = -Math.PI / 2 + ((i + 0.5) / ISLE.statues) * Math.PI * 2;
     return { ...spot(angle, 34), facing: angle + Math.PI, isBroken: i % 5 === 1 || i % 5 === 3, isGone: false };
   });
+  // Nothing stands or floats between the place where she arrives, in the south, and the Demon Rani's face.
+  const inView = ({ x, z }) => Math.abs(x - middle.x) < 8 && z - middle.z > 8;
   const stones = Array.from({ length: ISLE.stones }, (_, i) => {
     const angle = i * 2.39996 + 0.3; // the golden angle spreads them evenly
     const r = 13 + 29 * Math.sqrt((i + 0.5) / ISLE.stones);
-    return { ...spot(angle, r), size: 1.1 + 2.3 * luck(i, 1) ** 2, turn: luck(i, 2) * 6.3 };
+    const at = spot(angle, r);
+    if (inView(at)) at.x = middle.x + (at.x < middle.x ? -9 : 9) + (at.x - middle.x); // moved aside
+    return { ...at, size: 1.1 + 2.3 * luck(i, 1) ** 2, turn: luck(i, 2) * 6.3 };
   }).filter((stone) => statues.every((one) => Math.hypot(one.x - stone.x, one.z - stone.z) > 3.5));
   const floating = Array.from({ length: ISLE.floating }, (_, i) => {
     const angle = (i / ISLE.floating) * Math.PI * 2 + 0.2;
     return { ...spot(angle, 20 + 34 * luck(i, 3)), y: middle.y + 7 + 9 * luck(i, 4), size: 2 + 3 * luck(i, 5) };
-  });
+  }).map((rock) => (Math.abs(rock.x - middle.x) < 16 && rock.z > middle.z + 8 ? { ...rock, x: middle.x + (rock.x < middle.x ? -18 : 18) } : rock));
 
   const isle = {
     middle, statues, stones, floating,

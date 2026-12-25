@@ -298,6 +298,13 @@ export function createGoblins({ places, fight, floorAt, random = Math.random, co
       goblin.prop = PROPS.none;
       if (!fight.isOn && goblin.age > 6) heal(goblin);
     },
+    // Up with the arms: at her magic, or because the old drum says so
+    cheering(goblin, dt, her) {
+      goblin.clip = 'cheer';
+      goblin.face = FACES.shout;
+      goblin.facing = turnTo(goblin.facing, headingTo(her.feet.x - goblin.at.x, her.feet.z - goblin.at.z), 4 * dt);
+      if (goblin.age > goblin.lasts) go(goblin, 'home');
+    },
     // goblin-magic.js moves it, or a scene does
     held() {},
   };
@@ -322,6 +329,12 @@ export function createGoblins({ places, fight, floorAt, random = Math.random, co
     bowl,
     limit,
     isStanding,
+    cheer(point, reach, seconds) {
+      for (const goblin of goblins) {
+        if (!['home', 'wander'].includes(goblin.state) || Math.hypot(goblin.at.x - point.x, goblin.at.z - point.z) > reach) continue;
+        go(goblin, 'cheering', seconds + random() * 0.5);
+      }
+    },
     // Her magic is near: they run from it.
     scare(point, reach) {
       for (const goblin of goblins) {
