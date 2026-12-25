@@ -7,6 +7,8 @@
 //                                 broken, and thorns fill the gaps, so nobody gets into the yard on foot.
 //   castle.gate.open()            the wings swing in within 2 s and the thorns wither. From now on all breaks.
 //   castle.gate.open(true)        the same at once, for a saved game.
+//   castle.gate.close()           shut and warded again at once, thorns grown, the outer parts whole: for the quests
+//                                 begun anew. Whoever stands inside has to be moved out by the caller.
 //   castle.hall.pillars           [{ x, z, r, high }], to hide behind
 //   castle.hall.torches           [{ position, setColor(color), light(share) }]; share 0 is out, 1 is full
 //   castle.hall.openRoof(point)   the whole roof flies off in pieces, away from point; after about 3 s they are gone
@@ -17,7 +19,7 @@ import { putTogether } from './building-parts.js';
 import { createFlames } from './castle-flames.js';
 import * as part from './castle-shapes.js';
 import { GATE, HALL } from './dark-places.js';
-import { isDamaged, loosen, rebuild, vanish } from './debris.js';
+import { isDamaged, loosen, rebuild, sendHome, vanish } from './debris.js';
 import { CASTLE, DITCH, groundHeight } from './ground.js';
 import { motionOf } from './motion.js';
 
@@ -267,6 +269,7 @@ export function createCastle(sites, { sleepers, scene = null }) {
   const roofs = sites.filter((own) => own.isRoof);
   const sideWalls = sites.filter((own) => own.part === 'hallSide');
   const thorns = sites.filter((own) => own.part === 'thorns');
+  for (const own of sites) own.isOuter = own.isWarded; // those that the closed gate wards
   let isOpen = false;
   let swing = 0; // from closed to open
   let untilSupport = SUPPORT_EVERY;
@@ -302,6 +305,7 @@ export function createCastle(sites, { sleepers, scene = null }) {
   function wither(share) {
     for (const own of thorns) {
       for (const piece of own.structure?.pieces ?? []) {
+        piece.grown ??= { position: piece.home.position.clone(), scale: piece.home.scale.clone() };
         piece.scale.copy(piece.home.scale).multiplyScalar(Math.max(0.001, 1 - share));
         piece.position.copy(piece.home.position).setY(LEVEL + (piece.home.position.y - LEVEL) * (1 - share));
         piece.changed = true;
@@ -312,6 +316,20 @@ export function createCastle(sites, { sleepers, scene = null }) {
       }
       if (share >= 1) own.isWithered = own.isHidden = true;
     }
+  }
+
+  // A piece of the outer parts, back in its place in this very moment
+  function restore(piece) {
+    if (piece.grown) {
+      piece.home.position.copy(piece.grown.position);
+      piece.home.scale.copy(piece.grown.scale);
+    }
+    sendHome(piece); // it forgets fire, frost and char
+    piece.position.copy(piece.home.position);
+    piece.rotation.copy(piece.home.rotation);
+    piece.scale.copy(piece.home.scale);
+    piece.color.copy(piece.home.color);
+    Object.assign(piece, { state: 'solid', delay: 0, part: null, isFixed: true, changed: true });
   }
 
   const gate = {
@@ -331,6 +349,23 @@ export function createCastle(sites, { sleepers, scene = null }) {
       swing = 1;
       turnWings(1);
       wither(1);
+    },
+    close() {
+      isOpen = false;
+      swing = 0;
+      turnWings(0);
+      for (const own of sites) {
+        if (!own.isOuter) continue;
+        const wasWithered = own.isWithered;
+        own.isWarded = true;
+        own.isWithered = own.isHidden = false;
+        const { structure } = own;
+        if (!structure) continue;
+        if (wasWithered && structure.pieces.length === 0) { // made when there was nothing left of it
+          if (own.isAwake) structure.pieces.push(...own.create().pieces);
+          else own.structure = null;
+        } else structure.pieces.forEach(restore);
+      }
     },
   };
 
@@ -361,6 +396,7 @@ export function createCastle(sites, { sleepers, scene = null }) {
           away.z += (piece.position.z - point.z) * 0.02;
           away.normalize().multiplyScalar(between(FLY.out)).setY(between(FLY.up));
           piece.state = 'solid';
+          piece.passes = true; // see physics.js
           loosen(piece, away, 0); // all at once, or they stop one another
           piece.spin.multiplyScalar(0.15);
           flying.push({ piece, left: between(DUST) });
@@ -372,7 +408,7 @@ export function createCastle(sites, { sleepers, scene = null }) {
       for (const own of hallSites) {
         const { structure } = own;
         if (!structure || !(isDamaged(structure) || structure.pieces.some((p) => p.state !== 'solid'))) continue;
-        for (const piece of structure.pieces) piece.delay = 0;
+        for (const piece of structure.pieces) Object.assign(piece, { delay: 0, passes: false });
         rebuild(structure);
       }
     },
