@@ -16,7 +16,7 @@ function setup(kinds, { hasCamera = false, seed = 7 } = {}) {
   const log = [];
   let time = 0;
   const pack = createPack({
-    middle: new THREE.Vector3(), radius: 22, fight, floorAt: flat, random: dice(seed),
+    arena: { middle: new THREE.Vector3(), radius: 22, stones: [] }, fight, floorAt: flat, random: dice(seed),
     tell: (what, who, more) => log.push({ time, what, who, more }),
   });
   const her = { feet: new THREE.Vector3(0, 0, 0), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, -1) };

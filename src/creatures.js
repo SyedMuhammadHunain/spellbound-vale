@@ -84,8 +84,9 @@ const turnTo = (from, to, most) => from + clamp(Math.atan2(Math.sin(to - from), 
 const way = new THREE.Vector3();
 const wish = new THREE.Vector3();
 
-// All that is awake in one ring. stones: { x, z, r }, which they go round. tell(what, who, more) for pictures.
-export function createPack({ middle, radius, fight, floorAt, stones = [], random = Math.random, tell = () => {} }) {
+// All that is awake at one place. arena: { middle, radius, stones }: they never leave it, and go round its stones { x, z, r, high }.
+// The arena may change while nobody is awake. tell(what, who, more) for pictures.
+export function createPack({ arena, fight, floorAt, random = Math.random, tell = () => {} }) {
   let creatures = [];
   let lights = []; // { at, velocity, from, age, isSent, isHeld, isPast }
   let rings = []; // { at, r, y, far, isPast }
@@ -113,7 +114,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       at: at.clone().setY(floorAt(at.x, at.z)), // where its feet are, or what it floats over
       up: 0, // metres above the ground
       velocity: new THREE.Vector3(),
-      facing: Math.atan2(at.x - middle.x, at.z - middle.z), // to the middle
+      facing: Math.atan2(at.x - arena.middle.x, at.z - arena.middle.z), // to the middle
       life: own.life,
       full: own.life,
       state: 'waking',
@@ -215,7 +216,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
         const room = own.wide + KINDS[other.kind].wide + 0.8;
         if (apart < room && apart > 0.01) wish.addScaledVector(way, ((room - apart) / apart) * 5);
       }
-      for (const stone of stones) {
+      for (const stone of arena.stones) {
         const apart = Math.hypot(creature.at.x - stone.x, creature.at.z - stone.z);
         const room = own.wide + stone.r + 0.7;
         if (apart < room && apart > 0.01) wish.add(way.set(creature.at.x - stone.x, 0, creature.at.z - stone.z).multiplyScalar(((room - apart) / apart) * 7));
@@ -232,12 +233,13 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       const { at: place } = creature;
       place.x += dx;
       place.z += dz;
+      const { middle, radius } = arena;
       const out = Math.hypot(place.x - middle.x, place.z - middle.z);
       if (out > radius) {
         place.x = middle.x + ((place.x - middle.x) / out) * radius;
         place.z = middle.z + ((place.z - middle.z) / out) * radius;
       }
-      for (const stone of stones) { // never through one
+      for (const stone of arena.stones) { // never through one
         const apart = Math.hypot(place.x - stone.x, place.z - stone.z);
         const room = stone.r + own.wide * 0.4;
         if (apart >= room || apart < 0.01 || creature.up > stone.high) continue;
@@ -474,7 +476,7 @@ export function createPack({ middle, radius, fight, floorAt, stones = [], random
       }
       if (result !== 'missed') light.isPast = true;
     }
-    const isInStone = stones.some((stone) => Math.hypot(at.x - stone.x, at.z - stone.z) < stone.r * 0.8 && at.y < floorAt(stone.x, stone.z) + stone.high);
+    const isInStone = arena.stones.some((stone) => Math.hypot(at.x - stone.x, at.z - stone.z) < stone.r * 0.8 && at.y < floorAt(stone.x, stone.z) + stone.high);
     if (light.age > LIGHT.lasts || at.y < floorAt(at.x, at.z) + 0.15 || isInStone) endLight(light);
   }
 

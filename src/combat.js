@@ -1,4 +1,4 @@
-// A fight in the old ring: brings together the rules (fight.js), the creatures (creatures.js, foes.js), the place and what is seen.
+// The fights, in the old ring and at any other place: brings together the rules (fight.js), the creatures (creatures.js, foes.js), the place and what is seen.
 import * as THREE from 'three';
 import { createPack, ROUNDS } from './creatures.js';
 import { createFight } from './fight.js';
@@ -11,6 +11,7 @@ import { ARENA, ENDS_ABOVE, ENDS_AT, isAtStone, lightSigns, mendRing, PLACE, sta
 import { FIGHT } from './words.js';
 
 const HER_FEET = 3; // metres: heal that near to her heals her
+const FAR = 9; // metres from the middle, there they come out of the ground
 const COME_FROM = 9; // metres from her at least
 const LITTLE = 30; // life
 const TOO_NEAR = 12; // metres to a giant
@@ -22,13 +23,18 @@ const NOTHING = new THREE.Vector3();
 // player: see player.js. onHurt(push), onFall(), onStand(place): what she does. onGift: the next spell is ready at once.
 // onLastBlow(spell, point) when a spell fells the last one, onWon(kinds) when all creatures of a round are gone. say(text, seconds)
 export function createCombat({ scene, camera, world, effects, player, forget, say, elements, onHurt = () => {}, onFall = () => {}, onStand = () => {}, onGift = () => {}, onWon = () => {}, onLastBlow = () => {} }) {
-  const middle = new THREE.Vector3(PLACE.x, groundHeight(PLACE.x, PLACE.z), PLACE.z);
+  const ring = {
+    middle: new THREE.Vector3(PLACE.x, groundHeight(PLACE.x, PLACE.z), PLACE.z), radius: ARENA, stones: standing, endsAt: ENDS_AT, endsAbove: ENDS_ABOVE,
+    tidy() { for (const place of mendRing()) effects.leaves(place, 8); },
+  };
+  const arena = { ...ring }; // where the fight is, or was
+  let boss = null; // see meet
+  let whenWon = () => {};
   const bar = createLifeBar(elements.life, elements.dangers);
   const rings = createSlamRings(scene);
   const looks = new THREE.Vector3();
   const way = new THREE.Vector3();
   let round = 0;
-  let isWon = false;
   let isTidy = true; // the ring has mended itself since the last fight
   let glow = 0; // of the signs
   let time = 0;
@@ -41,19 +47,26 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       elements.hurt.animate([{ opacity: 0.9 }, { opacity: 0 }], 520);
     },
     onFall() {
-      pack.leave();
+      leave();
       say(FIGHT.fallen, 3);
       onFall();
     },
     onStand,
   });
 
-  const pack = createPack({ middle, radius: ARENA, fight, floorAt: groundHeight, stones: standing, tell });
-  const foes = createFoes({ structures: world.structures, effects, pack, floorAt: groundHeight, stones: standing, middle, radius: ARENA, forget, onFelled });
+  const isOver = () => pack.creatures.length === 0 && !boss;
+  function leave() {
+    pack.leave();
+    boss?.leave();
+    boss = null;
+  }
+
+  const pack = createPack({ arena, fight, floorAt: groundHeight, tell });
+  const foes = createFoes({ structures: world.structures, effects, pack, floorAt: groundHeight, arena, forget, onFelled });
 
   // The last one of a round falls with a full scene.
   function onFelled(spell, point) {
-    if (fight.isOn && pack.creatures.length === 0 && spell in SPELLS) onLastBlow(spell, point);
+    if (fight.isOn && isOver() && spell in SPELLS) onLastBlow(spell, point);
   }
 
   function tell(what, creature, more) {
@@ -83,31 +96,54 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
 
   // They come out of the ground around the middle, but not at her side.
   function wake(kinds) {
+    const { middle, stones, radius } = arena;
     const from = Math.random() * 6.28;
     kinds.forEach((kind, i) => {
       const at = new THREE.Vector3();
-      let far = 9;
+      let far = Math.min(FAR, radius * 0.7);
       for (let tries = 0; tries < 24; tries++) {
         const angle = from + (i / kinds.length) * 6.28 + tries * 0.7;
         at.set(middle.x + Math.cos(angle) * far, 0, middle.z + Math.sin(angle) * far);
-        const isFree = standing.every((s) => Math.hypot(at.x - s.x, at.z - s.z) > s.r + 2) && pack.creatures.every((c) => c.at.distanceTo(at) > 2.5);
+        const isFree = stones.every((s) => Math.hypot(at.x - s.x, at.z - s.z) > s.r + 2) && pack.creatures.every((c) => c.at.distanceTo(at) > 2.5);
         if (isFree && Math.hypot(at.x - player.feet.x, at.z - player.feet.z) > COME_FROM) break;
-        far = 9 + (tries % 5);
+        far = Math.min(FAR + (tries % 5), radius * 0.9);
       }
       pack.add(kind, at);
     });
   }
 
-  function begin(kinds = ROUNDS[round]) {
+  // A fight at any place. Returns false while another one is on.
+  // place: { middle, radius, stones, endsAt, endsAbove, tidy() }: how far the creatures go, what they go round, where the fight is over
+  // for her, and what mends itself afterwards. kinds: creatures that come out of the ground there.
+  // foe: a boss instead, or as well: { isAlive, isInDanger, dangers: [{ at, near }], update(dt, her), leave() }. It puts its own structure
+  // with .foe (see foes.js) into the world, asks fight for its turns, and is won when isAlive is false. leave(): she fell or went away.
+  // from: where she stands up when she has fallen.
+  function meet({ place, kinds = [], foe = null, from = player.feet, onWon: then = () => {} }) {
     if (fight.isOn || !foes.isEmpty || fight.hasFallen) return false;
-    isWon = false;
+    Object.assign(arena, { stones: [], tidy() {} }, place);
+    boss = foe;
+    whenWon = then;
     isTidy = false;
     effects.haze = THIN;
-    fight.begin(player.feet);
+    fight.begin(from);
     wake(kinds);
+    return true;
+  }
+
+  // The next round in the old ring
+  function begin(kinds = ROUNDS[round]) {
+    const hasBegun = meet({
+      place: ring, kinds,
+      onWon() {
+        round = (round + 1) % ROUNDS.length;
+        say(round === 0 ? FIGHT.wonAll : FIGHT.won, 4);
+        onWon(kinds);
+      },
+    });
+    if (!hasBegun) return false;
     say(FIGHT.wakes, 2.5);
-    effects.strokes.add('bloom', middle, NOTHING, 9, 0.6);
-    effects.light(middle, '#7dffc4', 160, 4);
+    effects.strokes.add('bloom', ring.middle, NOTHING, 9, 0.6);
+    effects.light(ring.middle, '#7dffc4', 160, 4);
     return true;
   }
 
@@ -122,6 +158,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     };
     for (const { state, announce, at } of pack.creatures) if (state === 'announcing') look(at, announce);
     for (const { at, isSent, isPast } of pack.lights) if (!isSent && !isPast) look(at, 0.7);
+    for (const { at, near } of boss?.dangers ?? []) look(at, near);
     return list.slice(0, 4);
   }
 
@@ -131,10 +168,12 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     pack,
     foes,
     begin,
+    meet,
+    get boss() { return boss; },
     get round() { return round; },
     // A great danger: little life, or a giant beside her lifts his arms
     get isInDanger() {
-      return fight.isOn && (fight.life < LITTLE || pack.creatures.some((c) => c.kind === 'giant' && c.state === 'announcing' && c.at.distanceTo(player.feet) < TOO_NEAR));
+      return fight.isOn && (fight.life < LITTLE || boss?.isInDanger || pack.creatures.some((c) => c.kind === 'giant' && c.state === 'announcing' && c.at.distanceTo(player.feet) < TOO_NEAR));
     },
 
     // The middle stone, for the key E
@@ -166,29 +205,30 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       fight.update(own);
       if (fight.isOn) {
         const { x, y, z } = player.feet;
-        if (Math.hypot(x - middle.x, z - middle.z) > ENDS_AT || y - middle.y > ENDS_ABOVE) {
+        const { middle, endsAt, endsAbove } = arena;
+        if (Math.hypot(x - middle.x, z - middle.z) > endsAt || y - middle.y > endsAbove) {
           fight.end();
-          pack.leave();
+          leave();
           say(FIGHT.left, 3);
-        } else if (!isWon && pack.creatures.length === 0) {
-          isWon = true;
-          const kinds = ROUNDS[round];
-          round = (round + 1) % ROUNDS.length;
-          fight.end();
-          say(round === 0 ? FIGHT.wonAll : FIGHT.won, 4);
-          onWon(kinds);
+        } else {
+          if (boss && !boss.isAlive) boss = null;
+          if (isOver()) {
+            fight.end();
+            whenWon();
+          }
         }
       }
-      if (pack.creatures.length > 0 || pack.lights.length > 0) camera.getWorldDirection(looks).setY(0).normalize();
+      if (boss || pack.creatures.length > 0 || pack.lights.length > 0) camera.getWorldDirection(looks).setY(0).normalize();
       pack.update(dt, her);
+      boss?.update(dt, her);
       foes.update(dt);
       rings.update(dt, pack.rings, foes.fadeOf);
       if (!isTidy && !fight.isOn && !fight.hasFallen && foes.isEmpty) {
         isTidy = true;
         effects.haze = 1;
-        world.regrowPlants(middle, ENDS_AT);
-        effects.healMarks(middle, ENDS_AT);
-        for (const place of mendRing()) effects.leaves(place, 8);
+        world.regrowPlants(arena.middle, arena.endsAt);
+        effects.healMarks(arena.middle, arena.endsAt);
+        arena.tidy();
       }
       const wanted = fight.isOn ? 1 : isAtStone(player.feet) ? 0.35 : 0;
       if (glow !== wanted || glow > 0) {

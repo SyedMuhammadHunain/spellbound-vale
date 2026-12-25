@@ -186,3 +186,52 @@ test('the healing spell at her own feet gives her strength and grows no tree the
   assert.equal(m.combat.fight.life, 80);
   assert.equal(m.combat.heal(m.feet.clone().setX(m.feet.x + 9)), false);
 });
+
+// A fight somewhere else, against a boss of its own making
+const GLADE = { middle: new THREE.Vector3(PLACE.x, groundHeight(PLACE.x, PLACE.z + 60), PLACE.z + 60), radius: 12, endsAt: 20, endsAbove: 9 };
+const bossOf = () => ({ isAlive: true, isInDanger: false, dangers: [], turns: 0, hasLeft: false, update() { this.turns += 1; }, leave() { this.hasLeft = true; } });
+function goTo(m, { middle }) {
+  m.feet.copy(middle);
+  m.feet.z += 3;
+}
+
+test('creatures can wake at any place, stay there, and the ring does not count it as a round', () => {
+  const m = arrive();
+  goTo(m, GLADE);
+  let count = 0;
+  assert.ok(m.combat.meet({ place: GLADE, kinds: ['wolf', 'wolf'], onWon: () => { count += 1; } }));
+  assert.ok(!m.combat.begin(), 'only one fight at a time');
+  m.run(6, () => { for (const { at } of m.combat.pack.creatures) assert.ok(Math.hypot(at.x - GLADE.middle.x, at.z - GLADE.middle.z) < GLADE.radius + 0.5); });
+  beatAll(m);
+  m.run(0.2);
+  assert.equal(count, 1);
+  assert.equal(m.combat.round, 0);
+  assert.equal(m.told.filter(Array.isArray).length, 0);
+});
+
+test('a boss is won when it is no longer alive, and it leaves when she falls or goes away', () => {
+  const m = arrive();
+  goTo(m, GLADE);
+  const from = GLADE.middle.clone();
+  let count = 0;
+  const boss = bossOf();
+  m.combat.meet({ place: GLADE, foe: boss, from, onWon: () => { count += 1; } });
+  m.run(1);
+  assert.ok(m.combat.fight.isOn && boss.turns > 50);
+  boss.isAlive = false;
+  m.run(0.1);
+  assert.deepEqual([count, m.combat.fight.isOn, m.combat.boss], [1, false, null]);
+
+  const second = bossOf();
+  m.combat.meet({ place: GLADE, foe: second, from });
+  m.combat.fight.strike({ at: m.feet.clone(), reach: 3, life: 200 }, m.feet);
+  assert.ok(second.hasLeft);
+  m.run(3);
+  assert.deepEqual(m.feet.toArray(), from.toArray(), 'she stands up at the door');
+
+  const third = bossOf();
+  m.combat.meet({ place: GLADE, foe: third, from });
+  m.feet.x += 30;
+  m.run(0.1);
+  assert.ok(third.hasLeft && !m.combat.fight.isOn && count === 1);
+});

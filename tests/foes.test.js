@@ -15,14 +15,14 @@ const SPELLS = Object.keys(ANSWERS.wolf);
 // One creature 8 m in front of her, which does not attack
 function meet(kind, { far = 8, isCalm = true } = {}) {
   const w = magicWorld({ at: AT });
-  const middle = new THREE.Vector3(AT[0], groundHeight(...AT), AT[1] - far);
+  const arena = { middle: new THREE.Vector3(AT[0], groundHeight(...AT), AT[1] - far), radius: 23, stones: [] };
   const fight = createFight();
   const told = [];
   let foes = null;
-  const pack = createPack({ middle, radius: 23, fight, floorAt: groundHeight, tell(what, who, more) { told.push(what); foes.tell(what, who, more); } });
-  foes = createFoes({ structures: w.structures, effects: w.effects, pack, floorAt: groundHeight, middle, radius: 23, forget: (s) => w.physics.forget?.(s) });
+  const pack = createPack({ arena, fight, floorAt: groundHeight, tell(what, who, more) { told.push(what); foes.tell(what, who, more); } });
+  foes = createFoes({ structures: w.structures, effects: w.effects, pack, floorAt: groundHeight, arena, forget: (s) => w.physics.forget?.(s) });
   if (!isCalm) fight.begin(new THREE.Vector3(AT[0], groundHeight(...AT), AT[1]));
-  const creature = pack.add(kind, middle);
+  const creature = pack.add(kind, arena.middle);
   const her = { feet: new THREE.Vector3(AT[0], groundHeight(...AT), AT[1]), velocity: new THREE.Vector3(), looks: new THREE.Vector3(0, 0, -1) };
   const run = (seconds, each = () => {}) => w.run(seconds, () => {
     pack.update(1 / 60, her);

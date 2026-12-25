@@ -47,8 +47,8 @@ export function hitFoes(structures, point, radius, spell, seconds = null) {
   return count;
 }
 
-// pack: see creatures.js. effects: see effects.js. forget(structure) when it is gone for good. stones: { x, z, r, high }
-export function createFoes({ structures, effects, pack, floorAt, stones = [], middle, radius, forget = () => {}, onFelled = () => {} }) {
+// pack: see creatures.js. effects: see effects.js. forget(structure) when it is gone for good. arena: see creatures.js
+export function createFoes({ structures, effects, pack, floorAt, arena, forget = () => {}, onFelled = () => {} }) {
   const bodies = new Map(); // creature → its body
   const views = new Map(); // light → its structure
   let dead = []; // { body, age }
@@ -180,6 +180,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
 
     // Its middle is there. It stays in its ring.
     function putAt({ x, y, z }) {
+      const { middle, radius } = arena;
       way.set(x - middle.x, 0, z - middle.z).clampLength(0, radius);
       creature.at.set(middle.x + way.x, 0, middle.z + way.z);
       creature.at.y = floorAt(creature.at.x, creature.at.z);
@@ -195,7 +196,7 @@ export function createFoes({ structures, effects, pack, floorAt, stones = [], mi
       putAt(place);
       const other = pack.creatures.find((one) => one !== creature && one.isAlive && one.at.distanceTo(creature.at) < 1.7 && Math.abs(one.up - creature.up) < 1.6);
       if (other) other.struck(foe.middle, 24);
-      const isStone = stones.some((s) => creature.up < s.high && Math.hypot(place.x - s.x, place.z - s.z) < s.r + 0.6);
+      const isStone = arena.stones.some((s) => creature.up < s.high && Math.hypot(place.x - s.x, place.z - s.z) < s.r + 0.6);
       const isOnGround = creature.up <= 0 && speed.y < 0;
       if (!other && !isStone && !isOnGround) return;
       if (isStone) putAt(before);

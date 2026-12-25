@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BIG } from '../src/mountains.js';
-import { groundHeight, HOUSES, pondAt, PONDS, regionAt, regionName, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
+import { CASTLE, groundHeight, HOUSES, pondAt, PONDS, regionAt, regionName, TOWERS, WALK_RADIUS, waterHeight } from '../src/ground.js';
 
 const EYES = 1.75;
 const RUN_SPEED = 11;
@@ -81,4 +81,10 @@ test('three big lakes at least, and nobody goes under in one', () => {
 test('the game begins on open meadow between the buildings', () => {
   assert.equal(regionName(0, 8), 'meadow');
   assert.deepEqual([TOWERS.length, HOUSES.length], [2, 2]);
+});
+
+test('the black castle stands on level ground', () => {
+  const heights = [];
+  for (let angle = 0; angle < 6.28; angle += 0.3) for (const r of [0, 12, 24, CASTLE.r - 1]) heights.push(groundHeight(CASTLE.x + Math.cos(angle) * r, CASTLE.z + Math.sin(angle) * r));
+  assert.ok(Math.max(...heights) - Math.min(...heights) < 0.01);
 });

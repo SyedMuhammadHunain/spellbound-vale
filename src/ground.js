@@ -34,6 +34,8 @@ export const VILLAGES = {
   hill: { x: -262, z: -262, r: 25, edge: 30 },
   fort: { x: 325, z: -60, r: 25, edge: 24 },
 };
+// The level place of the black castle in the great forest. Its gate looks to z and up, where the way from Edwin comes.
+export const CASTLE = { x: 255, z: -365, r: 36, edge: 22 };
 // Level places for the new town at the canal, see town.js. y: how high; each one hides those before it.
 // The bank of the canal stays as it is.
 export const TOWN_GROUND = [
@@ -61,7 +63,7 @@ function hills(x, z) {
   return height + edgeAt(x, z).height + bigAt(x, z).height;
 }
 
-const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES)].map((s) => (
+const flatSites = [...TOWERS, ...HOUSES, ...PONDS, ...Object.values(VILLAGES), CASTLE].map((s) => (
   { ...s, r: s.r * (1 + (s.wobble ?? 0)) + (s.beach ?? 0), edge: s.edge ?? SITE_EDGE, height: s.level ? s.level + WATER_DROP : hills((s.shore ?? s).x, (s.shore ?? s).z) }));
 PONDS.forEach((pond) => { pond.height = pond.level ?? hills(pond.x, pond.z) - WATER_DROP; });
 

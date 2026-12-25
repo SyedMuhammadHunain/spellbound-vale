@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { explode, rebuild, updateStructures } from '../src/debris.js';
 import { FRUIT_TREES, forestSites } from '../src/forest.js';
 import { createSleepers } from '../src/sleepers.js';
-import { groundHeight, HOUSES, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, VILLAGES } from '../src/ground.js';
+import { CASTLE, groundHeight, HOUSES, pondAt, PONDS, regionAt, riverAt, shoreDistance, TOWERS, VILLAGES } from '../src/ground.js';
 import { pathDistance } from '../src/paths.js';
 import { createPlant, looks } from '../src/trees.js';
 import { TOWN_TREES } from '../src/town.js';
@@ -162,4 +162,8 @@ test('high over the forest nothing wakes', () => {
   const { forest, structures } = setup();
   for (let x = -400; x < -180; x += 2) forest.update(0.05, new THREE.Vector3(x, groundHeight(x, 85) + 45, 85), new THREE.Vector3(40, 0, 0));
   assert.equal(structures.length, 0);
+});
+
+test('no tree and no stone stands inside the black castle', () => {
+  assert.deepEqual(forestSites().filter(({ x, z }) => Math.hypot(x - CASTLE.x, z - CASTLE.z) < CASTLE.r), []);
 });
