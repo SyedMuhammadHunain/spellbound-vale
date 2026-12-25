@@ -7,6 +7,7 @@ export default {
   id: 'demon-rani', x: GARDEN_SIGN.x, z: GARDEN_SIGN.z, r: GARDEN_SIGN.r + 2,
   always: () => import('./demon-rani-content.js'), // always, because the sparks lie far apart
   level: [{ x: GARDEN_SIGN.x, z: GARDEN_SIGN.z, r: GARDEN_SIGN.r + 1, edge: 4 }],
+  grows: [{ x: GARDEN_SIGN.x, z: GARDEN_SIGN.z, r: GARDEN_SIGN.r + 0.6, soft: 1.5, trees: 0, stones: 0, grass: 0, small: 0 }], // nothing hides the sign
   quest: QUEST,
   secrets: SECRETS,
   gifts: [GIFT],
