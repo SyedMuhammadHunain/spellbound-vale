@@ -358,3 +358,27 @@ test('telekinesis and heal use no soft dots', () => {
   assert.deepEqual([...seen], ['grip', 'heal']);
   assert.equal(dots, 0);
 });
+
+// Two blocks of one stone, one beside the other
+function addStone(structures, size) {
+  const [x, z] = [1, 2];
+  const pieces = [0, 1.6].map((dx) => {
+    const piece = createPiece({ shape: 'block', position: new THREE.Vector3(x + dx, groundHeight(x, z) + 0.75, z), scale: new THREE.Vector3(1.5, 1.5, 1.5), color: '#888888' });
+    return piece;
+  });
+  const stone = { kind: 'stone', center: pieces[0].position.clone(), pieces, site: { size } };
+  structures.push(stone);
+  return stone;
+}
+
+test('telekinesis lifts a big stone whole only with a grip that is wide enough, see rewards.js', () => {
+  for (const [grip, whole] of [[undefined, false], [3, false], [6, true]]) {
+    const { structures, spells, aimAt, run } = setup();
+    const stone = addStone(structures, 4);
+    if (grip) spells.grip = grip;
+    aimAt(stone, 0);
+    spells.cast('telekinesis');
+    run(0.5);
+    assert.equal(stone.pieces.filter((p) => p.state === 'held').length, whole ? 2 : 1, `grip ${grip}`);
+  }
+});
