@@ -99,3 +99,13 @@ test('the whole fight stays inside its numbers: 150 draw calls, 300000 triangles
   console.log(`${calls} meshes, ${Math.round(triangles)} triangles`);
   fight.dispose();
 });
+
+test('the island stays when her shape is put away after a fall, and goes when she is home', () => {
+  const { fight, arena } = scene();
+  const { view } = fight;
+  fight.dispose();
+  assert.ok(view.group.parent, 'still there');
+  assert.equal(arena.view, view);
+  arena.dropView();
+  assert.ok(!view.group.parent && arena.view === null);
+});

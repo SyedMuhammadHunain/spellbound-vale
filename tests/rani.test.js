@@ -10,6 +10,7 @@ const SPELLS = ['fireball', 'lightning', 'telekinesis', 'storm', 'heal', 'slash'
 test('she has three forms, all ten answers, and every attack is warned long enough and has a sign of its own', () => {
   assert.equal(BOSS.forms.length, 3);
   assert.equal(BOSS.life, 9000);
+  assert.ok(BOSS.atOnce && BOSS.resume, 'a lost fight begins again at once, at the reached form');
   for (const spell of SPELLS) assert.ok(BOSS.answers[spell].does, spell);
   for (const [name, attack] of Object.entries(BOSS.attacks)) {
     assert.ok(attack.announces >= 1.5 && attack.lasts > 0 && typeof attack.warn === 'function', name);

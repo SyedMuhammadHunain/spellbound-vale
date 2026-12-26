@@ -213,6 +213,11 @@ export function raniArena(isle = createIsle(new THREE.Vector3(0, HIGH_ABOVE, 0))
     reached: {}, // form → the island and her armour as they were when it began
     setPull: null, // (on, ceiling): set by the region when physics and player can do it, see the plan, task 8
     tidy() { arena.setPull?.(false); },
+    view: null, // what is seen of the island, made by rani-fight.js
+    dropView() { // when she is back on the land
+      arena.view?.dispose();
+      arena.view = null;
+    },
   };
   return arena;
 }
@@ -225,6 +230,7 @@ export const BOSS = {
   name: 'The Demon Rani',
   life: LIFE,
   resume: true,
+  atOnce: true, // after a fall the form begins again as soon as she stands
   forms: [
     { from: 1, order: ['meteors', 'army', 'statues', 'hand', 'ray', 'upside'], rests: 2 },
     { from: 2 / 3, order: [['meteors', 'statues'], ['army', 'ray'], ['hand', 'meteors'], ['upside', 'meteors']], rests: 2, words: 'You have broken nothing that I need.', changes: 4.2 },

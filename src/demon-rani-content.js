@@ -119,6 +119,7 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
 
   function goHome() {
     BOSS.arena.structures = undefined;
+    BOSS.arena.dropView();
     kit.realm.leave();
     kit.player.lookTo?.(0);
     state = 'home';
