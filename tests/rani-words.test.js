@@ -89,12 +89,11 @@ test('when she is gone the people say new things', async () => {
   for (const [person, pages] of Object.entries(AFTER_CHATS)) if (CHATS[person]) assert.deepEqual(CHATS[person].any, pages, person);
 });
 
-test('her secrets are found on the island, and only there; the sky after her comes when she is beaten', async () => {
+test('her secrets are found on the island, and only there', async () => {
   const { createAfter } = await import('../src/demon-rani-after.js');
   const { quests } = world();
-  let loads = 0;
   const kit = { quests, add: (thing) => thing, realm: { isAway: false } };
-  const after = createAfter(kit, { gift: () => { loads++; return Promise.resolve({ default: () => ({}) }); } });
+  const after = createAfter(kit);
   const [child] = after.pages;
   const there = { feet: new THREE.Vector3(child.x, child.y - 1, child.z) };
   after.update(0.05, there);
@@ -102,9 +101,4 @@ test('her secrets are found on the island, and only there; the sky after her com
   kit.realm.isAway = true;
   after.update(0.05, there);
   assert.deepEqual(quests.story.secrets, ['demon-rani-child']);
-  assert.equal(loads, 0);
-  quests.keepBoss('demon-rani', { beaten: true });
-  kit.realm.isAway = false;
-  after.update(0.05, there);
-  assert.equal(loads, 1);
 });

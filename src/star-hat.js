@@ -71,7 +71,7 @@ export default function gift(kit) {
       }
 
       // The feast: the first evening, and only that one
-      const isEvening = !isFeastOver && ['evening', 'night'].includes(kit.day.time);
+      const isEvening = !isFeastOver && !kit.realm?.isAway && ['evening', 'night'].includes(kit.day.time);
       if (isEvening) hasBegun = true;
       else if (hasBegun) isFeastOver = true;
       lanterns.feast = isEvening ? FEAST : null;

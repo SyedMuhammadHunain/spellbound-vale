@@ -78,7 +78,8 @@ export function createRaniFight(scene, file, arena) {
   const { isle, middle } = arena;
   const home = V(middle.x, middle.y, middle.z - ISLE.rani);
   const shape = createRaniShape(scene, file);
-  const view = createIsleView(scene, isle);
+  // The island belongs to the arena, not to this shape: it stays under her feet while she lies fallen
+  const view = (arena.view ??= createIsleView(scene, isle));
   shape.setMood(1);
   const beam = createBeam();
   const rocks = createRocks();
@@ -316,7 +317,6 @@ export function createRaniFight(scene, file, arena) {
 
     dispose() {
       shape.dispose();
-      view.dispose();
       scene.remove(beam, shadow, wave, ...veil, ...rocks.map((r) => r.group), ...slivers);
     },
   };

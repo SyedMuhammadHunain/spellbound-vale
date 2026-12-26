@@ -1,5 +1,5 @@
-// What the region of the Demon Rani does in each picture besides the quest: her two secrets, which the land cannot
-// see to while she is away (the quests stand still then), and the world after the victory (star-hat.js).
+// The two secrets of the Demon Rani's island, which the land cannot see to while she is away (the quests stand still
+// then). The world after the victory is the gift of region-demon-rani.js, see star-hat.js.
 import * as THREE from 'three';
 import { SECRETS } from './demon-rani-words.js';
 
@@ -17,7 +17,7 @@ function createPage(light) {
   return group;
 }
 
-export function createAfter(kit, { gift = () => import('./star-hat.js') } = {}) {
+export function createAfter(kit) {
   const pages = Object.entries(SECRETS).map(([id, secret]) => {
     const view = createPage(secret.light);
     view.position.set(secret.x, secret.y, secret.z);
@@ -26,8 +26,6 @@ export function createAfter(kit, { gift = () => import('./star-hat.js') } = {}) 
     return { id, ...secret, view };
   });
   let time = 0;
-  let after = null; // the world when she is gone: what the gift gave
-  let isLoading = false;
 
   return {
     pages,
@@ -44,11 +42,6 @@ export function createAfter(kit, { gift = () => import('./star-hat.js') } = {}) 
         quests.find(page.id);
         kit.say?.(`${page.name}. ${page.text}`, 8);
       }
-      if (!after && !isLoading && !kit.realm?.isAway && quests.boss('demon-rani').beaten) {
-        isLoading = true;
-        gift().then(({ default: begin }) => { after = begin(kit); }, (error) => console.warn('The sky after her could not be loaded:', error));
-      }
-      if (!kit.realm?.isAway) after?.update?.(dt, now);
     },
   };
 }
