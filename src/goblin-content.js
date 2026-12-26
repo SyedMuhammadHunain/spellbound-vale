@@ -153,6 +153,7 @@ export function* build(kit) {
     mayFight: () => Boolean(kit.quests.stateOf('goblin-king') !== 'hidden' && kit.quests.stepOf('goblin-king')?.beat),
   });
   kit.voices?.watch('goblins', town.crowd.goblins); // heard when they run or cheer
+  kit.creatureSounds?.watch(town.crowd.goblins);
   yield;
   const story = createGoblinStory({ kit, town, floorAt: groundHeight });
   return {
@@ -164,6 +165,7 @@ export function* build(kit) {
     placeOf: (event, feet) => (event === 'goblin-king' ? { x: MIDDLE.x + YARD.x, z: MIDDLE.z + YARD.z } : story.placeOf(event, feet)),
     things: story.things,
     dispose() {
+      kit.creatureSounds?.watch(null);
       story.dispose();
       town.dispose();
     },
