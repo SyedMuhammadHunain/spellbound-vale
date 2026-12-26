@@ -39,7 +39,7 @@ const sweepGone = (b) => { b.hazards = b.hazards.filter((hazard) => !hazard.isGo
 const throwFrom = (b, at, her) => {
   const from = at.clone().setY(at.y + 1.5);
   const way = her.feet.clone().setY(her.feet.y + 0.8).sub(from).setLength(9);
-  b.shoot({ at: from, velocity: way, life: 8, color: '#ffb85a', size: 0.3 });
+  b.shoot({ at: from, velocity: way, life: 14, color: '#ffb85a', size: 0.3 });
 };
 
 export const SORREL = {
@@ -49,7 +49,7 @@ export const SORREL = {
   attacks: {
     // three false images; the lanterns swell, and all four throw lights
     images: {
-      announces: 1.2, lasts: 0.5, life: 8,
+      announces: 1.2, lasts: 0.5, life: 14,
       begin(b) {
         sweepGone(b);
         b.hazards = b.hazards.filter((hazard) => !hazard.isImage);
@@ -88,7 +88,7 @@ export const SORREL = {
     },
     // the screens turn, and the floor burns with false fire, all but one gap
     'false-fire': {
-      announces: 1.5, lasts: 0.6, life: 20,
+      announces: 1.5, lasts: 0.6, life: 34,
       begin(b) {
         b.data.gap = b.random() * PI * 2;
         stillOn(b);

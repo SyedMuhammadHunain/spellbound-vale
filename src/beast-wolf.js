@@ -1,5 +1,5 @@
 // The trial of the wolf: Hesk, close and fast, with a staff that has no point. Nobody dies: who is beaten kneels.
-import { ahead, arenaOf, hits, inFan, leap, once, onFloor, stillOn } from './beast-rules.js';
+import { ahead, arenaOf, hits, inFan, leap, once, onFloor, shove, stillOn } from './beast-rules.js';
 import { createFighter } from './beast-fights.js';
 import { loadBeast } from './beast-shape.js';
 import { KINDS } from './creatures.js';
@@ -47,7 +47,7 @@ export const HESK = {
       warn(b, marks) { marks.circle(b.at, HOWL.far, b.announce); },
       during(b, dt, her) {
         if (!once(b, 0.3) || !onFloor(b, her.feet) || b.flat(b.at, her.feet) > HOWL.far) return;
-        if (hits(b, her.feet) !== 'missed') b.tell('push', { from: b.at, metres: HOWL.push });
+        if (hits(b, her.feet) !== 'missed') shove.begin(b.data, b.at, her.feet, HOWL.push);
       },
     },
   },

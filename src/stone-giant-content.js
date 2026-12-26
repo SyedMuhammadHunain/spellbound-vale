@@ -1,7 +1,6 @@
 // What stands and lives on the stone field, built by the region kit when she comes near: the hill that breathes, the
 // three red chips and their crawlers, the three stone faces, Marn, and what the hill is after the fight.
 import * as THREE from 'three';
-import { createBosses } from './boss-world.js';
 import { createGroups } from './groups.js';
 import { groundHeight } from './ground.js';
 import { CHIPS, FACES, MARN_AT } from './region-stone-giant.js';
@@ -20,12 +19,7 @@ const FLOWERS = 140;
 export function build(kit) {
   const body = createStoneGiantBody(kit);
   const boss = giantBoss(body.stage);
-  // Until the game hands every region its `bosses`, the field has its own, which the story saves for it.
-  const bosses = kit.bosses ?? createBosses({
-    scene: { add: kit.add, remove: (object) => object.removeFromParent() }, world: kit.world, effects: kit.effects, combat: kit.combat, scenes: kit.scenes,
-    player: kit.player, camera: kit.camera, forget: kit.forget, say: kit.say, clock: kit.clock, isCalm: kit.isCalm,
-    kept: (id) => kit.quests.boss?.(id), keep: (id, record) => kit.quests.keepBoss?.(id, record),
-  });
+  const { bosses } = kit;
   bosses.add(boss);
   body.stage.record = () => bosses.record(ID);
   knowCrawlers();
@@ -83,8 +77,9 @@ export function build(kit) {
   ];
 
   return {
-    update(dt) {
+    update(dt, now) {
       time += dt;
+      body.night = now?.night ?? 0;
       for (const chip of chips) {
         chip.mesh.visible = !isFound('stone-giant-chip', chip.name);
         chip.mesh.rotation.y += dt * 1.6;

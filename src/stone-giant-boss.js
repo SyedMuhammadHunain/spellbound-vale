@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ANKLE, copyPose, kneelPose, mixPose, PLATE_NAMES, PLATES, POSES, solve, SPLINTER } from './stone-giant-pose.js';
 
 export const PLACE = { x: -30, z: 395 };
-export const LIFE = 1800;
+export const LIFE = 4500; // about 3 to 4 minutes, see the bot's fight in the tests
 const PLATE = 90; // what a plate takes; it cracks in three stages
 const BEHIND_PLATE = 0.7; // share of the life of a spell that goes through a plate that holds
 const WEAK = 2.2; // on the open splinter
