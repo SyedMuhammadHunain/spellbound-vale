@@ -259,7 +259,7 @@ export const FACE = { at: v(0, -0.1, -2.5), size: v(8.8, 10, 7.6) }; // on the h
 
 // A lumpy ball, for crowns, tufts of grass and hanging moss
 function lumpGeometry() {
-  const geometry = new THREE.IcosahedronGeometry(0.5, 2);
+  const geometry = new THREE.IcosahedronGeometry(0.5, 1); // 80 triangles, there are many of them
   const { position } = geometry.attributes;
   const at = v(0, 0, 0);
   for (let i = 0; i < position.count; i++) {
