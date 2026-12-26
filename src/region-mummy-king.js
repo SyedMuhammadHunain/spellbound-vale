@@ -7,7 +7,7 @@ export const CAMP = { x: -332, z: 208, r: 14 };
 export const OASIS = { x: -312, z: 228, r: 11 };
 export const DESERT = { ...MIDDLE, bare: 60, rim: 90 };
 // The three sun lenses: by the sand eels' dune, before a great face, in the water
-export const LENSES = [{ id: 'dune', x: -398, z: 262 }, { id: 'face', x: -402, z: 224 }, { id: 'oasis', x: OASIS.x, z: OASIS.z }];
+export const LENSES = [{ id: 'dune', x: -408, z: 262, isGuarded: true }, { id: 'face', x: -402, z: 224 }, { id: 'oasis', x: OASIS.x, z: OASIS.z }];
 export const DOOR_PLACE = { x: -365, z: 235, r: 5 };
 
 const TRAVELLER = { skin: '#b87a50', head: { jaw: 0.3 } };
@@ -40,14 +40,14 @@ const QUEST = {
     about: 'The sand creeps towards the village, and the oasis sinks.',
     waits: 'The pool is a finger lower than yesterday.',
     steps: [
-      { goal: 'Ask Orin in the caravan camp what is wrong.', say: ['Every night the sand walks further, and the pool sinks.', 'Under that pyramid a king sleeps. Three sun lenses wake him.', 'By the far dune, by the stone face, and in our own water.', 'Let your magic find them.'] },
+      { goal: 'Ask Orin in the caravan camp what is wrong.', say: ['Every night the sand walks further, and the pool sinks.', 'Under that pyramid a king sleeps. Three sun lenses wake him.', 'The sand eels of the far dune have one. Beat them.', 'By the stone face and in our water, let your magic search.'] },
       { goal: 'Find the three sun lenses. Strike where something glints.' },
       { goal: 'Set the lenses over the door of the pyramid.' },
       { goal: 'Turn the mirrors so that the light finds its way.' },
       { goal: 'Face the King under the Sand.' },
       { goal: 'Go back to Orin.', say: ['Do you hear that? On the cloth of the tents!', 'A thousand years without rain. He only wanted it back for them.'] },
     ],
-    places: { 'mummy-lens': { x: -398, z: 262 }, 'mummy-mirrors': { x: -374, z: 252 } },
+    places: { 'mummy-lens': { x: -408, z: 262 }, 'mummy-mirrors': { x: -374, z: 252 } },
   },
 };
 const SECRETS = {

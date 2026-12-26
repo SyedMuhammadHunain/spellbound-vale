@@ -40,7 +40,7 @@ export default {
         { goal: 'Find the three torn scales' },
         { goal: 'Climb the mountain path' },
         { goal: 'Calm the little dragon with Heal' },
-        { goal: 'Face the Storm Wyrm on the top' },
+        { goal: 'Wake the Storm Wyrm on the top of the mountain' },
         { goal: 'Tell Ysolde', say: [
           'Look up. They are dancing again.\nI have not seen that since spring.',
           'They will not forget it. Take your broom\nand see who comes to fly with you.',

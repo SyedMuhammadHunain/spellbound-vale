@@ -50,10 +50,18 @@ export const arenaOf = (name) => {
 // A howl or a roar pushes her away. The rules note it down, and the region's content carries her (see player.carry).
 const SHOVE = 0.45; // seconds
 export const shove = {
-  begin(data, from, feet, metres) {
+  // arena: she is pushed to its edge at most, for who leaves it far behind ends the fight
+  begin(data, from, feet, metres, arena = null) {
     const [x, z] = [feet.x - from.x, feet.z - from.z];
     const long = Math.hypot(x, z) || 1;
-    data.shove = { x: (x / long) * metres, z: (z / long) * metres, left: SHOVE };
+    let [toX, toZ] = [feet.x + (x / long) * metres, feet.z + (z / long) * metres];
+    if (arena) {
+      const { middle, radius } = arena;
+      const keeps = Math.max(radius - 1, Math.hypot(feet.x - middle.x, feet.z - middle.z));
+      const out = Math.hypot(toX - middle.x, toZ - middle.z);
+      if (out > keeps) [toX, toZ] = [middle.x + ((toX - middle.x) * keeps) / out, middle.z + ((toZ - middle.z) * keeps) / out];
+    }
+    data.shove = { x: toX - feet.x, z: toZ - feet.z, left: SHOVE };
   },
   update(data, player, dt) {
     const push = data.shove;

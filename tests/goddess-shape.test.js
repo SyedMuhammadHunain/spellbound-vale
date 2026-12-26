@@ -28,14 +28,14 @@ test('of the body only head, neck and hands are in the file: there is nothing un
   }
 });
 
-test('she is about 3 m tall and has at most 12,000 triangles', () => {
+test('she is about 4 m tall and has at most 12,000 triangles', () => {
   const { shape } = stand();
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
   const { position } = shape.mesh.geometry.attributes;
   for (let i = 0; i < position.count; i += 3) box.expandByPoint(shape.mesh.getVertexPosition(i, point));
   const head = shape.jointAt('Head', new THREE.Vector3());
-  assert.ok(head.y > 2.3 && head.y < 2.8, `head at ${head.y}`);
+  assert.ok(head.y > 3 && head.y < 3.6, `head at ${head.y}`);
   assert.ok(shape.triangles <= 12000, `${shape.triangles} triangles`);
 });
 

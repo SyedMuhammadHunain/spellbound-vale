@@ -13,7 +13,8 @@ export const STROKE_WORDS = 'Stroke the dragon';
 export const WAKE_WORDS = 'Wake the Storm Wyrm';
 const WAKES_WITHIN = 18; // metres of the middle of the top
 const FAR_OFF = 110; // metres from the top
-const OVER = 11; // metres over the top, clear of its rocks
+const LOW = 2.5; // metres over the top, when he is down on it
+const CLOSE = 11; // metres round him then
 
 // What a fight in the air needs to know of him now, or null
 function him(kit) {
@@ -21,7 +22,9 @@ function him(kit) {
   const shape = kit.bosses.shape;
   if (!rules || !shape || !rules.data.wings) return null;
   const structure = kit.structures?.find((one) => one.pieces.includes(shape.pieces[0]));
-  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing', least: rules.arena.middle.y + OVER };
+  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing',
+    // down on the top he is fought from close and low, where his tail, teeth and lightning can reach her
+    ...(rules.form > 1 && rules.state !== 'changing' ? { least: rules.arena.middle.y + LOW, round: CLOSE } : {}) };
 }
 
 export function build(kit) {
@@ -33,6 +36,7 @@ export function build(kit) {
   const creatures = kit.combat && createDragonCreatures(kit); // on the path up, see dragon-creatures.js
   let time = 0;
   let skyFight = null;
+  let isMounted = false;
   kit.bosses?.add(BOSS);
   const { x, z } = BOSS.arena.middle;
   const wake = {
@@ -51,6 +55,13 @@ export function build(kit) {
       // in a fight the good dragons keep far off
       const others = isFought ? sky.dragons.filter((d) => Math.hypot(d.x - x, d.z - z) > FAR_OFF) : sky.dragons;
       view.draw([...others, ...story.dragons], camera.position);
+      // she takes her broom by herself, also when the entrance was short or skipped
+      const state = kit.bosses?.current?.state;
+      if (isFought && !isMounted && state !== 'waiting') {
+        for (let i = 0; i < 3 && player.flightMode !== 'broom'; i++) player.changeFlight();
+        isMounted = true;
+      }
+      isMounted &&= isFought;
       if (isFought && !skyFight) skyFight = createSkyFight({ player, spells: kit.spells, combat: kit.combat, camera: kit.camera, him: () => him(kit) });
       if (!isFought && skyFight) {
         skyFight.end();

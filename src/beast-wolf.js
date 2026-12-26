@@ -47,7 +47,7 @@ export const HESK = {
       warn(b, marks) { marks.circle(b.at, HOWL.far, b.announce); },
       during(b, dt, her) {
         if (!once(b, 0.3) || !onFloor(b, her.feet) || b.flat(b.at, her.feet) > HOWL.far) return;
-        if (hits(b, her.feet) !== 'missed') shove.begin(b.data, b.at, her.feet, HOWL.push);
+        if (hits(b, her.feet) !== 'missed') shove.begin(b.data, b.at, her.feet, HOWL.push, b.arena);
       },
     },
   },

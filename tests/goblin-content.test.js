@@ -22,6 +22,11 @@ test('in his yard the King begins, once; beaten, he does not and nobody is after
   step();
   assert.deepEqual(started, ['goblin-king']);
   assert.equal(town.crowd.isCalm, true);
+  player.feet.set(MIDDLE.x + YARD.x + YARD.r + 1, -4, MIDDLE.z); // where she stands up after a fall
+  step();
+  assert.equal(town.crowd.isCalm, true, 'his goblins leave her be there');
+  assert.equal(started.length, 1);
+  player.feet.set(MIDDLE.x + YARD.x, -4, MIDDLE.z + YARD.z);
   isBeaten = true;
   step();
   assert.equal(started.length, 1);

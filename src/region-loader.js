@@ -176,7 +176,12 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
   function dispose(object) {
     object.traverse((part) => {
       part.geometry?.dispose();
-      for (const material of [part.material ?? []].flat()) if (!kept.has(material)) material.dispose();
+      for (const material of [part.material ?? []].flat()) {
+        if (kept.has(material)) continue;
+        // Its pictures go from the graphics card too; one that somebody else still uses is put there again by itself
+        for (const value of [...Object.values(material), ...Object.values(material.uniforms ?? {}).map((u) => u.value)]) if (value?.isTexture) value.dispose();
+        material.dispose();
+      }
       if (part.isInstancedMesh) part.dispose();
     });
   }

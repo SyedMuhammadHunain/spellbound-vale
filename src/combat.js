@@ -53,8 +53,9 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       else onFall();
     },
     onStand(where) {
-      onStand(where);
-      if (arena.standAt?.flying) player.takeOff?.();
+      const isInAir = Boolean(arena.standAt?.flying); // then exactly there, with `flying`, so that no ground is looked for
+      onStand(isInAir ? arena.standAt : where);
+      if (isInAir) player.takeOff?.();
       arena.stood?.();
     },
   });
@@ -124,12 +125,11 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
   }
 
   // What an arena asks of her: how high she may fly, whether she may at all, and whether a hit can knock her down
-  let kept = null; // { noFly } of before the fight: a building may forbid flying on its own
+  let isHeld = false; // whether she is bound now
   function bind(isBound) {
+    isHeld = isBound;
     player.ceiling = isBound ? arena.ceiling : undefined;
-    if (isBound) kept ??= { noFly: player.noFly ?? false };
-    if (kept) player.noFly = isBound && arena.noFly ? true : kept.noFly;
-    if (!isBound) kept = null;
+    player.flightBanned = isBound && Boolean(arena.noFly); // apart from player.noFly, which is a building's own
     player.isSteady = isBound && Boolean(arena.sky);
   }
   // Each of these may be left out of an arena.
@@ -272,7 +272,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       boss?.update(dt, her);
       foes.update(dt);
       rings.update(dt, pack.rings, foes.fadeOf);
-      if (!fight.isOn && !fight.hasFallen && kept) bind(false);
+      if (!fight.isOn && !fight.hasFallen && isHeld) bind(false);
       if (!isTidy && !fight.isOn && !fight.hasFallen && foes.isEmpty) {
         isTidy = true;
         effects.haze = 1;
