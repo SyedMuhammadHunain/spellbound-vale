@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { build as buildAfar } from '../src/goddess-afar.js';
 import { build, ASKS_AT } from '../src/goddess-content.js';
 import region, { FLOOR_DISCS } from '../src/region-goddess.js';
 import { checkRegion } from '../src/region-list.js';
@@ -54,4 +55,20 @@ test('a second press of Q during a leap leaps again, then it rests', () => {
   assert.equal(press(10.6), false);
   assert.equal(press(10.3 + AGAIN.rest + 0.1), false, 'that is a first leap again');
   assert.equal(press(10.3 + AGAIN.rest + 0.4), true);
+});
+
+test('from afar a glint is seen, and after her trial a small sun at night', () => {
+  const made = [];
+  let beaten = false;
+  let here = false;
+  const afar = buildAfar({ add: (object) => (made.push(object), object), quests: { boss: () => ({ beaten }) }, fight: { isOn: false }, regions: { isHere: () => here } });
+  const [glint, sun] = made;
+  afar.update(0.1, { night: 0 });
+  assert.ok(glint.visible && !sun.visible);
+  here = true;
+  afar.update(0.1, { night: 0 });
+  assert.ok(!glint.visible, 'the temple has its own');
+  beaten = true;
+  afar.update(0.1, { night: 1 });
+  assert.ok(sun.visible);
 });

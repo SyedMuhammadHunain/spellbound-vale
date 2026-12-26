@@ -13,7 +13,8 @@ import { createWind, KITES, WIND_COLUMN } from './wind-column.js';
 import { REGIONS } from './region-list.js';
 
 export const ASKS_AT = placeAt(0, 0); // on the great sun: there one asks for the trial, away from the sleeping creatures
-const SEAT = new THREE.Vector3(MIDDLE.x, FLOOR - 1.05, MIDDLE.z + RADIUS + 2); // on her steps
+// On her steps: her feet on the fourth, and behind them the seat of marble that she rests on
+const SEAT = new THREE.Vector3(MIDDLE.x, FLOOR - 1.4, MIDDLE.z + RADIUS + 3.1);
 const BOWL = { reach: 2.6, rises: 1.5 }; // rises: seconds for the fallen mirror to stand up
 const FIRE = ['fireball', 'lightning', 'flame'];
 const SEATED_WITHOUT = ['shoulderL', 'shoulderR', 'bracers', 'collar', 'breast', 'belt', 'crown', 'wingL', 'wingR', 'staff'];
@@ -98,7 +99,7 @@ export function build(kit) {
 
   // The people, up and down
   for (const [id, { at }] of Object.entries(region.people)) {
-    const y = id === 'aurelle' ? SEAT.y : id === 'cael' ? FLOOR : groundHeight(at.x, at.z);
+    const y = id === 'cael' ? FLOOR : groundHeight(at.x, at.z);
     if (id !== 'aurelle') kit.person({ id, x: at.x, y, z: at.z, facing: id === 'cael' ? 0 : Math.PI });
   }
 
@@ -144,7 +145,7 @@ export function build(kit) {
   });
   let ran = Infinity;
 
-  kit.bosses?.add({ ...BOSS, shape: (scene, files) => createAurelleShape(scene, files, { structures: temple, camera: kit.camera, isCalm: kit.isCalm }) });
+  kit.bosses?.add({ ...BOSS, shape: (scene, files) => createAurelleShape(scene, files, { structures: temple, camera: kit.camera, isCalm: kit.isCalm, effects: kit.effects }) });
   function ask() {
     if (!kit.bosses?.start(BOSS.id, { again: quests.boss(BOSS.id).beaten })) return;
     ran = 0;
@@ -154,12 +155,15 @@ export function build(kit) {
   let friend = null;
   let isDisposed = false;
   let isAsked = false;
-  const low = new THREE.Vector3();
   function seat() {
     isAsked = true;
     loadGoddess().then((file) => {
       if (isDisposed) return;
       friend = createGoddessShape(stage, file);
+      // the marble seat on the steps
+      for (const [wide, high, deep, up, color] of [[2.6, 0.95, 0.9, 0.5, '#efe3c8'], [2.8, 0.16, 1.05, 1.02, '#e0b450']]) {
+        kit.add(mesh(new THREE.BoxGeometry(wide, high, deep), solid(color), SEAT.x, SEAT.y + up, SEAT.z - 0.95));
+      }
       for (const group of SEATED_WITHOUT) for (const piece of friend.breakOff(group, new THREE.Vector3())) piece.state = 'gone';
       kit.person({ id: 'aurelle', x: SEAT.x, y: SEAT.y, z: SEAT.z, facing: Math.PI });
     }, (error) => console.warn('Aurelle could not be loaded:', error));
@@ -229,8 +233,7 @@ export function build(kit) {
       if (isBeaten && !isAsked && !fight.isOn) seat();
       if (friend) {
         friend.isVisible = !fight.isOn;
-        low.copy(SEAT).y -= 0.65; // down on the step
-        friend.update(dt, { at: low, facing: Math.PI, floor: SEAT.y - 0.4, clip: 'sit', time, loops: true, up: 0, spread: 0, point: 0, raise: 0, wings: 0, shining: 0.35, night: look?.stars ?? 0, white: 0, iced: 0, lift: 0, lean: 0 });
+        friend.update(dt, { at: SEAT, facing: Math.PI, floor: SEAT.y, clip: 'sit', time, loops: true, up: 0, spread: 0, point: 0, raise: 0, wings: 0, shining: 0.35, night: look?.stars ?? 0, white: 0, iced: 0, lift: 0, lean: 0 });
       }
     },
     hear(point, radius, isBlast, spell) {

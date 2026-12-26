@@ -11,6 +11,7 @@ import { readRaja } from './raja-shape.js'; // goddess.bin has the same format a
 import { addShape } from './shapes.js';
 
 export const SIZE = 1.62; // of the model in the file, so that she is 3 m to the top of her crown
+export const BIG = 1.3; // and larger again as she is seen, so that her face is seen across the floor
 const BLEND = 0.3; // seconds from one movement to the next
 const PARTS = 24; // room for so many pieces that can come off
 const TONES = { skin: '#ffd3b4', hair: '#efb64a', brow: '#9a6a3c', eye: '#27427e', lip: '#d3776c' };
@@ -299,7 +300,7 @@ function createSkinPaint() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.5);
         totalEmissiveRadiance += diffuseColor.rgb * (vShine * shining * (0.7 + 0.55 * night) + 0.04 + 0.2 * night * shining);
-        totalEmissiveRadiance += vec3(1.0, 0.78, 0.38) * edge * (0.25 + 0.55 * night) * shining * min(1.0, vShine * 3.0 + 0.15);
+        totalEmissiveRadiance += vec3(1.1, 0.6, 0.12) * edge * (0.8 + 0.3 * night) * shining * min(1.0, vShine * 3.0 + 0.15);
         totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.15, 1.0, 0.72), white);`);
   };
   material.customProgramCacheKey = () => 'goddess';
@@ -345,6 +346,9 @@ export function createCloth(sheets) {
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.83, 0.96), iced * 0.7);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * (0.09 + 0.3 * night);
+        float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 1.6); // a deep golden edge, against the pale sky
+        diffuseColor.rgb *= 1.0 - 0.55 * rim;
+        totalEmissiveRadiance += vec3(1.1, 0.56, 0.08) * rim;
         totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.15, 1.0, 0.72), white);`);
   };
   material.customProgramCacheKey = () => 'goddess-cloth';
@@ -496,7 +500,8 @@ export function createGoddessShape(scene, file) {
     geometries.push(dressed);
     const { size, middle } = shapeOf(`goddess-${name}`, geometry);
     const piece = createPiece({ shape: `goddess-${name}`, position: middle, scale: size, color: tint, moves: true, lives: { part: 'creature' } });
-    piece.radius = max(size.x, size.y, size.z) * 0.3;
+    piece.scale.multiplyScalar(BIG);
+    piece.radius = max(size.x, size.y, size.z) * 0.3 * BIG;
     piece.worn = true; // drawn with her, not by itself
     piece.name = name;
     const home = free ? null : bone;
@@ -522,6 +527,7 @@ export function createGoddessShape(scene, file) {
   const mesh = new THREE.SkinnedMesh(mergeGeometries(geometries), paint.material);
   mesh.add(by.pelvis);
   const root = new THREE.Group(); // at her feet; she looks along +z of it
+  root.scale.setScalar(BIG);
   for (const own of extra) if (!own.parent) mesh.add(own);
   mesh.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([...bones, ...extra], [...inverses, ...extraInverses]), new THREE.Matrix4());
@@ -533,7 +539,7 @@ export function createGoddessShape(scene, file) {
   // ---- Her cloth ----
   const [yawQ, v] = [new THREE.Quaternion(), new THREE.Vector3()];
   const UP = new THREE.Vector3(0, 1, 0);
-  const turned = (x, y, z, out) => out.set(x, y, z).applyQuaternion(yawQ);
+  const turned = (x, y, z, out) => out.set(x, y, z).applyQuaternion(yawQ).multiplyScalar(BIG);
   // A point beside a bone, in her own directions
   const beside = (name, x, y, z, out) => turned(x, y, z, out).add(v.setFromMatrixPosition(by[name].matrixWorld));
   const robeColor = (u, t, i) => (t > 0.93 ? GOLD : t > 0.86 ? ROBE_SHADE : i % 3 === 0 ? ROBE_SHADE : ROBE);
@@ -603,12 +609,12 @@ export function createGoddessShape(scene, file) {
     color: (u, t) => (t > 0.85 ? GOLD : u > 0.9 ? ROBE_SHADE : ROBE),
     anchor: (u, out) => {
       out.setFromMatrixPosition(by[`lowerarm_${side}`].matrixWorld).lerp(v.setFromMatrixPosition(by[`hand_${side}`].matrixWorld), lerp(0.15, 0.95, u));
-      out.y -= 0.075;
+      out.y -= 0.075 * BIG;
       return out;
     },
     flare: (u, t, out) => turned((side === 'l' ? 1 : -1) * 0.05 * t, -0.5 * u * u * t + 0.5 * t * 0.15, -0.14 * t, out),
   }));
-  const cloth = createCloth([skirt, over, cape, tabard, ...drapes, ...locks]);
+  const cloth = createCloth([skirt, over, cape, tabard, ...drapes, ...locks].map((sheet) => ({ ...sheet, long: sheet.long * BIG })));
   scene.add(cloth.mesh);
 
   // ---- The light round her head ----
@@ -688,7 +694,7 @@ export function createGoddessShape(scene, file) {
       const c = capsules[i++];
       c.from.setFromMatrixPosition(by[from].matrixWorld);
       c.to.setFromMatrixPosition(by[to].matrixWorld);
-      c.r = r;
+      c.r = r * BIG;
     };
     for (const side of ['l', 'r']) {
       set(`thigh_${side}`, `calf_${side}`, 0.17);
@@ -744,7 +750,7 @@ export function createGoddessShape(scene, file) {
       handAt.setFromMatrixPosition(by.hand_r.matrixWorld);
       turned(-0.04, 0, 0.05, staffAt).add(handAt);
       const tip = point * 0.9;
-      const holdUp = max(0, floor + 1.15 - staffAt.y); // never through the floor
+      const holdUp = max(0, floor + 1.15 * BIG - staffAt.y); // never through the floor
       staffAt.y += holdUp;
       for (const part of staff) if (part.isWorn) put(part, staffAt.add(v.set(0, 0, 0)), tip, 0, spread * -0.15);
       for (const part of staff) if (part.isWorn) { // round where she holds it, not round its own middle
@@ -790,7 +796,7 @@ export function createGoddessShape(scene, file) {
       aura.visible = root.visible;
       aura.position.setFromMatrixPosition(by.Head.matrixWorld);
       aura.position.addScaledVector(turned(0, 0, -1, v), 0.45);
-      aura.scale.setScalar(2.4 + 1.6 * night);
+      aura.scale.setScalar((2.4 + 1.6 * night) * BIG);
       aura.material.opacity = (0.3 + 0.35 * night) * shining;
     },
 

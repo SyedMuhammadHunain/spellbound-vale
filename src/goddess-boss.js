@@ -63,12 +63,12 @@ function createImage(scene, shape) {
 }
 
 // scene: a three.js scene. file: see loadGoddess. structures: those of the temple, for its mirrors and lamps.
-export function createAurelleShape(scene, file, { structures = [], camera = null, isCalm = () => false } = {}) {
+export function createAurelleShape(scene, file, { structures = [], camera = null, isCalm = () => false, effects = null } = {}) {
   const shape = createGoddessShape(scene, file);
   const magic = createGoddessMagic(scene);
   const images = [createImage(scene, shape), createImage(scene, shape)];
   // Only she who is true has a shadow on the floor.
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a1440', transparent: true, opacity: 0.55, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.7, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a1440', transparent: true, opacity: 0.55, depthWrite: false }));
   shadow.visible = false;
   scene.add(shadow);
   const held = { up: 0, spread: 0, point: 0, raise: 0, lift: 0, wings: 0 };
@@ -80,6 +80,14 @@ export function createAurelleShape(scene, file, { structures = [], camera = null
   let lastLamps = 0;
   let dim = 0;
   let enteringAge = null;
+  let haze = null; // the smoke of a burst of fire, which would hide her in the change: none then
+  const smokes = (isChanging) => {
+    if (!effects) return;
+    if (isChanging) {
+      haze ??= effects.haze;
+      effects.haze = 0;
+    } else if (haze !== null) [effects.haze, haze] = [haze, null];
+  };
   const eye = new THREE.Vector3();
 
   // Her armour breaks off when the rules say so, and a mirror when it cracks.
@@ -135,6 +143,7 @@ export function createAurelleShape(scene, file, { structures = [], camera = null
     get parts() { return shape.parts; },
     update(dt, b) {
       time += dt;
+      smokes(b.state === 'changing');
       const calm = isCalm();
       const entering = b.state === 'waiting' && enteringAge !== null ? { age: enteringAge } : null;
       const leaving = b.ending;
@@ -168,7 +177,7 @@ export function createAurelleShape(scene, file, { structures = [], camera = null
         const now = ending.at(leaving?.age ?? b.age);
         Object.assign(wanted, { clip: now.sits ? 'sit' : 'idle', spread: now.sits ? 0 : 0.45, lift: now.sits ? 0 : 0.35 });
         [wings, white, beamsMuch, nightNow] = [now.wingsFall ? 0 : 1, now.white, now.beams, now.night];
-        if (now.sits) at.y = FLOOR - 0.75;
+        if (now.sits) at.y = FLOOR - 1;
         for (const [fall, groups] of [[now.wingsFall, PETAL_GROUPS], [now.armourFalls, ARMOUR]]) {
           if (!fall) continue;
           for (const group of groups) {
@@ -216,6 +225,7 @@ export function createAurelleShape(scene, file, { structures = [], camera = null
     jointAt: (name, out) => shape.jointAt(name === 'middle' ? 'spine_02' : name, out),
     set isVisible(value) { shape.isVisible = value; },
     dispose() {
+      smokes(false);
       lamps(0);
       for (const image of images) image.dispose();
       magic.dispose();
