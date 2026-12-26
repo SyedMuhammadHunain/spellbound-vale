@@ -1,11 +1,12 @@
-// When the creatures and the bosses are heard. The sounds themselves are in sounds/creatures.js and
-// sounds/bosses.js. No graphics here.
+// When the creatures and the bosses are heard, and what a boss leaves behind. The sounds themselves are in
+// sounds/creatures.js and sounds/bosses.js. No graphics here.
 // Nothing is told by the game: every picture it looks at what each one does, so that a warning begins in the very
 // picture in which its sign is first seen (call update() after the fight has moved and before the picture is drawn),
 // and no loop can outlive its owner.
 import { KINDS } from './creatures.js';
 import { ATTACKS } from './raja.js';
-import { BLOWS, BODIES } from './sounds/bosses.js';
+import bossList, { BLOWS, BODIES } from './sounds/bosses.js';
+import creatureList from './sounds/creatures.js';
 
 const HURT = 3; // life: less than this at once is not cried about (fire eats slowly)
 const AGAIN = { hurt: 0.45, call: 0.4, goblin: 0.25, end: 0.3 }; // seconds
@@ -15,6 +16,12 @@ const STRIDE = 2; // metres
 const WARN = 0.03; // seconds in which a warning is there
 const CROWD = 30; // metres: the goblins that make the murmur
 const BUSY = ['chase', 'announcing', 'attacking', 'cheering', 'scatter'];
+const CHATTER = { busy: [0.35, 0.9], calm: [2, 5] }; // seconds from one voice of the crowd to the next
+const TRAILS = 3; // hazards heard at once
+
+// What a hazard of a boss is, see boss.js. A wave has only a place and a size.
+const hazardName = (h) => `hazard-${h.statue ? 'walker' : h.isImage ? 'image' : h.kind ?? (typeof h.r === 'number' && !h.hit ? 'wave' : '')}`;
+const recorded = (list, start = '') => Object.keys(list).filter((name) => name.startsWith(start) && list[name].files);
 
 const goblinName = (goblin) => (goblin.kind === 'barrel' ? 'goblin-barrel' : 'goblin');
 // As the sign fills, the warning grows and climbs
@@ -30,6 +37,9 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
   const goblins = new Map(); // goblin → { state, warn }
   let list = null; // of goblins, see watch
   let murmur = null;
+  let chatterAt = 0;
+  let isFetched = false; // the recordings of the creatures
+  const trails = new Map(); // hazard → its loop
   const last = {};
 
   const may = (what, apart) => {
@@ -51,6 +61,12 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
     one.breath = null;
   }
 
+  // A blow, and the recorded voice that goes with it
+  function blow(name, at) {
+    sound.play(`creature-${name}-blow`, { at });
+    if (creatureList[`creature-${name}-cry`]) sound.play(`creature-${name}-cry`, { at });
+  }
+
   function creature(c) {
     const at = placeOf(c);
     let one = known.get(c);
@@ -65,7 +81,7 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
     if (isNew) {
       hush(one);
       if (c.state === 'announcing') one.warn = warning(c.kind, at);
-      else if (c.state === 'attacking') sound.play(`creature-${c.kind}-blow`, { at });
+      else if (c.state === 'attacking') blow(c.kind, at);
     }
     one.state = c.state;
     one.age = c.age;
@@ -111,7 +127,7 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
       hush(one);
       const play = (part, what, apart) => { if (may(what, apart)) sound.play(`creature-${name}-${part}`, { at: g.at }); };
       if (g.state === 'announcing') one.warn = warning(name, g.at);
-      else if (g.state === 'attacking') sound.play(`creature-${name}-blow`, { at: g.at });
+      else if (g.state === 'attacking') blow(name, g.at);
       else if (g.state === 'flying') play('hurt', 'goblin', AGAIN.goblin);
       else if (g.state === 'hiding') play('end', 'end', AGAIN.end);
       else if (g.state === 'chase' && (one.state === 'home' || one.state === 'wander')) play('call', 'call', AGAIN.call);
@@ -122,22 +138,29 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
 
   // All of them together: one murmur in the middle of those near her, louder when they are up and about
   function crowd() {
-    let count = 0;
+    const near = [];
     let busy = 0;
     const middle = { x: 0, y: 0, z: 0 };
     for (const g of list) {
       goblin(g);
       if (Math.hypot(g.at.x - player.feet.x, g.at.z - player.feet.z) > CROWD) continue;
-      count++;
+      near.push(g);
       if (BUSY.includes(g.state)) busy++;
       middle.x += g.at.x;
       middle.y += g.at.y;
       middle.z += g.at.z;
     }
+    const count = near.length;
     const at = count ? { x: middle.x / count, y: middle.y / count + 1, z: middle.z / count } : undefined;
     const loud = count < 3 ? 0 : Math.min(1, 0.2 + busy / 10);
     if (!murmur && loud > 0) murmur = sound.loop('creature-goblin-crowd', { at, loud, fadeIn: 1 });
     else murmur?.set({ at, loud }, 0.6);
+    // and out of it one voice now and then
+    const apart = busy ? CHATTER.busy : CHATTER.calm;
+    chatterAt = Math.min(chatterAt, sound.now + apart[1]); // when they get up, at once livelier
+    if (loud === 0 || sound.now < chatterAt) return;
+    chatterAt = sound.now + between(apart);
+    sound.play('creature-goblin-chatter', { at: near[Math.floor(random() * count)].at, loud: busy ? 1 : 0.6 });
   }
 
   // ---- The bosses ----
@@ -165,7 +188,9 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
     }
   }
   function strike(at) {
-    him.blows = him.signs.map(({ name, lasts }) => sound.play(`boss-${him.id}-${name}-blow`, { at, delay: BLOWS[him.id][name].hit * lasts }));
+    him.blows = him.signs.flatMap(({ name, lasts }) => ['blow', 'cry']
+      .filter((part) => bossList[`boss-${him.id}-${name}-${part}`])
+      .map((part) => sound.play(`boss-${him.id}-${name}-${part}`, { at, delay: BLOWS[him.id][name].hit * lasts })));
   }
 
   function boss() {
@@ -182,6 +207,10 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
       if (b.state !== 'dead') him.breath = sound.loop(`boss-${id}-breath`, { at, fadeIn: 1 });
     }
     him.at = at;
+    if (!him.isFetched && sound.now > 0) {
+      him.isFetched = true;
+      sound.load(recorded(bossList, `boss-${id}-`));
+    }
     const isNew = b.state !== him.state || b.age < him.age;
     if (isNew) {
       if (b.state === 'announcing') {
@@ -234,6 +263,27 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
     him.age = b.age;
   }
 
+  // What he has left on the floor: the three nearest are heard, each as long as it is there
+  function hazards() {
+    const b = him?.b;
+    const far = (h) => Math.hypot(h.at.x - player.feet.x, h.at.z - player.feet.z);
+    const heard = (b && b.state !== 'dead' ? b.hazards ?? [] : [])
+      .filter((h) => h.at && !h.isGone && !h.isDown && bossList[hazardName(h)])
+      .sort((p, q) => far(p) - far(q))
+      .slice(0, TRAILS);
+    for (const [hazard, voice] of trails) {
+      if (heard.includes(hazard)) continue;
+      voice.stop(0.4);
+      trails.delete(hazard);
+    }
+    for (const hazard of heard) {
+      const at = { x: hazard.at.x, y: hazard.at.y + 0.5, z: hazard.at.z };
+      const loud = hazard.isStopped ? 0.2 : 1;
+      if (trails.has(hazard)) trails.get(hazard).set({ at, loud }, 0.1);
+      else trails.set(hazard, sound.loop(hazardName(hazard), { at, loud, fadeIn: 0.4 }));
+    }
+  }
+
   function forgetGoblins() {
     for (const one of goblins.values()) hush(one);
     goblins.clear();
@@ -251,9 +301,14 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
     },
     // Once for each picture, after the fight has moved
     update() {
+      if (!isFetched && sound.now > 0) {
+        isFetched = true;
+        sound.load(recorded(creatureList));
+      }
       creatures();
       if (list) crowd();
       boss();
+      hazards();
     },
   };
 }

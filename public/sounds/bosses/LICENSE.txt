@@ -1,8 +1,62 @@
 All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
 
+gobbo-charge-cry.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+gobbo-end.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+gobbo-hurt-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+gobbo-hurt-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+gobbo-hurt-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+gobbo-laugh-1.ogg: "Evil Laugh" by AntumDeluge, CC0, https://opengameart.org/content/evil-laugh
+gobbo-laugh-2.ogg: "Sinister Laugh" by WeaponGuy, CC0, https://opengameart.org/content/sinister-laugh
+gobbo-laugh-3.ogg: "Evil Laugh" by AntumDeluge, CC0, https://opengameart.org/content/evil-laugh
+gobbo-roar.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+hesk-end.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+hesk-howl-cry.ogg: "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav" by betchkal, CC0, https://freesound.org/people/betchkal/sounds/500646/
+hesk-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+hesk-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+hesk-hurt-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+hesk-roar.ogg: "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav" by betchkal, CC0, https://freesound.org/people/betchkal/sounds/500646/
+odran-breath.ogg: "MONSTER BREATH.wav" by mchekic, CC0, https://freesound.org/people/mchekic/sounds/321984/
+odran-end.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+odran-hurt-1.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+odran-hurt-2.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+odran-hurt-3.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
 odran-roar-1.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
 odran-roar-2.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
 odran-roar-3.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+odran-roar-cry.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+orrud-boulder-cry.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+orrud-clap-cry.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+orrud-end.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
 orrud-groan.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+orrud-hurt-1.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+orrud-hurt-2.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+orrud-hurt-3.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+orrud-stomp-cry.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+ossaren-breath.ogg: "MONSTER BREATH.wav" by mchekic, CC0, https://freesound.org/people/mchekic/sounds/321984/
+ossaren-end.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+ossaren-hurt-1.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+ossaren-hurt-2.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+ossaren-hurt-3.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+ossaren-roar.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+raja-end.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+raja-hurt-1.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+raja-hurt-2.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+raja-hurt-3.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+raja-laugh-1.ogg: "Sinister Laugh" by WeaponGuy, CC0, https://opengameart.org/content/sinister-laugh
+raja-laugh-2.ogg: "Evil Laugh" by AntumDeluge, CC0, https://opengameart.org/content/evil-laugh
+raja-laugh-3.ogg: "Sinister Laugh" by WeaponGuy, CC0, https://opengameart.org/content/sinister-laugh
+raja-roar.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+sorrel-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+sorrel-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+sorrel-hurt-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+vorrak-breath-cry.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
 vorrak-breath.ogg: "MONSTER BREATH.wav" by mchekic, CC0, https://freesound.org/people/mchekic/sounds/321984/
+vorrak-end.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+vorrak-hurt-1.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+vorrak-hurt-2.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+vorrak-hurt-3.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+vorrak-lunge-cry.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
 vorrak-roar.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+vorrak-wing-1.ogg: "Dragon Flap" by VishwaJai, CC0, https://opengameart.org/content/dragon-flap-0
+vorrak-wing-2.ogg: "Dragon Flap" by VishwaJai, CC0, https://opengameart.org/content/dragon-flap-0
+vorrak-wing-3.ogg: "Dragon Flap" by VishwaJai, CC0, https://opengameart.org/content/dragon-flap-0
