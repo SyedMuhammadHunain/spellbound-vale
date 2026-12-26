@@ -141,7 +141,13 @@ export const ATTACKS = {
     during(b, dt, her) {
       const { wind } = b.data;
       if (!isInWind(her.feet, wind, b.arena.stones)) return;
-      her.feet.addScaledVector(wind.ahead, WIND.push * dt); // it pushes her
+      // It pushes her, but not off the terrace and down the steps.
+      const { middle, radius } = b.arena;
+      const out = () => Math.hypot(her.feet.x - middle.x, her.feet.z - middle.z);
+      const most = Math.max(radius + 2, out());
+      her.feet.addScaledVector(wind.ahead, WIND.push * dt);
+      const far = out();
+      if (far > most) her.feet.set(middle.x + ((her.feet.x - middle.x) * most) / far, her.feet.y, middle.z + ((her.feet.z - middle.z) * most) / far);
       wind.blown += dt;
       if (wind.isDone || wind.blown < WIND.after) return;
       wind.isDone = b.strike({ at: her.feet.clone(), reach: 0.6, life: ATTACKS.wind.life }) !== 'missed';

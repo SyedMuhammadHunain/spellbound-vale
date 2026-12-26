@@ -118,6 +118,18 @@ test('behind a column the morning wind does not reach', () => {
   assert.ok(isInWind(new THREE.Vector3(column.x, FLOOR, column.z).addScaledVector(wind.ahead, -5), wind, stones));
 });
 
+test('the morning wind does not push her off the terrace', () => {
+  const m = meet({ at: [1, 15] });
+  m.announces('wind');
+  const out = () => Math.hypot(m.her.feet.x - MIDDLE.x, m.her.feet.z - MIDDLE.z);
+  let far = 0;
+  m.until(() => m.b.state === 'attacking');
+  m.her.feet.copy(m.b.data.wind.from).addScaledVector(m.b.data.wind.ahead, 1).setY(FLOOR);
+  while (out() < 17 && isInWind(m.her.feet, m.b.data.wind, [])) m.her.feet.addScaledVector(m.b.data.wind.ahead, 0.5);
+  m.run(1, () => { far = Math.max(far, out()); });
+  assert.ok(far <= m.b.arena.radius + 2 + 0.01, `${far}`);
+});
+
 test('through the bright gap of the shards one gets out unhurt', () => {
   const m = meet();
   m.announces('ring');
