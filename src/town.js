@@ -1,6 +1,6 @@
 // The new town on the west bank of the canal: what stands where, and how its lanes run. Only data, but for the paving.
 import * as THREE from 'three';
-import { chance, courses, groundHeight, LAND_CELL, waterAt } from './ground.js';
+import { chance, courses, feltHeight, groundHeight, waterAt } from './ground.js';
 import { siteOf } from './villages.js';
 
 export const TOWN = { x: 160, z: -26, r: 48 }; // all of it lies in this circle
@@ -140,18 +140,10 @@ function pavingSites() {
   });
 }
 
-// The height of the land as it is drawn: triangles of LAND_CELL metres
-function landAt(x, z) {
-  const [i, j] = [Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)];
-  const [u, v] = [x / LAND_CELL - i, z / LAND_CELL - j];
-  const at = (a, b) => groundHeight((i + a) * LAND_CELL, (j + b) * LAND_CELL);
-  return u + v < 1 ? at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v : at(1, 1) * (u + v - 1) + at(0, 1) * (1 - u) + at(1, 0) * (1 - v);
-}
-
 // How a stone lies on the land, seen from the middle of its square
 function layDown({ x, z, angle, wide, deep }, mx, mz) {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const at = (dx, dz) => landAt(x + dx * cos + dz * sin, z - dx * sin + dz * cos);
+  const at = (dx, dz) => feltHeight(x + dx * cos + dz * sin, z - dx * sin + dz * cos);
   const [alongX, alongZ] = [at(0.5, 0) - at(-0.5, 0), at(0, 0.5) - at(0, -0.5)];
   const isStep = Math.abs(alongX) > STEEP && Math.abs(alongZ) < 0.1; // where it falls to the side, they lie along it
   return { x: x - mx, z: z - mz, y: at(0, 0) - groundHeight(mx, mz), wide, deep, isStep, turn: isStep ? [0, angle, 0] : [-Math.atan(alongZ), angle, Math.atan(alongX), 'YXZ'] };

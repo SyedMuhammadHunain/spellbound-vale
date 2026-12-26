@@ -6,7 +6,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, isGone, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
-import { floorAt, groundHeight, flowAt, waterAt, LAND_CELL, WALK_RADIUS } from './ground.js';
+import { feltHeight, floorAt, groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
 import { isSoft } from './house-life.js';
 import { waveHeight } from './waves.js';
 import { createLandBlocks } from './land-blocks.js';
@@ -327,16 +327,6 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
         }
       }
     }
-  }
-
-  // The land as it is felt and drawn: flat triangles between points 2 m apart. At a bank or the
-  // edge of a flat place they lie well over or under groundHeight.
-  function feltHeight(x, z) {
-    const [i, j] = [Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)];
-    const [u, v] = [x / LAND_CELL - i, z / LAND_CELL - j];
-    const at = (a, b) => groundHeight((i + a) * LAND_CELL, (j + b) * LAND_CELL);
-    if (u + v <= 1) return at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v;
-    return at(1, 1) * (u + v - 1) + at(1, 0) * (1 - v) + at(0, 1) * (1 - u);
   }
 
   // Nothing leaves the garden or sinks through the land.
