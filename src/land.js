@@ -138,11 +138,30 @@ export function tileIndex(step) {
 }
 export const sides = () => [(i) => i, (i) => TILE * (TILE + 1) + i, (i) => i * (TILE + 1), (i) => i * (TILE + 1) + TILE];
 
+// Only the corners this index uses, so that a coarse tile takes little room
+function packed(index, attributes) {
+  const used = [...new Set(index)];
+  const place = new Map(used.map((old, i) => [old, i]));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(Array.from(index, (old) => place.get(old)));
+  for (const [name, values] of Object.entries(attributes)) {
+    geometry.setAttribute(name, new THREE.Float32BufferAttribute(used.flatMap((old) => values.slice(old * 3, old * 3 + 3)), 3));
+  }
+  return geometry;
+}
+
+// One mesh holds every tile at every fineness, so all the land is drawn with one call.
+// What is out of sight is still left out, tile by tile.
 export function createLand({ heights }, material) {
-  const land = new THREE.Group();
-  const indexes = LEVELS.map(({ step }) => tileIndex(step));
+  const indexes = LEVELS.map(({ step }) => tileIndex(step).array);
+  const tiles = (CELLS / TILE) ** 2;
+  const corners = indexes.reduce((sum, index) => sum + new Set(index).size, 0);
+  const land = new THREE.BatchedMesh(tiles, tiles * corners, tiles * indexes.reduce((sum, index) => sum + index.length, 0), material);
+  land.receiveShadow = true;
+  land.renderOrder = 1; // after everything that stands on it: what they hide costs nothing
   const at = (i, j) => heights[Math.min(CELLS, Math.max(0, j)) * MAP_SIZE + Math.min(CELLS, Math.max(0, i))];
   const normal = new THREE.Vector3();
+  const made = []; // { id, levels, x, z }
 
   function createTile(left, top) {
     const position = [];
@@ -156,32 +175,18 @@ export function createLand({ heights }, material) {
     for (const side of sides()) {
       for (let i = 0; i <= TILE; i++) add(left + (side(i) % (TILE + 1)), top + Math.floor(side(i) / (TILE + 1)), SKIRT);
     }
-    const geometries = indexes.map((index) => {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setIndex(index);
-      return geometry;
-    });
-    const attributes = { position, normal: normals };
-    for (const [name, values] of Object.entries(attributes)) {
-      const attribute = new THREE.Float32BufferAttribute(values, 3);
-      for (const geometry of geometries) geometry.setAttribute(name, attribute);
-    }
-    geometries[0].computeBoundingSphere();
-    for (const geometry of geometries) geometry.boundingSphere = geometries[0].boundingSphere;
-    const tile = new THREE.Mesh(geometries[0], material);
-    tile.receiveShadow = true;
-    tile.renderOrder = 1; // after everything that stands on it: what they hide costs nothing
-    tile.levels = geometries;
-    land.add(tile);
+    const levels = indexes.map((index) => land.addGeometry(packed(index, { position, normal: normals })));
+    const middle = (cell) => (cell + TILE / 2) * LAND_CELL - LAND_SIZE / 2;
+    made.push({ id: land.addInstance(levels[0]), levels, x: middle(left), z: middle(top) });
   }
   for (let j = 0; j < CELLS; j += TILE) for (let i = 0; i < CELLS; i += TILE) createTile(i, j);
 
   // Near tiles are fine, far ones coarse.
   land.update = ({ x, z }) => {
-    for (const tile of land.children) {
-      const { center } = tile.geometry.boundingSphere;
-      const distance = Math.hypot(center.x - x, center.z - z);
-      tile.geometry = tile.levels[LEVELS.findIndex(({ until }) => distance < until)];
+    for (const tile of made) {
+      const distance = Math.hypot(tile.x - x, tile.z - z);
+      const level = tile.levels[LEVELS.findIndex(({ until }) => distance < until)];
+      if (land.getGeometryIdAt(tile.id) !== level) land.setGeometryIdAt(tile.id, level);
     }
   };
   return land;

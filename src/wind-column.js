@@ -14,6 +14,7 @@ export const FELL = 12; // metres under the floor
 export const TOSS = { seconds: 1.8, life: 10, edge: RADIUS - 5 };
 export const FEATHER = { down: 14, across: 9 }; // metres a second, at most
 const MOVED = 6; // metres between two pictures: more than the wind or a fall moves her
+const STAYS = 5; // seconds after a fight in which a fall still ends on the terrace
 export const CLOSED = { radius: 48, from: 80, push: 9 }; // from: that far over the lake the closed clouds begin
 
 const { clamp, smoothstep } = THREE.MathUtils;
@@ -35,6 +36,7 @@ export function createWind() {
   let feather = null;
   let wasOn = false; // she has stood on the temple or flown near over it
   let last = null; // where it last carried her to
+  let calm = Infinity; // seconds since a fight
   let rests = false; // set down on the shore, she is left there until she steps out of the column
 
   const wind = {
@@ -50,6 +52,7 @@ export function createWind() {
       const { feet } = state;
       // Somebody else has put her elsewhere, as the fight does when it stands her up again: the wind lets her be.
       if (last && feet.distanceTo(last) > MOVED) wind.letGo();
+      calm = state.fighting ? 0 : calm + dt;
       const said = step(dt, state);
       last = said?.at?.clone() ?? null;
       return said;
@@ -99,13 +102,14 @@ export function createWind() {
     }
     if (wasOn && !flying && feet.y < FLOOR - FELL && far < 90) {
       wasOn = false;
-      if (!fighting) {
+      // Just after a fight, as after the last blow, she stays up on the terrace too.
+      if (!fighting && calm > STAYS) {
         feather = {};
         return { at: feet.clone() };
       }
       const angle = Math.atan2(feet.x - MIDDLE.x, feet.z - MIDDLE.z);
       toss = { from: feet.clone(), to: placeAt(angle, TOSS.edge), age: 0 };
-      return { at: feet.clone(), hurts: clamp(life - 1, 0, TOSS.life) };
+      return { at: feet.clone(), hurts: fighting ? clamp(life - 1, 0, TOSS.life) : 0 };
     }
     if (far > 90) wasOn = false;
     const isIn = Math.hypot(feet.x - WIND_COLUMN.x, feet.z - WIND_COLUMN.z) < WIND_COLUMN.r;

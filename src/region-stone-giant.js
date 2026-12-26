@@ -18,6 +18,7 @@ export default {
   gifts: [{ id: 'wardensGrip', name: 'Warden\'s Grip', about: 'With 3 she lifts great stones and boulders whole.', always: () => import('./wardens-grip.js') }],
   quest: {
     steps: [{ talk: 'stone-giant-marn', feels: 'sad' }, { event: 'stone-giant-chip', count: 3 }, { event: 'stone-giant-face', count: 3 }, { beat: 'stone-giant' }, { talk: 'stone-giant-marn', feels: 'happy' }],
+    places: { 'stone-giant-chip': CHIPS[0], 'stone-giant-face': FACES[0] },
     words: {
       name: 'The hill that breathes',
       about: 'Marn the shepherd\'s hut stands on a hill that was not there once. At night her cups shake.',
@@ -29,7 +30,6 @@ export default {
         { goal: 'Climb the goat path to the hut' },
         { goal: 'Tell Marn', say: ['So he was a warden, and tired. Let him sleep.', 'I will plant flowers on him. His strength is yours now.'] },
       ],
-      places: Object.fromEntries([['stone-giant-chip', CHIPS[0]], ['stone-giant-face', FACES[0]]]),
     },
   },
   people: { 'stone-giant-marn': { name: 'Marn, the shepherd', at: MARN_AT, chats: { any: ['My goats will not go up there any more.', 'Hills do not snore. This one does.'], night: ['Listen. There it goes again.'] }, look: LOOK } },

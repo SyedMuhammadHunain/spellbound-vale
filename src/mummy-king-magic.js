@@ -76,7 +76,23 @@ export function createKing(scene, file) {
   const stripAt = new Float32Array(STRIP * 6);
   strip.setAttribute('position', new THREE.BufferAttribute(stripAt, 3).setUsage(THREE.DynamicDrawUsage));
   strip.setIndex(Array.from({ length: STRIP - 1 }, (_, i) => [i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3]).flat());
-  const bandage = new THREE.Mesh(strip, new THREE.MeshBasicMaterial({ color: '#efdcae', side: THREE.DoubleSide }));
+  strip.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: STRIP }, (_, i) => [i / (STRIP - 1), 0, i / (STRIP - 1), 1]).flat(), 2));
+  // Woven linen with frayed edges. Near the camera it fades: wound round her it would else fill a third of the picture.
+  const bandage = new THREE.Mesh(strip, new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 at; varying float away; void main() { at = uv; vec4 seen = modelViewMatrix * vec4(position, 1.0); away = length(seen.xyz); gl_Position = projectionMatrix * seen; }',
+    fragmentShader: `varying vec2 at; varying float away;
+      void main() {
+        float wrap = fract(at.x * 26.0 + at.y * 0.8);
+        float thread = 0.5 + 0.5 * sin(at.y * 44.0) * sin(at.x * 900.0);
+        vec3 linen = mix(vec3(0.55, 0.42, 0.24), vec3(0.93, 0.83, 0.6), smoothstep(0.0, 0.35, wrap)) * (0.86 + 0.14 * thread);
+        float edge = 0.5 - abs(at.y - 0.5);
+        if (edge < 0.07 * (0.5 + 0.5 * sin(at.x * 310.0))) discard;
+        linen = mix(linen * 0.6, linen, smoothstep(0.04, 0.2, edge));
+        gl_FragColor = vec4(linen, smoothstep(1.0, 3.2, away));
+        #include <colorspace_fragment>
+      }`,
+  }));
   bandage.frustumCulled = false;
   group.add(bandage);
   // Two mirrors of the court

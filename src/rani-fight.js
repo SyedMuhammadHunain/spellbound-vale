@@ -142,7 +142,7 @@ export function createRaniFight(scene, file, arena) {
         // First it stands before her as an open hand, palm to the witch and fingers spread, so that it is known at
         // once for what it is; then it tips over, high above the place, and its shadow lies under it.
         const tips = smooth((b.announce - 0.5) / 0.4);
-        over.set(s * 8 * (1 - tips), 19 + tips, -28 + 14 * tips).add(way.copy(blow.at).setY(middle.y));
+        over.set(s * 8 * (1 - tips), 15 + 5 * tips, -28 + 14 * tips).add(way.copy(blow.at).setY(middle.y));
         holdAt(blow.side, over, RAISED.fingers.clone().lerp(TIPPED.fingers, tips), RAISED.up.clone().lerp(TIPPED.up, tips), { curl: 0.02, fast: 3 });
       }
     }

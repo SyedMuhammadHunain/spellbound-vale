@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { SECRETS } from './demon-rani-words.js';
 
 const TAKES = 2.2; // metres
+const ABOVE = 3.5; // metres; she floats so far over the stone when up is down (realm.js pulls to 16)
 const SHOWN = 60;
 
 const paint = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -38,7 +39,7 @@ export function createAfter(kit) {
         if (!page.view.visible) continue;
         page.view.rotation.y = time * 0.8;
         const { x, y, z } = now.feet;
-        if (Math.hypot(page.x - x, page.z - z) > TAKES || page.y < y - 0.9 || page.y > y + 3) continue;
+        if (Math.hypot(page.x - x, page.z - z) > TAKES || page.y < y - ABOVE || page.y > y + 3) continue;
         quests.find(page.id);
         kit.say?.(`${page.name}. ${page.text}`, 8);
       }

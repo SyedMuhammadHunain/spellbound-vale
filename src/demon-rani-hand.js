@@ -5,26 +5,28 @@ import * as THREE from 'three';
 
 const SIDES = 14; // round a finger
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const SKIN = new THREE.Color('#8c1c28');
-const PALE = new THREE.Color('#ab3436'); // the inside of the palm and of the finger tips
-const DEEP = new THREE.Color('#300510'); // creases, and the underside
+const SKIN = new THREE.Color('#5e0e1b');
+const PALE = new THREE.Color('#7c1a22'); // the inside of the palm and of the finger tips
+const DEEP = new THREE.Color('#1c0209'); // creases, and the underside
 
 // yaw: from north towards east. up: how far each of the three pieces stands up, in radians from flat.
 export const FINGERS = [
-  { name: 'index', at: [1.7, -0.3, -2.35], yaw: 0.3, long: 4.3, thick: 0.6, up: [0.22, 0.65, 1.05] },
+  { name: 'index', at: [1.7, -0.3, -2.35], yaw: 0.34, turns: -0.34, long: 4.3, thick: 0.6, up: [0.22, 0.65, 1.05] },
   { name: 'middle', at: [0.55, -0.5, -2.65], yaw: 0.04, long: 5.6, thick: 0.62, up: [0.36, 0.9, 1.35] },
-  { name: 'ring', at: [-0.65, -0.45, -2.5], yaw: -0.19, long: 4.7, thick: 0.57, up: [0.3, 0.86, 1.3] },
-  { name: 'little', at: [-1.75, -0.2, -2.05], yaw: -0.55, long: 3.3, thick: 0.45, up: [0.2, 0.6, 1.05] },
-  { name: 'thumb', at: [2.35, 0.1, -0.9], yaw: 0.6, long: 4, thick: 0.86, up: [0.5, 1, 1.4] },
+  { name: 'ring', at: [-0.65, -0.45, -2.5], yaw: -0.2, turns: 0.2, long: 4.7, thick: 0.57, up: [0.3, 0.86, 1.3] },
+  { name: 'little', at: [-1.75, -0.2, -2.05], yaw: -0.6, turns: 0.4, long: 3.3, thick: 0.45, up: [0.2, 0.6, 1.05] },
+  { name: 'thumb', at: [2.35, 0.1, -0.9], yaw: 0.8, turns: -0.6, long: 4, thick: 0.86, up: [0.5, 1, 1.4] },
 ];
 const PIECES = [0.42, 0.33, 0.25]; // of the length
 
 // The three joints of a finger and its end
-export function joints({ at, yaw, long, up }) {
+export function joints({ at, yaw, long, up, turns = 0 }) {
   const points = [V(...at)];
+  let way = yaw;
   for (let i = 0; i < 3; i++) {
+    if (i > 0) way += turns;
     const flat = Math.cos(up[i]) * long * PIECES[i];
-    points.push(points[i].clone().add(V(Math.sin(yaw) * flat, Math.sin(up[i]) * long * PIECES[i], -Math.cos(yaw) * flat)));
+    points.push(points[i].clone().add(V(Math.sin(way) * flat, Math.sin(up[i]) * long * PIECES[i], -Math.cos(way) * flat)));
   }
   return points;
 }
@@ -99,8 +101,8 @@ function finger(skin, nails, gold, spec) {
     places.push(curve.getPointAt(t));
     const knuckle = Math.max(...marks.map((m) => Math.max(0, 1 - Math.abs(t - m) / 0.09)));
     const waist = Math.sin(Math.PI * Math.min(1, Math.abs(((t * 3) % 1))));
-    radii.push(spec.thick * (1 - 0.6 * t) * (1 + 0.16 * knuckle - 0.08 * waist) * (t > 0.96 ? 0.7 : 1));
-    creases.push(Math.max(...marks.map((m) => Math.max(0, 1 - Math.abs(t - m) / 0.035))));
+    radii.push(spec.thick * (1 - 0.6 * t) * (1 + 0.26 * knuckle - 0.16 * waist) * (t > 0.96 ? 0.7 : 1));
+    creases.push(Math.max(...marks.map((m) => Math.max(0, 1 - Math.abs(t - m) / 0.055))));
   }
   // its root lies inside the palm, so that no finger begins with an open end
   const root = points[0].clone().sub(points[1]).setY(0).normalize();
@@ -138,7 +140,7 @@ function band(into, at, way, r, thick) {
 function palm(skin) {
   const LONG = 40;
   const ROUND = 72;
-  const lengths = [[2.9, 1.5], [2.2, 1.75], [1, 2.3], [-0.4, 2.55], [-1.6, 2.5], [-2.4, 2.25], [-2.75, 1.7], [-2.85, 0.02]]; // z, half width
+  const lengths = [[2.9, 1.5], [2.2, 1.75], [1, 2.3], [-0.4, 2.55], [-1.6, 2.5], [-2.4, 2.25], [-2.65, 1.9], [-2.8, 1], [-2.85, 0.02]]; // z, half width
   const width = new THREE.CatmullRomCurve3(lengths.map(([z, w]) => V(w, 0, z)));
   const bump = (x, z, cx, cz, rx, rz) => Math.exp(-(((x - cx) / rx) ** 2) - ((z - cz) / rz) ** 2);
   const crease = (d) => Math.max(0, 1 - Math.abs(d) / 0.13);
@@ -201,7 +203,7 @@ export function createGreatHand() {
 
   const group = new THREE.Group();
   group.add(
-    new THREE.Mesh(skin.geometry(), material({ vertexColors: true, roughness: 0.6, emissive: '#22030a' }, [0.95, 0.42, 0.24])),
+    new THREE.Mesh(skin.geometry(), material({ vertexColors: true, roughness: 0.6, emissive: '#140106' }, [0.42, 0.13, 0.08])),
     new THREE.Mesh(nails.geometry(), material({ color: '#1a0610', roughness: 0.2, metalness: 0.3 }, [0.6, 0.3, 0.5])),
     new THREE.Mesh(gold.geometry(), material({ color: '#d9a43c', emissive: '#3a2500', roughness: 0.35, metalness: 0.6 }, [0.5, 0.35, 0.1])),
   );
