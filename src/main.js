@@ -28,6 +28,7 @@ import { createScenes } from './scenes.js';
 import { createSceneView } from './scene-view.js';
 import { createSpells } from './spells.js';
 import { createSound } from './sound.js';
+import { createSpellSounds } from './spell-sounds.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -91,6 +92,7 @@ function taken(make) {
 }
 const picture = createPicture(renderer, scene, camera);
 const sound = createSound(); // silent until the first click or key
+const spellSounds = createSpellSounds({ sound });
 
 const day = createDay();
 const world = createWorld(scene, day.look);
@@ -212,7 +214,7 @@ const magicHand = { fingertip: new THREE.Object3D() };
 taken(() => scene.add(magicHand.fingertip));
 const sceneView = taken(() => createSceneView(scene, effects, camera.position));
 const scenes = createScenes({ mayFlash: effects.mayFlash, isOnWay: () => spells.isOnWay, draw: sceneView.draw });
-const spells = taken(() => createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onReach: (point, radius, spell) => regions.hear(point, radius, false, spell), onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces) }));
+const spells = taken(() => createSpells({ scenes, camera, aimStart: view.aimStart, world, effects, hand: magicHand, onBlast, onMagic, onReach: (point, radius, spell) => regions.hear(point, radius, false, spell), onBallFlies, onPull: fallingLeaves.drawIn, onHeal: (point) => combat.heal(point), onThrow: (pieces) => combat.follow(pieces), onSound: spellSounds.told }));
 let lastCast = -Infinity;
 // What she has won for good: unlock('flame') once the Demon Raja is beaten.
 const rewards = createRewards(localStorageOrNone());
@@ -232,6 +234,7 @@ const caster = createCaster({
     player.hand.castMotion(spell);
     if (!realm.isAway) story.cast(spell);
     if (spell !== 'telekinesis' || realm.isAway || !story.things.pull(player.eyes, aheadOf(1).sub(player.eyes))) spells.cast(spell);
+    else spellSounds.told('cast', spell);
     if (realm.isAway) return;
     people.wonder(magicHand.fingertip.position);
     livingSky.answer(player.yaw);
@@ -241,7 +244,9 @@ const caster = createCaster({
     spells.release(isThrown);
     scenes.letGo();
   },
+  failed: spellSounds.no,
   refuse(spell) {
+    spellSounds.no();
     menu.shake(spell);
     girl?.reactions.react('refused');
   },
@@ -253,6 +258,7 @@ const slasher = createSlasher((from, to) => {
   const now = pause.now();
   girl?.reactions.stop();
   if (!caster.spend('slash', now)) {
+    spellSounds.no();
     menu.shake('slash');
     girl?.reactions.react('refused');
     return;
@@ -266,7 +272,7 @@ const slasher = createSlasher((from, to) => {
   caster.pauseUntil(now + spells.slash(inWorld(from), inWorld(to)));
   slashLine.flash(from, to);
   if (!realm.isAway) people.scare(aheadOf(9), 5);
-});
+}, spellSounds.no);
 const aheadOf = (far) => camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(far).add(player.eyes);
 let mouseLine = null; // where the mouse has drawn to, while slash is held
 
@@ -320,7 +326,10 @@ const combat = taken(() => createCombat({
   elements: { life: $('#life'), dangers: $('#dangers'), hurt: $('#hurt') },
   onHurt(push, isGround) {
     view.shake(push.length());
-    if (!isGround) girl?.reactions.react('stagger');
+    if (!isGround) {
+      girl?.reactions.react('stagger');
+      spellSounds.hurt();
+    }
   },
   onLastBlow: scenes.full,
   onFall() {
@@ -337,7 +346,7 @@ const combat = taken(() => createCombat({
 
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 // Away from the land, see realm.js
-const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => spells.letGo() });
+const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => { spells.letGo(); spellSounds.stop(); } });
 // What a region's content and a gift get, see region-loader.js and rewards.js
 const kit = {
   sound, realm, world, effects, combat, fight: combat.fight, player, camera, view, spells, quests: story.quests, day, scenes, forget, unlock,
@@ -830,6 +839,7 @@ let lastTime = pause.now();
 let drawn = 0;
 renderer.setAnimationLoop(() => {
   sound.update(camera.position, player.yaw); // in the book too
+  spellSounds.update({ caster, slasher, spells, button: mouseDown || spaceDown, now: pause.now(), at: magicHand.fingertip.position, isPaused: pause.isOpen });
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);

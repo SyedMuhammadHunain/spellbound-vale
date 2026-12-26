@@ -110,7 +110,7 @@ function obstacleOf(structure) {
 const isLight = (piece, structure) => structure.site?.isLight || piece.leaf || piece.dry || piece.scale.x * piece.scale.y * piece.scale.z < LIGHTS;
 
 // tell(point, radius): what is near is afraid or bursts.
-export function createBlackFlame({ camera, aimStart, world, effects, tell = () => {} }) {
+export function createBlackFlame({ camera, aimStart, world, effects, tell = () => {}, onCatch = () => {} }) {
   const { structures, sleepers } = world;
   let dragon = null; // { path, length, s, age, nextBurn, nextTrail, touched }
   const burning = new Map(); // pieces with black fire → the thing they are part of
@@ -136,7 +136,10 @@ export function createBlackFlame({ camera, aimStart, world, effects, tell = () =
         loosen(piece, push);
         isTorn = true;
       }
-      if (burning.size < MOST_BURNING && igniteBlack(piece, LASTS * (0.9 + Math.random() * 0.2))) burning.set(piece, structure);
+      if (burning.size < MOST_BURNING && igniteBlack(piece, LASTS * (0.9 + Math.random() * 0.2))) {
+        burning.set(piece, structure);
+        onCatch(piece.position);
+      }
     }
     if (isTorn) collapse(structure);
   }
@@ -147,6 +150,7 @@ export function createBlackFlame({ camera, aimStart, world, effects, tell = () =
     if (!foe.isAlive || dragon.touched.has(foe) || foe.middle.distanceTo(head) > REACH + 1.4) return;
     dragon.touched.add(foe);
     foe.hit(head.clone(), 'flame');
+    onCatch(head);
     for (const piece of structure.pieces) {
       if (!(piece.burning > 0)) continue;
       piece.black = true;
@@ -235,6 +239,18 @@ export function createBlackFlame({ camera, aimStart, world, effects, tell = () =
 
   return {
     get dragons() { return { flying: dragon, burning: burning.size, ground: trail.length }; },
+
+    // Its head while it flies, and the fire it leaves, for their loops
+    get heardNow() {
+      const list = [];
+      if (dragon) {
+        const { path, length, s } = dragon;
+        list.push({ key: dragon, spell: 'flame', kind: 'fly', at: alongPath(path, Math.min(s, length)), loud: 1 - clamp((s - length) / BODY, 0, 1) });
+      }
+      const at = burning.keys().next().value?.position ?? trail[0]?.at;
+      if (at) list.push({ key: burning, spell: 'flame', kind: 'loop', at, loud: Math.min(1, 0.4 + (burning.size + trail.length) / 60) });
+      return list;
+    },
 
     // from: the tip of her wand
     cast(from) {

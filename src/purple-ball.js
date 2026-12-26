@@ -36,7 +36,8 @@ function distanceTo(piece, point) {
 }
 
 // tell(point, radius): what is near is afraid or bursts. onFly() is called when it leaves the wand.
-export function createPurpleBall({ camera, aimStart, hand, world, effects, tell, onFly }) {
+// onEat(point): where it takes something away.
+export function createPurpleBall({ camera, aimStart, hand, world, effects, tell, onFly, onEat = () => {} }) {
   const { structures, sleepers, meadow, fieldFire } = world;
   let ball = null; // { position, velocity, radius, age, way, isGrowing }
   let purple = 0;
@@ -99,6 +100,7 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
         if (ball.touched.has(foe)) return;
         ball.touched.add(foe);
         foe.hit(point, 'ball');
+        onEat(point);
       };
       for (const piece of structure.pieces) {
         if (piece.isFixed || piece.state === 'held' || piece.state === 'gone' || distanceTo(piece, position) > radius) continue;
@@ -112,7 +114,10 @@ export function createPurpleBall({ camera, aimStart, hand, world, effects, tell,
         if (foe?.isAlive) touch(piece.position);
         isHurt = structure.kind !== 'fruit';
       }
-      if (isHurt) collapse(structure);
+      if (isHurt) {
+        collapse(structure);
+        onEat(position);
+      }
     }
   }
 

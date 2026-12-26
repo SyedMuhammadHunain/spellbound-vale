@@ -34,7 +34,8 @@ const holdTime = (gesture) => (CAREFUL.includes(gesture) ? CAREFUL_TIME : HOLD_T
 
 // refuse is told of a press that came before the spell was ready.
 // has(spell): whether she has it yet; one that she has not cannot be chosen.
-export function createCaster({ cast, release, refuse = () => {}, has = () => true }) {
+// failed is told of a hand sign for a spell that is not ready.
+export function createCaster({ cast, release, refuse = () => {}, has = () => true, failed = () => {} }) {
   const names = Object.keys(SPELLS);
   const readyAt = Object.fromEntries(names.map((n) => [n, 0]));
   let selected = 'fireball';
@@ -49,6 +50,8 @@ export function createCaster({ cast, release, refuse = () => {}, has = () => tru
   let pausedUntil = 0;
   let isGift = false; // the next spell needs no waiting
   let holding = null; // 'hand' or 'button' while telekinesis is active
+
+  const spellOf = (sign) => (sign === 'Open_Palm' ? selected : SHORTCUTS[sign]);
 
   // Starts the cooldown. Returns false if the spell is not ready yet.
   function spend(spell, now) {
@@ -75,6 +78,7 @@ export function createCaster({ cast, release, refuse = () => {}, has = () => tru
   return {
     get selected() { return selected; },
     get isHolding() { return Boolean(holding); },
+    get drawing() { return spellOf(candidate) ?? null; }, // the spell of the sign that is shown now
 
     spend,
     // For a leap at the last moment, see fight.js
@@ -107,7 +111,7 @@ export function createCaster({ cast, release, refuse = () => {}, has = () => tru
     // How far a gesture is on its way to a cast, from 0 to 1. What is held stays at 1.
     charge(now) {
       if (holding) return 1;
-      const spell = candidate === 'Open_Palm' ? selected : SHORTCUTS[candidate];
+      const spell = spellOf(candidate);
       if (candidate === gesture || !spell || spell === 'slash' || (now < readyAt[spell] && !isGift)) return 0;
       return Math.min(1, (now - candidateSince) / holdTime(candidate));
     },
@@ -127,8 +131,10 @@ export function createCaster({ cast, release, refuse = () => {}, has = () => tru
         blocked = isReleased
           || (gesture === 'Open_Palm' && (wasQuiet || now - lastPinch < QUIET_TIME))
           || (CAREFUL.includes(gesture) && now - Math.max(lastPinch, lastThrow) < QUIET_TIME);
+        const drawn = spellOf(gesture);
+        if (drawn && drawn !== 'slash' && !blocked && !holding && !isGift && now < readyAt[drawn]) failed(drawn);
       }
-      const gestureSpell = gesture === 'Open_Palm' ? selected : SHORTCUTS[gesture];
+      const gestureSpell = spellOf(gesture);
       if (gestureSpell && !blocked && candidate === gesture) tryCast(gestureSpell, 'hand', now);
 
       if (isPressed && now < readyAt[selected] && !isGift && selected !== 'slash') refuse(selected);

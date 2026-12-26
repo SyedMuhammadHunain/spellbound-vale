@@ -39,8 +39,8 @@ export function toScreen({ x, y }) {
 }
 
 // Follows a pull across the screen. Points go from -1 to 1 in x and y.
-// point is null when the hand cannot be seen.
-export function createSlasher(onCut) {
+// point is null when the hand cannot be seen. onShort: the pull was too short to cut.
+export function createSlasher(onCut, onShort = () => {}) {
   let line = null;
   let heldAt = 0;
 
@@ -48,6 +48,7 @@ export function createSlasher(onCut) {
     const { from, to } = line;
     line = null;
     if (Math.hypot(to.x - from.x, to.y - from.y) / 2 >= SHORTEST_PULL) onCut(from, to);
+    else onShort();
   }
 
   return {

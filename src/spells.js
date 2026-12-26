@@ -42,13 +42,14 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // onHeal(point) returns whether it has healed her. onThrow(pieces) is called when she throws what she held.
 // onPull(point, reach, dt) is called for every picture while a black hole is open.
 // scenes: see scenes.js; without them every spell just comes.
+// onSound(what, spell, at, size): 'cast' or 'hit', once; what goes on is in heardNow, see spell-sounds.js.
 const NO_SCENES = { cast: () => 0, hit() {} };
 // Strokes that jump off the fingertip
 const GREAT_BOLT = { thick: [1, 2.6], thicker: 1 / 11, branches: 13 }; // thicker: for every metre from her
 const GREAT_LIGHT = 60; // softer than the usual one, because the land is dark
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {}, onReach = () => {}, scenes = NO_SCENES }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {}, onReach = () => {}, onSound = () => {}, scenes = NO_SCENES }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
@@ -106,14 +107,16 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     hitFoes(structures, point, radius, kind === 'fire' ? 'fireball' : 'lightning');
     ice.hit(point, radius);
     onBlast(point, radius, force);
+    onSound('hit', kind === 'fire' ? 'fireball' : 'lightning', point);
     effects.explosion(point, kind, Boolean(isWater));
     if (kind === 'fire') effects.light(point, '#ff7a1f', 130, 4); // lightning brings its own
   }
 
-  const ice = createIce({ world, effects, onMagic, onHit: (point) => scenes.hit('ice', point), meets: (point) => pieceNear(point, 0.4, (p) => p.state !== 'held' && p.scale.x > 0.01) !== null });
+  const ice = createIce({ world, effects, onMagic, onHit(point) { scenes.hit('ice', point); onSound('hit', 'ice', point); }, meets: (point) => pieceNear(point, 0.4, (p) => p.state !== 'held' && p.scale.x > 0.01) !== null });
 
   const purpleBall = createPurpleBall({
     camera, aimStart, hand, world, effects, onFly: onBallFlies,
+    onEat: (point) => onSound('hit', 'ball', point),
     tell(point, radius) {
       ice.hit(point, radius);
       onMagic(point, radius * 2);
@@ -122,6 +125,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   const blackFlame = createBlackFlame({
     camera, aimStart, world, effects,
+    onCatch: (point) => onSound('hit', 'flame', point),
     tell(point, radius) {
       ice.hit(point, radius);
       onMagic(point, radius * 2);
@@ -246,6 +250,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     camera.getWorldDirection(direction);
     const velocity = direction.multiplyScalar(isThrown ? THROW_SPEED : 0);
     if (isThrown) velocity.y += 3;
+    if (isThrown) onSound('hit', 'telekinesis', held.center);
     if (held.foe) held.foe.throw(velocity);
     else {
       const pieces = held.pieces.map((h) => h.piece);
@@ -271,6 +276,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     world.regrowPlants(point, 9);
     ice.heal(point, 9);
     effects.healMarks(point, 9);
+    onSound('hit', 'heal', point);
     const broken = hasHelped ? null : structure && isDamaged(structure) ? structure : findBroken(structures, aimStart(new THREE.Vector3()), point);
     if (broken) {
       rebuild(broken);
@@ -390,6 +396,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   // from and to are points in the world, on the two ends of the drawn line.
   // Returns how many seconds it takes until the cut. Only grass is cut at once.
   function slash(from, to) {
+    onSound('cast', 'slash', tipOfWand());
     const eyes = camera.position.clone(); // the player may walk on before the cut
     const nearest = aimStart(new THREE.Vector3()).distanceTo(eyes);
     const plane = createCutPlane(eyes, from, to, nearest);
@@ -409,7 +416,10 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       effects.burst(piece.position, SPELLS.slash.color, 3, 5, 0.3, 0.6);
       if (Math.random() < 0.3) effects.puff(piece.position, 1, 0.5, 1.2);
     }
-    if (touched.length > 0) effects.light(touched[0].position, SPELLS.slash.color, 250);
+    if (touched.length > 0) {
+      effects.light(touched[0].position, SPELLS.slash.color, 250);
+      onSound('hit', 'slash', touched[0].position);
+    }
     reachSlash(eyes, from, to, nearest, touched);
   }
 
@@ -461,6 +471,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       const tip = tipOfWand();
       if (SPARKS[spell]) effects.sparks(tip, SPARKS[spell]);
       else if (spell !== 'fireball') effects.burst(tip, SPELLS[spell].color, 14, 0.9, 0.05, 0.4, 0);
+      onSound('cast', spell, tip);
       casts[spell]();
     },
     release,
@@ -474,6 +485,18 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     get ball() { return purpleBall.ball; },
     get hole() { return blackHole.hole; },
     get dragons() { return blackFlame.dragons; },
+    // What flies or lasts now, for its loop
+    get heardNow() {
+      const flies = (spell) => (one) => ({ key: one, spell, kind: 'fly', at: one.position });
+      const list = [...fireballs.map(flies('fireball')), ...ice.splinters.map(flies('ice')), ...blackFlame.heardNow];
+      const { ball } = purpleBall;
+      const { hole } = blackHole;
+      if (ball && !ball.isGrowing) list.push({ ...flies('ball')(ball), size: ball.radius });
+      if (storm) list.push({ key: storm, spell: 'storm', kind: 'loop', at: storm.position, loud: Math.min(1, storm.life) });
+      if (hole) list.push({ key: hole, spell: 'hole', kind: 'loop', at: hole.position, loud: hole.open });
+      if (held) list.push({ key: held, spell: 'telekinesis', kind: 'loop', at: held.center, size: held.radius });
+      return list;
+    },
     isFrozenAt: (point) => ice.isFrozenAt(point),
     letGo: purpleBall.letGo, // the ball flies off at once
     // A piece of ice bursts, see updateStructures in debris.js.
