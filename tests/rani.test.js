@@ -142,3 +142,12 @@ test('only the Slash can fell her, and she stands far behind the north rim', () 
   BOSS.always(b, 0.05);
   assert.equal(b.at.z, b.arena.middle.z - 75);
 });
+
+test('her warnings are thin rings with a light fill, never a whole floor of colour', () => {
+  for (const name of Object.keys(BOSS.attacks)) {
+    const b = stand();
+    b.arena.setPull = () => {};
+    const { marks } = doAttack(b, name, herAt(b, 0, -10));
+    assert.deepEqual([...new Set(marks.map(([kind]) => kind))].filter((kind) => kind === 'circle' || kind === 'cone'), [], name);
+  }
+});

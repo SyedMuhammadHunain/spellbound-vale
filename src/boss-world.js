@@ -11,6 +11,7 @@ import { createPiece, freeze } from './debris.js';
 import { groundHeight } from './ground.js';
 import { sweepHall } from './raja-boss.js';
 import { PURPLE_STOP } from './raja-scenes.js';
+import { FIGHT } from './words.js';
 
 const ENDS_ABOVE = 30; // metres, when the arena gives none
 const SWEPT_EVERY = 1.5; // seconds
@@ -87,11 +88,18 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
 
   // from: where she stands up after a fall, when the arena has no standAt. again: fought once more, with the short entrance.
   // exact: this fight, and none that goes before it. onWon({ shape, boss }). arena: replaces parts of BOSS.arena
+  // start() is refused: the line says why
+  const refuse = () => {
+    say(fight.hasFallen ? FIGHT.fallen : FIGHT.busy, 3);
+    return false;
+  };
   function start(id, options = {}) {
     const asked = registry.get(id)?.boss;
-    if (!asked || now) return false;
+    if (!asked) return false;
+    if (now) return now.boss.id === id ? false : refuse();
     const entry = registry.get(options.exact ? id : nextOf(asked).id);
     if (!entry.ready) return false;
+    if (combat.makeWay?.() === false) return refuse();
     const { boss } = entry;
     const middle = place(boss.arena.middle);
     const arena = { ...boss.arena, ...options.arena, middle, stones: [...(boss.arena.stones ?? [])] };
@@ -421,7 +429,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
   function won(self) {
     const { boss, shape, options } = self;
     const isFirst = !record(boss.id).beaten;
-    save(boss.id, { lost: 0, beaten: true, form: boss.forms.length });
+    save(boss.id, { lost: 0, beaten: true, form: 1 }); // the form that was reached is forgotten: again begins at the first
     if (!boss.ending.lives) {
       lingering = shape;
       setTimeout(() => { if (lingering === shape) clearLingering(); }, LINGERS);

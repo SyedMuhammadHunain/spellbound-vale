@@ -43,6 +43,7 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
     update() {},
     follow: (pieces) => foes.follow(pieces),
     leave() { isFighting = false; },
+    givesUp: true, // when a boss is to begin, see makeWay in combat.js
   };
   const place = { middle, radius: WALL + 14, stones: [], endsAt: WALL + 26, endsAbove: 40, tidy() {} };
 

@@ -98,3 +98,11 @@ test('bellflowers, lavender and mushrooms glow, and nothing else that grows', ()
   const glowing = FIELDS.filter((field) => field.glow).map((field) => field.plant);
   assert.deepEqual(glowing.sort(), ['bellflowers', 'lavender', 'mushrooms']);
 });
+
+test('a firefly right in the middle of a blast flees as fast as the others', () => {
+  const flies = createFireflies();
+  run(flies, 20, { ...her(30, 40), share: 1 });
+  const one = out(flies)[0];
+  flies.frighten(one.position.clone(), 5);
+  assert.ok(one.fleeing.length() > 6, `${one.fleeing.length()}`);
+});

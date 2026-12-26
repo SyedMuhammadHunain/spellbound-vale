@@ -80,3 +80,12 @@ test('the book brings her there without the hand, and does not start the boss tw
   g.run(1);
   assert.deepEqual(g.log.filter((l) => l === 'enter' || l.startsWith('start')), ['enter']);
 });
+
+test('the high secret is taken by her who floats over its stone in the turned world', async () => {
+  const { createAfter } = await import('../src/demon-rani-after.js');
+  const found = [];
+  const after = createAfter({ add: (o) => o, say() {}, realm: { isAway: true }, quests: { story: { secrets: [] }, find: (id) => found.push(id) } });
+  const high = after.pages.find((page) => page.id === 'demon-rani-high');
+  after.update(0.1, { feet: { x: high.x, y: 416, z: high.z } }); // the world pulls her to 16 m over the floor
+  assert.deepEqual(found, ['demon-rani-high']);
+});

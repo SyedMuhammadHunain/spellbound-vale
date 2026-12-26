@@ -6,7 +6,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { explode, isGone, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
-import { floorAt, groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
+import { floorAt, groundHeight, flowAt, waterAt, LAND_CELL, WALK_RADIUS } from './ground.js';
 import { isSoft } from './house-life.js';
 import { waveHeight } from './waves.js';
 import { createLandBlocks } from './land-blocks.js';
@@ -329,11 +329,23 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     }
   }
 
+  // The land as it is felt and drawn: flat triangles between points 2 m apart. At a bank or the
+  // edge of a flat place they lie well over or under groundHeight.
+  function feltHeight(x, z) {
+    const [i, j] = [Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)];
+    const [u, v] = [x / LAND_CELL - i, z / LAND_CELL - j];
+    const at = (a, b) => groundHeight((i + a) * LAND_CELL, (j + b) * LAND_CELL);
+    if (u + v <= 1) return at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v;
+    return at(1, 1) * (u + v - 1) + at(1, 0) * (1 - v) + at(0, 1) * (1 - u);
+  }
+
   // Nothing leaves the garden or sinks through the land.
   // up: half as thick as a small piece is. A blast can press one into the land, and nothing would lift it out.
   function keepInside(rigid, { x, y, z }, up = 0) {
-    const floor = groundHeight(x, z);
+    let floor = groundHeight(x, z);
     land.need(x, z, LAND_UNDER);
+    // It seems to be in the land: ask where the land really is, or what lies well would be lifted and fall again for ever.
+    if (y < floor - SUNK || (up > 0 && y < floor + up - 0.06)) floor = feltHeight(x, z);
     if (y < floor - 1) rigid.setTranslation({ x, y: floor + 0.5, z }, true);
     else if (y < floor - SUNK) rigid.setTranslation({ x, y: floor + 0.1, z }, true); // a heavy pile has pressed it down
     else if (up > 0 && y < floor + up - 0.06) rigid.setTranslation({ x, y: floor + up, z }, true);
@@ -613,7 +625,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
   }
 
   function step() {
-    world.numSolverIterations = moving.size > MANY ? 2 : 4;
+    world.numSolverIterations = awake > MANY ? 2 : 4; // what sleeps costs nothing, so it does not count
     world.timestep = tick;
     land.update(tick);
     untilTidy -= tick;
@@ -665,10 +677,13 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       } else body.calmFor += tick;
       const { x, y, z } = rigid.linvel();
       if (isCrowd && wave === null && body.calmFor > TREMBLE_TIME) rigid.sleep();
-      if (body.calmFor < TREMBLE_TIME && !body.isAdrift) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
+      // What is small only ever touches the land and walls, so it cannot shake the rubble: a log
+      // that still rolls goes on alone and keeps nobody else awake.
+      body.isAlone = body.isAdrift || (body.calmFor < TREMBLE_TIME && isSmall(piece));
+      if (body.calmFor < TREMBLE_TIME && !body.isAlone) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
     }
     stillTime = fastest < STILL ? stillTime + tick : 0;
-    if (stillTime > 1) for (const { body } of moving) if (!body.isAdrift) body.rigid.sleep();
+    if (stillTime > 1) for (const { body } of moving) if (!body.isAlone) body.rigid.sleep();
   }
 
   // Pictures come between two steps, so draw the pieces between two places.

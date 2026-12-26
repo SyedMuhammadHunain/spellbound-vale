@@ -15,6 +15,7 @@ test('a region with wrong data is refused', () => {
     { grows: [{ r: 3, trees: 2 }] }, { floor: [{ r: 3 }] }, { dunes: { r: 30, high: 9, wide: 20 } }, { pond: { x: 1, z: 1, r: 4, wobble: 0.2 } },
     { quest: { steps: [{ talk: 'a', event: 'b' }], words: testRegion.quest.words } },
     { quest: { ...testRegion.quest, words: { ...testRegion.quest.words, steps: [] } } },
+    { quest: { ...testRegion.quest, words: { ...testRegion.quest.words, places: {} } } },
     { people: { a: { name: 'A' } } }, { secrets: { a: { x: 1, z: 1 } } },
   ];
   for (const own of bad) assert.ok(checkRegion({ ...testRegion, ...own }).length > 0, JSON.stringify(own));

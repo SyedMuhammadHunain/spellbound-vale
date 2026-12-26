@@ -26,23 +26,31 @@ export function createCrowd(scene, file, people) {
     scene.add(person.root);
   };
 
+  // Takes somebody out of the world, with all that was made for them on the graphics card
+  function putAway({ root }) {
+    scene.remove(root);
+    for (const mesh of root.children.filter((child) => child.isSkinnedMesh)) {
+      mesh.geometry.dispose();
+      mesh.skeleton.dispose(); // its picture of the bones
+      mesh.material.map?.dispose(); // their face
+      mesh.material.dispose();
+    }
+  }
+
   return {
     drawn,
     // Something else to wear, for example a hat that is back
     dress(id, look) {
       const old = drawn[id];
       add(id, createPerson(file, look, createFacePicture(look)));
-      if (!old) return;
-      scene.remove(old.root);
-      for (const mesh of old.root.children) mesh.geometry?.dispose();
+      if (old) putAway(old);
     },
 
     // Somebody who has gone, see people.js
     drop(id) {
       const old = drawn[id];
       if (!old) return;
-      scene.remove(old.root);
-      for (const mesh of old.root.children) mesh.geometry?.dispose();
+      putAway(old);
       delete drawn[id];
       delete waits[id];
     },

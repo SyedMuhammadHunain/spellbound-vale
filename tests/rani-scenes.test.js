@@ -74,7 +74,7 @@ test('her hand comes to lie where it struck, and spells can aim at all four part
   b.state = 'open';
   b.data.hand = { at: new THREE.Vector3(10, 400, -20), side: 'l', left: 4 };
   run(3);
-  const at = fight.shape.jointAt('hand_l', new THREE.Vector3());
+  const at = fight.shape.jointAt('middle_01_l', new THREE.Vector3()); // where spells aim: the knuckles, before the place that was struck
   assert.ok(Math.hypot(at.x - 10, at.z + 20) < 8 && Math.abs(at.y - arena.middle.y) < 8, `${at.toArray().map(Math.round)}`);
   assert.deepEqual(fight.bodies.map((body) => body.name), ['armour', 'face', 'hand', 'gem']);
   for (const body of fight.bodies) assert.ok(body.middle(new THREE.Vector3()).z < arena.middle.z, body.name);

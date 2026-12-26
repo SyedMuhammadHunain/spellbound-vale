@@ -187,11 +187,19 @@ test('circling on the broom alone does not save her: a passive player falls, in 
     for (let t = 0; t < 150 && fell === null; t += DT) {
       m.fight.update(DT);
       circleWish(m.her.feet, m.b.at, wish, form === 2 ? 2.5 : -Infinity, form === 2 ? 11 : 25);
-      m.her.velocity.copy(wish).multiplyScalar(14);
+      m.her.velocity.lerp(wish.multiplyScalar(22), 1 - Math.exp(-DT * 2)); // as fast as the broom, see flight.js
       m.her.feet.addScaledVector(m.her.velocity, DT);
       m.b.update(DT, m.her);
       if (!m.fight.isOn) fell = t;
     }
     assert.ok(fell > 20 && fell < 120, `form ${form}: ${fell}`);
   }
+});
+
+test('a whirlwind that catches all of him counts little more than one spell', { skip: !kit }, () => {
+  const m = meet();
+  m.run(1);
+  for (const part of ['body', 'head', 'wingL', 'wingR']) m.b.hit(m.b.at, 'storm', 1, part); // one wave of it
+  const lost = BOSS.life - m.b.life;
+  assert.ok(lost > 0 && lost <= BOSS.answers.storm.life * 1.5, `${lost}`);
 });

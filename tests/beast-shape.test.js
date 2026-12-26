@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { createBeastShape, PEOPLE, readBeast } from '../src/beast-shape.js';
+import { createBeastShape, loadBeast, PEOPLE, readBeast } from '../src/beast-shape.js';
 
 const bytes = fs.readFileSync(new URL('../public/models/beast.bin', import.meta.url));
 const file = readBeast(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
@@ -41,4 +41,23 @@ test('what Odran wears can break off him, and he has nothing left of it', () => 
   assert.equal(off.length, shape.pieces.length);
   assert.ok(off.every((piece) => piece.state !== 'solid'));
   assert.ok(!shape.has('bronze'));
+});
+
+test('one of the beast people who goes takes the picture of its bones along from the graphics card', () => {
+  const shape = createBeastShape(new THREE.Scene(), file, 'hesk');
+  shape.mesh.skeleton.computeBoneTexture();
+  let isFreed = false;
+  shape.mesh.skeleton.boneTexture.addEventListener('dispose', () => { isFreed = true; });
+  shape.dispose();
+  assert.ok(isFreed);
+});
+
+test('their bones are read once, so that the drawings made from them are not made again at each visit', async (t) => {
+  let asked = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    asked++;
+    return { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+  });
+  assert.equal(await loadBeast('/once.bin'), await loadBeast('/once.bin'));
+  assert.equal(asked, 1);
 });

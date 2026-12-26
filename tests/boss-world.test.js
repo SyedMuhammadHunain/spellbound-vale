@@ -7,6 +7,7 @@ import { createCombat } from '../src/combat.js';
 import { createFlight, HIGHEST } from '../src/flight.js';
 import { groundHeight } from '../src/ground.js';
 import { magicWorld } from './magic-world.js';
+import { FIGHT } from '../src/words.js';
 import { answers, testBoss } from './test-boss.js';
 
 // As much of a page as the two bars need
@@ -73,7 +74,7 @@ test('the whole way: entrance, forms, last blow, saved, reward once, and again f
   m.run(10);
   assert.ok(!m.combat.fight.isOn);
   assert.ok(!m.bosses.isBusy);
-  assert.deepEqual(m.kept.test, { lost: 0, beaten: true, form: 3 });
+  assert.deepEqual(m.kept.test, { lost: 0, beaten: true, form: 1 });
   assert.deepEqual([m.rewards, m.beaten], [['gift'], ['test']]);
   assert.ok(m.said.includes('So it ends.'));
   assert.equal(m.structures.length, 0);
@@ -236,4 +237,51 @@ test('a fight gives back what a building had said about flying', () => {
   m.run(4);
   assert.equal(m.player.flightBanned, false);
   assert.equal(m.player.noFly, false);
+});
+
+test('once he is beaten the kept form is forgotten: with resume, again begins at the first form', () => {
+  const m = arrive();
+  m.bosses.add(testBoss({ resume: true }));
+  m.bosses.start('test');
+  m.run(7);
+  m.beat();
+  m.run(10);
+  assert.ok(m.bosses.start('test', { again: true }));
+  assert.equal(m.bosses.current.form, 1);
+});
+
+test('small creatures that are still awake give up when a boss begins: no win for them, and he comes', () => {
+  const m = arrive();
+  m.bosses.add(testBoss());
+  assert.ok(m.combat.begin()); // a round of creatures is awake
+  m.run(1);
+  assert.ok(m.combat.pack.creatures.length > 0);
+  assert.ok(m.bosses.start('test'));
+  assert.ok(m.combat.pack.creatures.every((c) => c.state === 'leaving'));
+  m.run(3);
+  assert.equal(m.combat.pack.creatures.length, 0);
+  assert.equal(m.structures.length, 1, 'only his body is left');
+  assert.ok(m.bosses.isBusy && m.combat.fight.isOn);
+  assert.ok(!m.said.includes(FIGHT.won));
+});
+
+test('a small fight with a foe of its own gives up too; a great one does not, and the line says why', () => {
+  const m = arrive();
+  m.bosses.add(testBoss());
+  let left = 0;
+  const foe = (more) => ({ isAlive: true, update() {}, leave() { left++; }, structures: [], things: [], ...more });
+  const place = { middle: { x: 0, z: 0 }, radius: 18 };
+  m.combat.meet({ place, foe: foe() }); // as the Raja
+  assert.ok(!m.bosses.start('test'));
+  assert.equal(m.said.at(-1), FIGHT.busy);
+  m.combat.fight.hurt(1000);
+  m.run(1.5);
+  m.combat.fight.strike({ at: m.feet.clone(), reach: 3, life: 20 }, m.feet);
+  assert.ok(!m.bosses.start('test'));
+  assert.equal(m.said.at(-1), FIGHT.fallen);
+  m.run(15);
+  left = 0;
+  assert.ok(m.combat.meet({ place, foe: foe({ givesUp: true }) })); // as the goblins of the town
+  assert.ok(m.bosses.start('test'));
+  assert.equal(left, 1);
 });
