@@ -102,7 +102,3 @@ test('her secrets are found on the island, and only there', async () => {
   after.update(0.05, there);
   assert.deepEqual(quests.story.secrets, ['demon-rani-child']);
 });
-  kit.realm.isAway = false;
-  after.update(0.05, there);
-  assert.equal(loads, 1);
-});
