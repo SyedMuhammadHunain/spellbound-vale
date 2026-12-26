@@ -24,12 +24,13 @@ import nature from './sounds/nature.js';
 import breaking from './sounds/breaking.js';
 import steps from './sounds/steps.js';
 import people from './sounds/people.js';
+import town from './sounds/town.js';
 import creatures from './sounds/creatures.js';
 import bosses from './sounds/bosses.js';
 import book from './sounds/book.js';
 import music from './sounds/music.js';
 
-export const PARTS = { spells, nature, breaking, steps, people, creatures, bosses, book, music };
+export const PARTS = { spells, nature, breaking, steps, people, town, creatures, bosses, book, music };
 export const SOUNDS = Object.assign({}, ...Object.values(PARTS));
 
 export const GROUPS = ['music', 'sounds', 'voices'];
