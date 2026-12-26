@@ -9,9 +9,11 @@ import { floorAt as landAt, groundHeight } from './ground.js';
 import { BOSS } from './mummy-king-boss.js';
 import { createPlay } from './pyramid-play.js';
 import { PYRAMID, roomAt } from './pyramid-plan.js';
+import { nextToDo } from './light-puzzle.js';
 import { createPyramid } from './pyramid.js';
 import region, { DESERT, LENSES } from './region-mummy-king.js';
 
+const HALL = [0, 8]; // the middle of the King's hall, from the middle of the pyramid
 const HALL_FAR = 60; // metres the camera sees from inside the King's hall
 
 export const SAYS = {
@@ -165,8 +167,14 @@ export function build(kit) {
       const wall = pyramid.structures.find((s) => s.name === 'beamwall');
       if (wall && broken(wall)) play.breakWall('statues', 'crack');
     },
-    // The golden light stands at the nearest lens not yet taken
+    // The golden light stands at the nearest lens not yet taken, at the next mirror to turn, or in the King's hall
     placeOf(event, at) {
+      const inside = ([x, z]) => ({ x: PYRAMID.x + x, y: floor, z: PYRAMID.z + z });
+      if (event === BOSS.id) return inside(HALL);
+      if (event === 'mummy-mirrors') {
+        const next = play.puzzles.map((puzzle) => nextToDo(puzzle.rules)).find(Boolean);
+        return next ? inside(next.at) : null;
+      }
       if (event !== 'mummy-lens') return null;
       const far = ({ lens }) => Math.hypot(lens.position.x - at.x, lens.position.z - at.z);
       const next = lenses.reduce((best, own) => (!best || far(own) < far(best) ? own : best), null);
