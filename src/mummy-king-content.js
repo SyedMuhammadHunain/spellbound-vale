@@ -12,6 +12,8 @@ import { PYRAMID, roomAt } from './pyramid-plan.js';
 import { createPyramid } from './pyramid.js';
 import region, { DESERT, LENSES } from './region-mummy-king.js';
 
+const HALL_FAR = 60; // metres the camera sees from inside the King's hall
+
 export const SAYS = {
   noFlying: 'The stones are too heavy with sand. You cannot fly in here.',
   caught: 'The sand has brought you back to the door.',
@@ -66,6 +68,21 @@ export function build(kit) {
       for (const own of lenses) if (own.isGuarded && !own.isFree && Math.hypot(group.x - own.lens.position.x, group.z - own.lens.position.z) < 20) free(own);
     },
   });
+
+  // Deep in the King's hall nothing of the land outside can be seen, and no sun comes in: the camera then ends behind
+  // the walls, and the sun's shadows are not drawn anew.
+  const mark = kit.add(new THREE.Group());
+  let sun = null;
+  let farBefore = null;
+  function shutOut(isDeep) {
+    if (isDeep === (farBefore !== null)) return;
+    sun ??= mark.parent?.parent?.children.find((o) => o.isDirectionalLight) ?? null;
+    if (isDeep) farBefore = kit.camera.far;
+    kit.camera.far = isDeep ? HALL_FAR : farBefore;
+    if (!isDeep) farBefore = null;
+    kit.camera.updateProjectionMatrix();
+    if (sun) sun.shadow.autoUpdate = !isDeep;
+  }
 
   let wake = 0;
   let isWoken = false;
@@ -127,6 +144,8 @@ export function build(kit) {
           },
         }));
       }
+      const eye = now.camera?.position;
+      shutOut(isInHall && (!eye || roomAt(eye.x, eye.z)?.id === 'king'));
       wake += ((isWoken ? 1 : 0) - wake) * Math.min(1, dt * 0.7);
       pyramid.update(dt, { look: kit.player.eyes, wake });
       creatures.update(dt);
@@ -143,7 +162,17 @@ export function build(kit) {
       const wall = pyramid.structures.find((s) => s.name === 'beamwall');
       if (wall && broken(wall)) play.breakWall('statues', 'crack');
     },
+    // The golden light stands at the nearest lens not yet taken
+    placeOf(event, at) {
+      if (event !== 'mummy-lens') return null;
+      const far = ({ lens }) => Math.hypot(lens.position.x - at.x, lens.position.z - at.z);
+      const next = lenses.reduce((best, own) => (!best || far(own) < far(best) ? own : best), null);
+      return next && { x: next.lens.position.x, y: next.ground, z: next.lens.position.z };
+    },
     things: [{ isNear: (feet) => play.isNear(feet), use: () => play.turnNear(kit.player.feet), words: 'E: turn the mirror' }],
-    dispose() { creatures.dispose(); },
+    dispose() {
+      shutOut(false);
+      creatures.dispose();
+    },
   };
 }

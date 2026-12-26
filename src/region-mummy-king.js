@@ -47,8 +47,9 @@ const QUEST = {
       { goal: 'Face the King under the Sand.' },
       { goal: 'Go back to Orin.', say: ['Do you hear that? On the cloth of the tents!', 'A thousand years without rain. He only wanted it back for them.'] },
     ],
-    places: { 'mummy-lens': { x: -408, z: 262 }, 'mummy-mirrors': { x: -374, z: 252 } },
   },
+  // Where the golden light stands, while the content is not there to say it better
+  places: { 'mummy-lens': { x: -408, z: 262 }, 'mummy-mirrors': { x: -374, z: 252 }, 'mummy-king': { x: -365, z: 273 } },
 };
 const SECRETS = {
   'mummy-garden': {
