@@ -44,7 +44,7 @@ function createBeam() {
 
 // The burning rocks, each with a tail of fire that trails up behind it
 function createRocks() {
-  const rock = new THREE.IcosahedronGeometry(1.2, 1);
+  const rock = new THREE.IcosahedronGeometry(1.5, 1);
   const tail = new THREE.ConeGeometry(1.5, 9, 10, 1, true).translate(0, 4.6, 0);
   const rockPaint = new THREE.MeshBasicMaterial({ color: '#4a160c', fog: false });
   const tailPaint = new THREE.MeshBasicMaterial({ color: '#ff6a18', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
