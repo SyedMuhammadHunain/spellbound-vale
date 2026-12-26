@@ -729,6 +729,7 @@ export function createGirl({ scene: root, animations }) {
     moves, // what she does by herself, see girl-moves.js
     reactions, // and how she answers, see reactions.js
     headAt, // where her head is now
+    get stride() { return stride; }, // where she is in her two steps, from 0 to 1, see steps.js
     extras: extras.group,
     damp, // how wet and how snowy she is
     broom,

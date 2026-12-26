@@ -32,6 +32,7 @@ import { createSpellSounds } from './spell-sounds.js';
 import { createSoundMenu } from './sound-menu.js';
 import { createVoices } from './voices.js';
 import { createTownSounds } from './town-sounds.js';
+import { createSteps } from './steps.js';
 import { createListener, createMusic } from './music.js';
 import { createNature, createSurroundings } from './nature.js';
 import { createCreatureSounds } from './creature-sounds.js';
@@ -857,6 +858,7 @@ const music = createMusic({ sound, listen: createListener({ pause, day, combat, 
 const nature = createNature({ sound, listen: createSurroundings({ player, camera, day, thunder, realm, waterfall: world.waterfall, isUnderRoof: physics.isUnderRoof, combat, trees: world.plantSites.filter((site) => !looks[site.look].isStone) }) });
 // The town and the animals, see town-sounds.js. A region tells it what it shows by kit.town.
 const townSounds = kit.town = createTownSounds({ sound, sites: world.buildingSites, houses: world.houseLife.homes, parrots, deer: story.deer, things: story.things, quests: story.quests, gate: world.castle.sites.find(({ part }) => part === 'gate') });
+const steps = createSteps({ sound, player, girl: () => (view.isInEyes ? null : girl), under: physics.underFoot, look: () => day.look, isAway: () => realm.isAway, isSheltered: () => physics.isUnderRoof(player.eyes), isTalking: () => story.talk.shown !== null, hasWings: () => rewards.has('gift-wings-of-dawn') }); // her steps and her broom
 let lastTime = pause.now();
 let drawn = 0;
 renderer.setAnimationLoop(() => {
@@ -866,6 +868,7 @@ renderer.setAnimationLoop(() => {
   music.update();
   nature.update();
   townSounds.update({ feet: player.feet, look: day.look, isRough: day.look.stars > 0.5 || day.look.rain > 0.2 || day.look.snow > 0.2, isAway: realm.isAway });
+  steps.update(pause.now(), pause.isOpen);
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { explode, isGone, loosen } from './debris.js';
 import { fallingWaterAt } from './falling-water.js';
 import { feltHeight, floorAt, groundHeight, flowAt, waterAt, WALK_RADIUS } from './ground.js';
+import { MATTERS } from './surface.js';
 import { isSoft } from './house-life.js';
 import { waveHeight } from './waves.js';
 import { createLandBlocks } from './land-blocks.js';
@@ -794,6 +795,18 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     return hit ? Math.min(ground, Math.max(0, hit.time_of_impact - 0.3)) : ground;
   }
 
+  // What she stands on: how many metres it is below her feet, and what the piece is made of; null: the land.
+  const sole = new RAPIER.Ball(0.15);
+  function underFoot({ x, y, z }) {
+    const ground = Math.max(0, y - Math.max(floorAt(x, z, y), feltHeight(x, z)));
+    const hit = world.castShape({ x, y: y + 0.45, z }, NO_TURN, DOWN, sole, 0, ground + 0.6, true,
+      undefined, groups(PLAYER, WALL | CHUNK));
+    const height = hit ? Math.max(0, hit.time_of_impact - 0.3) : Infinity;
+    if (height > ground + 0.1) return { height: ground, matter: null }; // cobbles lie in the land
+    const piece = (owners.get(hit.collider.handle) ?? movers.get(hit.collider.parent()?.handle))?.piece;
+    return { height: Math.min(height, ground), matter: piece ? MATTERS[Math.floor(piece.matter)] : null };
+  }
+
   // Is there a wall or a roof overhead? Leaves let the rain through.
   // A small ball looks for it, because a ray slips through the cracks between the pieces.
   function isUnderRoof({ x, y, z }) {
@@ -846,6 +859,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     addWalker,
     freeWay,
     heightOver,
+    underFoot,
     isUnderRoof,
     // This structure is not awake any more, see sleepers.js.
     // The ground has changed, see realm.js: it is made again, and everything looks for a new place to lie.
