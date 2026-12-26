@@ -34,14 +34,14 @@ test('the three bowls are lit by fire, telekinesis and a won fight; bell and sta
   const fireAt = placeAt(gardenPlaces[0].angle, 32.5, FLOOR + 1.2);
   content.hear(fireAt, 1, false, 'ice');
   assert.equal(quests.haveOf('goddess-bowl').length, 0);
-  content.hear(fireAt, 1, true, 'fireball');
+  content.hear(fireAt, 1, true); // as the game tells it: a blast has no name
   content.hear(placeAt(gardenPlaces[1].angle, 32.5).add(new THREE.Vector3(0, 0, 2.4)), 1, false, 'telekinesis');
   for (let i = 0; i < 20; i++) content.update(0.1, { feet, isPlaying: true, camera: { position: new THREE.Vector3() } });
   content.things[0].use();
   met.onWon();
   assert.deepEqual([...quests.haveOf('goddess-bowl')].sort(), ['fight', 'fire', 'mirror']);
   content.hear(new THREE.Vector3(-61, 97, -335), 1, false, 'fireball');
-  content.hear(new THREE.Vector3(-128, FLOOR, -338), 1, false, 'heal');
+  content.hear(new THREE.Vector3(-128, FLOOR, -338), 1, false, 'telekinesis'); // healing reaches no region, so her hand lifts the head back
   assert.equal(quests.haveOf('goddess-bell-rung').length, 1);
   assert.equal(quests.haveOf('goddess-statue-mended').length, 1);
   assert.equal(content.things[1].isNear(ASKS_AT), false, 'no trial without the kit for bosses');

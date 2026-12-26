@@ -238,14 +238,15 @@ export function build(kit) {
     },
     hear(point, radius, isBlast, spell) {
       const near = (at, up = 0) => flat(point, at) < BOWL.reach + radius * 0.3 && Math.abs(point.y - at.y - up) < 4;
-      if (FIRE.includes(spell) && near(spots[0], 1.2)) lightBowl(0);
+      // A fireball or a bolt arrives as a blast without a name
+      if ((isBlast || FIRE.includes(spell)) && near(spots[0], 1.2)) lightBowl(0);
       if (spell === 'telekinesis' && !isLit(1) && near(fallenAt)) isRising = true;
       if (flat(point, bell.position) < 3 && Math.abs(point.y - bell.position.y) < 3) {
         swings = 2;
         if (quests.haveOf('goddess-bell-rung').length === 0) kit.say(SAYS.bell, 3);
         quests.happened('goddess-bell-rung');
       }
-      if (spell === 'heal' && flat(point, head.position) < 4 && Math.abs(point.y - FLOOR) < 4 && quests.haveOf('goddess-statue-mended').length === 0) {
+      if ((spell === 'heal' || spell === 'telekinesis') && flat(point, head.position) < 4 && Math.abs(point.y - FLOOR) < 4 && quests.haveOf('goddess-statue-mended').length === 0) {
         quests.happened('goddess-statue-mended');
         kit.say(SAYS.statue, 3);
       }
