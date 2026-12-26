@@ -418,13 +418,17 @@ export function createStoneGiantShape(scene, materials) {
     lists.c.setColorAt(trunkPlace(i), shown.set(log.color));
     lists.c.geometry.attributes.matter.array[trunkPlace(i)] = matterNumber('bark', v(i, 0, 0));
   });
-  // The goat path: flat pale stones, so that she sees from its foot where to walk
-  const stepGeometry = new THREE.BoxGeometry(1, 1, 1);
+  // The goat path: flat pale rocks, one over the edge of the next, so that she sees from its foot where to walk
+  const stepGeometry = unitRock(packRocks.slab0.far);
   const stepPlaces = goatWay(v(...PLATEAU.at).applyMatrix4(lying.parts[PLATEAU.on].matrix)).flatMap(({ a, b }, i) => {
     const way = b.clone().sub(a);
-    const count = Math.ceil(Math.hypot(way.x, way.z) / 1.3);
+    const count = Math.ceil(Math.hypot(way.x, way.z) / 1.1);
     const yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(way.x, way.z));
-    return Array.from({ length: count }, (_, k) => matrixOf(a.clone().lerp(b, k / count).add(v(0, -0.15, 0)), v(2.6 + luck(i, k), 0.4, 0.95), yaw));
+    return Array.from({ length: count }, (_, k) => {
+      const askew = new THREE.Quaternion().setFromAxisAngle(UP, (luck(k, i) - 0.5) * 0.6);
+      // thick, so that it rests on the slope instead of hanging in the air; its top is where she walks
+      return matrixOf(a.clone().lerp(b, k / count).add(v(luck(i, k + 3) - 0.5, -0.85, 0)), v(2.8 + luck(i, k), 1.7, 1.9), askew.multiply(yaw));
+    });
   });
   const stepMesh = instanced(stepGeometry, createPaint({ color: '#ffffff' }), stepPlaces.length, { shadows: false });
   stepMesh.matrixAutoUpdate = false;
