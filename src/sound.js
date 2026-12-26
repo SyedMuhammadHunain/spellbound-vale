@@ -52,6 +52,22 @@ function ceilingCurve() {
   return curve;
 }
 
+// The echo of a stone room, made here: noise that dies away, duller than the sound itself
+function echoOf(context) {
+  const [long, before] = [1.4, 0.02]; // seconds
+  const length = Math.floor(long * context.sampleRate);
+  const buffer = context.createBuffer(2, length, context.sampleRate);
+  for (let side = 0; side < 2; side++) {
+    const data = buffer.getChannelData(side);
+    let soft = 0;
+    for (let i = Math.floor(before * context.sampleRate); i < length; i++) {
+      soft += 0.35 * (Math.random() * 2 - 1 - soft);
+      data[i] = soft * Math.exp((-4.5 * i) / length);
+    }
+  }
+  return buffer;
+}
+
 export function createSound({
   context: makeContext = browserContext, list = SOUNDS, load = fetchBytes, media = (url) => new Audio(url),
   random = Math.random, target = globalThis.window, page = globalThis.document,
@@ -68,6 +84,8 @@ export function createSound({
   let isOn = true;
   let isPaused = false;
   let echo = 0;
+  let convolver = null; // only while a place echoes
+  let quietAt = Infinity; // when its tail has rung out
   const ears = { x: 0, y: 0, z: 0, yaw: 0 };
 
   const sounding = () => [...voices].filter((voice) => voice.node);
@@ -94,7 +112,7 @@ export function createSound({
     ceiling.curve = ceilingCurve();
     const out = gain(isOn ? 1 : 0);
     mix.connect(limiter).connect(trim).connect(ceiling).connect(out).connect(context.destination);
-    // The echo places put their echo between these two, see setEcho
+    // The echo lies between these two, see setEcho
     const echoIn = gain(echo);
     const echoOut = gain();
     echoOut.connect(mix);
@@ -108,10 +126,17 @@ export function createSound({
       const hush = gain(isPaused && name !== 'music' ? 0 : 1);
       const volume = gain((volumes[name] / 100) ** 2);
       input.connect(muffle).connect(hush).connect(volume).connect(mix);
-      if (name !== 'music') hush.connect(echoIn);
+      if (name !== 'music') volume.connect(echoIn);
       groups[name] = { input, dull: muffle, hush, volume };
     }
     graph = { context, groups, out, echoIn, echoOut };
+    wireEcho();
+  }
+  function wireEcho() {
+    if (convolver || echo <= 0) return;
+    convolver = context.createConvolver();
+    convolver.buffer = echoOf(context);
+    graph.echoIn.connect(convolver).connect(graph.echoOut);
   }
   const dullFrequency = (amount) => 20000 * (400 / 20000) ** amount;
 
@@ -313,6 +338,11 @@ export function createSound({
   function update() {
     if (!context || page?.hidden) return;
     const now = context.currentTime;
+    if (convolver && now >= quietAt) {
+      graph.echoIn.disconnect();
+      convolver.disconnect();
+      convolver = null;
+    }
     for (let i = fading.length - 1; i >= 0; i--) {
       if (now >= fading[i].until) fading.splice(i, 1)[0].element.pause();
     }
@@ -408,8 +438,12 @@ export function createSound({
       }
     },
     setEcho(amount) {
+      if (amount === echo) return;
       echo = amount;
-      if (graph) set(graph.echoIn.gain, echo, 1);
+      quietAt = echo > 0 ? Infinity : (context?.currentTime ?? 0) + 3;
+      if (!graph) return;
+      wireEcho();
+      set(graph.echoIn.gain, echo, 1);
     },
   };
 }

@@ -1,5 +1,5 @@
 // The living air: weather, hour, place and region around her. The sounds are in sounds/nature.js.
-//   airAt(happens)     a pure function: which loops and calls belong here and now
+//   airAt(happens)     a pure function: which loops and calls belong here and now, how dull, how much echo
 //   createNature(...)  plays it through `sound`: slow changes, at most MOST_LOOPS loops, calls, thunder
 //   createSurroundings(game)  what happens, told from the game's own objects
 // happens: { feet, head, time, rain, snow, storm, wind, fog, flash, isAway, underRoof, trees, isBehindFall, isFighting, eyes }
@@ -64,19 +64,27 @@ function shoreOf(ponds, { x, z }) {
 }
 const LAKES = () => PONDS.filter((pond) => pond.wobble || pond.isOfRegion);
 
-// ---- closed places and regions ---------------------------------------------------------------------------------------
+// ---- echo and regions ---------------------------------------------------------------------------------------
 
 const inRect = (feet, middle, wide, long) => Math.abs(feet.x - middle.x) < wide / 2 && Math.abs(feet.z - middle.z) < long / 2;
 
 // Closed places: nothing of the weather is heard well there
 function closedAt({ feet, isBehindFall }) {
   const room = roomAt(feet.x, feet.z);
-  if (room && feet.y < groundHeight(PYRAMID.x, PYRAMID.z) + room.high) return { kind: 'pyramid' };
-  if (inRect(feet, HALL, HALL.wide, HALL.long) && feet.y < groundHeight(HALL.x, HALL.z) + 10) return { kind: 'hall' };
-  if (apart(feet, ICE_CAVE) < ICE_CAVE.r && feet.y < groundHeight(ICE_CAVE.x, ICE_CAVE.z) + ICE_CAVE.high) return { kind: 'cave' };
-  if (isBehindFall) return { kind: 'cave' };
+  if (room && feet.y < groundHeight(PYRAMID.x, PYRAMID.z) + room.high) return { echo: 0.5, kind: 'pyramid' };
+  if (inRect(feet, HALL, HALL.wide, HALL.long) && feet.y < groundHeight(HALL.x, HALL.z) + 10) return { echo: 0.4, kind: 'hall' };
+  if (apart(feet, ICE_CAVE) < ICE_CAVE.r && feet.y < groundHeight(ICE_CAVE.x, ICE_CAVE.z) + ICE_CAVE.high) return { echo: 0.4, kind: 'cave' };
+  if (isBehindFall) return { echo: 0.45, kind: 'cave' };
   return null;
 }
+const onTemple = ({ x, y, z }) => Math.hypot(x - TEMPLE.x, z - TEMPLE.z) < 19.5 && y > TEMPLE.floor - 2 && y < TEMPLE.floor + 10;
+
+// How much echo is where she is, 0..1
+export function echoAt(happens) {
+  if (happens.isAway) return 0;
+  return closedAt(happens)?.echo ?? (onTemple(happens.feet) ? 0.2 : 0);
+}
+
 const regionOf = Object.fromEntries(REGIONS.map((region) => [region.id, region]));
 const shareOf = (id, feet) => clamp((regionOf[id].r + EDGE - apart(feet, regionOf[id])) / EDGE);
 // Each region: its loops, and its call with the mean seconds between two
@@ -103,13 +111,15 @@ export function airAt(happens) {
 
   const under = !isAway && [head, eyes].some((ear) => isUnderwater(ear.x, ear.y, ear.z));
   const closed = isAway ? null : closedAt({ feet, isBehindFall });
+  const echo = echoAt(happens);
+  const dull = under ? 0.85 : Math.max(0.35 * fog, 0.15 * snow);
 
   // The island in the air is far from all the land: only its own air
   if (isAway) {
     want(AIRS['demon-rani'].loop, 1);
     want('wind-soft', 0.6);
     call(AIRS['demon-rani'].call, AIRS['demon-rani'].every, 1, 50);
-    return { loops, calls };
+    return { loops, calls, echo, dull };
   }
 
   const open = (closed ? 0.2 : 1) * (under ? 0.25 : 1); // how much of the world outside comes in
@@ -174,7 +184,7 @@ export function airAt(happens) {
     want(inPyramid && id === 'mummy-king' ? 'air-pyramid' : air.loop, share * (inPyramid ? 1 : open) * (1 - 0.4 * wet));
     if (air.call && !closed) call(air.call, air.every, share * open);
   }
-  return { loops, calls };
+  return { loops, calls, echo, dull };
 }
 
 // ---- playing it ------------------------------------------------------------------------------------------------
@@ -287,6 +297,8 @@ export function createNature({ sound, listen, random = Math.random }) {
       const step = dt * 0.25;
       gust.now += Math.min(step, Math.max(-step, gust.to - gust.now));
 
+      sound.setEcho(air.echo);
+      sound.setDull(air.dull); // her ears only: the music stays clear
       playLoops(dt);
       playCalls(dt);
 

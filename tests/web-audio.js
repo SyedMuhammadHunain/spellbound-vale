@@ -34,6 +34,7 @@ export function fakeContext() {
   context.createBiquadFilter = () => node('filter', { frequency: 350, Q: 1, gain: 0 }, { type: 'lowpass' });
   context.createDynamicsCompressor = () => node('compressor', { threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 });
   context.createWaveShaper = () => node('shaper', {}, { curve: null });
+  context.createConvolver = () => node('convolver', {}, { buffer: null, normalize: true });
   context.createOscillator = () => source('oscillator', { frequency: 440, detune: 0 }, { type: 'sine' });
   context.createBufferSource = () => source('buffer', { playbackRate: 1, detune: 0 }, { buffer: null, loop: false });
   context.createMediaElementSource = (element) => node('media', {}, { element });
