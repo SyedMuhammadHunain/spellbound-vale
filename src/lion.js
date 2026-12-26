@@ -1,7 +1,7 @@
 // Odran, the old lion king: the boss, after the trials of the wolf and the fox. Two forms: the King with shield and
 // sun staff, and at half his life the Lion, who fights with his paws while his mane shines.
 import * as THREE from 'three';
-import { ahead, arenaOf, hidden, hits, inFan, leap, once, onFloor, stillOn } from './beast-rules.js';
+import { ahead, arenaOf, hidden, hits, inFan, leap, once, onFloor, shove, stillOn } from './beast-rules.js';
 import { HESK } from './beast-wolf.js';
 import { SORREL } from './beast-fox.js';
 import { createFighter } from './beast-fights.js';
@@ -44,7 +44,7 @@ export const ODRAN = {
         if (!once(b, 0.25)) return;
         b.tell('roar', { at: b.at, facing: b.facing, far: ROAR.far });
         if (!inFan(b, her.feet, ROAR.far, ROAR.half) || hidden(b, b.at, her.feet)) return;
-        if (hits(b, her.feet) !== 'missed') b.tell('push', { from: b.at, metres: ROAR.push });
+        if (hits(b, her.feet) !== 'missed') shove.begin(b.data, b.at, her.feet, ROAR.push);
       },
     },
     // three blows of his paws, each nearer

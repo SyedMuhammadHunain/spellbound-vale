@@ -338,7 +338,7 @@ const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantS
 const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => spells.letGo() });
 // What a region's content and a gift get, see region-loader.js and rewards.js
 const kit = {
-  realm, world, effects, combat, fight: combat.fight, player, camera, spells, quests: story.quests, day, scenes, forget, unlock,
+  realm, world, effects, combat, fight: combat.fight, player, camera, view, spells, quests: story.quests, day, scenes, forget, unlock,
   say: (text, seconds) => hint.say(text, seconds), clock: () => pause.now(), isCalm: () => view.isCalm,
   isTalking: () => story.talk.shown !== null, wand: () => magicHand.fingertip.position, girl: () => girl,
 };
