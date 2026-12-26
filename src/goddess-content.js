@@ -9,7 +9,7 @@ import { createGoddessShape, loadGoddess } from './goddess-shape.js';
 import { createSkyCreatures } from './sky-temple-creatures.js';
 import { createMending, FLOOR, GARDEN, GREAT_MIRROR, floorAt, gardenPlaces, MIDDLE, placeAt, RADIUS, templeFloor, templeSites } from './sky-temple.js';
 import { createTempleView } from './sky-temple-view.js';
-import { createWind, KITES, WIND_COLUMN } from './wind-column.js';
+import { createWind, KITES, SHORE, WIND_COLUMN } from './wind-column.js';
 import { REGIONS } from './region-list.js';
 
 export const ASKS_AT = placeAt(0, 0); // on the great sun: there one asks for the trial, away from the sleeping creatures
@@ -252,6 +252,8 @@ export function build(kit) {
       }
     },
     placeOf(event) {
+      if (event === 'goddess-up') return { x: SHORE.x, z: SHORE.z }; // the wind that lifts her
+      if (event === BOSS.id) return ASKS_AT; // the great golden sun, where one asks with E
       if (event !== 'goddess-bowl') return null;
       const n = names.findIndex((_, i) => !isLit(i));
       if (n === 1) return fallenAt; // on the mirror itself, which is to be lifted

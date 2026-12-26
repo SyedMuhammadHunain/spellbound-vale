@@ -1,4 +1,6 @@
 // The region of the temple: its data, its content built with a stand-in kit, and the gift.
+import { SHORE } from '../src/wind-column.js';
+import { REGIONS } from '../src/region-list.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
@@ -32,6 +34,13 @@ test('the three bowls are lit by fire, telekinesis and a won fight; bell and sta
   });
   content.update(0.1, { feet, isPlaying: true, camera: { position: new THREE.Vector3() } });
   const fireAt = placeAt(gardenPlaces[0].angle, 32.5, FLOOR + 1.2);
+  // Every step that is an event or a boss has its golden light
+  const lit = REGIONS.find(({ id }) => id === 'goddess').quest.steps.filter((s) => s.event || s.beat);
+  assert.equal(lit.length, 3);
+  for (const step of lit) assert.ok(content.placeOf(step.event ?? step.beat), `no light for ${step.event ?? step.beat}`);
+  assert.equal(content.placeOf('goddess').distanceTo(ASKS_AT), 0);
+  assert.ok(Math.hypot(content.placeOf('goddess-up').x - SHORE.x, content.placeOf('goddess-up').z - SHORE.z) < 0.1);
+  assert.equal(content.placeOf('dragons'), null);
   content.hear(fireAt, 1, false, 'ice');
   assert.equal(quests.haveOf('goddess-bowl').length, 0);
   content.hear(fireAt, 1, true); // as the game tells it: a blast has no name
