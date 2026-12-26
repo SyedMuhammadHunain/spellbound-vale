@@ -85,6 +85,7 @@ export function build(kit) {
   }
 
   let wake = 0;
+  let wasBeaten = Boolean(kit.quests?.boss(BOSS.id).beaten);
   let isWoken = false;
   let wasInside = false;
   let clock = 0;
@@ -137,13 +138,15 @@ export function build(kit) {
       // Out of his hall and no fight any more: she has fallen or fled, and he sleeps again
       if (isWoken && !isInHall && !kit.fight?.isOn) isWoken = false;
       if (!isWoken && isInHall && !kit.quests?.boss(BOSS.id).beaten) {
-        isWoken = Boolean(kit.bosses?.start(BOSS.id, {
-          onWon() {
-            rain.begin();
-            kit.say(SAYS.rain, 4);
-          },
-        }));
+        isWoken = Boolean(kit.bosses?.start(BOSS.id));
       }
+      // The first rain falls when he is beaten for the first time, however the fight was begun
+      const isBeaten = Boolean(kit.quests?.boss(BOSS.id).beaten);
+      if (isBeaten && !wasBeaten) {
+        rain.begin();
+        kit.say(SAYS.rain, 4);
+      }
+      wasBeaten = isBeaten;
       const eye = now.camera?.position;
       shutOut(isInHall && (!eye || roomAt(eye.x, eye.z)?.id === 'king'));
       wake += ((isWoken ? 1 : 0) - wake) * Math.min(1, dt * 0.7);
