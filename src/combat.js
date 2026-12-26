@@ -169,6 +169,21 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     return true;
   }
 
+  // A boss is to begin: what is still awake of the small creatures gives up and goes back to sleep, without a win.
+  // A foe that is as small (the goblins of the town) says so with givesUp. Returns false while she lies fallen or a
+  // great one fights.
+  function makeWay() {
+    if (fight.hasFallen || (boss?.isAlive && !boss.givesUp)) return false;
+    if (fight.isOn) {
+      fight.end();
+      leave();
+      whenWon = () => {};
+    }
+    foes.clear();
+    if (!isTidy) arena.tidy();
+    return true;
+  }
+
   // The next round in the old ring
   function begin(kinds = ROUNDS[round]) {
     const hasBegun = meet({
@@ -208,6 +223,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     foes,
     begin,
     meet,
+    makeWay,
     moveArena,
     wake, // creatures that a boss calls, as the kinds of meet
     get arena() { return arena; },
