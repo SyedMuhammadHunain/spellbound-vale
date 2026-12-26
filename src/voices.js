@@ -157,7 +157,7 @@ export function createVoices({ sound, shown = () => null, people = { list: [], b
       for (const goblin of goblins) {
         const now = changed(goblin, goblin.state);
         if (now === 'cheering') cheering.push({ at: goblin.at, id: 'goblin' });
-        else if ((now === 'scatter' || now === 'hiding') && may('scream')) sound.play('voice-goblin-scream', { at: goblin.at, pitch: 0.9 + random() * 0.25 });
+        else if (now === 'scatter' && may('scream')) sound.play('voice-goblin-scream', { at: goblin.at, pitch: 0.9 + random() * 0.25 });
       }
       cheer(cheering);
     }

@@ -205,6 +205,10 @@ test('small sounds: hm at a talk, a cheer of a dancing crowd, a scream of a gobl
   goblin.state = 'scatter';
   run(0.1);
   assert.equal(played.filter((p) => p.name === 'voice-goblin-scream').length, 1);
+  run(2);
+  goblin.state = 'hiding'; // had enough: creature-sounds.js says its end, one voice is enough
+  run(0.1);
+  assert.equal(played.filter((p) => p.name === 'voice-goblin-scream').length, 1);
 });
 
 test('a boss is heard with his own lines, and not with what the story tells', () => {
