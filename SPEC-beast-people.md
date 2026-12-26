@@ -1,6 +1,6 @@
 # Spec Delta: The Beast People of the Southern Hills
 
-Status: approved
+Status: built; a bot played its story with real spells to the end (three trials, 31 to 171 s). Open: hand signs with a real webcam, the speed with the camera on, the owner's own look
 
 Part of module 27 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). The hills round (340, 210), where a proud people lives:
 wolf, fox and lion. Uses `region-kit`, [SPEC-combat.md](SPEC-combat.md) and [SPEC-quests.md](SPEC-quests.md).

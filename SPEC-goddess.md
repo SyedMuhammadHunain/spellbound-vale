@@ -1,6 +1,6 @@
 # Spec Delta: The Goddess in the Temple in the Clouds
 
-Status: approved
+Status: built; a bot played its story with real spells to the end (last win in 210 s). Open: hand signs with a real webcam, the speed with the camera on, the owner's own look
 
 Part `goddess` of module 27 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). Built on
 [SPEC-combat.md](SPEC-combat.md), [SPEC-quests.md](SPEC-quests.md), [SPEC-demon-raja.md](SPEC-demon-raja.md) and region-kit.

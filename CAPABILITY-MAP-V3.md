@@ -1,6 +1,6 @@
 # Capability Map: Wizard Hands V3, the Adventure
 
-Status: approved; modules 18 to 25 are built, 26 and 27 are being built with `region-kit` under them, order in tasks/plan-finish.md
+Status: all modules, 18 to 28, are built. Open: the owner's own play, and the measures with a real webcam
 
 What the owner asked for in the interview of 2026-12-24. V2 ([CAPABILITY-MAP.md](CAPABILITY-MAP.md),
 modules 1 to 17) made a world that is alive. V3 gives her something to do in it.

@@ -1,6 +1,6 @@
 # Spec Delta: The Goblin King and His Army
 
-Status: approved
+Status: built; a bot played its story with real spells to the end (last win in 120 s). Open: hand signs with a real webcam, the speed with the camera on, the owner's own look
 
 Part of module 27 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md), id `goblin-king`. It builds on [SPEC-combat.md](SPEC-combat.md),
 [SPEC-quests.md](SPEC-quests.md) and `region-kit`. Its quest opens when the goddess quest is done; alone, it is open at once.
