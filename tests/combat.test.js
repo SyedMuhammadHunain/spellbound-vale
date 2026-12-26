@@ -244,3 +244,17 @@ test('a second leap for a gift is asked of her as it is, see rewards.js', () => 
   m.combat.leap(true);
   assert.deepEqual(asked, [false, true]);
 });
+
+test('fallen in a fight in the sky, she gets up again in the air where the arena says', () => {
+  const m = arrive();
+  const standAt = { x: m.feet.x, y: m.feet.y + 60, z: m.feet.z, flying: true };
+  const foe = { isAlive: true, update() {}, leave() {}, structures: [], things: [] };
+  m.combat.meet({ place: { middle: { x: m.feet.x, y: m.feet.y + 60, z: m.feet.z }, radius: 30, standAt }, foe });
+  m.combat.fight.hurt(1000);
+  m.run(1.5);
+  m.combat.fight.strike({ at: m.feet.clone(), reach: 3, life: 20 }, m.feet);
+  assert.ok(m.combat.fight.hasFallen);
+  m.run(15);
+  assert.equal(m.told.includes('stands'), true);
+  assert.equal(m.feet.y, standAt.y);
+});
