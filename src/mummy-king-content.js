@@ -2,6 +2,7 @@
 // puzzles and traps, the camp and the oasis, the sun lenses, the living sand, the king, and the first rain.
 import * as THREE from 'three';
 import { createCamp } from './desert-camp.js';
+import { createDesertCreatures } from './desert-creatures.js';
 import { createDesertSand } from './desert-sand.js';
 import { createFirstRain } from './first-rain.js';
 import { floorAt as landAt, groundHeight } from './ground.js';
@@ -46,13 +47,24 @@ export function build(kit) {
   const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.6) });
   const rim = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.85, 0.25) });
   const taken = new Set(kit.quests?.haveOf('mummy-lens') ?? []);
-  const lenses = LENSES.filter(({ id }) => !taken.has(id)).map(({ id, x, z }) => {
+  const lenses = LENSES.filter(({ id }) => !taken.has(id)).map(({ id, x, z, isGuarded }) => {
     const lens = new THREE.Group();
     lens.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12).scale(1, 1, 0.35), glass), new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.05, 6, 6), rim));
     const ground = groundHeight(x, z);
     lens.position.set(x, ground, z);
     kit.add(lens);
-    return { id, lens, ground, isFree: false, rise: 0 };
+    return { id, lens, ground, isGuarded, isFree: false, rise: 0 };
+  });
+  const free = (own) => {
+    own.isFree = true;
+    kit.say(SAYS.freed, 3);
+  };
+
+  // The sand eels, the scarabs and the wrapped guards. Who beats the eels of the far dune wins their lens.
+  const creatures = createDesertCreatures(kit, {
+    onWon(group) {
+      for (const own of lenses) if (own.isGuarded && !own.isFree && Math.hypot(group.x - own.lens.position.x, group.z - own.lens.position.z) < 20) free(own);
+    },
   });
 
   let wake = 0;
@@ -117,6 +129,7 @@ export function build(kit) {
       }
       wake += ((isWoken ? 1 : 0) - wake) * Math.min(1, dt * 0.7);
       pyramid.update(dt, { look: kit.player.eyes, wake });
+      creatures.update(dt);
       sand.update(dt, { feet, night });
       rain.update(dt, { feet, camera: now.camera?.position ?? now.camera ?? feet });
     },
@@ -124,14 +137,13 @@ export function build(kit) {
       play.hear(point, radius, isBlast);
       sand.hear(point, radius);
       for (const own of lenses) {
-        if (own.isFree || Math.hypot(point.x - own.lens.position.x, point.z - own.lens.position.z) > radius + 3) continue;
-        own.isFree = true;
-        kit.say(SAYS.freed, 3);
+        if (own.isFree || own.isGuarded || Math.hypot(point.x - own.lens.position.x, point.z - own.lens.position.z) > radius + 3) continue;
+        free(own);
       }
       const wall = pyramid.structures.find((s) => s.name === 'beamwall');
       if (wall && broken(wall)) play.breakWall('statues', 'crack');
     },
     things: [{ isNear: (feet) => play.isNear(feet), use: () => play.turnNear(kit.player.feet), words: 'E: turn the mirror' }],
-    dispose() {},
+    dispose() { creatures.dispose(); },
   };
 }
