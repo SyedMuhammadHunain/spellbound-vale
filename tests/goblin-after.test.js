@@ -72,3 +72,16 @@ test('the gift: the drum hangs on the broom, can be left off, and the broom take
   worn.update(0.1);
   assert.equal(handle.color.getHex(), own);
 });
+
+test('"Fight him again" sets her in the open, the King ahead of her and nothing behind her', async () => {
+  const { BOSS } = await import('../src/goblin-king-boss.js');
+  const { townSites } = await import('../src/goblin-town.js');
+  const { middle, radius, standAt } = BOSS.arena;
+  const far = Math.hypot(standAt.x - middle.x, standAt.z - middle.z);
+  assert.ok(far > radius - 1.5 && far < radius, 'outside the part where he begins of itself, inside the yard');
+  assert.ok(Math.abs(standAt.x - middle.x) < 1 && standAt.z > middle.z, 'she looks north, at him');
+  const solid = townSites().flatMap((site) => site.create().pieces).map((piece) => piece.position).filter((p) => p.y > standAt.y + 0.2 && p.y < standAt.y + 5);
+  for (let behind = 0; behind <= 6; behind++) {
+    assert.ok(solid.every((p) => Math.hypot(p.x - standAt.x, p.z - standAt.z - behind) > 3), `something ${behind} m behind her`);
+  }
+});
