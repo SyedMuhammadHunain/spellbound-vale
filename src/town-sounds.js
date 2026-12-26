@@ -2,6 +2,8 @@
 // It only looks at the game, once in each picture, and nothing in the game waits for it. What a region shows of its
 // own it tells by `watch`. What is broken, burnt or cut down says nothing.
 import { isDamaged } from './debris.js';
+import { dryAt } from './ground.js';
+import { PLACE } from './ring-place.js';
 import { createSecrets, SECRETS } from './secrets.js';
 import { TOWN } from './town.js';
 
@@ -44,6 +46,12 @@ export const ANIMALS = {
 export const WATCHED = {
   castle: ['town-gate-open', 'town-gate-shut', 'town-thorns'], pyramid: ['town-stone-door'], goblins: ['town-goblin-drum', 'town-goblin-hammer'],
   lying: ['town-shimmer'], quest: ['town-lantern-fly'],
+  flames: ['town-flame', 'town-flame-flare', 'town-flame-out'], ring: ['town-ring-stone'],
+  mirrors: ['town-mirror'], traps: ['town-trap-warn', 'town-trap-sand', 'town-trap-weight'],
+  // heard from main.js, where they happen
+  water: ['town-splash'], harvest: ['town-grass-cut'],
+  // the gift of the King under the Sand, see golden-scarab.js
+  scarab: ['animal-scarab'],
 };
 
 const ALL = [KIND_SOUNDS, MOTION_SOUNDS, HOUSE_PARTS, ANIMALS, WATCHED].flatMap((map) => Object.values(map).flat());
@@ -62,7 +70,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const whole = (piece) => piece.state === 'solid' && !piece.charred && !(piece.burning > 0) && !piece.thawed;
 const isBroken = (site) => Boolean(site.isAwake && site.structure && isDamaged(site.structure));
 
-export function createTownSounds({ sound, sites = [], houses = [], parrots = null, deer = null, gate = null, quests = null, things = null, random = Math.random }) {
+export function createTownSounds({ sound, sites = [], houses = [], parrots = null, deer = null, gate = null, quests = null, things = null, flames: bowls = [], ring = () => false, random = Math.random }) {
   const before = new Map(); // key → what was seen last
   const loops = new Map(); // key → handle
   const wanted = new Map(); // key → [name, options], in this picture
@@ -297,7 +305,42 @@ export function createTownSounds({ sound, sites = [], houses = [], parrots = nul
     return lying;
   }
 
+  // The three purple flames of the sixth quest: they burn, flare at the wrong spell, and go out
+  function lookAtFlames() {
+    for (const flame of bowls) {
+      const isOut = quests?.haveOf('flame').includes(flame.id) ?? false;
+      const wasOut = was(`flame:${flame.id}`, isOut);
+      const flare = flame.flare ?? 0;
+      const rises = flare > was(`flare:${flame.id}`, flare);
+      const rose = was(`flare-rises:${flame.id}`, rises);
+      const [wentOut, flared] = [isOut && !wasOut, rises && !rose];
+      if (flat(flame, feet) > FAR) continue;
+      if (wentOut) sound.play('town-flame-out', { at: flame });
+      if (flared && !isOut) sound.play('town-flame-flare', { at: flame });
+      if (!isOut && flat(flame, feet) < 30) loop(`flame:${flame.id}`, 'town-flame', { at: flame });
+    }
+  }
+
   const WATCH = {
+    // The first rain in the desert, which no cloud of the land knows of
+    'first-rain'(isOn) {
+      const share = isOn ? dryAt(feet.x, feet.z) : 0;
+      if (share > 0.05) loop('first-rain', 'rain-light', { loud: share });
+    },
+    // The mirrors of the pyramid: a click for each turn
+    mirrors(list) {
+      list.forEach(({ turns, at }, i) => {
+        if (turns !== was(`mirror:${i}`, turns)) sound.play('town-mirror', { at });
+      });
+    },
+    // Its traps: the sign of each, then what it does
+    traps(list) {
+      for (const { id, state, at } of list) {
+        if (state === was(`trap:${id}`, state)) continue;
+        if (state === 'warning') sound.play('town-trap-warn', { at });
+        if (state === 'acting') sound.play(id === 'weight' ? 'town-trap-weight' : 'town-trap-sand', { at });
+      }
+    },
     shimmer(list, key, lying) { list.forEach((at, i) => lying.push({ key: `${key}:${i}`, at })); },
     'stone-doors'(doors) {
       doors.forEach(({ share, at }, i) => {
@@ -390,6 +433,8 @@ export function createTownSounds({ sound, sites = [], houses = [], parrots = nul
         lookAtParrots({ isRough });
         lookAtDeer();
         lookAtGate();
+        lookAtFlames();
+        if (ring()) loop('ring', 'town-ring-stone', { at: { x: PLACE.x, y: feet.y + 1, z: PLACE.z } });
         const lying = lookAtLying();
         for (const [key, read] of watched) WATCH[key.split(':')[0]](read(), key, lying, look);
         for (const { key, at } of nearest(lying.filter((one) => flat(one.at, feet) < 16 && Math.abs(one.at.y - feet.y) < 30), 2)) loop(`lying:${key}`, 'town-shimmer', { at });

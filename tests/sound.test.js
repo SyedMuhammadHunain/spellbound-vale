@@ -291,7 +291,7 @@ test('with no Web Audio every call does nothing', async () => {
     assert.equal(sound.graph(), null);
   }
   const sound = createSound(); // no window, no document: in a test of the game
-  assert.equal(sound.play('chime'), null);
+  assert.equal(sound.play('ui-button'), null);
 });
 
 test('a recipe that is wrong does not stop the game', (t) => {
@@ -327,11 +327,11 @@ test('the list is put together from parts, and all of it is right', () => {
   assert.deepEqual(checkList(PARTS), []);
   assert.deepEqual(Object.keys(PARTS), ['spells', 'nature', 'breaking', 'steps', 'people', 'town', 'creatures', 'bosses', 'book', 'music']);
   assert.ok(checkList({ one: { x: LIST.beep }, two: { x: LIST.beep } }).some((w) => w.includes('twice')));
-  assert.ok(SOUNDS.chime);
+  assert.ok(SOUNDS['ui-button']);
 });
 
-test('the example sound plays', () => {
+test('a sound of the list made in code plays', () => {
   const { audio, sound } = ready({ list: SOUNDS });
-  assert.ok(sound.play('chime').isOn);
+  assert.ok(sound.play('ui-start').isOn);
   assert.ok(audio.playing().length > 1);
 });

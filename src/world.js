@@ -79,6 +79,7 @@ export function createWorld(scene, look) {
   let forget = () => {};
   let regrowFruit = () => {};
   let onMown = () => {};
+  let onGrass = () => {};
   let isAway = false; // she is not on the land, see realm.js: nothing of it may change
   const fieldFire = createFieldFire(plants.meadow);
   const plantSites = [...forestSites(), ...orchardTrees().map(({ look, x, z, seed }, i) => plantedTree(look, x, z, seed, i))];
@@ -159,9 +160,17 @@ export function createWorld(scene, look) {
       fieldFire.ignite(point, radius);
     },
     set onMown(listener) { onMown = listener; }, // gets the plants of fields that a slash has cut
+    set onGrass(listener) { onGrass = listener; }, // gets the middle of the grass it has cut, and how much
     cutPlants(plane) {
       if (isAway) return;
-      const mown = plants.meadow.cut(plane);
+      const at = { x: 0, z: 0 };
+      let count = 0;
+      const mown = plants.meadow.cut(plane, (x, z) => {
+        at.x += x;
+        at.z += z;
+        count++;
+      });
+      if (count > 0) onGrass({ x: at.x / count, y: groundHeight(at.x / count, at.z / count) + 0.3, z: at.z / count }, count);
       if (mown.length > 0) onMown(mown);
     },
     burnFields(dt, effects) { fieldFire.update(dt, look, effects); },

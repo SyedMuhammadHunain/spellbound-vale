@@ -20,17 +20,6 @@ const sound = (loud, ...layers) => ({ group: 'sounds', ui: true, loud, vary: 0.0
 const story = (loud, ...layers) => ({ ...sound(loud, ...layers), rank: 'big' });
 
 export default {
-  // The example of a sound made in code: a small bright chime of three notes.
-  chime: {
-    group: 'sounds', loud: 0.5, ui: true,
-    recipe: [
-      { wave: 'sine', freq: 880, dur: 0.7, gain: 0.5, release: 0.6 },
-      { wave: 'sine', freq: 1318.5, at: 0.09, dur: 0.8, gain: 0.4, release: 0.7 },
-      { wave: 'triangle', freq: 1760, at: 0.18, dur: 0.9, gain: 0.2, release: 0.8 },
-      { wave: 'noise', dur: 0.05, gain: 0.15, filter: { type: 'highpass', freq: 5000 } },
-    ],
-  },
-
   // The buttons
   'ui-start': sound(0.6, wood(300, 0, 0.5), bell(784, 0.05, 0.6, 0.25), bell(1175, 0.13, 0.6, 0.2)),
   'ui-button': sound(0.6, wood(360, 0, 0.55), wood(270, 0.07, 0.3)),

@@ -95,7 +95,38 @@ export default {
     air(0, 1.2, 0.2, 500, 2600),
     [784, 988, 1319].map((freq, i) => ({ wave: 'sine', freq, at: i * 0.16, dur: 0.9, gain: 0.2, attack: 0.02, release: 0.85 }))),
 
+  // ---- Small things of the world ----
+  // Water that jumps up: a slap and the drops that fall back; larger things are deeper and louder
+  'town-splash': sound(0.55, 45, { most: 4, vary: 0.12 },
+    { wave: 'noise', dur: 0.45, gain: 0.7, attack: 0.012, release: 0.38, filter: low([2600, 600]) },
+    { wave: 'sine', freq: [210, 90], dur: 0.18, gain: 0.3, attack: 0.008, release: 0.14 },
+    [0.16, 0.27, 0.35, 0.46].map((at, i) => ({ wave: 'sine', freq: [620 + i * 170, 1100 + i * 170], at, dur: 0.07, gain: 0.12, attack: 0.008, release: 0.05 }))),
+  'town-grass-cut': sound(0.35, 30, { most: 3, vary: 0.1 }, air(0, 0.22, 0.7, 5200, 2400), air(0.08, 0.3, 0.35, 2600, 1500)),
+  // The purple flames: a low, strange breath of fire
+  'town-flame': { group: 'sounds', rank: 'small', loud: 0.35, reach: 24, near: 4, loop: true,
+    recipe: (make) => {
+      flutter(make, { freq: 380, q: 1.2, rates: [[4.1, 0.4], [6.7, 0.35]], gain: 0.3 });
+      for (const [freq, rate] of [[196, 0.6], [294, 0.9]]) tone(make, { freq, gain: 0.05, attack: 0.5, wobble: { rate, depth: 0.01 } });
+    } },
+  'town-flame-flare': sound(0.45, 45, { rank: 'normal' }, { wave: 'noise', dur: 0.8, gain: 0.8, attack: 0.15, release: 0.6, filter: band([250, 1100], 1) },
+    { wave: 'sine', freq: [196, 294], dur: 0.7, gain: 0.15, attack: 0.1, release: 0.55 }),
+  'town-flame-out': sound(0.55, 60, { rank: 'big' }, { wave: 'noise', dur: 1.4, gain: 0.5, attack: 0.03, release: 1.3, filter: band([4200, 700], 0.8) },
+    [392, 294, 196].map((freq, i) => ({ wave: 'sine', freq, at: 0.1 + i * 0.22, dur: 0.9, gain: 0.18, attack: 0.03, release: 0.8 }))),
+  // The signs of the old ring shine
+  'town-ring-stone': { group: 'sounds', rank: 'small', loud: 0.3, reach: 20, near: 5, loop: true,
+    recipe: (make) => {
+      for (const [freq, rate] of [[110, 0.4], [165, 0.55], [330, 0.8]]) tone(make, { freq, gain: 0.1, attack: 0.8, wobble: { rate, depth: 0.004 } });
+    } },
+  // ---- The pyramid ----
+  'town-mirror': sound(0.45, 30, {}, knock(520, 0, 0.3), { wave: 'sine', freq: 1568, at: 0.06, dur: 0.4, gain: 0.18, attack: 0.008, release: 0.35 }),
+  // The sign of a trap, 1.2 s before it can do anything
+  'town-trap-warn': sound(0.5, 30, { rank: 'big' }, air(0, 1.2, 0.45, 600, 2400), knock(160, 0.1, 0.25), knock(175, 0.6, 0.3)),
+  'town-trap-sand': sound(0.5, 30, {}, { wave: 'noise', dur: 1.1, gain: 0.7, attack: 0.15, release: 0.6, filter: band([2800, 1600], 0.7) }),
+  'town-trap-weight': sound(0.55, 35, {}, { wave: 'noise', dur: 1.3, gain: 1.2, attack: 0.6, release: 0.65, filter: low([150, 600]) }, creak(70, 0.7, 0.3)),
+
   // ---- Animals ----
+  // The golden scarab of the gift, when it knows of a lost page
+  'animal-scarab': sound(0.4, 20, { rank: 'normal' }, [2093, 2637, 3136].map((freq, i) => ({ wave: 'sine', freq, at: i * 0.09, dur: 0.5, gain: 0.16, attack: 0.01, release: 0.45 }))),
   'animal-parrot': recorded(0.45, 45, 'parrot', 5, { vary: 0.1, most: 3 }),
   'animal-parrot-flap': sound(0.4, 30, { most: 4, vary: 0.15 }, [0, 1, 2, 3, 4].map((i) => air(i * 0.085, 0.07, 0.5 - i * 0.06, 700, 1800))),
   'animal-deer': recorded(0.45, 45, 'deer', 3, { vary: 0.04, most: 1 }),

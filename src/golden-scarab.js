@@ -6,7 +6,7 @@ import { SECRETS } from './secrets.js';
 const ROUND = 1.6; // metres of its way round her
 const FEELS = 30; // metres at which it knows of a page
 
-export default function scarab({ scene, quests }) {
+export default function scarab({ scene, quests, sound }) {
   const body = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.05, 0.25) });
   const wing = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.15, 0.6), transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
   const beetle = new THREE.Group();
@@ -20,6 +20,7 @@ export default function scarab({ scene, quests }) {
   const [wanted, way] = [new THREE.Vector3(), new THREE.Vector3()];
   let clock = 0;
   let isPlaced = false;
+  let knew = false; // of a page near by
 
   return {
     update(dt, { feet }) {
@@ -31,6 +32,8 @@ export default function scarab({ scene, quests }) {
         const away = Math.hypot(x - feet.x, z - feet.z);
         if (away < far && !found.includes(id)) [near, far] = [{ x, y, z }, away];
       }
+      if (near && !knew) sound?.play('animal-scarab', { at: beetle.position });
+      knew = near !== null;
       // Round her, over her head and not too near her eyes, or a few metres ahead towards the page
       wanted.set(feet.x + Math.cos(clock * 0.9) * ROUND, feet.y + 2.1 + Math.sin(clock * 2.3) * 0.15, feet.z + Math.sin(clock * 0.9) * ROUND);
       if (near) wanted.lerp(way.set(near.x, near.y + 0.4, near.z), Math.min(1, 3 / Math.max(far, 0.1)));

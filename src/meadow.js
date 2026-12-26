@@ -253,8 +253,8 @@ export function createMeadow(onChange = () => {}) {
         return isBare;
       });
     },
-    // Returns the plants of fields that have been mown: { x, z, kind, age, tall }
-    cut(plane) {
+    // Returns the plants of fields that have been mown: { x, z, kind, age, tall }. heard(x, z): for each place of grass
+    cut(plane, heard) {
       const place = new THREE.Vector3();
       const mown = [];
       const isHit = (x, z) => {
@@ -264,6 +264,7 @@ export function createMeadow(onChange = () => {}) {
       change(plane.eyes, CUT_REACH, isHit, (n, x, z) => {
         const crop = cropAt(x, z);
         if (crop && scars[n] > 200) mown.push({ x, z, ...crop });
+        else if (heard && !crop && scars[n] > 200 && grassAt(x, z) > 0.25) heard(x, z);
         lower(n, crop ? MOWN_TO : CUT_TO);
       });
       return mown;

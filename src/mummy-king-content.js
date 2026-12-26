@@ -35,6 +35,9 @@ export function build(kit) {
   const scene = { add: kit.add, remove() {} };
   const pyramid = createPyramid({ scene, structures: { push: (...all) => all.forEach(kit.structure), indexOf: () => -1 }, floor });
   const play = createPlay({ scene, pyramid });
+  const inPyramid = (x, z) => ({ x: PYRAMID.x + x, y: pyramid.floor + 1, z: PYRAMID.z + z });
+  kit.town?.watch('mirrors', () => play.puzzles.flatMap(({ rules, mirrors }) => mirrors.map(({ id, x, z }) => ({ turns: rules.turns[id], at: inPyramid(x, z) }))));
+  kit.town?.watch('traps', () => play.traps.traps.map(({ id, state, x0, x1, z0, z1 }) => ({ id, state, at: inPyramid((x0 + x1) / 2, (z0 + z1) / 2) })));
   const sand = createDesertSand({ scene, floorAt: floorUnder, isSand });
   const camp = createCamp({ floorAt: groundHeight });
   kit.sites?.(camp.sites);
@@ -44,6 +47,7 @@ export function build(kit) {
   kit.town?.watch('stone-doors', () => Object.values(pyramid.doors).map(({ share, pieces }) => ({ share, at: pieces[0].position })));
   const rain = createFirstRain({ floorAt: floorUnder });
   kit.add(rain.group);
+  kit.town?.watch('first-rain', () => rain.isOn);
   kit.bosses?.add(BOSS);
 
   // The people of the camp stand and turn to her

@@ -37,6 +37,7 @@ import { createSteps } from './steps.js';
 import { createListener, createMusic } from './music.js';
 import { createNature, createSurroundings } from './nature.js';
 import { createCreatureSounds } from './creature-sounds.js';
+import { isAtStone } from './stone-ring.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -168,7 +169,7 @@ const parrots = createParrots([...world.plantSites, ...world.buildingSites], fru
 const gusts = createGusts([fruit.lying, vegetables.lying]);
 const butterflies = createButterflies();
 const wells = createWells(world.buildingSites, {
-  onDrop: (point) => effects.splash(point, 1),
+  onDrop: (point) => effects.splash(point, 1, true), // the bucket is heard
   onShoot: (point) => effects.fountain(point),
 });
 const thrown = new THREE.Vector3();
@@ -611,7 +612,7 @@ function splashInFall(dt) {
   for (const { x: side, y, w } of world.waterfall.gaps) {
     if (w < 0.3 || Math.random() > dt * 9) continue;
     const age = Math.sqrt(Math.max(0, FALL.top - y) / 4.9);
-    effects.splash(fallAt(age, side + (Math.random() - 0.5) * 0.6, inFall), 0.9);
+    effects.splash(fallAt(age, side + (Math.random() - 0.5) * 0.6, inFall), 0.9, true); // the fall is heard
   }
 }
 
@@ -809,7 +810,7 @@ function kickDust(dt) {
   untilKick = KICK_EVERY;
   heel.copy(player.velocity).multiplyScalar(-0.04).add(player.feet);
   heel.y += 0.1;
-  if (waterAt(heel.x, heel.z) || day.look.wet > 0.4) effects.splash(heel, 1.2);
+  if (waterAt(heel.x, heel.z) || day.look.wet > 0.4) effects.splash(heel, 1.2, true); // her steps are heard
   else effects.puff(heel, 1, 0.25, 0.55);
 }
 
@@ -836,7 +837,11 @@ function sprayWake(dt) {
 const CHAFF = 60;
 const chaffColor = new THREE.Color();
 const chaffPlace = new THREE.Vector3();
+world.onGrass = (at, count) => sound.play('town-grass-cut', { at, size: Math.min(3, 0.5 + count / 8) });
+effects.onSplash = (at, strength) => sound.play('town-splash', { at, size: Math.min(4, 0.35 + strength / 3) });
 world.onMown = (mown) => {
+  const [{ x, z }] = mown;
+  sound.play('crops-break', { at: { x, y: groundHeight(x, z) + 0.5, z }, size: Math.min(3, 0.5 + mown.length / 8) });
   for (let i = 0; i < Math.min(CHAFF, mown.length * 2); i++) {
     const { x, z, kind, tall, isDry } = mown[Math.floor(Math.random() * mown.length)];
     const { leaf, ripe } = LOOKS[kind];
@@ -860,7 +865,7 @@ function brushBushes(dt) {
 const music = createMusic({ sound, listen: createListener({ pause, day, combat, raja, bosses: bossGame.bosses, story, player }) });
 const nature = createNature({ sound, listen: createSurroundings({ player, camera, day, thunder, realm, waterfall: world.waterfall, isUnderRoof: physics.isUnderRoof, combat, trees: world.plantSites.filter((site) => !looks[site.look].isStone) }) });
 // The town and the animals, see town-sounds.js. A region tells it what it shows by kit.town.
-const townSounds = kit.town = createTownSounds({ sound, sites: world.buildingSites, houses: world.houseLife.homes, parrots, deer: story.deer, things: story.things, quests: story.quests, gate: world.castle.sites.find(({ part }) => part === 'gate') });
+const townSounds = kit.town = createTownSounds({ sound, sites: world.buildingSites, houses: world.houseLife.homes, parrots, deer: story.deer, things: story.things, quests: story.quests, gate: world.castle.sites.find(({ part }) => part === 'gate'), flames: story.flames.list, ring: () => isAtStone(player.feet) });
 const steps = createSteps({ sound, player, girl: () => (view.isInEyes ? null : girl), under: physics.underFoot, look: () => day.look, isAway: () => realm.isAway, isSheltered: () => physics.isUnderRoof(player.eyes), isTalking: () => story.talk.shown !== null, hasWings: () => rewards.has('gift-wings-of-dawn') }); // her steps and her broom
 let lastTime = pause.now();
 let drawn = 0;

@@ -355,7 +355,9 @@ export function createEffects(scene, storm, daylight, eyes = null) {
     },
 
     // Water that jumps up. strength is about 1 for a small thing, 10 for an explosion.
-    splash(point, strength) {
+    // isQuiet: another sound tells of it already, such as her step or the waterfall
+    splash(point, strength, isQuiet = false) {
+      if (!isQuiet) this.onSplash?.(point, strength);
       const count = Math.round(4 + strength * 4);
       const reach = 0.15 + strength * 0.13;
       for (let i = 0; i < count; i++) {
