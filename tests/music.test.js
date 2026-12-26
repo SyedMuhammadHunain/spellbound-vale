@@ -16,6 +16,7 @@ const recorded = (more = {}) => ({ ...walking, fight: true, boss: { id: 'dragons
 const FOLDER = 'public/sounds/music/';
 
 test('every state gives the right music', () => {
+  assert.equal(choose({ ...walking, menu: true }).piece, 'book');
   assert.equal(choose(walking).piece, 'walk-day');
   assert.ok(choose(walking).rests);
   for (const [time, piece] of [['dawn', 'walk-day'], ['morning', 'walk-day'], ['evening', 'walk-evening'], ['dusk', 'walk-evening'], ['night', 'walk-night']]) {
@@ -70,7 +71,7 @@ test('changes are soft: 2 to 4 s, quicker only into the silence before a boss', 
 test('every boss and every region of the game has its music', () => {
   for (const id of ['raja', ...REGIONS.map((region) => region.id)]) assert.ok(themeOf(id), id);
   for (const { id } of REGIONS) assert.ok(PIECES[`walk-${id}`], `walk-${id}`);
-  for (const name of ['walk-day', 'walk-evening', 'walk-night', 'fight', 'won', 'lost']) assert.ok(PIECES[name], name);
+  for (const name of ['book', 'walk-day', 'walk-evening', 'walk-night', 'fight', 'won', 'lost']) assert.ok(PIECES[name], name);
 });
 
 test('every theme grows with the forms: more in each step, nothing that was there is lost', () => {
@@ -97,7 +98,7 @@ test('the entries keep the rules of the list', () => {
   for (const [name, piece] of Object.entries(PIECES)) {
     if (piece.loops) assert.ok(!filed[entryName(name, 'all')].stream, name);
   }
-  assert.ok(PIECES['walk-goddess'].loops);
+  assert.ok(PIECES['walk-goddess'].loops && PIECES.book.loops);
   assert.deepEqual(filed['music:boss-dragons:soft'].files, filed['music:boss-dragons:full'].files);
   assert.ok(filed['music:boss-dragons:soft'].lowpass < 2000 && !filed['music:boss-dragons:full'].lowpass);
   assert.ok(!filed['music:boss-dragons:full'].stream, 'layers are decoded, else they would not keep time');
@@ -105,7 +106,7 @@ test('the entries keep the rules of the list', () => {
   assert.ok(SOUNDS.heartbeat && SOUNDS['music:boss-raja:choir']);
 });
 
-test('all music is at most 32 MB, and no file has changed since it was measured', () => {
+test('all music is at most 32 MB, the tune of the book at most 2.5 MB, and no file has changed since it was measured', () => {
   let size = 0;
   for (const [name, piece] of Object.entries(PIECES)) {
     if (!piece.files) continue;
@@ -114,6 +115,7 @@ test('all music is at most 32 MB, and no file has changed since it was measured'
   }
   for (const file of readdirSync(FOLDER)) size += statSync(FOLDER + file).size;
   assert.ok(size <= 32e6, `${size}`);
+  assert.ok(PIECES.book.bytes <= 2.5e6);
 });
 
 test('all pieces are equally loud, within 2 dB', () => {
@@ -203,6 +205,14 @@ test('no piece starts anew between forms, and the layers start together', async 
     assert.equal(started().length, layers, piece);
     assert.deepEqual(music.playing, [piece]);
   }
+});
+
+test('before the game begins only the tune of the book is fetched', async () => {
+  const { run, fetched, elements, music } = make();
+  await run({ ...walking, menu: true, near: 'dragons' }, 2);
+  assert.deepEqual(music.playing, ['book']);
+  assert.deepEqual(elements, []);
+  assert.deepEqual(fetched, ['/sounds/music/book.ogg']);
 });
 
 test('the theme of a region is fetched when she comes near, and let go when she is far for long', async () => {

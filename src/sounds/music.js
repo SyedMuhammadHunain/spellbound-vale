@@ -13,6 +13,7 @@
 // Which file of the collection each one is, and by whom: public/sounds/music/LICENSE.txt.
 
 export const PIECES = {
+  book: { files: 'book.ogg', loops: true, bpm: 124, lufs: -18.0, bytes: 924272 },
   'walk-day': { files: 'walk-day.ogg', bpm: 91.98, long: 79, lufs: -18.1, bytes: 819935 },
   'walk-day-2': { files: 'walk-day-2.ogg', bpm: 110, long: 83, lufs: -19.5, bytes: 918792 },
   'walk-day-3': { files: 'walk-day-3.ogg', bpm: 110, long: 83, lufs: -19.1, bytes: 949788 },

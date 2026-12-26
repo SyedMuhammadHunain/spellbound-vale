@@ -1,5 +1,6 @@
 All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
 
+book.ogg: "Fantasy Orchestral Theme" by Joth, CC0, https://opengameart.org/content/fantasy-orchestral-theme
 boss-beast-people.ogg: "March of Manganda" by Eldritch Grim, CC0, https://opengameart.org/content/march-of-manganda
 boss-demon-rani.ogg: "The Final Battle" by skrjablin, CC0, https://opengameart.org/content/the-final-battle
 boss-dragons.ogg: "Determined Pursuit (epic orchestra loop)" by Emma_MA, CC0, https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
