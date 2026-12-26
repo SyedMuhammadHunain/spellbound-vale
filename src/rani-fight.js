@@ -101,13 +101,19 @@ export function createRaniFight(scene, file, arena) {
   });
   const wave = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 64), new THREE.MeshBasicMaterial({ color: '#ff3050', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   wave.visible = false;
-  scene.add(beam, shadow, wave, ...veil, ...rocks.map((r) => r.group), ...slivers);
+  const marks = [0, 1].map(() => {
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: '#ffd070', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }));
+    mark.visible = false;
+    mark.renderOrder = 8;
+    return mark;
+  });
+  scene.add(...marks, beam, shadow, wave, ...veil, ...rocks.map((r) => r.group), ...slivers);
 
   const bodies = [
     { name: 'armour', reach: 16, pieces: [hitPiece(10), hitPiece(9), hitPiece(9)] },
     { name: 'face', reach: 12, pieces: [hitPiece(9)] },
     { name: 'hand', reach: 9, pieces: [hitPiece(7), hitPiece(7)] },
-    { name: 'gem', reach: 7, pieces: [hitPiece(4.5)] },
+    { name: 'gem', reach: 7, pieces: [hitPiece(4.5), hitPiece(5)] }, // on her brow, and on her breast
   ];
   for (const body of bodies) body.middle = (out) => out.copy(body.pieces[0].position);
 
@@ -269,19 +275,35 @@ export function createRaniFight(scene, file, arena) {
     return { purple: shape.light.purple.value, clear: burst ? smooth((age - BURST.still - 2.5) / 3) : 0 };
   }
 
-  function placeBodies() {
+  // In the third form only her diamonds can be hurt, and both of them are: the armour does not stand before the one
+  // on her breast, and a ring of light goes round each.
+  function placeBodies(isBare = false) {
     const [armour, face, hand, gem] = bodies;
-    shape.jointAt('heart', armour.pieces[0].position);
+    shape.jointAt(isBare ? 'pelvis' : 'heart', armour.pieces[0].position);
     shape.jointAt('upperarm_l', armour.pieces[1].position);
     shape.jointAt('upperarm_r', armour.pieces[2].position);
     shape.jointAt('Head', face.pieces[0].position).y += 6;
     shape.jointAt('middle_01_l', hand.pieces[0].position);
     shape.jointAt('middle_01_r', hand.pieces[1].position);
     shape.jointAt('gem', gem.pieces[0].position);
+    if (isBare) shape.jointAt('heart', gem.pieces[1].position);
+    else gem.pieces[1].position.copy(gem.pieces[0].position);
+  }
+
+  // Slow rings, so that the eye is drawn to where a spell will tell
+  function moveMarks(isBare, her) {
+    const { pieces } = bodies[3];
+    for (const [i, mark] of marks.entries()) {
+      mark.visible = isBare;
+      if (!isBare) continue;
+      mark.position.copy(pieces[i].position);
+      if (her?.feet) mark.lookAt(her.feet);
+      mark.scale.setScalar((i === 0 ? 3.4 : 4.4) * (1 + 0.16 * Math.sin(clock * 3.4 + i)));
+    }
   }
 
   return {
-    shape, view, bodies, veil, beam,
+    marks, shape, view, bodies, veil, beam,
     parts: shape.parts,
     pieces: bodies.flatMap((body) => body.pieces),
 
@@ -299,7 +321,9 @@ export function createRaniFight(scene, file, arena) {
       const last = moveEnd();
       if (end !== null) pose.shut = smooth(end / 0.8);
       shape.update(dt, pose);
-      placeBodies();
+      const isBare = b.form === 3 && b.state !== 'changing' && end === null;
+      placeBodies(isBare);
+      moveMarks(isBare, her);
       moveRocks(b);
       moveStatues(b);
       moveBeam(b);
@@ -328,7 +352,7 @@ export function createRaniFight(scene, file, arena) {
 
     dispose() {
       shape.dispose();
-      scene.remove(beam, shadow, wave, ...veil, ...rocks.map((r) => r.group), ...slivers);
+      scene.remove(...marks, beam, shadow, wave, ...veil, ...rocks.map((r) => r.group), ...slivers);
     },
   };
 }
