@@ -34,6 +34,8 @@ const TIP_GROWTH = 1.5; // the push grows this fast, per second
 const TIP_MOST = 2.5; // times its weight; then the stones it is caught on give way
 const TIP_UNTIL = Math.cos(Math.PI / 3); // it leans 60 degrees
 const BREAK_FROM = Math.cos(Math.PI / 6); // upright, its stones would stay piled up; so it leans 30 degrees first
+const UPRIGHT_SPIN = 1.5; // radians and
+const UPRIGHT_SPEED = 4; // metres per second: more cannot come from its own weight before it leans so far
 const BREAK_JOLT = 3; // a sudden change of speed that breaks a falling part
 const BREAK_JOLT_ICE = 2;
 const BREAK_JOLT_TREE = 11; // a felled tree stays in one piece
@@ -283,6 +285,18 @@ export function createPhysics(structures, {
     }
   }
 
+  // A cut is rough: the part is wedged in the stones below it, and they can squeeze it out like a cherry stone.
+  // While it still stands upright it goes no faster than a fall can make it; downwards it is free.
+  function holdDown({ rigid, velocity, spin }) {
+    const aside = Math.hypot(velocity.x, velocity.y > 0 ? velocity.y : 0, velocity.z);
+    if (aside > UPRIGHT_SPEED) {
+      const share = UPRIGHT_SPEED / aside;
+      velocity.set(velocity.x * share, velocity.y > 0 ? velocity.y * share : velocity.y, velocity.z * share);
+      rigid.setLinvel(velocity, true);
+    }
+    if (spin.length() > UPRIGHT_SPIN) rigid.setAngvel(spin.setLength(UPRIGHT_SPIN), true);
+  }
+
   // A cut is rough and can stop the part, so push on until it really falls.
   // If it comes to rest leaning on something, it falls to pieces there.
   function keepTipping(part) {
@@ -486,7 +500,9 @@ export function createPhysics(structures, {
     part.earlier.copy(velocity);
     velocity.copy(rigid.linvel());
     spin.copy(rigid.angvel());
-    if (part.tip) keepTipping(part);
+    if (!part.tip) return;
+    if (!leans(part)) holdDown(part);
+    keepTipping(part);
   }
 
   // Was the player hit by something? The heavier and faster it is, the more it pushes.
