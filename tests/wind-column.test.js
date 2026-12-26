@@ -77,3 +77,31 @@ test('the clouds are closed until her quest is open', () => {
   wind.isOpen = true;
   assert.equal(wind.update(DT, { feet, flying: true }), null);
 });
+
+test('set down on the shore she stays there until she steps out of the wind and in again', () => {
+  const wind = createWind();
+  wind.isOpen = wind.isLifting = true;
+  const feet = new THREE.Vector3(MIDDLE.x + 10, FLOOR, MIDDLE.z);
+  wind.update(DT, { feet });
+  feet.set(SHORE.x, FLOOR - FELL - 1, SHORE.z + 4);
+  carry(wind, feet);
+  assert.equal(wind.update(DT, { feet }), null);
+  feet.x += WIND_COLUMN.r + 1;
+  wind.update(DT, { feet });
+  feet.x = SHORE.x;
+  assert.ok(wind.update(DT, { feet })?.at);
+  assert.equal(wind.carries, 'ride');
+});
+
+test('put somewhere else, as when the fight stands her up again, the feather lets her be', () => {
+  const wind = createWind();
+  wind.isOpen = true;
+  const feet = new THREE.Vector3(MIDDLE.x + 10, FLOOR, MIDDLE.z);
+  wind.update(DT, { feet });
+  feet.set(MIDDLE.x + 30, FLOOR - FELL - 1, MIDDLE.z);
+  feet.copy(wind.update(DT, { feet }).at);
+  feet.copy(wind.update(DT, { feet }).at);
+  feet.set(MIDDLE.x, FLOOR, MIDDLE.z + 12);
+  assert.equal(wind.update(DT, { feet }), null);
+  assert.equal(wind.carries, null);
+});
