@@ -90,8 +90,8 @@ near, and fly up from magic. Many colours and sizes. They are never harmed.
 
 ## Not in V3
 
-Four real seasons (spring, summer, autumn, winter), playing online, sound. Sound may come later,
-after talking with the owner.
+Four real seasons (spring, summer, autumn, winter), playing online. Sound was not part of V3; it was
+built after it, after talking with the owner: [SPEC-sound.md](SPEC-sound.md).
 
 ## Open, to be settled in their own specs
 

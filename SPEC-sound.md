@@ -1,6 +1,6 @@
 # Spec Delta: Sound
 
-Status: approved, not built
+Status: built. Open: the speed measured with and without sound, and the owner's listening (see "As built")
 
 Comes after all modules of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md) are finished and merged. Until now the
 game was silent by decision; this ends that. Everything not named here stays as it is.
@@ -16,7 +16,7 @@ left, the river behind, wind in the broom. Then the birds fall silent, a deep dr
 
 For the owner and everybody who plays. Success is a world that feels alive, and a boss that is felt before it is seen.
 
-## Current Behavior
+## Before this spec
 
 No sound at all: no code, no files. Speech is text only. The clock tower's bell swings silently.
 
@@ -114,6 +114,25 @@ No sound at all: no code, no files. Speech is text only. The clock tower's bell 
 // Game code says what happened; the list knows how it sounds.
 sound.play('blast', { at: point, size: strength });
 ```
+
+## As built
+
+Where it differs from what is written above:
+
+| Above | What is there |
+|---|---|
+| Swimming | There is no swimming in the game. Splashes and steps in deep water are heard |
+| Steps on grass and wood | Made in code, as no fitting recording came; so are leap, landing, broom, wings and much of the animals |
+| Every creature: call, attack, hurt, end | Creatures that can be fought have all of them. Parrots, deer, camels and stone birds only call: nothing can hurt them |
+| Variants | Recordings have several; a sound made in code is one recipe in three pitches |
+| Boss themes | Demon Raja, Aurelle and Orrud: made in code. The other five: a recording with our drums and choir on top |
+| Music as Ogg Opus or MP3 | Ogg only. Pieces that loop or have layers are unpacked whole, the others streamed |
+| Files | `src/sound-makers.js`, recipes per group in `src/sounds/`, and beside `music.js` and `nature.js` also `steps.js`, `spell-sounds.js`, `breaking-sounds.js`, `creature-sounds.js`, `town-sounds.js`, `voices.js`, `sound-menu.js`, `music-synth.js` |
+| Silent on purpose | Chimney smoke, sky lanterns, stars, meteors, rainbow and sky lights, butterflies and fireflies, falling leaves and petals, water lilies, the golden guide light, castle torches, the pyramid's colossi, falling rim of the Demon Rani's island (her own sounds cover it). The reasons stand in `tests/sound-all.test.js` |
+
+The sizes hold: 18.9 MB of files in all; before the game begins only the book's tune (0.9 MB) is fetched.
+
+**Not yet shown:** the frames with and without sound, and everything that only ears can judge. The owner has not listened.
 
 ## Commands
 

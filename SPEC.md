@@ -447,4 +447,4 @@ function updateReturning(piece, dt) {
 - A shield spell; a story made by AI
 - The great forest, bosses and dragons: next, see [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md)
 - Maps of real places: a separate game idea
-- Two-handed spells, sound, mobile, multiplayer
+- Two-handed spells, mobile, multiplayer (sound came later: [SPEC-sound.md](SPEC-sound.md))
