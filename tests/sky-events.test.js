@@ -51,11 +51,16 @@ test('meteors are two or three, slow, one behind the other, and go down only beh
       flight.lasts = meteor.lasts;
     }
   });
-  const list = [...flights.values()].filter(({ from }) => from < clock - 12);
-  const groups = [];
+  const all = [];
+  for (const flight of flights.values()) {
+    if (all.length && flight.from - all.at(-1).at(-1).from < 6) all.at(-1).push(flight);
+    else all.push([flight]);
+  }
+  // A group that the end of the run cuts in two tells nothing: whole are those that began early enough for the last of
+  // three (at most 4.6 s after the first) to have gone down (at most 9 s)
+  const groups = all.filter(([first]) => first.from < clock - 14);
+  const list = groups.flat();
   for (const flight of list) {
-    if (groups.length && flight.from - groups.at(-1).at(-1).from < 6) groups.at(-1).push(flight);
-    else groups.push([flight]);
     assert.ok(flight.lasts >= 6 && flight.lasts <= 9, `${flight.lasts}`);
     const high = flight.way.slice(0, Math.floor(flight.way.length * 0.6));
     assert.ok(Math.min(...high) > 0.21, 'above the mountains for most of its way');
