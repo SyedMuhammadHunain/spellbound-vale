@@ -54,7 +54,7 @@ test('entrance, every attack, the night, the last blow: all is drawn, and the te
   }
   run(ending.long, (age) => { b.ending = { kind: 'own', age }; });
   assert.equal(boss.night, 0, 'the sun is back');
-  assert.ok(boss.pieces.every((p) => !p.worn || p.name.startsWith('staff')), 'armour and wings have fallen away');
+  assert.ok(boss.pieces.every((p) => !p.worn || p.name.startsWith('staff') || p.name === 'body'), 'armour and wings have fallen away');
   mending.mend();
   run(3);
   assert.ok(structures.flatMap((s) => s.pieces).every((p) => p.state === 'solid'));

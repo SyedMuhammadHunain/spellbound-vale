@@ -704,11 +704,27 @@ export function createGoddessShape(scene, file) {
     set('spine_02', 'neck_01', 0.21);
   }
 
+  // Her body itself, as spells find her: never drawn, and nothing takes it from her. Without it, with her gear torn
+  // off or shattered, no spell would reach her any more.
+  const core = [['Head'], ['spine_03'], ['pelvis'], ['calf_l', 'calf_r'], ['foot_l', 'foot_r']].map((joint) => {
+    const piece = createPiece({ shape: 'goddess-breast', position: new THREE.Vector3(), scale: new THREE.Vector3(1, 1, 1), color: '#ffffff', moves: true, lives: { part: 'creature' } });
+    piece.radius = 0.6;
+    piece.worn = true; // so that it is not drawn
+    piece.name = 'body';
+    return { piece, joint };
+  });
+  const whole = (piece) => { // shattered ice or the purple ball takes nothing from her: only her rules tear her gear off
+    if (piece.state === 'solid') return;
+    Object.assign(piece, { state: 'solid', thawed: null, frozen: 0, frost: 0, crackIn: null, changed: true });
+    piece.color.copy(piece.home.color);
+    piece.scale.copy(piece.home.scale);
+  };
+
   const staffAt = new THREE.Vector3();
   const handAt = new THREE.Vector3();
   return {
     root, mesh, joints, parts, bones: by, cloth, aura, capsules,
-    pieces: parts.map((p) => p.piece),
+    pieces: [...parts, ...core].map((p) => p.piece),
     paint: paint.uniforms,
     get clip() { return clipNow; },
     get triangles() { return mesh.geometry.attributes.position.count / 3 + cloth.triangles; },
@@ -775,16 +791,18 @@ export function createGoddessShape(scene, file) {
 
       parts.forEach((part, i) => {
         if (!part.isWorn) return;
-        if (part.piece.state !== 'solid') { // something has taken it off her
-          part.isWorn = part.piece.worn = false;
-          part.holder.scale.setScalar(1e-5);
-          part.piece.changed = true;
-          return;
-        }
+        whole(part.piece);
         // Free parts turn round the hand, so their middle is reckoned from their own offset
         follow(part);
         paint.uniforms.frost.value[i + 1] = part.piece.frost;
       });
+
+      for (const { piece, joint } of core) {
+        whole(piece);
+        piece.frozen = piece.frost = 0; // she is stiffened by her rules, not piece by piece
+        piece.position.setFromMatrixPosition(by[joint[0]].matrixWorld);
+        if (joint[1]) piece.position.lerp(place.setFromMatrixPosition(by[joint[1]].matrixWorld), 0.5);
+      }
 
       paint.uniforms.shining.value = shining;
       paint.uniforms.night.value = cloth.uniforms.night.value = night;
