@@ -392,7 +392,8 @@ export function createParrots(sites, ...foods) {
     // now: { feet, velocity, speed, wind, isInAir, isRough: whether it is night, or rain or snow falls }
     update(dt, now) {
       stillFor = now.speed < 0.3 ? stillFor + dt : 0;
-      for (const flock of flocks) updateFlock(flock, dt, now);
+      // When the game begins the big flocks choose first: after the others there is often no tree left near her for seven.
+      for (const flock of flocks.some((one) => one.isNew) ? flocks.toSorted((a, b) => b.birds.length - a.birds.length) : flocks) updateFlock(flock, dt, now);
     },
   };
 }
