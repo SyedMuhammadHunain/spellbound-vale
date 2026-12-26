@@ -33,6 +33,8 @@ export const HINTS = {
   growing: 'Aim, the ball is about to fly',
   mouseFree: 'The mouse is free. Click to play.',
   noHand: 'Bring your hand in front of the camera',
+  soundOff: 'Sound off. M: on again',
+  soundOn: 'Sound on',
   slow: 'Slow walk. C: back',
   normal: 'Easy run',
   cameraStarts: 'The camera is starting...',
@@ -89,7 +91,7 @@ export const BOOK = {
       ['1 – 9 0', 'Choose a spell, or turn the mouse wheel'], ['Click Space', 'Cast it'], ['Tab', 'Free the mouse to pick a spell'],
     ]],
     world: ['The world', [
-      ['E', 'Talk, or touch what is near you'], ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'],
+      ['E', 'Talk, or touch what is near you'], ['V', 'See through her eyes, or from behind'], ['T', 'Next time of day'], ['G', 'Next weather'], ['Esc', 'Open and close this book'], ['M', 'All sound off and on'],
     ]],
   },
   settings: {
@@ -99,6 +101,7 @@ export const BOOK = {
     view: { name: 'View', choices: { eyes: 'Her eyes', behind: 'From behind' }, about: 'V changes it for a moment.' },
     calm: { name: 'Less movement', choices: { on: 'On', off: 'Off' }, about: 'Calm pages, icons and camera.' },
     guide: { name: 'Golden light', choices: { on: 'On', off: 'Off' }, about: 'It stands where the story goes on.' },
+    sound: { name: 'Sound on', choices: { on: 'On', off: 'Off' }, about: 'M turns it off and on.', music: 'Music', sounds: 'Sounds', voices: 'Voices' },
     reset: 'Set all back',
   },
 };

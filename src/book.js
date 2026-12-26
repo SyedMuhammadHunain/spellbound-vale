@@ -58,7 +58,8 @@ function makeLeaf(front, back, isForward) {
 }
 
 // element: #start, which has the closed book in it from the beginning, see index.html.
-export function createBook(root, { settings }) {
+// play(name): the sounds of the book itself; those of its buttons are in sound-menu.js
+export function createBook(root, { settings, play = () => {} }) {
   const book = root.querySelector('.book');
   const cover = book.querySelector('.cover');
   const sides = {};
@@ -125,6 +126,7 @@ export function createBook(root, { settings }) {
     const isForward = PAGES.indexOf(name) > PAGES.indexOf(shown);
     shown = name;
     mark();
+    play('ui-page');
     if (isCalm()) lay();
     else turn(from, to, isForward);
   }
@@ -184,8 +186,10 @@ export function createBook(root, { settings }) {
       root.classList.add('playing');
       root.classList.remove('hidden');
       root.focus({ preventScroll: true });
+      play('ui-open');
     },
     close() {
+      if (!root.classList.contains('hidden')) play('ui-close');
       book.classList.remove('closed', 'unfolding');
       root.classList.add('hidden');
       document.activeElement?.blur();

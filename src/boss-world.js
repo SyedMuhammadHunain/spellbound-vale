@@ -36,7 +36,7 @@ const place = (at, y = at.y) => new THREE.Vector3(at.x, y ?? groundHeight(at.x, 
 
 // combat: see combat.js. clock(): the time of the game. kept(id): { lost, beaten, form } of the saved story, or undefined;
 // keep(id, record) saves it. onReward(reward): the first win. onBeaten(id): every win, for the quest step { beat: id }.
-export function createBosses({ scene, world, effects, combat, scenes, player, camera = null, forget = () => {}, say = () => {}, clock, kept = null, keep = () => {}, onReward = () => {}, onBeaten = () => {}, isCalm = () => false, document = globalThis.document, random = Math.random }) {
+export function createBosses({ scene, world, effects, combat, scenes, player, camera = null, forget = () => {}, say = () => {}, clock, kept = null, keep = () => {}, onReward = () => {}, onBeaten = () => {}, isCalm = () => false, document = globalThis.document, random = Math.random, speak = () => {} }) {
   const { fight } = combat;
   const registry = new Map(); // id → { boss, files, ready }
   const memory = {}; // used when nothing is saved
@@ -44,6 +44,12 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
   const bar = createBossBar(document);
   let now = null; // all of one fight
   let lingering = null; // the shape of one that was beaten
+
+  // A line of the one who is fought: it stands, and it is heard, see voices.js
+  const tells = (text, seconds) => {
+    say(text, seconds);
+    if (now) speak(now.boss.id, text, seconds);
+  };
 
   const record = (id) => ({ ...NO_RECORD, ...(kept ? kept(id) : memory[id]) });
   function save(id, change) {
@@ -127,7 +133,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
     });
     self.entrance = createEntrance(boss.entrance, {
       isShort: saved.lost > 0 || Boolean(options.again),
-      say,
+      say: tells,
       at: (age) => boss.entrance.at?.(age, context(self)),
       done() {
         rules.begin();
@@ -138,10 +144,11 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
     return true;
   }
 
-  const context = (self) => ({ b: self.rules, shape: self.shape, effects, say, player, scene, marks: self.marks });
+  const context = (self) => ({ b: self.rules, shape: self.shape, effects, say: tells, player, scene, marks: self.marks });
   const skip = (event) => {
     if (!now || now.entrance.isDone || now.entrance.age < SKIPS_AFTER || event.repeat) return;
     now.entrance.skip();
+    speak(now.boss.id, '');
   };
 
   // What spells ask, see foes.js
@@ -314,7 +321,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
     const { rules, shape, boss } = self;
     switch (what) {
       case 'say':
-        say(more.text, more.seconds);
+        tells(more.text, more.seconds);
         break;
       case 'form':
         shape.setForm?.(more.form);
@@ -363,7 +370,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
         self.marks.path(from.copy(middle).sub(way), to.copy(middle).add(way), share, GOLD, 0.3);
       },
       end() {
-        if (boss.ending.words) say(boss.ending.words, 3);
+        if (boss.ending.words) tells(boss.ending.words, 3);
         if (boss.ending.kind !== 'bursts') return;
         self.bodies[0].body.middle(middle);
         for (const group of new Set((shape.parts ?? []).map((p) => p.group))) shape.breakOff(group, way.set(0, 2, 0), 10);
@@ -412,6 +419,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
   }
 
   function remove(self, isShapeKept = false) {
+    if (!isShapeKept) speak(self.boss.id, ''); // a lost fight: nothing more of him
     for (const type of ['keydown', 'mousedown']) globalThis.removeEventListener?.(type, skip);
     self.rules.stop();
     for (const structure of [...self.bodies.map((one) => one.structure), ...self.shots.values(), ...self.hazards.values()]) takeAway(structure);
@@ -486,6 +494,15 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
     record,
     get isBusy() { return now !== null; },
     get current() { return now?.rules ?? null; },
+    // What the music needs to know, see music.js. quiet: seconds of silence in the entrance, until the first line
+    get heard() {
+      if (!now) return null;
+      const { boss, rules, entrance, end } = now;
+      return {
+        id: boss.id, form: rules.form, forms: boss.forms.length, life: rules.life / rules.full, isChanging: rules.state === 'changing',
+        entrance: entrance.isDone ? null : { age: entrance.age, quiet: entrance.long > 3 ? entrance.long * 0.35 : 1 }, end: end?.age ?? null,
+      };
+    },
     get shape() { return now?.shape ?? null; },
     // Metres that the camera goes back, see view.js
     get pull() { return now?.rules.arena.pull ?? 0; },

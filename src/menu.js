@@ -3,7 +3,8 @@ import { SPELLS } from './gestures.js';
 import { sealEdge, spellIcon } from './icons.js';
 
 // has(spell): whether she has it yet; the seal of one that she wins later is added at the end, see add.
-export function createMenu(element, onPick, has = () => true) {
+// onChoose(): another spell is chosen now, by whatever way
+export function createMenu(element, onPick, has = () => true, onChoose = () => {}) {
   const row = document.createElement('div');
   const name = document.createElement('p');
   row.className = 'row';
@@ -41,6 +42,7 @@ export function createMenu(element, onPick, has = () => true) {
     add,
     update(selected, cooldownLeft) {
       if (selected !== shown) {
+        if (shown) onChoose();
         buttons[shown]?.button.classList.remove('selected');
         buttons[selected].button.classList.add('selected');
         name.textContent = SPELLS[selected].name;

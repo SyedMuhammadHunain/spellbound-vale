@@ -90,3 +90,15 @@ test('the middle of the slider is the speed of today, and both ends are far from
   assert.ok(lookSpeed(0) < 0.4 && lookSpeed(0) > 0.1);
   assert.ok(lookSpeed(100) > 2.5 && lookSpeed(100) < 5);
 });
+
+test('sound: on, with music 60, sounds 80 and voices 70, kept and within 0 to 100', () => {
+  const place = store();
+  const settings = createSettings(place);
+  assert.deepEqual(['sound', 'music', 'sounds', 'voices'].map(settings.get), [true, 60, 80, 70]);
+  settings.set('music', 250);
+  settings.set('sounds', -1);
+  settings.set('voices', 35);
+  settings.set('sound', false);
+  settings.set('sound', 'loud');
+  assert.deepEqual(['sound', 'music', 'sounds', 'voices'].map(createSettings(place).get), [false, 100, 0, 35]);
+});
