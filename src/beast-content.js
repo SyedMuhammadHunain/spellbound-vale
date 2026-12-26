@@ -55,11 +55,7 @@ export function build(kit) {
   const feast = createFeast();
   kit.add(feast.look).visible = false;
 
-  const lamps = LIGHTS.map(({ x, z }) => {
-    const lamp = kit.add(new THREE.PointLight('#ffb45a', 0, 30, 1.4));
-    lamp.position.set(x, groundHeight(x, z) + 4, z);
-    return lamp;
-  });
+  const lamps = LIGHTS.map(({ x, z }) => new THREE.Vector3(x, groundHeight(x, z) + 4, z));
 
   const folk = Object.entries(PEOPLE).map(([id, who]) => {
     const { at } = region.people[id];
@@ -76,7 +72,11 @@ export function build(kit) {
       // the lamps by night, and the court's also by day while the feast lasts
       feast.look.visible = hasStood() && !kit.combat?.fight?.isOn;
       feast.update(dt);
-      lamps.forEach((lamp, i) => { lamp.intensity = 22 * (now?.night ?? 0) + (i === 2 && feast.look.visible ? 6 : 0); });
+      lamps.forEach((lamp, i) => {
+        const power = 22 * (now?.night ?? 0) + (i === 2 && feast.look.visible ? 6 : 0);
+        const near = 1 - THREE.MathUtils.smoothstep(lamp.distanceTo(kit.player.feet), 60, 90); // from afar nobody sees it change
+        if (power * near > 0) kit.effects?.lantern(lamp, '#ffb45a', power * near);
+      });
       if (bosses?.current) shove.update(bosses.current.data, kit.player, dt);
       const { feet } = kit.player;
       if (file && !isGone) {

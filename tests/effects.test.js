@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEffects, softLamp } from '../src/effects.js';
@@ -182,4 +183,27 @@ test('in the castle dust is dark, smaller and thinner than outside, and never la
     const { r, g, b } = new THREE.Color(color);
     assert.ok(b > g && Math.max(r, g, b) < 0.2, `${color} is dark violet-grey`);
   }
+});
+
+test('a lantern burns steadily with the one lamp, and any magic that is brighter takes it for a moment', () => {
+  const scene = new THREE.Scene();
+  const effects = createEffects(scene);
+  const place = new THREE.Vector3(3, 4, 3);
+  const burn = (steps) => { for (let i = 0; i < steps; i++) { effects.lantern(place, '#ffb45a', 22); effects.lantern(here, '#ffb45a', 6); effects.update(1 / 60); } };
+  burn(30);
+  assert.equal(effects.lamp.intensity, 22);
+  assert.ok(effects.lamp.position.distanceTo(place) < 0.1, 'the brightest one has it');
+  effects.light(here, '#ff7a1f', 130, 4);
+  burn(1);
+  assert.ok(effects.lamp.intensity > 100);
+  burn(60);
+  assert.equal(effects.lamp.intensity, 22);
+  for (let i = 0; i < 60; i++) effects.update(1 / 60);
+  assert.ok(effects.lamp.intensity < 0.1, 'out');
+});
+
+// One light more, and the whole world gets new shaders: a pause of 1 to 3 seconds, in the midst of a fight too.
+test('nobody else in the game makes a light of their own', () => {
+  const makers = readdirSync('src').filter((file) => file.endsWith('.js') && /new THREE\.(Point|Spot|RectArea)Light/.test(readFileSync(`src/${file}`, 'utf8')));
+  assert.deepEqual(makers, ['effects.js']);
 });
