@@ -128,14 +128,14 @@ const FACE = `
   vec3 handAt(vec3 p, vec3 n, vec3 view) {
     float ax = abs(p.x);
     float across = p.z;
-    float crease = max(smoothstep(0.0035, 0.0006, abs(ax - 0.729)), smoothstep(0.003, 0.0005, abs(ax - 0.763)));
+    float crease = max(smoothstep(0.0022, 0.0004, abs(ax - 0.729)), smoothstep(0.0018, 0.0003, abs(ax - 0.763)));
     float between = smoothstep(0.0045, 0.0008, min(min(abs(across + 0.030), abs(across + 0.054)), abs(across + 0.076))) * smoothstep(0.69, 0.73, ax);
     float palm = smoothstep(1.415, 1.4, p.y) * smoothstep(0.73, 0.71, ax);
     float lines = smoothstep(0.0022, 0.0004, abs(across + 0.03 + 0.5 * (ax - 0.68) + 0.006 * sin(ax * 90.0)));
     lines = max(lines, smoothstep(0.0022, 0.0004, abs(across + 0.056 - 0.3 * (ax - 0.68))));
     lines = max(lines, smoothstep(0.002, 0.0004, abs(ax - 0.668 - 0.25 * (across + 0.05)))) * palm;
     float nail = smoothstep(0.783, 0.787, ax);
-    float dark = clamp(crease * 0.85 + between * 0.75 + lines * 0.8, 0.0, 1.0);
+    float dark = clamp(crease * 0.5 + between * 0.7 + lines * 0.45, 0.0, 1.0);
     vec3 base = mix(vec3(0.6, 0.07, 0.13), vec3(0.2, 0.0, 0.08), dark);
     base = mix(base, vec3(0.08, 0.0, 0.05), nail);
     vec3 color = lit(base, base * 0.3, n, view, 0.6);
