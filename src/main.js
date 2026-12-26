@@ -28,6 +28,7 @@ import { createScenes } from './scenes.js';
 import { createSceneView } from './scene-view.js';
 import { createSpells } from './spells.js';
 import { createSound } from './sound.js';
+import { createBreakingSounds } from './breaking-sounds.js';
 import { createSpellSounds } from './spell-sounds.js';
 import { createSoundMenu } from './sound-menu.js';
 import { createVoices } from './voices.js';
@@ -109,7 +110,9 @@ const petals = createPetals(world.plantSites, effects.petals);
 const fallingLeaves = createFallingLeaves(world.plantSites);
 const petalColors = BLOSSOM_COLORS.map((color) => new THREE.Color(color).multiplyScalar(0.7)); // single ones are drawn lighter
 const leavesView = createLeavesView(scene, fallingLeaves);
+const breaking = createBreakingSounds({ sound, field: () => world.fieldFire.places });
 const physics = createPhysics(world.structures, {
+  ...breaking.physics,
   onHit(point, strength) {
     if (Math.random() < strength / 20) effects.puff(point, Math.min(24, 1 + strength / 12), 1.2, 1.6);
   },
@@ -856,6 +859,7 @@ renderer.setAnimationLoop(() => {
   spellSounds.update({ caster, slasher, spells, button: mouseDown || spaceDown, now: pause.now(), at: magicHand.fingertip.position, isPaused: pause.isOpen });
   voices.update({ isOpen: pause.isOpen });
   music.update();
+  breaking.update({ rain: day.look.rain });
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);

@@ -50,6 +50,7 @@ const STRENGTH = { stone: 9, wood: 5, leaf: 2 }; // the hit that a standing piec
 const WATER_DRAG = 2.5;
 const FALL_DRAG = 3; // how fast falling water takes a thing along
 const SPLASH_SPEED = 2;
+const KNOCK = 0.7; // metres a second lost in one step, more than gravity takes: it has struck or scraped
 const PLAYER_HEIGHT = 1.8;
 const PLAYER_WIDTH = 0.9;
 const PLAYER_MASS = 1; // stone blocks weigh 1 to 2, wooden ones much less
@@ -137,7 +138,12 @@ const jolt = new THREE.Vector3();
 // onHit(point, strength) is called when something heavy lands,
 // onSplash(point, speed) when something falls into a pond,
 // wakeNear(point, reach) where something moves, so that sleeping trees can be hit.
-export function createPhysics(structures, { onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {}, onQuench = () => {}, wakeNear = () => {} } = {}) {
+// For their sounds: onBreak(piece, structure) when it comes loose, onFall(part) when many begin to move as one,
+// onStrike(piece, speed, part) when one loses speed at once, onForget(pieces) when they are taken away.
+export function createPhysics(structures, {
+  onHit = () => {}, onSplash = () => {}, onPlayerHit = () => {}, onQuench = () => {}, wakeNear = () => {},
+  onBreak = () => {}, onFall = () => {}, onStrike = () => {}, onForget = () => {},
+} = {}) {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   let tick = STEP; // seconds of one step
   let awake = 0; // how many pieces moved in the last step
@@ -319,9 +325,12 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
           const { part } = piece;
           addPart(part);
           if (isApart(part)) breakPart(part); // struck again in the same moment in which it was cut
+          else onFall(part);
         }
         const kind = wantedBody(piece);
         if (piece.body?.kind !== kind) {
+          const was = piece.body?.kind;
+          if (kind === 'moving' && (was === 'fixed' || was === 'carried' || was === 'joined')) onBreak(piece, structure);
           removeBody(piece);
           addBody(piece, kind, structure);
         } else if (kind === 'moving') tell(piece);
@@ -457,6 +466,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     to.position.copy(rigid.translation());
     to.rotation.copy(rigid.rotation());
     const change = noticeHit(rigid, velocity, part.home, leans(part));
+    if (change > KNOCK) onStrike(part.pieces[0], change, part);
     const isIce = part.pieces.some((p) => p.frozen > 0);
     if (change > (isIce ? BREAK_JOLT : part.breakJolt) && leans(part)) {
       breakPart(part);
@@ -646,7 +656,9 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       if (pulledTo !== null) holdBelow(rigid, to.position.y);
       keepInside(rigid, to.position, isSmall(piece) ? piece.radius : 0);
       if (!piece.leaf && !piece.passes && body.before.lengthSq() > 1) wakeNear(to.position, WAKE_REACH);
-      burstIce(piece, noticeHit(rigid, body.before, []));
+      const change = noticeHit(rigid, body.before, []);
+      burstIce(piece, change);
+      if (change > KNOCK) onStrike(piece, change);
       const share = float(rigid, piece, to.position);
       slowInWater(body, to.position, share);
       const wave = share > 0 && share < 1 && floatsFreely(piece, to.position) ? waveHeight(waterAt(to.position.x, to.position.z), to.position.x, to.position.z) : null;
@@ -865,6 +877,7 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     forget({ pieces }) {
       for (const part of parts) if (part.pieces.some((p) => pieces.includes(p))) breakPart(part);
       pieces.forEach(removeBody);
+      onForget(pieces);
     },
     // How much it holds, to see that nothing is left behind
     get counts() { return { bodies: world.bodies.len(), colliders: world.colliders.len() }; },
