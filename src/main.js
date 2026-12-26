@@ -32,6 +32,7 @@ import { createSpellSounds } from './spell-sounds.js';
 import { createSoundMenu } from './sound-menu.js';
 import { createVoices } from './voices.js';
 import { createListener, createMusic } from './music.js';
+import { createNature, createSurroundings } from './nature.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -674,6 +675,7 @@ function strike() {
   const far = Math.hypot(dx, dz);
   thunder.way = { x: dx / far, y: 0.3, z: dz / far };
   strikes.strike(place, darkness(day.look));
+  nature.thunder(place.point);
 }
 
 // The new spells do not push. Birds and butterflies fly up, and lilies rock.
@@ -849,6 +851,7 @@ function brushBushes(dt) {
 }
 
 const music = createMusic({ sound, listen: createListener({ pause, day, combat, raja, bosses: bossGame.bosses, story, player }) });
+const nature = createNature({ sound, listen: createSurroundings({ player, camera, day, thunder, realm, waterfall: world.waterfall, isUnderRoof: physics.isUnderRoof, combat, trees: world.plantSites.filter((site) => !looks[site.look].isStone) }) });
 let lastTime = pause.now();
 let drawn = 0;
 renderer.setAnimationLoop(() => {
@@ -856,6 +859,7 @@ renderer.setAnimationLoop(() => {
   spellSounds.update({ caster, slasher, spells, button: mouseDown || spaceDown, now: pause.now(), at: magicHand.fingertip.position, isPaused: pause.isOpen });
   voices.update({ isOpen: pause.isOpen });
   music.update();
+  nature.update();
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);
@@ -954,7 +958,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { sound, voices, music, looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { sound, nature, voices, music, looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
   // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
   window.game.raja = Object.assign(raja, {
     meetHere(options = {}) {

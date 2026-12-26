@@ -1,0 +1,24 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+birds.ogg: "forest-bird (1).WAV" by sama66, CC0, https://freesound.org/people/sama66/sounds/462137/
+crickets.ogg: "Thailand jungle night heavy crickets1.flac" by kyles, CC0, https://freesound.org/people/kyles/sounds/177687/
+drips.ogg: "Water Dripping in Cave.wav" by Sclolex, CC0, https://freesound.org/people/Sclolex/sounds/177958/
+fall-big.ogg: "Ambiance_Waterfall_Big_Skogafoss_Loop_Stereo.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/690224/
+fall-small.ogg: "Small Waterfall at the Mill" by willstepp, CC0, https://freesound.org/people/willstepp/sounds/188295/
+fountain.ogg: "Water from a Fountain Splashing into the Basin - Recording close to the Fountain Tap" by bassimat, CC0, https://freesound.org/people/bassimat/sounds/863058/
+frogs.ogg: "Toads and frogs are singing at night in the pond, in the center of the small village of Diafarabe, on the Niger river. (Africa, Mali)" by felix.blume, CC0, https://freesound.org/people/felix.blume/sounds/135561/
+lake.ogg: "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac" by TRP, CC0, https://freesound.org/people/TRP/sounds/568819/
+leaves.ogg: "Windy Trees at Home.mp3" by dflee4, CC0, https://freesound.org/people/dflee4/sounds/685594/
+owl-1.ogg: "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav" by Gerent, CC0, https://freesound.org/people/Gerent/sounds/558396/
+owl-2.ogg: "owl_hooting_000102_0145S3 002-070 000-002 007-015.wav" by Gerent, CC0, https://freesound.org/people/Gerent/sounds/558398/
+owl-3.ogg: "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav" by Gerent, CC0, https://freesound.org/people/Gerent/sounds/558396/
+rain-heavy.ogg: "Heavy_Rain_Loop.wav" by Rubaoliva, CC0, https://freesound.org/people/Rubaoliva/sounds/624645/
+rain-light.ogg: "Rain (loopable)" by Ylmir, CC0, https://opengameart.org/content/rain-loopable
+river.ogg: "Water Stream (Looped)" by tymorafarr, CC0, https://freesound.org/people/tymorafarr/sounds/249666/
+thunder-far-1.ogg: "180806 Thunder, distant rolling boomy, rain drops TORONTO.flac" by TRP, CC0, https://freesound.org/people/TRP/sounds/572443/
+thunder-far-2.ogg: "180806 Thunder, distant rolling boomy, rain drops TORONTO.flac" by TRP, CC0, https://freesound.org/people/TRP/sounds/572443/
+thunder-far-3.ogg: "180806 Thunder, distant rolling boomy, rain drops TORONTO.flac" by TRP, CC0, https://freesound.org/people/TRP/sounds/572443/
+thunder-near.ogg: "200817 Thunder, pretty close crack 4pm.flac" by TRP, CC0, https://freesound.org/people/TRP/sounds/567945/
+underwater.ogg: "Underwater Ambience.wav" by Tim_Verberne, CC0, https://freesound.org/people/Tim_Verberne/sounds/482167/
+wind-soft.ogg: "a gentle breeze, wind 4" by mario1298, CC0, https://freesound.org/people/mario1298/sounds/181253/
+wind-strong.ogg: "Strong Wind Recorded with Soundfield Microphone Manchester 3" by keirofinch, CC0, https://freesound.org/people/keirofinch/sounds/376533/
