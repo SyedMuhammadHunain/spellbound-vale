@@ -78,8 +78,6 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     hand.visible = false;
     kit.player.noFly = false;
     if (!kit.realm.enter(arena.isle, { standAt: arena.standAt })) return false;
-    // Met again after the victory, she is whole and begins with her first form, not with the last that was reached.
-    if (kit.quests.boss?.(ID).beaten) kit.quests.keepBoss?.(ID, { form: 1, lost: 0 });
     arena.structures = isleStructures(arena.isle);
     kit.world.structures.push(...arena.structures);
     kit.player.lookTo?.(0); // north, to where she will be seen
