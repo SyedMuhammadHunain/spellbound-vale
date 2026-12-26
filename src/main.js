@@ -27,6 +27,7 @@ import { createEffects, createRuneCircle, createSlashLine } from './effects.js';
 import { createScenes } from './scenes.js';
 import { createSceneView } from './scene-view.js';
 import { createSpells } from './spells.js';
+import { createSound } from './sound.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -89,6 +90,7 @@ function taken(make) {
   return made;
 }
 const picture = createPicture(renderer, scene, camera);
+const sound = createSound(); // silent until the first click or key
 
 const day = createDay();
 const world = createWorld(scene, day.look);
@@ -338,7 +340,7 @@ const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantS
 const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => spells.letGo() });
 // What a region's content and a gift get, see region-loader.js and rewards.js
 const kit = {
-  realm, world, effects, combat, fight: combat.fight, player, camera, view, spells, quests: story.quests, day, scenes, forget, unlock,
+  sound, realm, world, effects, combat, fight: combat.fight, player, camera, view, spells, quests: story.quests, day, scenes, forget, unlock,
   say: (text, seconds) => hint.say(text, seconds), clock: () => pause.now(), isCalm: () => view.isCalm,
   isTalking: () => story.talk.shown !== null, wand: () => magicHand.fingertip.position, girl: () => girl,
 };
@@ -827,6 +829,7 @@ function brushBushes(dt) {
 let lastTime = pause.now();
 let drawn = 0;
 renderer.setAnimationLoop(() => {
+  sound.update(camera.position, player.yaw); // in the book too
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);
@@ -925,7 +928,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { sound, looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
   // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
   window.game.raja = Object.assign(raja, {
     meetHere(options = {}) {
