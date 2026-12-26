@@ -80,10 +80,10 @@ export function createAurelleShape(scene, file, { structures = [], camera = null
   let lastLamps = 0;
   let dim = 0;
   let enteringAge = null;
-  let haze = null; // the smoke of a burst of fire, which would hide her in the change: none then
-  const smokes = (isChanging) => {
+  let haze = null; // the smoke of bursts of fire would hide her: none while she fights
+  const smokes = (isFighting) => {
     if (!effects) return;
-    if (isChanging) {
+    if (isFighting) {
       haze ??= effects.haze;
       effects.haze = 0;
     } else if (haze !== null) [effects.haze, haze] = [haze, null];
@@ -143,7 +143,7 @@ export function createAurelleShape(scene, file, { structures = [], camera = null
     get parts() { return shape.parts; },
     update(dt, b) {
       time += dt;
-      smokes(b.state === 'changing');
+      smokes(!['waiting', 'dead', 'calm'].includes(b.state));
       const calm = isCalm();
       const entering = b.state === 'waiting' && enteringAge !== null ? { age: enteringAge } : null;
       const leaving = b.ending;
