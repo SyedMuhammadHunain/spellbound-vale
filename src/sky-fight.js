@@ -10,12 +10,12 @@ const MOUSE_RESTS = 1.2; // seconds without the mouse before it does
 const away = new THREE.Vector3();
 
 // Where the broom wants to go: round him, at its distance and a little above him, and never lower than `least`
-// (over what stands round the floor when he is down on it). At most 1 long.
-export function circleWish(feet, him, out, least = -Infinity) {
+// (a height to keep over the floor). far: the width of the circle. At most 1 long.
+export function circleWish(feet, him, out, least = -Infinity, far = ROUND.far) {
   away.subVectors(feet, him).setY(0);
-  const far = away.length() || 1;
-  away.divideScalar(far);
-  const nearer = THREE.MathUtils.clamp((far - ROUND.far) / 8, -1, 1);
+  const away_ = away.length() || 1;
+  away.divideScalar(away_);
+  const nearer = THREE.MathUtils.clamp((away_ - far) / 8, -1, 1);
   out.set(-away.z, 0, away.x).multiplyScalar(0.6).addScaledVector(away, -nearer);
   out.y = THREE.MathUtils.clamp((Math.max(him.y + ROUND.above, least) - feet.y) / 6, -0.7, 0.7);
   return out.clampLength(0, 1);
@@ -53,7 +53,7 @@ export function softTurn(view, eyes, him, dt) {
 
 const LOOK = 0.0022; // radians a mouse step, see player.js
 
-// Puts it all on her for one fight. him(): { at, velocity, pieces, structure, isFalling, least } or null. Returns { update(dt), end() }.
+// Puts it all on her for one fight. him(): { at, velocity, pieces, structure, isFalling, least, round } or null. Returns { update(dt), end() }.
 export function createSkyFight({ player, spells, combat, camera, him, isCalm = () => false, target = globalThis }) {
   let rests = MOUSE_RESTS;
   const wish = new THREE.Vector3();
@@ -67,7 +67,7 @@ export function createSkyFight({ player, spells, combat, camera, him, isCalm = (
   target.addEventListener?.('contextmenu', noMenu);
   player.autoFly = (feet) => {
     const now = him();
-    return now && player.flightMode === 'broom' ? circleWish(feet, now.at, wish, now.least) : null;
+    return now && player.flightMode === 'broom' ? circleWish(feet, now.at, wish, now.least, now.round) : null;
   };
   // without the spells (the kit does not hand them over) there is no help with the aim
   if (spells) spells.assist = (origin, direction) => {

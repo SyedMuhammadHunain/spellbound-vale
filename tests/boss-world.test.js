@@ -228,8 +228,12 @@ test('a fight gives back what a building had said about flying', () => {
   m.combat.meet({ place: { middle: { x: 0, z: 0 }, radius: 18, noFly: true, pull: 4 }, foe });
   assert.equal(m.combat.arena.pull, 4);
   m.run(0.5);
-  assert.equal(m.player.noFly, true);
+  assert.equal(m.player.flightBanned, true);
+  assert.equal(m.player.noFly, 'The roof is too low.');
+  // the building lets her out while the fight goes on: afterwards she must be able to fly
+  m.player.noFly = false;
   foe.isAlive = false;
   m.run(4);
-  assert.equal(m.player.noFly, 'The roof is too low.');
+  assert.equal(m.player.flightBanned, false);
+  assert.equal(m.player.noFly, false);
 });

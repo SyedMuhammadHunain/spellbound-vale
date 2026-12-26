@@ -136,7 +136,7 @@ export function lastRoar(age, { b, effects, say }) {
 
 // entrance.at of the BOSS: the palace doors, he walks down, takes water, offers it to her and puts on his sun coat.
 export function entrance(age, { b }) {
-  const { middle } = ARENAS.court;
+  const middle = ARENAS.court;
   const walked = smooth(age, 0.3, 4.6);
   b.at.set(DOORS.x + (middle.x - DOORS.x) * walked, 0, DOORS.z - 1 + (middle.z - DOORS.z + 1) * walked);
   b.at.y = b.floorAt(b.at.x, b.at.z);

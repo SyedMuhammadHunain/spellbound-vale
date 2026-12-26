@@ -44,6 +44,9 @@ function createSign(y) {
     group.add(third);
     return paint;
   });
+  const bed = new THREE.Mesh(new THREE.CircleGeometry(1.08, 40).rotateX(-Math.PI / 2), glowing('#241826', 0.88)); // dark stone under it, so that it is read on bright grass
+  bed.position.y = -0.02;
+  group.add(bed);
   group.scale.setScalar(GARDEN_SIGN.r);
   group.position.set(GARDEN_SIGN.x, y + 0.06, GARDEN_SIGN.z);
   return { group, thirds };
@@ -97,7 +100,7 @@ export function createSparks(kit, { onRise = () => {}, floor = groundHeight } = 
       sign.thirds.forEach((paint, i) => {
         const isLit = has(sparks[i].name);
         paint.color.set(isLit ? RED : '#5a4656');
-        if (isWhole()) paint.color.offsetHSL(0, 0, 0.08 + 0.08 * Math.sin(time * 3));
+        if (isWhole()) paint.color.offsetHSL(0, 0, 0.04 * Math.sin(time * 3));
       });
       const far = kit.world.farShape;
       if (far) far.power = glowOf(STORY_ORDER.slice(0, -1).filter((id) => quests.boss(id).beaten).length);

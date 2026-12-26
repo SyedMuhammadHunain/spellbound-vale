@@ -44,7 +44,7 @@ export const ODRAN = {
         if (!once(b, 0.25)) return;
         b.tell('roar', { at: b.at, facing: b.facing, far: ROAR.far });
         if (!inFan(b, her.feet, ROAR.far, ROAR.half) || hidden(b, b.at, her.feet)) return;
-        if (hits(b, her.feet) !== 'missed') shove.begin(b.data, b.at, her.feet, ROAR.push);
+        if (hits(b, her.feet) !== 'missed') shove.begin(b.data, b.at, her.feet, ROAR.push, b.arena);
       },
     },
     // three blows of his paws, each nearer

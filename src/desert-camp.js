@@ -73,8 +73,41 @@ function tent(hex) {
   return parts;
 }
 
-// The same head, but lit by the sun and not from within: rock that has stood in the wind
-addShape('stonehead', () => createShapeGeometry('glow-colossus-head', true));
+// The same head as the statues wear, but as old rock in the sun: painted with what is left of blue and gold, deep
+// shade under brow, nose and chin, and the tip of one petal broken off with a jagged edge.
+addShape('glow-stonehead', () => {
+  const geometry = createShapeGeometry('glow-colossus-head', true);
+  const { position, normal, color } = geometry.attributes;
+  const rock = new THREE.Color('#e6b77a');
+  const shade = new THREE.Color('#5e3418');
+  const [blue, gold] = [new THREE.Color('#3f7fa8'), new THREE.Color('#e8ae2c')];
+  const tone = new THREE.Color();
+  const bits = { position: [], normal: [], color: [] };
+  for (let i = 0; i < position.count; i += 3) {
+    const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((sum, v) => sum + position.getComponent(i + v, k), 0) / 3);
+    if (x > 0.16 && y > 0.22 + 0.07 * Math.sin(x * 61) + 0.04 * Math.sin(z * 97)) continue; // the broken petal
+    for (let v = i; v < i + 3; v++) {
+      const py = position.getY(v);
+      const down = -normal.getY(v);
+      // What was painted: the petals in bands of blue and gold, a band over the brow and one at the throat
+      const paint = py > 0.08 ? (Math.floor(py * 13) % 2 ? blue : gold) : py > -0.02 ? blue : py < -0.4 ? gold : null;
+      tone.copy(rock);
+      if (paint) tone.lerp(paint, Math.abs(x) > 0.05 || py <= 0.08 ? 0.85 : 0.4);
+      // Features stand out: what looks down or sits deep behind the front of the face is dark
+      tone.lerp(shade, Math.min(0.85, Math.max(0, down) * 1.1 + Math.max(0, 0.5 - Math.abs(normal.getZ(v))) * 0.5));
+      // Its light is painted in too (an unlit shape): the sun from above and a little from one side
+      tone.multiplyScalar(0.5 + 0.42 * Math.max(0, normal.getX(v) * 0.5 + normal.getY(v) * 0.62 + normal.getZ(v) * 0.6));
+      bits.color.push(tone.r, tone.g, tone.b);
+      bits.position.push(position.getX(v), py, position.getZ(v));
+      bits.normal.push(normal.getX(v), normal.getY(v), normal.getZ(v));
+    }
+  }
+  const made = new THREE.BufferGeometry();
+  for (const [name, list] of Object.entries(bits)) made.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
+  return made;
+});
+
+addShape('sandheap', () => new THREE.ConeGeometry(0.5, 1, 14, 1, true));
 
 // A great face that looks out of the sand: the head of a colossus, far larger, sunk to its chin, on a broken plinth
 function face() {
@@ -82,7 +115,10 @@ function face() {
   const k = 7 / size.y;
   const head = [size.x * k, size.y * k, size.z * k];
   return [
-    ['stonehead', [0, head[1] / 2 - 0.9, -0.3], head, '#e8bd85', [-0.08, 0, 0.05], 'plain', 1],
+    ['glow-stonehead', [0, head[1] / 2 - 0.9, -0.3], head, '#ffffff', [-0.08, 0, 0.05], 'plain', 1],
+    // Sand that the wind has heaped against one side of it
+    ['sandheap', [-head[0] * 0.42, 0.7, 0.2], [4.6, 2.6, 4.4], '#e9b87a', [0, 0.4, 0], 'plain'],
+    ['sandheap', [-head[0] * 0.2, 0.3, head[2] * 0.45], [3.4, 1.4, 2.6], '#f0c88c', [0, 1.3, 0], 'plain'],
     ['glow-block', [-3.1, 0.35, 0.6], [1.9, 1.3, 1.5], STONE, [0.2, 0.5, 0.25], 'plain'],
     ['glow-block', [2.9, 0.15, 1.4], [1.3, 0.9, 1.2], STONE_DARK, [-0.2, -0.4, -0.3], 'plain'],
   ];

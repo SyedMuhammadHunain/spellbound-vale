@@ -15,15 +15,15 @@ export const CRAWLER = {
     roll: {
       announces: 0.9, lasts: 0.8, rests: 1.6, waits: [0.8, 2], life: 14, range: [0, 9],
       begin(creature, her) {
-        const dx = her.feet.x - creature.position.x;
-        const dz = her.feet.z - creature.position.z;
+        const dx = her.feet.x - creature.at.x;
+        const dz = her.feet.z - creature.at.z;
         const far = Math.hypot(dx, dz) || 1;
         creature.way = { x: dx / far, z: dz / far }; // fixed now, so that she can leap aside
         creature.hasStruck = false;
       },
       during(creature, dt, her, tools) {
         tools.move(creature.way.x * ROLLS * dt, creature.way.z * ROLLS * dt);
-        if (!creature.hasStruck && tools.strike({ at: creature.position, reach: 1.4, life: 14 }) !== 'missed') creature.hasStruck = true;
+        if (!creature.hasStruck && tools.strike({ at: creature.at, reach: 1.4, life: 14 }) !== 'missed') creature.hasStruck = true;
       },
     },
   },

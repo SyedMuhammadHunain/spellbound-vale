@@ -321,7 +321,7 @@ export function createRaniShape(scene, file) {
   }
   const rootPlace = (bone, out) => root.worldToLocal(out.setFromMatrixPosition(bone.matrixWorld));
 
-  const SPREAD = { index: 1, middle: 0.2, ring: -0.55, pinky: -1.35 };
+  const SPREAD = { index: 1.8, middle: 0.35, ring: -0.9, pinky: -2.2 };
 
   // The arm from the shoulder, so that the wrist comes to target (in the space of the root)
   const [shoulder, elbow, way, pole, ahead, back] = [V(), V(), V(), V(), V(), V()];

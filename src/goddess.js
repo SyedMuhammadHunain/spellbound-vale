@@ -8,7 +8,7 @@ import { CEILING, FLOOR, floorAt, MIDDLE, mirrorPlaces, pillarPlaces, PILLAR, pl
 export const LIFE = KINDS.giant.life * 20;
 export const FORMS = [{ from: 1, order: ['lance', 'wind', 'lance', 'statues', 'ring'], rests: 1.6, inARow: 1 },
   { from: 0.5, order: ['halos', 'lance', 'mornings', 'ring', 'wind', 'lance', 'statues'], rests: 1.5, inARow: 2, changes: 6, words: 'Enough of morning.' }];
-export const LANCE = { bounces: 2, wide: 0.8, past: 6, high: 2.6 }; // high: where it leaves her staff, over her feet
+export const LANCE = { bounces: 2, wide: 0.8, past: 6, high: 3.4 }; // high: where it leaves her staff, over her feet
 export const WIND = { half: 0.75, long: 34, push: 8, after: 0.45, shade: 1.3 };
 export const SHARDS = { radius: 4.2, to: 0.3, gap: 0.55, thick: 0.6, fixes: 0.7 };
 export const HALOS = { pace: 11, far: 24, later: 0.7, reach: 0.7, low: 0.6, high: 0.5 };
@@ -17,7 +17,7 @@ export const DIMS = { seconds: 4, hurts: 1.3 };
 export const FROZEN_MIRROR = 7; // seconds
 const HOLE_HOLDS = 2.5; // seconds that a black hole bends the lance after it was last seen
 const GUARDIAN = 'stone-guardian'; // of sky-temple-creatures.js
-const KEEPS = 9; // metres that she keeps from the witch
+const KEEPS = 7; // metres that she keeps from the witch
 const PACE = [2.6, 4.5]; // metres a second
 export const FLOATS = [0.35, 3]; // metres over the floor, at most 4
 const CHANGES = 6; // seconds of the change into night
@@ -397,6 +397,6 @@ export function takeSun(look, how) {
 export const AURELLE = {
   id: 'goddess', name: 'Aurelle, Goddess of the Morning', life: LIFE,
   forms: FORMS, attacks: ATTACKS, answers: ANSWERS, breaks: BREAKS,
-  counts, onHit, always, move, high: 1.8, wide: 2, reach: 6,
+  counts, onHit, always, move, high: 2.3, wide: 2.4, reach: 6,
   arena: createArena(), entrance, ending, reward,
 };

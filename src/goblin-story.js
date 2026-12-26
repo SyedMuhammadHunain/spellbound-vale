@@ -2,6 +2,7 @@
 // Also what is left to do afterwards: Snib's market, the King in his bath, the drum that makes them dance.
 // The steps and the words are data, in region-goblin-king.js; here is what happens in the town.
 import * as THREE from 'three';
+import { colorOf, nextDye } from './goblin-gift.js';
 import { createKingBody, poseKing } from './goblin-king-body.js';
 import { CATAPULTS, DRUMS, MARKET, MIDDLE, TOWERS } from './goblin-places.js';
 
@@ -25,7 +26,12 @@ export const FINDS = [
 export const DRUM_AT = DRUMS.map((d, i) => ({ name: `drum ${i + 1}`, ...world(d.x, d.z) }));
 export const NELL = world(46, 7);
 export const SNIB = world(27, -3.4);
-export const SHOP = world(MARKET.x + 5, MARKET.z);
+export const SHOP = world(MARKET.x + 5, MARKET.z - 1.5);
+// Beside the lights, along the front of the market
+export const HATS_AT = world(MARKET.x + 5, MARKET.z - 4.5);
+export const BROOMS_AT = world(MARKET.x + 5, MARKET.z + 1.5);
+export const DRUM_STALL = world(MARKET.x + 5, MARKET.z + 4.5);
+const STALL = 1.5; // metres, for E: the stalls stand close
 export const BATH = world(-31, -7);
 export const DANCER = world(TOWERS[0].x - 3, TOWERS[0].z + 1);
 
@@ -94,7 +100,7 @@ export function createGoblinStory({ kit, town, floorAt }) {
       words: 'E: beat the old drum',
     },
     {
-      isNear: (feet) => isBeaten() && away(feet, SHOP) < REACH,
+      isNear: (feet) => isBeaten() && away(feet, SHOP) < STALL,
       use: () => {
         const at = LIGHTS.findIndex(([, color]) => color === quests.story.colors.light);
         const [name, color] = LIGHTS[(at + 1) % LIGHTS.length];
@@ -102,6 +108,24 @@ export function createGoblinStory({ kit, town, floorAt }) {
         kit.say(`Snib: A ${name} light for your wand. Very fine. No charge for Queens.`, 4);
       },
       words: 'E: another light for your wand',
+    },
+    ...[['hat', HATS_AT, 'hat'], ['broom', BROOMS_AT, 'broom']].map(([thing, at, word]) => ({
+      isNear: (feet) => isBeaten() && away(feet, at) < STALL,
+      use: () => {
+        const name = nextDye(quests.story.colors[thing]);
+        quests.wear(thing, name);
+        kit.say(colorOf(name) ? `Snib: A ${name} ${word}. It suits a Queen.` : `Snib: Your own ${word} again.`, 4);
+      },
+      words: `E: another colour for your ${word}`,
+    })),
+    {
+      isNear: (feet) => isBeaten() && away(feet, DRUM_STALL) < STALL,
+      use: () => {
+        const isOff = quests.story.colors.drum === 'off';
+        quests.wear('drum', isOff ? 'on' : 'off');
+        kit.say(isOff ? 'Snib: The drum is on your broom again.' : 'Snib: I will keep the drum for you.', 4);
+      },
+      words: 'E: the drum on your broom, on or off',
     },
     {
       isNear: (feet) => isBeaten() && !town.isKingBusy && away(feet, BATH) < REACH + 1,

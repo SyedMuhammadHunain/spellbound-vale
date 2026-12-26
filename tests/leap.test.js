@@ -169,3 +169,24 @@ test('a second leap right after the first only when a gift asks for it', () => {
   play(0.4);
   assert.ok(player.feet.clone().sub(from).setY(0).length() > 8);
 });
+
+test("a fight's ban on flying and a building's are apart, and neither undoes the other", () => {
+  const { player, play } = createGame();
+  player.flightBanned = true;
+  player.noFly = true; // she walks into a tomb while he forbids flying
+  player.flightBanned = false;
+  player.changeFlight();
+  assert.equal(player.flightMode, 'walk');
+  player.noFly = false;
+  player.changeFlight();
+  assert.notEqual(player.flightMode, 'walk');
+  player.flightBanned = true;
+  play(0.1);
+  assert.equal(player.flightMode, 'walk');
+});
+
+test('put somewhere in the air to fly on, she is put there and not on the ground below', () => {
+  const { player } = createGame();
+  player.standAt({ x: 0, y: groundHeight(0, 30) + 50, z: 30, flying: true });
+  assert.ok(player.feet.y > groundHeight(0, 30) + 49, `${player.feet.y}`);
+});

@@ -7,7 +7,8 @@ import { createVorrak } from './dragon-shape.js';
 
 export const AIR = { round: 17, high: 17, pace: 0.16 }; // metres round the middle of the top, over it, and radians a second
 export const CHANGE = { long: 8.5, breaks: 0.5, passes: 3, crashes: 4.4, rises: 6.4 }; // seconds of the fall
-const BREATH = { reach: 36, wide: 2.8, sweep: 1.1 }; // metres, metres, radians
+const BREATH = { lead: 2.1, reach: 36, wide: 2.8, sweep: 1.1 }; // metres, metres, radians
+const DIVE_LEAD = 0.9; // seconds she flies on while he dives
 const SHARDS = { count: 8, pace: 21, spread: 0.11 };
 const SWEEP = { reach: 13, high: 2.4 };
 const RINGS = { count: 6, r: 2.8 };
@@ -34,18 +35,38 @@ export function breathWay(b, share, out = V()) {
   return out.set(-Math.sin(turned) * Math.cos(pitch), Math.sin(pitch), -Math.cos(turned) * Math.cos(pitch));
 }
 
+// Where she will be in t seconds if she flies on as she does now, round him or past him: his attacks go there, so
+// that circling alone does not save her and she has to dart.
+export function willBe(b, her, t, out = new THREE.Vector3()) {
+  const [x, z] = [her.feet.x - b.at.x, her.feet.z - b.at.z];
+  const far = Math.hypot(x, z);
+  const { x: vx, y: vy, z: vz } = her.velocity;
+  if (far < 1) return out.set(her.feet.x + vx * t, her.feet.y + vy * t, her.feet.z + vz * t);
+  const turned = Math.atan2(z, x) + ((x * vz - z * vx) / (far * far)) * t;
+  const now = Math.max(0, far + ((x * vx + z * vz) / far) * t);
+  return out.set(b.at.x + Math.cos(turned) * now, her.feet.y + vy * t * 0.5, b.at.z + Math.sin(turned) * now);
+}
+
+// the breath is aimed at where she will be when the sweep passes the middle
+function aimBreath(b, her) {
+  const mouth = mouthOf(b);
+  const to = willBe(b, her, BREATH.lead);
+  b.data.breath.yaw = facingTo(mouth, to);
+  b.data.breath.pitch = Math.atan2(to.y + 1 - mouth.y, Math.max(6, Math.hypot(to.x - mouth.x, to.z - mouth.z)));
+}
+
 const running = (b, name) => (b.state === 'announcing' || b.state === 'attacking') && b.attack === name;
 
 const attacks = {
   breath: {
     announces: 1.4, lasts: 1.6, life: 18, cooldown: 4,
     begin(b, her) {
-      const mouth = mouthOf(b);
-      const flat = Math.hypot(her.feet.x - mouth.x, her.feet.z - mouth.z);
-      b.data.breath = { yaw: facingTo(mouth, her.feet), pitch: Math.atan2(her.feet.y + 1 - mouth.y, Math.max(6, flat)), side: b.random() < 0.5 ? -1 : 1 };
+      b.data.breath = { yaw: 0, pitch: 0, side: b.random() < 0.5 ? -1 : 1, her };
+      aimBreath(b, her);
       b.data.hit = false;
     },
     warn(b, marks) {
+      if (b.state === 'announcing' && b.announce < 0.75) aimBreath(b, b.data.breath.her); // the warning follows her, then holds
       const mouth = mouthOf(b);
       for (const share of [0, 0.5, 1]) marks.path(mouth, mouth.clone().addScaledVector(breathWay(b, share), BREATH.reach), b.state === 'attacking' ? 1 : b.announce);
     },
@@ -70,7 +91,8 @@ const attacks = {
       while (b.data.shot < Math.min(SHARDS.count, Math.floor(b.share * (SHARDS.count + 0.99)))) {
         const i = b.data.shot++;
         const at = b.at.clone().setY(b.at.y + 3.4).addScaledVector(aheadOf(b.facing), 2 - i * 0.6);
-        const velocity = her.feet.clone().setY(her.feet.y + 1).sub(at).normalize();
+        const to = willBe(b, her, at.distanceTo(her.feet) / SHARDS.pace);
+        const velocity = to.setY(to.y + 1).sub(at).normalize();
         velocity.x += (b.random() - 0.5) * SHARDS.spread * 2;
         velocity.y += (b.random() - 0.5) * SHARDS.spread;
         velocity.z += (b.random() - 0.5) * SHARDS.spread * 2;
@@ -85,9 +107,15 @@ const attacks = {
       if (b.state === 'announcing') aimDive(b); // the red line follows her until he comes
       marks.path(b.data.dive.from, b.data.dive.to, b.state === 'attacking' ? 1 : b.announce);
     },
-    during(b) {
+    during(b, dt) {
       const { from, to } = b.data.dive;
       const share = b.share ** 1.6;
+      // in the first half he still turns after her
+      if (b.share < 0.7) {
+        const { feet, velocity } = b.data.dive.her;
+        spot.copy(feet).addScaledVector(velocity, (1 - b.share) * this.lasts * 0.8).setY(feet.y + 1);
+        to.lerp(spot, Math.min(1, dt * 5));
+      }
       const before = b.at.clone();
       b.at.lerpVectors(from, to, share);
       if (b.data.hit) return;
@@ -119,7 +147,7 @@ const attacks = {
       b.data.rings = Array.from({ length: RINGS.count }, (_, i) => {
         const angle = b.random() * Math.PI * 2;
         const far = Math.sqrt(b.random()) * radius * 0.85;
-        const spot = i === 0 ? her.feet.clone() : V(middle.x + Math.cos(angle) * far, 0, middle.z + Math.sin(angle) * far);
+        const spot = i === 0 ? willBe(b, her, 1.7) : V(middle.x + Math.cos(angle) * far, 0, middle.z + Math.sin(angle) * far);
         spot.y = floor(b, spot.x, spot.z);
         return spot;
       });
@@ -151,7 +179,7 @@ const attacks = {
 function aimDive(b) {
   const { her, from, to } = b.data.dive;
   from.copy(b.at);
-  to.copy(her.feet);
+  willBe(b, her, DIVE_LEAD, to);
   to.y += 1;
   to.addScaledVector(to.clone().sub(from).normalize(), 6);
   to.y = Math.max(to.y, floor(b, to.x, to.z) + 3);
@@ -184,7 +212,8 @@ function fly(b, dt, her) {
 function walk(b, dt, her) {
   if (b.state === 'open') return; // the head stays low
   const isAiming = running(b, 'lunge') && b.share > 0.65;
-  if (!isAiming) b.face(dt, her.feet, b.isSlowed ? 0.7 : 1.9);
+  // before a lunge he looks to where she is going
+  if (!isAiming) b.face(dt, running(b, 'lunge') ? willBe(b, her, 0.7, spot) : her.feet, b.isSlowed ? 0.7 : running(b, 'lunge') ? 4 : 1.9);
   if (b.state === 'announcing') b.velocity.set(0, 0, 0);
   else b.walk(dt, her.feet, 10, 3.4);
 }
@@ -316,8 +345,8 @@ export const BOSS = {
   name: 'Vorrak, the Storm Wyrm',
   life: 6600,
   forms: [
-    { from: 1, order: ['breath', 'shards', 'dive'], rests: 1.7 },
-    { from: 0.5, order: ['sweep', 'rings', 'lunge'], rests: 1.4, changes: CHANGE.long, words: 'My wing...! Then the mountain will fight you with me!' },
+    { from: 1, order: ['breath', 'shards', 'dive'], rests: 0.9 },
+    { from: 0.5, order: ['sweep', 'rings', 'lunge'], rests: 1.3, changes: CHANGE.long, words: 'My wing...! Then the mountain will fight you with me!' },
   ],
   attacks,
   answers,

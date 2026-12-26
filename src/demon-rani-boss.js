@@ -46,7 +46,7 @@ const meteors = {
     for (const spot of b.data.spots) {
       const from = spot.clone().add(new THREE.Vector3((b.random() - 0.5) * 8, METEORS.high, -14));
       b.shoot({
-        at: from, velocity: spot.clone().sub(from).divideScalar(METEORS.falls), lasts: METEORS.falls * 3, reach: 1.4, life: 22, back: METEORS.back, color: '#ff7a1e', size: 1.1, radius: 1.4, meteor: true,
+        at: from, velocity: spot.clone().sub(from).divideScalar(METEORS.falls), lasts: METEORS.falls * 3, reach: 1.4, life: 22, back: METEORS.back, color: '#ff7a1e', radius: 1.4, meteor: true, isHidden: true, // drawn by rani-fight.js, as a burning rock
         land(shot) { b.strike({ at: shot.at.clone().setY(b.arena.middle.y), reach: METEORS.reach, life: 22 }); b.tell('meteor bursts', { at: shot.at.clone() }); },
       });
     }
@@ -213,6 +213,11 @@ export function raniArena(isle = createIsle(new THREE.Vector3(0, HIGH_ABOVE, 0))
     reached: {}, // form → the island and her armour as they were when it began
     setPull: null, // (on, ceiling): set by the region when physics and player can do it, see the plan, task 8
     tidy() { arena.setPull?.(false); },
+    view: null, // what is seen of the island, made by rani-fight.js
+    dropView() { // when she is back on the land
+      arena.view?.dispose();
+      arena.view = null;
+    },
   };
   return arena;
 }
@@ -225,6 +230,7 @@ export const BOSS = {
   name: 'The Demon Rani',
   life: LIFE,
   resume: true,
+  atOnce: true, // after a fall the form begins again as soon as she stands
   forms: [
     { from: 1, order: ['meteors', 'army', 'statues', 'hand', 'ray', 'upside'], rests: 2 },
     { from: 2 / 3, order: [['meteors', 'statues'], ['army', 'ray'], ['hand', 'meteors'], ['upside', 'meteors']], rests: 2, words: 'You have broken nothing that I need.', changes: 4.2 },

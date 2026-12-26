@@ -63,6 +63,7 @@ export function createPlayer(camera, physics) {
   let isHeldDown = false; // she has swooned, and lies until standAt()
   let pulledTo = null; // while the world is upside down, see realm.js
   let noFly = false; // inside a building
+  let isBanned = false; // by the fight, see bind in combat.js
   let isSteady = false; // in a fight in the sky: nothing knocks her off
   let slow = 1; // share of her pace, while something holds her
   let rider = null; // carries her on a moving body, see createRider() in stone-giant-walk.js
@@ -177,9 +178,14 @@ export function createPlayer(camera, physics) {
 
     get flightMode() { return flight.mode; }, // see flight.js
     get lean() { return flight.lean; }, // to her right, on the broom
-    changeFlight() { if (this.isUp && !cloud.isOn && pulledTo === null && !(noFly && !flight.isFlying)) flight.next(); },
+    changeFlight() { if (this.isUp && !cloud.isOn && pulledTo === null && !((noFly || isBanned) && !flight.isFlying)) flight.next(); },
     // Into the air, as after a fall in a fight in the sky
-    takeOff() { if (!noFly && !flight.isFlying) flight.next(); },
+    takeOff() { if (!noFly && !isBanned && !flight.isFlying) flight.next(); },
+    get flightBanned() { return isBanned; },
+    set flightBanned(is) {
+      isBanned = is;
+      if (is) flight.stop();
+    },
     get noFly() { return noFly; },
     // Sets her down, and keeps her down
     set noFly(is) {
@@ -254,7 +260,7 @@ export function createPlayer(camera, physics) {
       body = null;
       isHeldDown = false;
       rider?.drop(); // put somewhere else, nothing carries her any more
-      walker.feet.copy(physics.findPlace(place));
+      walker.feet.copy(place.flying ? place : physics.findPlace(place)); // in the air there is no ground to look for
       walker.isThere = true;
       eyes.copy(walker.feet).setY(walker.feet.y + LYING_VIEW);
     },

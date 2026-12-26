@@ -92,3 +92,16 @@ test('the crawler is made of shapes that exist', async () => {
   const { CRAWLER } = await import('../src/stone-giant-crawler.js');
   for (const { shape } of CRAWLER.shape.parts) assert.ok(createShapeGeometry(shape).attributes.position.count > 0, shape);
 });
+
+test('the crawler rolls at her and strikes where it is', async () => {
+  const { CRAWLER } = await import('../src/stone-giant-crawler.js');
+  const { begin, during } = CRAWLER.attacks.roll;
+  const creature = { at: new THREE.Vector3(0, 0, 0) };
+  const her = { feet: new THREE.Vector3(3, 0, 4) };
+  const struck = [];
+  const tools = { move: (dx, dz) => { creature.at.x += dx; creature.at.z += dz; }, strike: (blow) => { struck.push(blow.at); return 'hit'; } };
+  begin(creature, her);
+  for (let t = 0; t < 0.8; t += 0.05) during(creature, 0.05, her, tools);
+  assert.ok(creature.at.x > 5 && creature.at.z > 7);
+  assert.deepEqual(struck, [creature.at]);
+});

@@ -36,7 +36,7 @@ function createVeil(document) {
 
 // A hand as large as a house: a bowl of fingers on an arm that comes out of the ground
 function createHand() {
-  const skin = new THREE.MeshStandardMaterial({ color: '#8c1c24', emissive: '#2a0408', roughness: 0.7 });
+  const skin = new THREE.MeshStandardMaterial({ color: '#7a1420', emissive: '#1c0206', roughness: 0.55 });
   const gold = new THREE.MeshStandardMaterial({ color: '#d9a43c', emissive: '#3a2500', roughness: 0.35, metalness: 0.6 });
   const group = new THREE.Group();
   const part = (geometry, material, x, y, z, rx = 0, rz = 0) => {
@@ -59,12 +59,20 @@ function createHand() {
       mesh.position.x = Math.sin(angle) * (r + dr / 2);
       mesh.position.z = -Math.cos(angle) * (r + dr / 2);
       mesh.rotation.set(-lean, -angle, 0, 'YXZ');
+      // a golden ring at each joint, so that the fingers are read one by one
+      const ring = part(new THREE.TorusGeometry(0.52 - i * 0.09, 0.09, 6, 18), gold, Math.sin(angle) * r, y, -Math.cos(angle) * r);
+      ring.rotation.set(Math.PI / 2 - lean, -angle, 0, 'YXZ');
       [r, y, lean] = [r + dr, y + dy, lean - 0.55];
     }
     part(new THREE.ConeGeometry(0.22, 0.9, 8), gold, Math.sin(angle) * r, y + 0.4, -Math.cos(angle) * r);
   };
   for (const [i, angle] of [-0.66, -0.22, 0.22, 0.66].entries()) finger(angle, i === 0 || i === 3 ? 1.5 : 1.8);
   finger(-1.7, 1.3);
+  // lines of gold in the palm
+  for (const [turn, x] of [[0.35, -0.7], [-0.25, 0.5], [1.4, 0.1]]) {
+    const line = part(new THREE.TorusGeometry(1.7, 0.05, 4, 24, Math.PI * 0.55), gold, x, 0.02, 0.2, Math.PI / 2);
+    line.rotation.z = turn;
+  }
   group.visible = false;
   return group;
 }
@@ -110,6 +118,8 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     hand.visible = false;
     kit.player.noFly = false;
     if (!kit.realm.enter(arena.isle, { standAt: arena.standAt })) return false;
+    // Met again after the victory, she is whole and begins with her first form, not with the last that was reached.
+    if (kit.quests.boss?.(ID).beaten) kit.quests.keepBoss?.(ID, { form: 1, lost: 0 });
     arena.structures = isleStructures(arena.isle);
     kit.world.structures.push(...arena.structures);
     kit.player.lookTo?.(0); // north, to where she will be seen
@@ -119,6 +129,7 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
 
   function goHome() {
     BOSS.arena.structures = undefined;
+    BOSS.arena.dropView();
     kit.realm.leave();
     kit.player.lookTo?.(0);
     state = 'home';

@@ -57,6 +57,43 @@ function rockGeometry([cx, cz], radius, deep, seed) {
   return geometry;
 }
 
+// Seen from below: a golden rim round a floor, and roots and leafy vines that hang from it. In one geometry with the rock.
+function hangings([cx, cz], radius, seed) {
+  const list = [];
+  const add = (geometry, color, x, y, z) => {
+    const own = geometry.index ? geometry.toNonIndexed() : geometry;
+    own.deleteAttribute('uv');
+    own.translate(x, y, z);
+    const tone = new THREE.Color(color);
+    own.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: own.attributes.position.count }, () => tone.toArray()).flat(), 3));
+    list.push(own);
+  };
+  add(new THREE.CylinderGeometry(radius + 0.25, radius + 0.1, 0.75, Math.round(radius * 2.4), 1, true), '#f2bc48', cx, -0.75, cz);
+  add(new THREE.TorusGeometry(radius + 0.2, 0.22, 5, Math.round(radius * 2.4)).rotateX(PI / 2), '#ffe08a', cx, -1.15, cz);
+  const count = Math.round(radius * 1.5);
+  for (let i = 0; i < count; i++) {
+    const a = ((i + chance(i, seed, 2) * 0.7) / count) * PI * 2;
+    const long = 2.5 + chance(i, seed, 3) * radius * 0.45;
+    const [x, z] = [cx + sin(a) * (radius - 0.1), cz + cos(a) * (radius - 0.1)];
+    const isRoot = i % 4 === 0;
+    add(new THREE.CylinderGeometry(isRoot ? 0.24 : 0.07, 0.02, long, 4), isRoot ? '#8a6a52' : '#4f8f4a', x, -1 - long / 2, z);
+    if (isRoot) continue;
+    for (let y = 0.5; y < long; y += 0.75) {
+      const turn = y * 4 + i;
+      add(new THREE.OctahedronGeometry(0.42 - 0.22 * (y / long), 0).scale(1, 0.55, 1), ['#6cc05a', '#8fd46a', '#4fa35a', '#f4a8c8'][(i + Math.round(y)) % 4], x + sin(turn) * 0.24, -1 - y, z + cos(turn) * 0.24);
+    }
+  }
+  return mergeGeometries(list);
+}
+
+// Falls of water that leave the terrace and turn to mist: drawn with the rays, marked by 1 in `fall`.
+function falls() {
+  const marked = (geometry, fall) => geometry.setAttribute('fall', new THREE.Float32BufferAttribute(new Array(geometry.attributes.position.count).fill(fall), 1));
+  const list = [[0.95, 2.6], [-0.95, 2.2], [2.45, 1.8], [-2.3, 2]].map(([a, wide]) => marked(
+    new THREE.PlaneGeometry(wide, 26).rotateY(a).translate(MIDDLE.x + sin(a) * (RADIUS + 0.45), FLOOR - 13.4, MIDDLE.z + cos(a) * (RADIUS + 0.45)), 1));
+  return { list, marked };
+}
+
 // A soft round spot of light, for the glint and the motes
 function spotTexture() {
   const size = 32;
@@ -113,17 +150,25 @@ function createRays() {
     const [x, z] = [MIDDLE.x + sin(a) * (RADIUS - 4), MIDDLE.z + cos(a) * (RADIUS - 4)];
     return new THREE.PlaneGeometry(1.4 + 1.6 * chance(i, 1, 8), 17).rotateZ(0.32).rotateY(a + PI / 2).translate(x, FLOOR + 7.4, z);
   });
+  const water = falls();
   const material = new THREE.ShaderMaterial(additive({
+    blending: THREE.NormalBlending,
     uniforms: { strength: { value: 0 }, color: { value: new THREE.Color() }, time: { value: 0 } },
-    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'attribute float fall; varying float isFall; varying vec2 at; void main() { at = uv; isFall = fall; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      uniform float strength; uniform vec3 color; uniform float time; varying vec2 at;
+      uniform float strength; uniform vec3 color; uniform float time; varying vec2 at; varying float isFall;
       void main() {
+        if (isFall > 0.5) {
+          float run = 0.5 + 0.5 * sin(at.y * 46.0 + time * 9.0 + sin(at.x * 23.0) * 3.0);
+          float shape = smoothstep(0.0, 0.3, at.x) * smoothstep(1.0, 0.7, at.x) * smoothstep(0.0, 0.55, at.y);
+          gl_FragColor = vec4(mix(vec3(0.45, 0.72, 0.95), vec3(1.0), run * 0.7), shape * (0.55 + 0.35 * run));
+          return;
+        }
         float across = pow(sin(at.x * 3.14159), 2.0) * (0.75 + 0.25 * sin(at.x * 17.0 + time * 0.3));
         gl_FragColor = vec4(color, across * smoothstep(0.0, 0.45, at.y) * smoothstep(1.0, 0.6, at.y) * strength);
       }`,
   }));
-  const mesh = new THREE.Mesh(mergeGeometries(shafts), material);
+  const mesh = new THREE.Mesh(mergeGeometries([...shafts.map((s) => water.marked(s, 0)), ...water.list]), material);
   mesh.renderOrder = 3;
   return mesh;
 }
@@ -163,7 +208,11 @@ function createSheen() {
 // scene: a three.js scene. structures: those of the temple, to know which mirrors are still there.
 export function createTempleView(scene, structures = []) {
   const rock = new THREE.Mesh(
-    mergeGeometries([rockGeometry([0, 0], RADIUS, ROCK.deep, 40), ...gardenPlaces.map((g, i) => rockGeometry([sin(g.angle) * GARDEN.out, cos(g.angle) * GARDEN.out], GARDEN.radius, 7, 50 + i))]),
+    mergeGeometries([rockGeometry([0, 0], RADIUS, ROCK.deep, 40), hangings([0, 0], RADIUS, 11),
+      ...gardenPlaces.flatMap((g, i) => {
+        const at = [sin(g.angle) * GARDEN.out, cos(g.angle) * GARDEN.out];
+        return [rockGeometry(at, GARDEN.radius, 7, 50 + i), hangings(at, GARDEN.radius, 60 + i)];
+      })]),
     createPaint({ vertexColors: true, emissive: '#2a2440' }),
   );
   rock.position.set(MIDDLE.x, FLOOR, MIDDLE.z);

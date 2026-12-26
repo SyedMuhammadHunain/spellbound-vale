@@ -38,8 +38,8 @@ export function createPlay({ scene, pyramid }) {
   // ---- Mirrors, beams and the gold discs that are to be lit ----
   const gold = flat('#e8aa3a');
   const bronze = flat('#8a5826');
-  const shine = bright(1.9, 1.5, 0.7);
-  const beamCore = bright(2.6, 1.9, 0.75);
+  const shine = bright(1.5, 1.2, 0.6);
+  const beamCore = bright(1.75, 1.3, 0.55);
   const rod = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0);
   const puzzles = Object.entries(PUZZLES).map(([name, data]) => {
     const rules = createPuzzle(data, { room: reach(roomOf(name)) });
@@ -65,7 +65,7 @@ export function createPlay({ scene, pyramid }) {
       return { id, disc, material };
     });
     const beams = [];
-    const beam = (n) => (beams[n] ??= { core: add(rod, beamCore), glow: add(rod, light(0.3)) });
+    const beam = (n) => (beams[n] ??= { core: add(rod, beamCore), glow: add(rod, light(0.16)) });
     return { name, rules, mirrors, discs, beam, beams, wasSolved: false };
   });
 
@@ -135,7 +135,7 @@ export function createPlay({ scene, pyramid }) {
       way.set(path[i][0], HIGH, path[i][1]);
       to.set(path[i + 1][0], HIGH, path[i + 1][1]).sub(way);
       const far = to.length();
-      for (const [mesh, wide] of [[own.core, 0.035], [own.glow, 0.13 + 0.015 * Math.sin(clock * 5 + i)]]) {
+      for (const [mesh, wide] of [[own.core, 0.022], [own.glow, 0.075 + 0.01 * Math.sin(clock * 5 + i)]]) {
         mesh.visible = far > 0.05;
         mesh.position.copy(way);
         mesh.scale.set(wide, far, wide);
@@ -143,7 +143,7 @@ export function createPlay({ scene, pyramid }) {
       }
     }
     for (; n < beams.length; n++) beams[n].core.visible = beams[n].glow.visible = false;
-    beamCore.color.setRGB(...(night ? [1.2, 1.7, 2.8] : [2.6, 1.9, 0.75])); // at night it is moonlight
+    beamCore.color.setRGB(...(night ? [0.9, 1.25, 1.9] : [1.75, 1.3, 0.55])); // at night it is moonlight
   }
 
   function drawTraps() {
