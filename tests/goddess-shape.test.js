@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createCloth, createGoddessShape, jointsOf, pushOut, readGoddess, SIZE } from '../src/goddess-shape.js';
-import { updateStructures } from '../src/debris.js';
+import { updateStructures, vanish } from '../src/debris.js';
+import { hitFoes } from '../src/foes.js';
 
 const bytes = fs.readFileSync(new URL('../public/models/goddess.bin', import.meta.url));
 const file = readGoddess(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
@@ -92,4 +93,32 @@ test('when she is put away the picture of her bones leaves the graphics card too
   mesh.skeleton.boneTexture.addEventListener('dispose', () => { isFreed = true; });
   shape.dispose();
   assert.ok(isFreed);
+});
+
+test('with all her gear torn off and the rest shattered by ice, every spell still finds her from all round', () => {
+  const { shape, at } = stand();
+  const whole = () => shape.pieces.filter((p) => p.state === 'solid');
+  for (const group of GROUPS) shape.breakOff(group, new THREE.Vector3(1, 2, 0));
+  for (const piece of whole()) vanish(piece); // as shattering ice does
+  shape.update(1 / 60, { at, floor: 0, time: 1, wings: 1 });
+  const told = [];
+  const structure = { center: at, pieces: shape.pieces, foe: { isAlive: true, reach: 6, hit: (point, spell) => told.push(spell) } };
+  const spells = ['fireball', 'lightning', 'telekinesis', 'storm', 'slash', 'ice', 'hole', 'ball', 'flame'];
+  for (let place = 0; place < 10; place++) {
+    const angle = (place / 10) * Math.PI * 2;
+    for (const [i, spell] of spells.entries()) { // where it strikes her robe: low, at the middle, at the head
+      const height = [0.6, 2.2, 3.3][i % 3];
+      const point = new THREE.Vector3(Math.sin(angle) * 0.7, height, Math.cos(angle) * 0.7);
+      assert.equal(hitFoes([structure], point, 0.5, spell), 1, `${spell} from place ${place}`);
+    }
+  }
+  assert.equal(told.length, 90);
+});
+
+test('what shatters is made whole again, so that only the rules take her gear off', () => {
+  const { shape, at } = stand();
+  for (const piece of shape.pieces) vanish(piece);
+  shape.update(1 / 60, { at, floor: 0, time: 1, wings: 1 });
+  assert.ok(shape.pieces.every((p) => p.state === 'solid' && p.scale.x > 0.01));
+  for (const group of GROUPS) assert.ok(shape.has(group), group);
 });
