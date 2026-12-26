@@ -235,3 +235,12 @@ test('a boss is won when it is no longer alive, and it leaves when she falls or 
   m.run(0.1);
   assert.ok(third.hasLeft && !m.combat.fight.isOn && count === 1);
 });
+
+test('a second leap for a gift is asked of her as it is, see rewards.js', () => {
+  const m = arrive();
+  const asked = [];
+  m.player.leap = (isAgain) => (asked.push(isAgain), true);
+  m.combat.leap();
+  m.combat.leap(true);
+  assert.deepEqual(asked, [false, true]);
+});

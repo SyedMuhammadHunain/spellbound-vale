@@ -37,6 +37,7 @@ const random = (size) => (Math.random() - 0.5) * 2 * size;
 // aimStart(point) gives the place on the line of sight where a target can begin, see view.js.
 // onBlast(point, radius, force) is called for every explosion, because it can throw the player.
 // onMagic(point, radius) is called where a new spell works without one: birds are afraid of it.
+// onReach(point, radius, spell) is called where slash and telekinesis act, which make no noise: a region hears it too.
 // onBallFlies() is called when the purple ball leaves the wand.
 // onHeal(point) returns whether it has healed her. onThrow(pieces) is called when she throws what she held.
 // onPull(point, reach, dt) is called for every picture while a black hole is open.
@@ -47,11 +48,13 @@ const GREAT_BOLT = { thick: [1, 2.6], thicker: 1 / 11, branches: 13 }; // thicke
 const GREAT_LIGHT = 60; // softer than the usual one, because the land is dark
 const SPARKS = { lightning: 'boltRay', telekinesis: 'grip', heal: 'leaf' };
 
-export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {}, scenes = NO_SCENES }) {
+export function createSpells({ camera, aimStart, world, effects, hand, onBlast = () => {}, onMagic = () => {}, onBallFlies = () => {}, onPull = () => {}, onHeal = () => false, onThrow = () => {}, onReach = () => {}, scenes = NO_SCENES }) {
   const { structures, sleepers } = world;
   const fireballs = [];
   let storm = null;
+  let assist = null; // (origin, direction) => { point, piece, structure } or null
   let held = null;
+  let grip = SMALL_STONE; // metres: stones smaller than this are lifted whole
   let waiting = []; // { left, spell, begin }: spells whose scene has begun
   const moment = createSlashMoment();
   const direction = new THREE.Vector3();
@@ -71,6 +74,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function aim() {
     camera.getWorldDirection(direction);
     const point = aimStart(new THREE.Vector3());
+    const helped = assist?.(point, direction); // in the air a spell takes what is near the mark, see sky-fight.js
+    if (helped) return helped;
     for (let distance = 0; distance < AIM_RANGE; distance += 0.4) {
       point.addScaledVector(direction, 0.4);
       const hit = pieceNear(point, 0.45, (p) => p.scale.x > 0.01);
@@ -213,6 +218,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
 
   function castTelekinesis() {
     const { point, piece, structure } = aim();
+    onReach(point.clone(), 1, 'telekinesis');
     if (!piece || piece.isFixed) return;
     const { foe } = structure;
     const taken = foe?.isAlive ? foe.lift(point, piece) : null;
@@ -221,7 +227,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       return;
     }
     if (taken?.length === 0) return;
-    const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < SMALL_STONE) || structure.site?.isLight;
+    const isWhole = structure.kind === 'tree' || (structure.kind === 'stone' && structure.site.size < grip) || structure.site?.isLight;
     const pieces = taken ?? structure.pieces.filter((p) => isWhole || p === piece || p.position.distanceTo(point) < 1.5);
     const center = pieces.reduce((sum, p) => sum.add(p.position), new THREE.Vector3()).divideScalar(pieces.length);
     held = { center, pieces: pieces.map((p) => ({ piece: p, offset: p.position.clone().sub(center) })) };
@@ -252,7 +258,9 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castStorm() {
     const { point } = aim();
     camera.getWorldDirection(direction).setY(0).normalize();
-    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME, untilWave: 0 };
+    // aimed at something high in the air, the whirlwind stands up there
+    const high = point.y > groundHeight(point.x, point.z) + 8 ? point.y : null;
+    storm = { position: point, velocity: direction.clone().multiplyScalar(2.2), life: STORM_TIME, untilWave: 0, high };
     scenes.cast('storm', { from: tipOfWand(), at: point.clone() });
   }
 
@@ -340,8 +348,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
     const { position } = storm;
     position.addScaledVector(storm.velocity, dt);
     const water = waterAt(position.x, position.z);
-    position.y = water ? waterHeight(water) : groundHeight(position.x, position.z);
-    if (water && (storm.untilWave -= dt) <= 0) {
+    position.y = storm.high ?? (water ? waterHeight(water) : groundHeight(position.x, position.z));
+    if (water && storm.high === null && (storm.untilWave -= dt) <= 0) {
       storm.untilWave = 0.7;
       addRound(position, 0.2);
     }
@@ -401,6 +409,19 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
       if (Math.random() < 0.3) effects.puff(piece.position, 1, 0.5, 1.2);
     }
     if (touched.length > 0) effects.light(touched[0].position, SPELLS.slash.color, 250);
+    reachSlash(eyes, from, to, nearest, touched);
+  }
+
+  // The middle of the line, as far away as what she cuts or looks at; half of the line is its radius.
+  function reachSlash(eyes, from, to, nearest, touched) {
+    const middle = from.clone().add(to).multiplyScalar(0.5);
+    const way = middle.clone().sub(eyes);
+    const near = way.length();
+    way.divideScalar(near);
+    let far = touched[0]?.position.distanceTo(eyes) ?? nearest;
+    const point = eyes.clone().addScaledVector(way, far);
+    while (touched.length === 0 && far < AIM_RANGE && point.y > groundHeight(point.x, point.z)) point.addScaledVector(way, 0.4), far += 0.4;
+    onReach(point, Math.max(1, (from.distanceTo(to) / 2) * (far / near)), 'slash');
   }
 
   const casts = {
@@ -432,6 +453,8 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   };
 
   return {
+    set assist(help) { assist = help; },
+    set grip(size) { grip = Math.max(SMALL_STONE, size); }, // for a gift, see rewards.js
     cast(spell) {
       // They all leave the tip of the wand.
       const tip = tipOfWand();

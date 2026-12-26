@@ -4,7 +4,8 @@ import { BUSH_NAMES, bushesAt, bushKindAt, cloverAt, earsAt, fernsAt, fineAt, FL
 import { pathAt } from './paths.js';
 import { ringAt } from './ring-place.js';
 import { bigAt, edgeAt } from './mountains.js';
-import { castleAt, chance, ditchAt, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight } from './ground.js';
+import { REGIONS as LANDS } from './region-list.js';
+import { castleAt, chance, ditchAt, duneShade, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight, growAt } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
 export const TILE = 64; // cells
@@ -16,6 +17,18 @@ const COLORS = Object.fromEntries(Object.entries({
   meadow: '#7cc243', dry: '#a8cc4a', forest: '#4c8f36', wood: '#69b040', hills: '#8cc850', stones: '#a5a47c',
   deep: '#5cab3c', sand: '#e2cf95', mud: '#6b8f7c', path: '#cba873', moss: '#6d9a62', gravel: '#c3bda6', high: '#5f9a4c', woods: '#3f7f4a', rock: '#8597b4', slate: '#565c78', pit: '#2c2b44', shade: '#566c95', top: '#eef3fa',
 }).map(([name, hex]) => [name, new THREE.Color(hex)]));
+
+// The colours the regions give their land, see ground in region-list.js
+const PAINT = LANDS.flatMap((region) => (region.ground ?? []).map((disc) => ({ x: region.x, z: region.z, soft: 20, ...disc, color: new THREE.Color(disc.color) })));
+
+const DUNE_LIGHT = 0.045; // so much lighter is a crest of sand, and darker a hollow
+
+function paintRegions(x, z, color) {
+  for (const { x: cx, z: cz, r, soft, color: own } of PAINT) {
+    const far = Math.hypot(x - cx, z - cz);
+    if (far < r + soft * 1.5) color.lerp(own, smooth((r + soft - far + noise(x / 14, z / 14, 88) * soft * 0.4) / soft)); // an uneven rim
+  }
+}
 
 // Green feet, bluish rock with darker folds, snow on the highest tops
 function paintMountain(x, z, height, fold, snow, color) {
@@ -41,6 +54,8 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
   color.lerp(COLORS.slate, castleAt(x, z) * (0.85 + 0.15 * noise(x / 6, z / 6, 87)));
   color.lerp(COLORS.pit, ditchAt(x, z));
   color.lerp(COLORS.moss, ringAt(x, z) * (0.55 + 0.4 * noise(x / 5, z / 5, 86)));
+  paintRegions(x, z, color);
+  color.offsetHSL(0, 0, DUNE_LIGHT * duneShade(x, z));
   color.lerp(COLORS.path, pathAt(x, z) * 0.9);
   const river = riverAt(x, z);
   if (river) {
@@ -77,7 +92,7 @@ export function createLandMap() {
       const region = regionAt(x, z);
       groundColor(x, z, heights[n], color, region).toArray(colors, n * 3);
       grass[n] = grassAt(x, z, region);
-      crowns[n] = Math.min(1, region.forest + region.slopes * 0.6 + region.wood * 0.5);
+      crowns[n] = Math.min(1, region.forest + region.slopes * 0.6 + region.wood * 0.5) * growAt(x, z, 'trees');
       reeds[n] = reedsAt(x, z);
       if (grass[n] === 0) continue;
       const { share, kind } = flowersAt(x, z, region, grass[n]);
@@ -92,6 +107,11 @@ export function createLandMap() {
       pebbles[n] = pebblesAt(x, z, region, grass[n]);
       clover[n] = cloverAt(x, z, region, grass[n]);
       grass[n] *= 1 - Math.max(0.6 * clover[n], 0.35 * share, 0.5 * mushrooms[n], 0.5 * fine[n]); // lower, so that they can be seen
+      if (LANDS.length > 0) {
+        grass[n] *= growAt(x, z, 'grass');
+        const small = growAt(x, z, 'small');
+        for (const map of [flowers, ...Object.values(ownFlowers), ...Object.values(allBushes), ferns, clover, mushrooms, ears, fine]) map[n] *= small;
+      }
     }
   }
   return { heights, colors, grass, flowers, flowerKinds, ferns, reeds, clover, mushrooms, pebbles, crowns, ears, fine, ...ownFlowers, ...allBushes };

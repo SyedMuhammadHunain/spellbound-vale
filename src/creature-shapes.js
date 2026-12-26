@@ -11,7 +11,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils;
 
 // One part: the bone it hangs on, its shape, where, how it is turned, how large, and its colour.
 // limb: what is lost together. core: only comes off when all does. body: something solid that she cannot walk through.
-const part = (bone, shape, at, turn, size, color, more = {}) => ({ bone, shape, at, turn, size: Array.isArray(size) ? size : [size, size, size], color, limb: bone, ...more });
+export const part = (bone, shape, at, turn, size, color, more = {}) => ({ bone, shape, at, turn, size: Array.isArray(size) ? size : [size, size, size], color, limb: bone, ...more });
 const O = [0, 0, 0];
 const sided = (shape, s) => (s > 0 ? shape : `${shape}-left`);
 const both = (list) => [1, -1].flatMap((s) => list(s, s > 0 ? 'R' : 'L')); // its right is +x
@@ -401,6 +401,19 @@ export const PLANS = {
   knight: { bones: KNIGHT_BONES, parts: knightParts(part, EYES.knight[0]), pose: poseKnight, middle: 1.35 },
 };
 
+// The bodies of the kinds that a region brings, see groups.js. plan: { bones, parts, pose, middle, gait, heavy, eyes },
+// or { make: (creature) → a body of its own }. asleep: how it is seen while it sleeps.
+const ASLEEP = { wolf: { state: 'announcing', sunk: 0.45, keep: (p) => !p.glow }, ghost: { keep: (p) => p.bone === 'lantern' }, giant: {}, knight: {} };
+export function addPlan(kind, plan, asleep = {}) {
+  PLANS[kind] = { middle: 1, ...plan };
+  ASLEEP[kind] = asleep;
+  GAIT[kind] = plan.gait ?? 0.4;
+  HEAVY[kind] = plan.heavy ?? 10;
+  EYES[kind] = plan.eyes ?? EYES.giant;
+}
+export const asleepOf = (kind) => ASLEEP[kind];
+export const hasParts = (kind) => Boolean(PLANS[kind]?.parts);
+
 const matrix = new THREE.Matrix4();
 const place = vec(0, 0, 0);
 const spin = new THREE.Quaternion();
@@ -410,8 +423,9 @@ const one = vec(1, 1, 1);
 // The body of one creature, see creatures.js. structure is what spells and the physics know of it.
 export function createBody(creature) {
   const plan = PLANS[creature.kind];
+  if (plan.make) return plan.make(creature);
   const root = { y: 0, pitch: 0, roll: 0, world: new THREE.Matrix4(), spin: new THREE.Quaternion() };
-  const bones = Object.fromEntries(Object.entries(plan.bones).map(([name, [parent, x, y, z]]) => [name, { parent, at: vec(x, y, z), now: [0, 0, 0], world: new THREE.Matrix4(), spin: new THREE.Quaternion() }]));
+  const bones = Object.fromEntries(Object.entries(plan.bones).map(([name, [parent, x, y, z]]) => [name, { parent, at: vec(x, y, z), home: vec(x, y, z), now: [0, 0, 0], world: new THREE.Matrix4(), spin: new THREE.Quaternion() }]));
   const last = creature.at.clone();
   const speeds = vec(0, 0, 0); // how fast it is seen to move, softly
   let time = random() * 20;
@@ -441,6 +455,14 @@ export function createBody(creature) {
       now[0] += (x - now[0]) * share;
       now[1] += (y - now[1]) * share;
       now[2] += (z - now[2]) * share;
+    },
+    // A bone leaves its place by so much, for what gathers, stretches or swirls
+    shift(name, x, y, z, pace = HEAVY[creature.kind]) {
+      const { at, home } = bones[name];
+      const share = isPosed ? 1 - Math.exp(-tools.dt * pace) : 1;
+      at.x += (home.x + x - at.x) * share;
+      at.y += (home.y + y - at.y) * share;
+      at.z += (home.z + z - at.z) * share;
     },
     lift(y, pitch, roll, pace = HEAVY[creature.kind]) {
       const share = isPosed ? 1 - Math.exp(-tools.dt * pace) : 1;

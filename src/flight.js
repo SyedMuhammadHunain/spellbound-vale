@@ -1,6 +1,6 @@
 // The rules of flying: how fast, how softly, how high, and how she comes down.
 import * as THREE from 'three';
-import { groundHeight, LAND_CELL, waterAt, WALK_RADIUS, waterHeight } from './ground.js';
+import { ceilingElsewhere, groundHeight, LAND_CELL, waterAt, WALK_RADIUS, waterHeight } from './ground.js';
 
 const FLY = { slow: 10, fast: 20, stopTime: 1 }; // metres per second, seconds
 const BROOM = { slow: 22, fast: 40, stopTime: 2 };
@@ -34,6 +34,9 @@ const surfaceAt = (x, z) => {
   return pond ? Math.max(groundHeight(x, z), waterHeight(pond)) : groundHeight(x, z);
 };
 
+// Or less high over another ground, see realm.js
+const PULL_RISE = 4; // metres per second, while the world is upside down
+
 export function createFlight() {
   const velocity = new THREE.Vector3(); // what she has gathered
   const motion = new THREE.Vector3(); // how she moves now, with lifting and bobbing
@@ -41,10 +44,12 @@ export function createFlight() {
   let lift = 0;
   let lean = 0;
   let time = 0;
+  let ceiling = HIGHEST; // a fight may raise it
+  const top = () => ceilingElsewhere() ?? ceiling;
 
   // Slows her on the way out, so that there is no wall to bang into.
   function stayInside({ x, y, z }) {
-    motion.y = Math.min(motion.y, (HIGHEST - y) * EDGE_PACE);
+    motion.y = Math.min(motion.y, (top() - y) * EDGE_PACE);
     const far = Math.hypot(x, z);
     if (far < 1) return;
     const outwards = (motion.x * x + motion.z * z) / far;
@@ -71,6 +76,10 @@ export function createFlight() {
     get lean() { return lean; },
     velocity,
     get mode() { return mode; },
+    // How high she may rise; a fight in the air can raise it. undefined: as always
+    get ceiling() { return ceiling; },
+    get top() { return top(); }, // as high as she may fly now
+    set ceiling(y = HIGHEST) { ceiling = Math.max(HIGHEST, y); },
     get isFlying() { return mode !== 'walk'; },
 
     // The key was pressed.
@@ -87,9 +96,13 @@ export function createFlight() {
       lift = lean = 0;
     },
 
+    // To the ground, softly
+    comeDown() { if (mode !== 'walk') mode = 'land'; },
+
     // wish: where the player wants to go, one long, or zero. height: metres to what is below her.
+    // pulledTo: while the world is upside down, the height that draws her up; else null
     // Returns how fast she moves, and where to.
-    update(dt, { wish, isFast, place, height }) {
+    update(dt, { wish, isFast, place, height, pulledTo = null }) {
       time += dt;
       const { slow, fast, stopTime } = mode === 'broom' ? BROOM : FLY;
       const speed = mode === 'land' ? 0 : isFast ? fast : slow;
@@ -109,6 +122,7 @@ export function createFlight() {
         motion.y += Math.cos(time * 1.9) * 0.13 / (1 + velocity.length());
         if (mode === 'broom') skim(place);
       }
+      if (pulledTo !== null) motion.y = Math.min(PULL_RISE, (pulledTo - place.y) * 0.9) + Math.min(0, velocity.y) * 0.5; // looking down, she can dive a little
       stayInside(place);
       return motion;
     },

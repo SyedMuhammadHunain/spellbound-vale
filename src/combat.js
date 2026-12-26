@@ -49,9 +49,14 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     onFall() {
       leave();
       say(FIGHT.fallen, 3);
-      onFall();
+      if (arena.sky) player.swoon(null); // high up nobody tumbles: she sinks softly
+      else onFall();
     },
-    onStand,
+    onStand(where) {
+      onStand(where);
+      if (arena.standAt?.flying) player.takeOff?.();
+      arena.stood?.();
+    },
   });
 
   const isOver = () => pack.creatures.length === 0 && !boss;
@@ -61,8 +66,9 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     boss = null;
   }
 
-  const pack = createPack({ arena, fight, floorAt: groundHeight, tell });
-  const foes = createFoes({ structures: world.structures, effects, pack, floorAt: groundHeight, arena, forget, onFelled });
+  const floorAt = (x, z) => (arena.floorAt ?? groundHeight)(x, z); // the land, or the platform of an arena
+  const pack = createPack({ arena, fight, floorAt, tell });
+  const foes = createFoes({ structures: world.structures, effects, pack, floorAt, arena, forget, onFelled });
 
   // The last one of a round falls with a full scene.
   function onFelled(spell, point) {
@@ -117,15 +123,43 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     });
   }
 
+  // What an arena asks of her: how high she may fly, whether she may at all, and whether a hit can knock her down
+  let kept = null; // { noFly } of before the fight: a building may forbid flying on its own
+  function bind(isBound) {
+    player.ceiling = isBound ? arena.ceiling : undefined;
+    if (isBound) kept ??= { noFly: player.noFly ?? false };
+    if (kept) player.noFly = isBound && arena.noFly ? true : kept.noFly;
+    if (!isBound) kept = null;
+    player.isSteady = isBound && Boolean(arena.sky);
+  }
+  // Each of these may be left out of an arena.
+  const PLAIN = { stones: [], tidy() {}, endsBelow: undefined, floorAt: undefined, ceiling: undefined, sky: false, noFly: false, catches: undefined, standAt: undefined, stood: undefined, pull: 0 };
+  // The arena changes while the fight goes on (from the hall into the court), see boss-world.js
+  function moveArena(place) {
+    Object.assign(arena, PLAIN, place);
+    bind(true);
+  }
+  // Whoever drops out of the arena is thrown back, and it takes some life, never the last of it.
+  function catchHer() {
+    const { below, life = 10, to } = arena.catches;
+    if (arena.middle.y - player.feet.y <= below) return;
+    const where = to(player.feet);
+    player.standAt(where);
+    if (where.flying) player.takeOff?.();
+    fight.hurt(life);
+  }
+
   // A fight at any place. Returns false while another one is on.
   // place: { middle, radius, stones, endsAt, endsAbove, tidy() }: how far the creatures go, what they go round, where the fight is over
-  // for her, and what mends itself afterwards. kinds: creatures that come out of the ground there, by name or as { kind, x, z, facing }.
+  // for her, and what mends itself afterwards. It may also have: endsBelow, floorAt(x, z), ceiling, sky (a hit does not knock her off the broom),
+  // noFly, catches: { below, life, to(feet) }, standAt: { x, y, z, flying } and stood(), which is called when she has got up again. kinds: creatures that come out of the ground there, by name or as { kind, x, z, facing }.
   // foe: a boss instead, or as well: { isAlive, isInDanger, dangers: [{ at, near }], update(dt, her), leave() }. It puts its own structure
   // with .foe (see foes.js) into the world, asks fight for its turns, and is won when isAlive is false. leave(): she fell or went away.
   // from: where she stands up when she has fallen.
   function meet({ place, kinds = [], foe = null, from = player.feet, onWon: then = () => {} }) {
     if (fight.isOn || !foes.isEmpty || fight.hasFallen) return false;
-    Object.assign(arena, { stones: [], tidy() {} }, place);
+    Object.assign(arena, PLAIN, place);
+    bind(true);
     boss = foe;
     whenWon = then;
     isTidy = false;
@@ -174,6 +208,9 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     foes,
     begin,
     meet,
+    moveArena,
+    wake, // creatures that a boss calls, as the kinds of meet
+    get arena() { return arena; },
     get boss() { return boss; },
     // She has just thrown these: they can hit creatures, and a boss that wants to know.
     follow(pieces) {
@@ -194,9 +231,10 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
     },
 
     // Q. Returns whether she could.
-    leap() {
+    // isAgain: without waiting for the last one, for a gift, see rewards.js
+    leap(isAgain = false) {
       const from = player.feet.clone();
-      if (!player.leap()) return false;
+      if (!player.leap(isAgain)) return false;
       fight.leap(from);
       effects.puff(from.setY(from.y + 0.1), 5, 0.4, 0.8);
       return true;
@@ -215,8 +253,9 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       fight.update(own);
       if (fight.isOn) {
         const { x, y, z } = player.feet;
-        const { middle, endsAt, endsAbove } = arena;
-        if (Math.hypot(x - middle.x, z - middle.z) > endsAt || y - middle.y > endsAbove) {
+        const { middle, endsAt, endsAbove, endsBelow = Infinity } = arena;
+        if (arena.catches) catchHer();
+        if (Math.hypot(x - middle.x, z - middle.z) > endsAt || y - middle.y > endsAbove || middle.y - player.feet.y > endsBelow) {
           fight.end();
           leave();
           say(FIGHT.left, 3);
@@ -233,6 +272,7 @@ export function createCombat({ scene, camera, world, effects, player, forget, sa
       boss?.update(dt, her);
       foes.update(dt);
       rings.update(dt, pack.rings, foes.fadeOf);
+      if (!fight.isOn && !fight.hasFallen && kept) bind(false);
       if (!isTidy && !fight.isOn && !fight.hasFallen && foes.isEmpty) {
         isTidy = true;
         effects.haze = 1;

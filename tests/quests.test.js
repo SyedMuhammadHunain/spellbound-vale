@@ -1,3 +1,4 @@
+import './own-story-only.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSave } from '../src/save.js';
@@ -23,20 +24,23 @@ function play(quests, id) {
   for (let i = 0; i < 20 && quests.stateOf(id) !== 'done'; i++) pass(quests, id);
 }
 
+// The quests of the town; those of the regions come after them, and are tested with their regions.
+const OWN = Object.keys(QUESTS).slice(0, 6);
+
 test('all six quests can be played to their end, one after the other', () => {
   const quests = begin();
-  assert.deepEqual(Object.keys(QUESTS), ['hat', 'bread', 'lights', 'ring', 'mountains', 'dark']);
-  for (const id of Object.keys(QUESTS)) {
+  assert.deepEqual(OWN, ['hat', 'bread', 'lights', 'ring', 'mountains', 'dark']);
+  for (const id of OWN) {
     assert.equal(quests.stateOf(id), 'open', id);
     play(quests, id);
     assert.equal(quests.stateOf(id), 'done', id);
   }
-  assert.equal(quests.goal(), null);
+  assert.ok(!OWN.includes(quests.goal()?.quest));
 });
 
 test('the ring waits for two good deeds, and the mountains for the ring', () => {
   const quests = begin();
-  const states = () => Object.keys(QUESTS).map(quests.stateOf);
+  const states = () => OWN.map(quests.stateOf);
   assert.deepEqual(states(), ['open', 'open', 'open', 'hidden', 'hidden', 'hidden']);
   play(quests, 'lights');
   play(quests, 'hat');
@@ -191,7 +195,7 @@ test('the dark between the trees begins after the fifth quest: Edwin, Rolf, thre
   assert.equal(quests.goal().person, 'edwin');
   quests.heard('edwin', 'dark');
   assert.equal(quests.stateOf('dark'), 'done');
-  assert.equal(quests.goal(), null);
+  assert.ok(!OWN.includes(quests.goal()?.quest));
 });
 
 test('an old save at the end of the fifth quest gets the sixth', () => {

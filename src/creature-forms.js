@@ -17,7 +17,7 @@ function add(name, geometry, { isFlat = false } = {}) {
   let made = geometry.index ? geometry.toNonIndexed() : geometry;
   if (isFlat) made.computeVertexNormals();
   made.computeBoundingBox();
-  const size = made.boundingBox.getSize(vec(0, 0, 0));
+  const size = made.boundingBox.getSize(vec(0, 0, 0)).max(vec(0.002, 0.002, 0.002)); // a flat sheet has no depth
   const position = made.boundingBox.getCenter(vec(0, 0, 0));
   const { normal } = made.attributes;
   const kept = normal.clone();
@@ -228,5 +228,10 @@ knightForms({ add, addLeft, tube, cloth });
 
 for (const name of Object.keys(forms)) ironed(forms[name].geometry);
 for (const name of ['wolf-shoulder', 'wolf-thigh', 'ghost-mantle-side', 'ghost-mantle-front', 'ghost-sleeve', 'ghost-cuff']) addLeft(name);
+// A form that a region brings, see groups.js
+export function addForm(name, geometry, options) {
+  add(name, geometry, options);
+  return forms[name];
+}
 export const isGlowing = (shape) => shape.startsWith('glow-');
 export const creatureShapes = Object.fromEntries(Object.entries(forms).map(([name, { geometry }]) => [name, () => geometry.clone()]));
