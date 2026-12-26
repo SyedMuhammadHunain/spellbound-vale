@@ -43,3 +43,15 @@ test("the Pride's Call is the king's gift: a friend who helps once she is nearly
   assert.equal(said.length, 1);
   own.update(0.1); // without his figure he is only heard
 });
+
+test('however often he roars, she is never pushed out of the fight', () => {
+  const arena = { middle: new THREE.Vector3(), radius: 11 };
+  const feet = new THREE.Vector3(0, 0, -7);
+  const player = { feet, carry: (way) => feet.add(way) };
+  const data = {};
+  for (let i = 0; i < 6; i++) {
+    shove.begin(data, new THREE.Vector3(), feet, 6, arena);
+    for (let t = 0; t < 30; t++) shove.update(data, player, 1 / 30);
+  }
+  assert.ok(Math.abs(feet.z + 10) < 0.05, `${feet.z}`);
+});
