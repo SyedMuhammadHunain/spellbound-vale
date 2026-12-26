@@ -40,7 +40,15 @@ export function build(kit) {
     groups: GROUPS, sites: kit.world.plantSites, structures: kit.structures, isTalking: kit.isTalking,
   });
   const { bosses } = kit;
-  bosses?.add(ODRAN);
+  // "Fight him again" sets her down where she came in, looking up the court at him and his palace
+  bosses?.add({
+    ...ODRAN,
+    bring() {
+      const { x, z } = ARENAS.court.standAt;
+      kit.player.standAt(new THREE.Vector3(x, floorAt(x, z, groundHeight(x, z)), z));
+      kit.player.lookTo(Math.PI);
+    },
+  });
   const hasStood = () => Boolean(bosses?.record(ODRAN.id).beaten);
   const floorMats = createCampFloor(ARENAS.camp);
   kit.add(floorMats.look);

@@ -89,6 +89,7 @@ export function checkRegion(region) {
     const { steps = [], words = {} } = quest;
     need(steps.length > 0 && steps.every((s) => STEPS.filter((kind) => s[kind] !== undefined).length === 1), 'quest: each step is one kind');
     need(isText(words.name) && isText(words.about) && isText(words.waits), 'quest words: name, about, waits');
+    need(!('places' in words), 'quest: places stand beside steps, not in words'); // there nobody reads them
     need(words.steps?.length === steps.length && words.steps.every((w) => isText(w.goal)), 'quest words: a goal for each step');
     need(steps.every((s, i) => !s.talk || words.steps?.[i]?.say?.length > 0), 'quest words: say for each talk');
   }

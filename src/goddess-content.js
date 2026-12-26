@@ -254,6 +254,7 @@ export function build(kit) {
     placeOf(event) {
       if (event !== 'goddess-bowl') return null;
       const n = names.findIndex((_, i) => !isLit(i));
+      if (n === 1) return fallenAt; // on the mirror itself, which is to be lifted
       return n < 0 ? null : spots[n];
     },
     things: [

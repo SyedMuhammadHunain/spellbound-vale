@@ -13,7 +13,14 @@ export function readBeast(buffer) {
     turns: array('turns', Int16Array), hips: array('hips', Int16Array),
   };
 }
-export async function loadBeast(url = '/models/beast.bin') {
-  const answer = await fetch(url);
-  return readBeast(await answer.arrayBuffer());
+// Read once for the whole game: the drawings made from it are kept by the file, see beast-shape.js
+const read = new Map();
+export function loadBeast(url = '/models/beast.bin') {
+  if (!read.has(url)) {
+    read.set(url, fetch(url).then((answer) => answer.arrayBuffer()).then(readBeast).catch((error) => {
+      read.delete(url); // tried again at the next visit
+      throw error;
+    }));
+  }
+  return read.get(url);
 }

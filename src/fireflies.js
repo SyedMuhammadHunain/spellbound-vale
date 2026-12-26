@@ -12,6 +12,7 @@ const LOOKS_FOR = 6; // places tried in one picture
 const SPACE = 2.6; // metres that they leave free around her
 const FOLLOWS = { from: 7, pace: 0.5 }; // metres, and metres per second
 const WALL = 1; // metres that they keep from a wall
+const FLIGHT = 8; // metres per second with which a frightened one sets off; a lone one is 4 m off in under a second
 const THINKS = 0.11; // seconds until one looks again where it can fly; between this it only glides
 
 const random = (size) => (Math.random() - 0.5) * 2 * size;
@@ -95,8 +96,9 @@ export function createFireflies() {
       for (const { position, fleeing, size } of list) {
         if (size === 0 || position.distanceTo(point) > radius * 2.5) continue;
         const [dx, dz] = [position.x - point.x, position.z - point.z];
-        const flat = Math.hypot(dx, dz) + 0.01;
-        fleeing.set((dx / flat) * 6 + random(1), 0, (dz / flat) * 6 + random(1));
+        // One right in the middle of it has no way that is "away": any way will do, but just as fast.
+        const way = Math.hypot(dx, dz) > 0.3 ? Math.atan2(dz, dx) : Math.random() * 6.28;
+        fleeing.set(Math.cos(way) * FLIGHT + random(1), 0, Math.sin(way) * FLIGHT + random(1));
       }
     },
   };
