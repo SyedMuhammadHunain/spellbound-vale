@@ -23,7 +23,8 @@ export function createBroomModel() {
   };
   const { front, back, radius } = HANDLE;
   const line = new THREE.CatmullRomCurve3([[0, 0, back], [0, 0, -0.2], [0, 0, 0.3], [0.01, 0.025, 0.65], [0, 0.11, front]].map((p) => new THREE.Vector3(...p)));
-  add(new THREE.TubeGeometry(line, 18, radius, 8), '#7a4a26');
+  add(new THREE.TubeGeometry(line, 18, radius, 8), '#7a4a26').name = 'broom-handle';
+  broom.name = 'broom';
   add(new THREE.SphereGeometry(radius * 1.25, 10, 8), '#d9a441', [0, 0.11, front]);
   for (const z of [back + 0.05, back - 0.03]) add(new THREE.TorusGeometry(0.047, 0.013, 6, 14), '#d9a441', [0, 0, z]);
 
@@ -40,6 +41,7 @@ export function createBroomModel() {
     twigs.setColorAt(i, new THREE.Color('#d8a24a').multiplyScalar(0.7 + chance(i, 2) * 0.45));
   }
   twigs.castShadow = true;
+  twigs.name = 'broom-twigs';
   broom.add(twigs);
   broom.tail = new THREE.Object3D();
   broom.tail.position.z = back - 0.6;

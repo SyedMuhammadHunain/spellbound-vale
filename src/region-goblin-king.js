@@ -78,6 +78,7 @@ export default {
       look: { body: 'manPeasant', tall: 0.68, broad: 1.1, belly: 0.8, stoop: 0.2, skin: '#8fbf4d', hairColor: '#e8e4d8', hair: 'messy', hat: ['toque', '#fffaf0'], colors: ['#8a4e8c', '#f0dcb0', '#5a4668', '#6a4a38', '#4f3a30'], apron: ['#fff8ea', 0.5, true], head: { nose: 2, wide: 1.1, jaw: 0.3 }, face: { eyes: '#4a6a2a', brow: 1.8, mouth: 'flat', old: true } },
     },
   },
+  gifts: [{ id: 'goblin-market', name: 'The Goblin Market', about: 'New colours for your hat and broom, and a goblin drum. Ask at the market in Clatterburg.', always: () => import('./goblin-gift.js') }],
   secrets: {
     'goblin-king-lost': { x: -403, z: -101, up: 1.1, light: '#ffd27a', name: 'The room of lost things', clue: 'What goes missing in the whole land ends up behind a goblin\'s market.', text: 'Left boots, odd spoons, one key. On a label: "From the lady behind the mountains. Do not polish."', drawing: '<path d="M20 70h60M28 70V40l22-16 22 16v30M42 70V52h16v18"/>' },
     'goblin-king-drum': { x: -351.3, z: -102.3, up: 1.1, light: '#ff9a5a', name: 'The old drum', clue: 'By a tower at the gate stands a drum that nobody beats any more. Beat it three times.', text: 'Whoever strikes it thrice makes every goblin dance, even the cross ones. Especially the cross ones.', drawing: '<path d="M30 35h40v32H30zM30 35l40 32M70 35L30 67M22 22l20 18M78 22L58 40"/>' },
