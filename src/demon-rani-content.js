@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createAfter } from './demon-rani-after.js';
 import { BOSS } from './demon-rani-boss.js';
+import { createGreatHand } from './demon-rani-hand.js';
 import { isleStructures } from './isle-view.js';
 import { createSparks } from './demon-rani-sparks.js';
 import { GARDEN_SIGN as SIGN } from './demon-rani-words.js';
@@ -34,49 +35,6 @@ function createVeil(document) {
   };
 }
 
-// A hand as large as a house: a bowl of fingers on an arm that comes out of the ground
-function createHand() {
-  const skin = new THREE.MeshStandardMaterial({ color: '#7a1420', emissive: '#1c0206', roughness: 0.55 });
-  const gold = new THREE.MeshStandardMaterial({ color: '#d9a43c', emissive: '#3a2500', roughness: 0.35, metalness: 0.6 });
-  const group = new THREE.Group();
-  const part = (geometry, material, x, y, z, rx = 0, rz = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx, 0, rz);
-    group.add(mesh);
-    return mesh;
-  };
-  part(new THREE.SphereGeometry(3, 24, 12).scale(1, 0.28, 1.1), skin, 0, -0.84, 0); // the palm; its top is at 0
-  part(new THREE.CylinderGeometry(1.5, 1.9, 40, 16), skin, 0, -21, 0.6);
-  part(new THREE.TorusGeometry(1.75, 0.3, 8, 24), gold, 0, -3.6, 0.6, Math.PI / 2);
-  // Four fingers before her, the thumb at the side, each in three pieces that curl up
-  const finger = (angle, long) => {
-    let [r, y, lean] = [2.6, -0.8, 1.25];
-    for (let i = 0; i < 3; i++) {
-      const piece = long * (1 - i * 0.18);
-      const [dr, dy] = [Math.sin(lean) * piece, Math.cos(lean) * piece];
-      const mesh = part(new THREE.CapsuleGeometry(0.5 - i * 0.09, piece, 4, 10), skin, 0, y + dy / 2, 0);
-      mesh.position.x = Math.sin(angle) * (r + dr / 2);
-      mesh.position.z = -Math.cos(angle) * (r + dr / 2);
-      mesh.rotation.set(-lean, -angle, 0, 'YXZ');
-      // a golden ring at each joint, so that the fingers are read one by one
-      const ring = part(new THREE.TorusGeometry(0.52 - i * 0.09, 0.09, 6, 18), gold, Math.sin(angle) * r, y, -Math.cos(angle) * r);
-      ring.rotation.set(Math.PI / 2 - lean, -angle, 0, 'YXZ');
-      [r, y, lean] = [r + dr, y + dy, lean - 0.55];
-    }
-    part(new THREE.ConeGeometry(0.22, 0.9, 8), gold, Math.sin(angle) * r, y + 0.4, -Math.cos(angle) * r);
-  };
-  for (const [i, angle] of [-0.66, -0.22, 0.22, 0.66].entries()) finger(angle, i === 0 || i === 3 ? 1.5 : 1.8);
-  finger(-1.7, 1.3);
-  // lines of gold in the palm
-  for (const [turn, x] of [[0.35, -0.7], [-0.25, 0.5], [1.4, 0.1]]) {
-    const line = part(new THREE.TorusGeometry(1.7, 0.05, 4, 24, Math.PI * 0.55), gold, x, 0.02, 0.2, Math.PI / 2);
-    line.rotation.z = turn;
-  }
-  group.visible = false;
-  return group;
-}
-
 // Where the fight wants her to stand, or beside it when a great stone lies there
 function freePlace({ x, y, z }, { stones, statues }) {
   const things = [...stones, ...statues];
@@ -86,7 +44,8 @@ function freePlace({ x, y, z }, { stones, statues }) {
 
 export function build(kit, { document = globalThis.document, floor = groundHeight } = {}) {
   const signY = floor(SIGN.x, SIGN.z);
-  const hand = kit.add(createHand());
+  const hand = kit.add(createGreatHand());
+  hand.visible = false;
   const veil = createVeil(document);
   if (kit.bosses) kit.bosses.add(BOSS);
   BOSS.arena.setPull = (on, high) => kit.realm.setPull(on, high);
@@ -100,6 +59,7 @@ export function build(kit, { document = globalThis.document, floor = groundHeigh
     [state, age] = ['rising', 0];
     kit.player.stopFlight?.();
     kit.player.noFly = true;
+    kit.player.lookTo?.(0); // to where the fingers are, and the clouds above them
   }
 
   const after = createAfter(kit);

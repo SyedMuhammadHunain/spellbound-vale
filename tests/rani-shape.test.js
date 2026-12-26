@@ -80,3 +80,11 @@ test('every spell that is seen on her runs without harm, and her hand goes where
   for (let i = 0; i < 60; i++) shape.update(0.1, { at, look: new THREE.Vector3(), hand_l: { at: to } });
   assert.ok(shape.jointAt('hand_l', new THREE.Vector3()).distanceTo(to) < 6, `${shape.jointAt('hand_l', new THREE.Vector3()).distanceTo(to)}`);
 });
+
+test('her arm grows to reach what she strikes, so that the hand lands where the warning was', () => {
+  const shape = make();
+  const target = new THREE.Vector3(0, 2, 23); // where her own arm would end thirty metres short
+  for (let i = 0; i < 80; i++) shape.update(0.1, { at, look: new THREE.Vector3(0, 2, 30), hand_l: { at: target, curl: 0.2, fast: 20 }, lean: new THREE.Vector3(0, 0, 34) });
+  const wrist = shape.jointAt('hand_l', new THREE.Vector3());
+  assert.ok(wrist.distanceTo(target) < 4, `${wrist.toArray().map(Math.round)}`);
+});
