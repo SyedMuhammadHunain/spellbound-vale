@@ -105,3 +105,16 @@ test('put somewhere else, as when the fight stands her up again, the feather let
   assert.equal(wind.update(DT, { feet }), null);
   assert.equal(wind.carries, null);
 });
+
+test('falling as the fight ends, as after the last blow, she is put back on the terrace unhurt', () => {
+  const wind = createWind();
+  wind.isOpen = true;
+  const feet = new THREE.Vector3(MIDDLE.x, FLOOR, MIDDLE.z + 20);
+  wind.update(DT, { feet, fighting: true });
+  wind.update(DT, { feet });
+  feet.set(MIDDLE.x, FLOOR - FELL - 1, MIDDLE.z + 26);
+  const done = carry(wind, feet);
+  assert.equal(done.hurts, 0);
+  assert.equal(templeFloor(feet.x, feet.z), FLOOR);
+  assert.ok(Math.abs(feet.y - FLOOR) < 0.1);
+});
