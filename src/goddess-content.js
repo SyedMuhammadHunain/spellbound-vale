@@ -53,7 +53,7 @@ function createKites(add) {
   const ground = groundHeight(WIND_COLUMN.x, WIND_COLUMN.z);
   const matrix = new THREE.Matrix4();
   let time = 0;
-  return (dt, isLifting) => {
+  const sway = (dt, isLifting) => {
     time += dt;
     kites.forEach(({ kite, string, home }, i) => {
       kite.position.set(home.x + Math.sin(time * 0.8 + i * 2) * 0.7, home.y + Math.sin(time * 1.3 + i) * 0.5, home.z);
@@ -71,6 +71,8 @@ function createKites(add) {
     }
     swirl.instanceMatrix.needsUpdate = true;
   };
+  sway.places = kites.map(({ kite }) => kite.position);
+  return sway;
 }
 
 // A golden bowl on a stem, with a small sun that shows when it is lit
@@ -95,6 +97,7 @@ export function build(kit) {
   const view = createTempleView(stage, temple);
   const wind = createWind();
   const kites = createKites(kit.add);
+  kit.town?.watch('kites', () => kites.places);
   const creatures = createSkyCreatures(kit); // they wake when she comes near, see sky-temple-creatures.js
 
   // The people, up and down
@@ -125,6 +128,7 @@ export function build(kit) {
   // The bell under the east garden, and the broken keeper in the west one
   const bell = mesh(new THREE.CylinderGeometry(0.35, 0.75, 1.1, 12, 1, true), new THREE.MeshLambertMaterial({ color: '#e0b450', side: THREE.DoubleSide }), -61, 97, -335);
   kit.add(bell);
+  kit.town?.watch('temple-bell', () => ({ angle: bell.rotation.z, at: bell.position }));
   kit.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 8, 5), solid('#7a5a3a'), -61, 101.5, -335));
   const marble = solid('#e6dcc8');
   kit.add(mesh(new THREE.CylinderGeometry(0.3, 0.55, 1.6, 8), marble, -129, FLOOR + 0.8, -339));

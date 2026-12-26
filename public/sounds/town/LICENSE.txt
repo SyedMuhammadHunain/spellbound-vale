@@ -1,0 +1,27 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+bell-1.ogg: "St Peters Church, Kinver - Distant Tolling Bell" by TicAshfield, CC0, https://freesound.org/people/TicAshfield/sounds/824588/
+bell-2.ogg: "St Peters Church, Kinver - Distant Tolling Bell" by TicAshfield, CC0, https://freesound.org/people/TicAshfield/sounds/824588/
+bell-3.ogg: "St Peters Church, Kinver - Distant Tolling Bell" by TicAshfield, CC0, https://freesound.org/people/TicAshfield/sounds/824588/
+deer-1.ogg: "Roe Deer calls Forest of Saou" by Sacha.Julien, CC0, https://freesound.org/people/Sacha.Julien/sounds/724578/
+deer-2.ogg: "Roe Deer calls Forest of Saou" by Sacha.Julien, CC0, https://freesound.org/people/Sacha.Julien/sounds/724578/
+deer-3.ogg: "Roe Deer calls Forest of Saou" by Sacha.Julien, CC0, https://freesound.org/people/Sacha.Julien/sounds/724578/
+door-open-1.ogg: "Door Open, Door Close Set" by qubodup, CC0, https://opengameart.org/content/door-open-door-close-set
+door-open-2.ogg: "Door Open, Door Close Set" by qubodup, CC0, https://opengameart.org/content/door-open-door-close-set
+door-open-3.ogg: "Door Open, Door Close Set" by qubodup, CC0, https://opengameart.org/content/door-open-door-close-set
+door-shut-1.ogg: "Door Open, Door Close Set" by qubodup, CC0, https://opengameart.org/content/door-open-door-close-set
+door-shut-2.ogg: "Door Open, Door Close Set" by qubodup, CC0, https://opengameart.org/content/door-open-door-close-set
+door-shut-3.ogg: "Door Open, Door Close Set" by qubodup, CC0, https://opengameart.org/content/door-open-door-close-set
+gate.ogg: "Gate door drawbridge wooden creaky opens closes hinge.wav" by WavJunction.com, CC0, https://freesound.org/people/WavJunction.com/sounds/456763/
+market.ogg: "turkish_bazaar.wav" by spidervis, CC0, https://freesound.org/people/spidervis/sounds/406128/
+mill-1.ogg: "Windmill 01.wav" by LiftPizzas, CC0, https://freesound.org/people/LiftPizzas/sounds/611149/
+mill-2.ogg: "Windmill 01.wav" by LiftPizzas, CC0, https://freesound.org/people/LiftPizzas/sounds/611149/
+mill-3.ogg: "Windmill 01.wav" by LiftPizzas, CC0, https://freesound.org/people/LiftPizzas/sounds/611149/
+parrot-1.ogg: "Parrots in tree" by OroborosNZ, CC0, https://freesound.org/people/OroborosNZ/sounds/141252/
+parrot-2.ogg: "Parrots in tree" by OroborosNZ, CC0, https://freesound.org/people/OroborosNZ/sounds/141252/
+parrot-3.ogg: "Parrots in tree" by OroborosNZ, CC0, https://freesound.org/people/OroborosNZ/sounds/141252/
+parrot-4.ogg: "Parrots in tree" by OroborosNZ, CC0, https://freesound.org/people/OroborosNZ/sounds/141252/
+parrot-5.ogg: "Parrots in tree" by OroborosNZ, CC0, https://freesound.org/people/OroborosNZ/sounds/141252/
+stone-door-1.ogg: "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)" by NahuelMartinez, CC0, https://freesound.org/people/NahuelMartinez/sounds/844329/
+stone-door-2.ogg: "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)" by NahuelMartinez, CC0, https://freesound.org/people/NahuelMartinez/sounds/844329/
+stone-door-3.ogg: "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)" by NahuelMartinez, CC0, https://freesound.org/people/NahuelMartinez/sounds/844329/
