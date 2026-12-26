@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { BEAST_KINDS } from '../src/beast-creatures.js';
@@ -49,14 +49,15 @@ test('no kind of foe is silent, and the big ones breathe and step', () => {
     assert.equal(Boolean(entry.loop), /-(warn|breath|crowd)$/.test(name), `${name} loop`);
     if (name.endsWith('-warn')) assert.equal(entry.rank, 'always', name);
   }
-  assert.deepEqual(Object.keys(creatures).filter((name) => !needed.includes(name)), [], 'a sound that nothing plays');
+  const more = /^creature-(.+-cry|goblin-chatter)$/;
+  assert.deepEqual(Object.keys(creatures).filter((name) => !needed.includes(name) && !more.test(name)), [], 'a sound that nothing plays');
 });
 
 test('each sound can be made, and what is no loop comes to an end', () => {
   const audio = fakeAudio();
   const sound = createSound({ context: audio.make, target: audio.window, page: audio.page });
   audio.click();
-  for (const name of Object.keys(creatures)) {
+  for (const name of Object.keys(creatures).filter((n) => creatures[n].recipe)) {
     const voice = SOUNDS[name].loop ? sound.loop(name) : sound.play(name);
     assert.ok(voice?.isOn, name);
     assert.ok(audio.context.nodes.every((n) => n.stoppedAt == null || Number.isFinite(n.stoppedAt)), name);
@@ -74,11 +75,13 @@ function ears() {
   audio.click();
   const played = [];
   const loops = [];
+  const loaded = [];
   return {
-    audio, played, loops,
+    audio, played, loops, loaded,
     open: (start) => loops.filter((one) => !one.isStopped && one.name.startsWith(start)),
     sound: {
       get now() { return sound.now; },
+      load(names) { loaded.push(...names); return sound.load(names); },
       play(name, options) { played.push(name); return sound.play(name, options); },
       loop(name, options) {
         const voice = sound.loop(name, options);
@@ -124,6 +127,8 @@ test('every kind calls when it wakes, warns with its sign and strikes; the warni
     }
     assert.ok(signs > 0, `${kind} never warned`);
     assert.equal(s.played.filter((n) => n === `creature-${kind}-blow`).length, 1, kind);
+    // the recorded voice of the blow goes with it
+    assert.equal(s.played.filter((n) => n === `creature-${kind}-cry`).length, SOUNDS[`creature-${kind}-cry`] ? 1 : 0, kind);
   }
 });
 
@@ -164,7 +169,14 @@ test('a crowd of goblins is one murmur and a few voices', () => {
   e.on();
   heard.update();
   assert.equal(e.open('creature-goblin-crowd').length, 1);
-  assert.ok(e.played.length <= 2, `${e.played}`);
+  assert.ok(e.played.filter((n) => n !== 'creature-goblin-chatter').length <= 2, `${e.played}`);
+  // they chatter, one voice now and then
+  for (let i = 0; i < 90; i++) {
+    e.on();
+    heard.update();
+  }
+  const chatter = e.played.filter((n) => n === 'creature-goblin-chatter').length;
+  assert.ok(chatter >= 3 && chatter <= 9, `${chatter}`);
   goblins[1].state = 'announcing';
   e.on();
   heard.update();
@@ -217,7 +229,8 @@ test('every attack of every boss has its own warning and blow, and each boss a b
     assert.equal(Boolean(entry.loop), /-(warn|breath)$/.test(name), `${name} loop`);
     if (name.endsWith('-warn')) assert.equal(entry.rank, 'always', name);
   }
-  assert.deepEqual(Object.keys(bosses).filter((name) => !needed.includes(name)), [], 'a sound that nothing plays');
+  const more = /^(boss-.+-cry|hazard-.+)$/;
+  assert.deepEqual(Object.keys(bosses).filter((name) => !needed.includes(name) && !more.test(name)), [], 'a sound that nothing plays');
 });
 
 test('the warnings of one boss are told apart, by their pitch or their beat', async () => {
@@ -278,6 +291,7 @@ test('a warning of a boss starts with its sign and lasts as long as it; then the
       s.step('announcing', 1);
       s.step('attacking', 0);
       assert.ok(s.played.includes(`boss-${def.id}-${name}-blow`), name);
+      assert.equal(s.played.includes(`boss-${def.id}-${name}-cry`), Boolean(SOUNDS[`boss-${def.id}-${name}-cry`]), name);
       s.step('attacking', attack.lasts * 0.9);
       assert.equal(s.open(warn).length, 1, `${warn} ends before its sign`);
       s.step('attacking', attack.lasts + 0.05);
@@ -304,4 +318,90 @@ test('two attacks at once warn twice; a stun ends both, and the fight\'s end all
   assert.ok(s.played.includes('boss-demon-rani-end'));
   s.gone();
   assert.deepEqual(s.open('boss-'), []);
+});
+
+// ---- The recordings and the hazards ----
+
+test('the living are heard in recordings, three or more of what repeats', () => {
+  const CODE = ['knight-call', 'mirror-moths-call', 'mirror-moths-hurt', 'mirror-moths-end', 'dust-whirler-call', 'dust-whirler-hurt', 'dust-whirler-end'];
+  for (const kind of ALL) {
+    for (const part of ['call', 'hurt', 'end']) {
+      if (CODE.includes(`${kind}-${part}`)) continue;
+      const { files } = SOUNDS[`creature-${kind}-${part}`];
+      assert.ok(files?.length >= 3 && files.every((f) => f.startsWith('creatures/')), `${kind} ${part}`);
+    }
+  }
+  for (const name of ['boss-raja-laugh', 'boss-goblin-king-laugh', 'boss-dragons-wing', 'boss-beast-people-hurt', 'boss-stone-giant-hurt']) {
+    assert.ok(SOUNDS[name].files?.length >= 3, name);
+  }
+  assert.ok(!SOUNDS['boss-demon-rani-laugh'], 'she does not laugh');
+});
+
+test('the recordings of each part are at most 3 MB', () => {
+  for (const part of ['creatures', 'bosses']) {
+    const folder = new URL(`../public/sounds/${part}/`, import.meta.url);
+    const size = readdirSync(folder).reduce((sum, name) => sum + statSync(new URL(name, folder)).size, 0);
+    assert.ok(size <= 3e6, `${part}: ${size}`);
+  }
+});
+
+test('the recordings are fetched before they are wanted', () => {
+  const s = scene('wolf');
+  s.step();
+  s.step();
+  for (const name of ['creature-wolf-hurt', 'creature-goblin-chatter']) assert.ok(s.loaded.includes(name), name);
+  assert.equal(s.loaded.filter((n) => n === 'creature-wolf-hurt').length, 1);
+});
+
+test('a boss that is there has its recordings fetched', async () => {
+  const gobbo = (await everyBoss()).find((one) => one.id === 'goblin-king');
+  const s = stand(gobbo);
+  s.step('waiting', 0);
+  s.step('waiting', 1);
+  assert.equal(s.loaded.filter((n) => n === 'boss-goblin-king-laugh').length, 1);
+});
+
+const HAZARDS = [
+  { statue: {} }, { kind: 'porridge' }, { kind: 'runner' }, { kind: 'sink' }, { kind: 'held' }, { kind: 'ball' }, { kind: 'mirror' },
+  { isImage: true }, { r: 5 }, // a ring that runs over the floor
+];
+const hazardsOf = (s) => s.open('hazard-');
+
+test('what a boss leaves behind is heard softly, each in its own way, and ends with it', async () => {
+  const rani = (await everyBoss()).find((one) => one.id === 'demon-rani');
+  const names = new Set();
+  for (const one of HAZARDS) {
+    const s = stand(rani);
+    const hazard = { ...one, at: new THREE.Vector3(0, 0, -5) };
+    s.b.hazards = [hazard];
+    s.step('roaming', 1);
+    s.step('roaming', 2);
+    assert.equal(hazardsOf(s).length, 1, JSON.stringify(one));
+    const [{ name, rank }] = hazardsOf(s);
+    names.add(name);
+    assert.equal(rank, 'small');
+    assert.ok(SOUNDS[name].loud <= 0.35 && SOUNDS[name].loop, name);
+    s.b.hazards = [];
+    s.step('roaming', 3);
+    assert.deepEqual(hazardsOf(s), [], name);
+  }
+  assert.equal(names.size, HAZARDS.length);
+});
+
+test('at most three hazards at once, the nearest, and none when the fight is over', async () => {
+  const rani = (await everyBoss()).find((one) => one.id === 'demon-rani');
+  const s = stand(rani);
+  s.b.hazards = [30, 20, 3, 4, 5].map((far) => ({ kind: 'runner', at: new THREE.Vector3(0, 0, -far) }));
+  s.step('roaming', 1);
+  assert.equal(hazardsOf(s).length, 3);
+  s.b.hazards = s.b.hazards.slice(0, 2);
+  s.step('roaming', 2);
+  assert.equal(hazardsOf(s).length, 2);
+  s.gone();
+  assert.deepEqual(hazardsOf(s), []);
+  // a timer with no place is silent
+  const t = stand(rani);
+  t.b.hazards = [{ update() {} }];
+  t.step('roaming', 1);
+  assert.deepEqual(hazardsOf(t), []);
 });

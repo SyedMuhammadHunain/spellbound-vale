@@ -1,0 +1,164 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+cloud-ram-call-1.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-call-2.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-call-3.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-end-1.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-end-2.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-end-3.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-hurt-1.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-hurt-2.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+cloud-ram-hurt-3.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+ember-lizard-call-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-call-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-call-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-cry-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-cry-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-cry-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-end-1.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+ember-lizard-end-2.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+ember-lizard-end-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ember-lizard-hurt-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+ghost-call-1.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-call-2.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-call-3.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-end-1.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-end-2.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-end-3.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-hurt-1.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-hurt-2.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+ghost-hurt-3.ogg: "Ghost breath" by qubodup, CC0, https://opengameart.org/content/ghost-breath
+giant-call-1.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-call-2.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-call-3.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-cry-1.ogg: "Bear Growls" by AntumDeluge, CC0, https://opengameart.org/content/bear-growls
+giant-cry-2.ogg: "Bear Growls" by AntumDeluge, CC0, https://opengameart.org/content/bear-growls
+giant-cry-3.ogg: "Bear Growls" by AntumDeluge, CC0, https://opengameart.org/content/bear-growls
+giant-end-1.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-end-2.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-end-3.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-hurt-1.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-hurt-2.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+giant-hurt-3.ogg: "Big scary troll sounds" by Darsycho, CC0, https://opengameart.org/content/big-scary-troll-sounds
+goblin-barrel-call-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-call-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-call-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-cry-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+goblin-barrel-cry-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+goblin-barrel-cry-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+goblin-barrel-end-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-end-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-end-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-hurt-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-hurt-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-barrel-hurt-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-call-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-call-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-call-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-chatter-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-chatter-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-chatter-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-chatter-4.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-chatter-5.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-chatter-6.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-cry-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-cry-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-cry-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-end-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-end-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-end-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-hurt-1.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-hurt-2.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+goblin-hurt-3.ogg: "Goblins Sound Pack" by artisticdude, CC0, https://opengameart.org/content/goblins-sound-pack
+knight-cry-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-cry-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-cry-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-end-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-end-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-end-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-hurt-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-hurt-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+knight-hurt-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+rock-kite-call-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-call-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-call-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-end-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-end-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-end-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+rock-kite-hurt-3.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+sand-eel-call-1.ogg: "Snake Hiss" by xoiziox, CC0, https://freesound.org/people/xoiziox/sounds/553374/
+sand-eel-call-2.ogg: "Snake Hiss" by xoiziox, CC0, https://freesound.org/people/xoiziox/sounds/553374/
+sand-eel-call-3.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+sand-eel-end-1.ogg: "Snake Hiss" by xoiziox, CC0, https://freesound.org/people/xoiziox/sounds/553374/
+sand-eel-end-2.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/
+sand-eel-end-3.ogg: "Snake Hiss" by xoiziox, CC0, https://freesound.org/people/xoiziox/sounds/553374/
+sand-eel-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+sand-eel-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+sand-eel-hurt-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+scarab-swarm-call-1.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-call-2.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-call-3.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-cry-1.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-cry-2.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-cry-3.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-end-1.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-end-2.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-end-3.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-hurt-1.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-hurt-2.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+scarab-swarm-hurt-3.ogg: "Insect Sounds" by fvcalderan, CC0, https://opengameart.org/content/insect-sounds
+stone-giant-crawler-call-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-call-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-call-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-end-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-end-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-end-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-hurt-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-hurt-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-giant-crawler-hurt-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-call-1.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+stone-guardian-call-2.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+stone-guardian-call-3.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+stone-guardian-cry-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-cry-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-cry-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-end-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-end-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-end-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-hurt-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-hurt-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-guardian-hurt-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-ram-call-1.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-call-2.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-call-3.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-end-1.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-end-2.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-end-3.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-hurt-1.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-hurt-2.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+stone-ram-hurt-3.ogg: "Single Goat Bleating 2x" by Kinoton, CC0, https://freesound.org/people/Kinoton/sounds/581240/
+wolf-call-1.ogg: "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav" by betchkal, CC0, https://freesound.org/people/betchkal/sounds/500646/
+wolf-call-2.ogg: "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav" by betchkal, CC0, https://freesound.org/people/betchkal/sounds/500646/
+wolf-call-3.ogg: "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav" by betchkal, CC0, https://freesound.org/people/betchkal/sounds/500646/
+wolf-cry-1.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+wolf-cry-2.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+wolf-cry-3.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+wolf-end-1.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+wolf-end-2.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+wolf-end-3.ogg: "Wolf Monster Sound" by CaveboyTup, CC0, https://opengameart.org/content/wolf-monster-sound
+wolf-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wolf-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wolf-hurt-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wrapped-guard-call-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wrapped-guard-call-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wrapped-guard-call-3.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wrapped-guard-end-1.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+wrapped-guard-end-2.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+wrapped-guard-end-3.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
+wrapped-guard-hurt-1.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wrapped-guard-hurt-2.ogg: "80 CC0 creature SFX" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creature-sfx
+wrapped-guard-hurt-3.ogg: "80 CC0 creture SFX #2" by rubberduck, CC0, https://opengameart.org/content/80-cc0-creture-sfx-2
