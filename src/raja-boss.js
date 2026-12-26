@@ -12,7 +12,7 @@ import { CASTLE, groundHeight } from './ground.js';
 import { BLACK_FIRE, COLD, createRajaMagic, createSeat, GOLD, WARNING } from './raja-magic.js';
 import { DOOR_HALF } from './castle.js';
 import { EAVES } from './castle-shapes.js';
-import { createEntrance, createLastBlow, END, PURPLE_STOP } from './raja-scenes.js';
+import { createEntrance, createLastBlow, END, ENTRANCE, PURPLE_STOP } from './raja-scenes.js';
 import { createRajaShape, loadRaja } from './raja-shape.js';
 import { aheadOf, ARROWS, BURSTS_AT, createRaja as createRules, LINES, STAR, SUN } from './raja.js';
 import { RAJA } from './words.js';
@@ -763,6 +763,15 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
     get sink() { return sink; },
     get isBeaten() { return saved().beaten; },
     get fight() { return now; }, // for scripts: rules, shape
+    // What the music needs to know, see music.js. quiet: seconds of silence in the entrance, until his first line
+    get heard() {
+      if (!now) return null;
+      const { rules, entrance, end } = now;
+      return {
+        id: 'raja', form: rules.form, forms: 2, life: rules.life / rules.full, isChanging: rules.state === 'changing',
+        entrance: entrance.isDone ? null : { age: entrance.age, quiet: saved().lost > 0 ? 1 : ENTRANCE.lines[0] }, end: end?.age ?? null,
+      };
+    },
     get losses() { return saved().lost; },
     bar,
   }));
