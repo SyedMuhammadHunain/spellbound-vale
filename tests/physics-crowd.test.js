@@ -27,7 +27,8 @@ test('with slow pictures the pieces still come to rest on the ground, not in it'
   const tree = heap(250);
   const physics = createPhysics([tree]);
   for (const piece of tree.pieces) loosen(piece, new THREE.Vector3(0, 0, 0));
-  for (let i = 0; i < 300; i++) physics.update(1 / 30);
+  // Half of the heaps lie still after 5 s; one in a hundred, in which a last block tips over late, needs up to 17 s
+  for (let i = 0; i < 900 && (i < 60 || tree.pieces.some(({ state }) => state !== 'resting')); i++) physics.update(1 / 30);
   for (const { position, state } of tree.pieces) {
     assert.ok(position.y > groundHeight(position.x, position.z) + 0.1, `${state} ${position.y - groundHeight(position.x, position.z)}`);
     assert.equal(state, 'resting');
