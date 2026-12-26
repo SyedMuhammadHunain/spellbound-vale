@@ -267,6 +267,7 @@ export function createSpells({ camera, aimStart, world, effects, hand, onBlast =
   function castHeal() {
     const { point, structure } = aim();
     const hasHelped = hitFoes(structures, point, 2.5, 'heal') > 0 || onHeal(point);
+    onReach(point.clone(), 4, 'heal'); // a region hears it: a young dragon is calmed, see dragon-story.js
     world.regrowPlants(point, 9);
     ice.heal(point, 9);
     effects.healMarks(point, 9);

@@ -171,3 +171,27 @@ test('a player with human limits wins in two to four minutes', { skip: !kit }, (
   const runs = [3, 11, 29, 57, 101].map((seed) => bot(seed, 0.6));
   for (const r of runs) assert.ok(r.won && r.t > 115 && r.t < 245, JSON.stringify(runs));
 });
+
+test('circling on the broom alone does not save her: a passive player falls, in the air and on the top', { skip: !kit }, async () => {
+  const { circleWish } = await import('../src/sky-fight.js');
+  for (const form of [1, 2]) {
+    const m = meet({ random: (() => { let s = 3; return () => (s = (s * 16807) % 2147483647) / 2147483647; })() });
+    if (form === 2) {
+      m.b.hit(V(), 'ball', 100, 'body');
+      m.run(CHANGE.long + 1);
+      m.fight.begin(m.her.feet);
+    }
+    m.her.feet.set(0, 0, 13);
+    const wish = V();
+    let fell = null;
+    for (let t = 0; t < 150 && fell === null; t += DT) {
+      m.fight.update(DT);
+      circleWish(m.her.feet, m.b.at, wish, form === 2 ? 2.5 : -Infinity, form === 2 ? 11 : 25);
+      m.her.velocity.copy(wish).multiplyScalar(14);
+      m.her.feet.addScaledVector(m.her.velocity, DT);
+      m.b.update(DT, m.her);
+      if (!m.fight.isOn) fell = t;
+    }
+    assert.ok(fell > 20 && fell < 120, `form ${form}: ${fell}`);
+  }
+});
