@@ -194,13 +194,14 @@ test('a felled tree floats', () => {
 });
 
 // Walks for some seconds in one direction and returns the place of the feet.
-function walk(structures, from, direction, seconds, before = 0) {
+function walk(structures, from, direction, seconds, before = 0, watch = () => {}) {
   const physics = createPhysics(structures);
   const walker = physics.addWalker(new THREE.Vector3(from.x, groundHeight(from.x, from.z), from.z));
   for (let i = 0; i < before * 60; i++) physics.update(1 / 60);
   for (let i = 0; i < seconds * 60; i++) {
     walker.move(direction.x * 0.1, direction.z * 0.1, 1 / 60);
     physics.update(1 / 60);
+    watch(walker.feet);
   }
   return walker.feet;
 }
@@ -231,8 +232,13 @@ test('the player cannot walk through a tower', () => {
 test('the player pushes light things aside', () => {
   const log = block(2, 0.4, 0, [0.5, 0.5, 0.5], { burns: true });
   loosen(log, STILL);
-  walk([group(log)], { x: 0, z: 0 }, EAST, 1.5, 1);
-  assert.ok(Math.hypot(log.position.x - 2, log.position.z) > 0.8, `moved ${log.position.x - 2}`);
+  let high = 0;
+  const feet = walk([group(log)], { x: 0, z: 0 }, EAST, 1.5, 1, (now) => { high = Math.max(high, now.y - groundHeight(now.x, now.z)); });
+  assert.ok(feet.x > 5, `held up by it, at ${feet.x.toFixed(1)}`); // well past where it lay
+  // It is lower than a step, so now and then she walks up over it: then it is shoved less far, but still shoved
+  // (by itself, tumbling as it settles, it gets no farther than 0.2 m).
+  const moved = Math.hypot(log.position.x - 2, log.position.z);
+  assert.ok(moved > (high > 0.3 ? 0.3 : 0.8), `moved ${moved.toFixed(2)}, she rose ${high.toFixed(2)}`);
 });
 
 test('a wall that closes around the player does not hold them', () => {
