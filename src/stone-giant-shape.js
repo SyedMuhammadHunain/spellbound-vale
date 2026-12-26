@@ -49,6 +49,27 @@ const FINGERS = [-1.6, -0.55, 0.55, 1.6].flatMap((x) => [{ at: [x, -2.5, -0.3], 
 
 // Things that stay level on him: the garden on his back with its hut, and the trees. on: the part, at: in its frame
 export const PLATEAU = { on: 'chest', at: [3.4, 3.8, 9.4], wide: 10, deep: 9 };
+// The goat path up the sleeping hill, in his frame. The last step is the garden.
+export const PATH = [[21, 0, 23], [20, 6, 9], [16.5, 12, -3]];
+const [FLAT, PAST, WIDE, NARROW] = [2.5, 1.5, 4, 2.5]; // metres: the level landing at each bend, and half widths
+// The path as strips { a, b, half }, from its foot to `garden`. At each bend it is level and wide for a few metres and
+// reaches past the bend, so that she can cut a corner or walk too far.
+export function goatWay(garden) {
+  const points = [...PATH.map((p) => v(...p)), garden];
+  const along = (from, to, far) => to.clone().sub(from).setY(0).setLength(far).add(from);
+  const strips = [];
+  let start = points[0];
+  for (let i = 1; i + 1 < points.length; i++) {
+    const bend = points[i];
+    const [into, out] = [along(bend, points[i - 1], FLAT), along(bend, points[i + 1], FLAT)];
+    strips.push({ a: start, b: into, half: NARROW },
+      { a: into, b: along(bend, points[i - 1], -PAST), half: WIDE },
+      { a: along(bend, points[i + 1], -PAST), b: out, half: WIDE });
+    start = out;
+  }
+  strips.push({ a: start, b: garden, half: NARROW });
+  return strips;
+}
 const HUT = [3.3, 3.2]; // on the garden: to its right and back
 export const TREES = [
   { on: 'chest', at: [-7.6, 6.6, 2.4], high: 6.5 }, { on: 'chest', at: [-7.4, 2.4, 7.4], high: 5 }, { on: 'chest', at: [10.2, 5.4, -0.6], high: 5 },
@@ -397,6 +418,20 @@ export function createStoneGiantShape(scene, materials) {
     lists.c.setColorAt(trunkPlace(i), shown.set(log.color));
     lists.c.geometry.attributes.matter.array[trunkPlace(i)] = matterNumber('bark', v(i, 0, 0));
   });
+  // The goat path: flat pale stones, so that she sees from its foot where to walk
+  const stepGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const stepPlaces = goatWay(v(...PLATEAU.at).applyMatrix4(lying.parts[PLATEAU.on].matrix)).flatMap(({ a, b }, i) => {
+    const way = b.clone().sub(a);
+    const count = Math.ceil(Math.hypot(way.x, way.z) / 1.3);
+    const yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(way.x, way.z));
+    return Array.from({ length: count }, (_, k) => matrixOf(a.clone().lerp(b, k / count).add(v(0, -0.15, 0)), v(2.6 + luck(i, k), 0.4, 0.95), yaw));
+  });
+  const stepMesh = instanced(stepGeometry, createPaint({ color: '#ffffff' }), stepPlaces.length, { shadows: false });
+  stepMesh.matrixAutoUpdate = false;
+  stepPlaces.forEach((place, i) => {
+    stepMesh.setMatrixAt(i, place);
+    stepMesh.setColorAt(i, new THREE.Color(i % 2 ? '#e3d3a4' : '#cdb982'));
+  });
   const hutMaterial = createPaint({ vertexColors: true });
   const hut = new THREE.Mesh(hutGeometry(), hutMaterial);
   hut.castShadow = hut.receiveShadow = true;
@@ -626,6 +661,9 @@ export function createStoneGiantShape(scene, materials) {
       hut.matrix.multiplyMatrices(mounts.get(PLATEAU), hutLocal);
       hut.matrixWorldNeedsUpdate = true;
       drawBirds(dt, look.birds ?? false);
+      stepMesh.visible = look.path ?? false;
+      stepMesh.matrix.copy(root);
+      stepMesh.matrixWorldNeedsUpdate = true;
     },
     // A stone breaks off him.
     breakOff(piece, velocity) {

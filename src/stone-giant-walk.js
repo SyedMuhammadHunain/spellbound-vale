@@ -2,7 +2,7 @@
 // A deck is a flat strip that one can stand on: { id, a, b, half }: the two ends of its middle line, and half its width.
 // Where she stands is kept as a share along it and metres across it, so she goes wherever the deck goes.
 import * as THREE from 'three';
-import { PLATEAU } from './stone-giant-shape.js';
+import { goatWay, PATH, PLATEAU } from './stone-giant-shape.js';
 
 export const SLIDES_FROM = 40; // degrees; steeper than this she slides down,
 export const HOLDS_NOBODY = 65; // and steeper than this it is no floor
@@ -29,9 +29,7 @@ const LEVELS = {
   head: { on: 'head', at: [0, 5, 0.6], wide: 5, deep: 5 },
 };
 const BRIDGES = [['plateau', 'shoulderR', 2.2], ['plateau', 'shoulderL', 2.2], ['shoulderL', 'shoulderR', 2]];
-// The goat path up the sleeping hill, in his frame. The last step is the garden.
-export const PATH = [[21, 0, 23], [20, 6, 9], [16.5, 12, -3]];
-export const PATH_HALF = 2;
+export { PATH };
 
 const deck = (into, id) => {
   let found = into.byId.get(id);
@@ -117,13 +115,12 @@ export function decksOf({ pose, root, facing, isAsleep = false, gone = new Set()
   world(back.b.set(0, 4, 8).applyMatrix4(parts.chest.matrix));
   back.half = 4;
   if (isAsleep) {
-    const points = [...PATH.map((p) => world(v(...p))), middles.plateau];
-    for (let i = 0; i + 1 < points.length; i++) {
+    goatWay(v(...PLATEAU.at).applyMatrix4(parts[PLATEAU.on].matrix)).forEach(({ a, b, half }, i) => {
       const one = deck(into, `path${i}`);
-      one.a.copy(points[i]);
-      one.b.copy(points[i + 1]);
-      one.half = PATH_HALF;
-    }
+      world(one.a.copy(a));
+      world(one.b.copy(b));
+      one.half = half;
+    });
   }
   into.list.length = 0;
   for (const one of into.byId.values()) if (one.isOn && slopeOf(one) <= HOLDS_NOBODY) into.list.push(one);

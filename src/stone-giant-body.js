@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { groundHeight } from './ground.js';
 import { createStoneGiantShape } from './stone-giant-shape.js';
 import { PARTS, PLATES, POSES, risePose, solve } from './stone-giant-pose.js';
-import { createRider, decksOf, freeWay, pushOut, shapesOf } from './stone-giant-walk.js';
+import { createRider, decksOf, freeWay, placeOn, pushOut, shapesOf } from './stone-giant-walk.js';
 import { KNEELS, joint, PLACE, plateAt, pointOn, ready, splinter } from './stone-giant-boss.js';
 
 const RISES = { long: 7, again: 2.5 }; // as BOSS.entrance
@@ -248,7 +248,7 @@ export function createStoneGiantBody(kit) {
     asleep.pose.hips[1] = POSES.sleep.hips[1] + Math.sin(asleep.time * 0.9) * (sunk ? 0.08 : 0.3);
     place(dt, asleep.pose, spot.copy(home).setY(home.y - sunk), 0, { isAsleep: true });
     eyes = 0;
-    shape.draw(dt, { eyes: 0, wake: sunk ? 0 : 0.12, anger: 0, heart: 0, plates: {}, shiver: 0, birds: false, see: onBack ? see : null });
+    shape.draw(dt, { eyes: 0, wake: sunk ? 0 : 0.12, anger: 0, heart: 0, plates: {}, shiver: 0, birds: false, path: !sunk, see: onBack ? see : null });
     shape.drawPebbles(dt);
   }
 
@@ -280,6 +280,7 @@ export function createStoneGiantBody(kit) {
         jointAt: (name, out) => out.copy(home).setY(home.y + 26),
         breakOff() {},
         update(dt, b) {
+          if (!fight) return; // the fight ended a moment ago, in the rules' own update
           fight.b = b;
           update(dt, b);
         },
@@ -307,6 +308,11 @@ export function createStoneGiantBody(kit) {
     sleep,
     set night(value) { night = value; },
     decks: () => decks.list,
+    // The middle of the garden with the hut, where she is to go. null before it was ever placed.
+    get garden() {
+      const plateau = decks.list.find((deck) => deck.id === 'plateau');
+      return plateau ? placeOn(plateau, 0.5, 0) : null;
+    },
     get isFighting() { return fight !== null; },
     dispose() {
       endFight();
