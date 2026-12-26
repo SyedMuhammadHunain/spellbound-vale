@@ -38,7 +38,7 @@ export function createGifts({ store, kit }) {
     win(id) {
       const gift = gifts.get(id);
       if (!gift) return false;
-      store.unlock(keptAs(id));
+      if (store.unlock(keptAs(id))) kit.sound?.play('story-gift', { delay: 1 }); // after the end of the quest
       run(gift);
       return true;
     },

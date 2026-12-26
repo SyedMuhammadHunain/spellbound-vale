@@ -221,6 +221,7 @@ const hasSpell = (id) => !SPELLS[id].isReward || rewards.has(id);
 function unlock(name) {
   if (!rewards.unlock(name)) return;
   menu.add(name);
+  sound.play('story-spell');
   book.write('spells', { has: hasSpell });
   hint.say(REWARD, 6);
 }
@@ -278,8 +279,7 @@ let mouseDown = false;
 let spaceDown = false;
 
 const isLocked = () => document.pointerLockElement === canvas;
-const book = createBook($('#start'), { settings });
-createSoundMenu({ sound, settings });
+const book = createBook($('#start'), { settings, play: (name) => sound.play(name) });
 // The mouse, the book, and the time of the game, see pause.js
 const pause = createPause({
   clock: realTime,
@@ -303,7 +303,7 @@ const pause = createPause({
 const menu = createMenu($('#menu'), (spell) => {
   caster.select(spell);
   if (pause.isPlaying) pause.takeMouse();
-}, hasSpell);
+}, hasSpell, () => soundMenu.spell());
 book.write('spells', { has: hasSpell });
 
 let bossGame = null; // made with the regions, below
@@ -316,6 +316,8 @@ const story = createStory({ scene, store: localStorageOrNone(), world, people, p
     if (Math.hypot(player.feet.x - CASTLE.x, player.feet.z - CASTLE.z) < CASTLE.r) player.feet.set(LANDING.x, groundHeight(LANDING.x, LANDING.z), LANDING.z);
   } });
 
+// Sliders, M, and the sounds of buttons and story
+const soundMenu = createSoundMenu({ sound, settings, quests: story.quests });
 const hint = createHint();
 const dizzyStars = taken(() => createDizzyStars(scene));
 const combat = taken(() => createCombat({

@@ -38,3 +38,13 @@ test('the book has a page part for gifts, only when there is one', () => {
   assert.match(questPages({ quests: [], gifts: [{ name: 'Test gift', about: 'It counts.' }] }).join(''), /Gifts.*Test gift.*It counts/s);
 });
 
+
+test('a gift that is won is heard, once', async () => {
+  const played = [];
+  const gifts = createGifts({ store: createRewards(store()), kit: { given: [], sound: { play: (name) => played.push(name) } } });
+  gifts.win('no-such-gift');
+  gifts.win('test-gift');
+  gifts.win('test-gift');
+  await settle();
+  assert.deepEqual(played, ['story-gift']);
+});
