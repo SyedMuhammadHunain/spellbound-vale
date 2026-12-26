@@ -16,6 +16,7 @@ export const FLOOR_DISCS = [
 export default {
   id: 'goddess', x: -95, z: -352, r: 62,
   content: () => import('./goddess-content.js'),
+  always: () => import('./goddess-afar.js'), // the glint over the lake, and her small sun at night
   floor: FLOOR_DISCS,
   gifts: [{ id: 'wings-of-dawn', name: 'Wings of Dawn', about: 'Press Q again while you leap, and small wings of light carry you a second time.', always: () => import('./wings-of-dawn.js') }],
   quest: {
