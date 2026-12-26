@@ -22,33 +22,33 @@ const recorded = (name, loud) => ({ group: 'sounds', files: [1, 2, 3, 4].map((i)
 
 export default {
   'step-grass': step((make) => {
-    noise(make, soft('noise', 0.2, 0.12, { attack: 0.018, filter: band([2600, 1400], 0.8) }));
-    noise(make, soft('noise', 0.35, 0.07, { filter: low(320) }));
-    grains(make, { count: 4, over: 0.07, freq: 3600, gain: 0.1 });
-  }, 0.5),
+    noise(make, soft('noise', 0.6, 0.12, { attack: 0.018, filter: band([2600, 1400], 0.8) }));
+    noise(make, soft('noise', 0.9, 0.07, { filter: low(320) }));
+    grains(make, { count: 4, over: 0.07, freq: 3600, gain: 0.3 });
+  }, 1),
   'step-path': recorded('gravel', 0.45),
   'step-stone': recorded('stone', 0.45),
   'step-wood': step([ // a small knock that rings a moment
     soft('sine', 0.3, 0.13, { freq: [215, 185], attack: 0.003 }),
     soft('sine', 0.1, 0.08, { freq: [520, 470], attack: 0.002 }),
     soft('noise', 0.5, 0.06, { attack: 0.002, filter: band(650, 5) }),
-  ], 0.55),
+  ], 0.85),
   'step-sand': recorded('sand', 0.45),
   'step-snow': recorded('snow', 0.5),
   'step-mud': recorded('mud', 0.5),
   'step-water': recorded('water', 0.8),
   'step-deep': step((make) => { // a slow push through the water
     noise(make, soft('noise', 0.35, 0.42, { attack: 0.11, filter: low([350, 1300]) }));
-    grains(make, { count: 5, over: 0.3, freq: 1400, gain: 0.08, q: 6 });
-  }, 0.5),
+    grains(make, { count: 5, over: 0.3, freq: 1400, gain: 0.14, q: 6 });
+  }, 0.9),
   'step-leaves': step((make) => {
-    noise(make, soft('noise', 0.25, 0.07, { filter: low(350) }));
-    noise(make, soft('noise', 0.08, 0.14, { attack: 0.02, filter: high(2500) }));
-    grains(make, { count: 12, over: 0.14, freq: 4200, gain: 0.17, q: 2 });
-  }, 0.5),
-  'step-wet': step([soft('noise', 0.2, 0.09, { attack: 0.008, filter: band([3500, 6000], 0.9) })], 0.35),
+    noise(make, soft('noise', 0.7, 0.07, { filter: low(350) }));
+    noise(make, soft('noise', 0.22, 0.14, { attack: 0.02, filter: high(2500) }));
+    grains(make, { count: 12, over: 0.14, freq: 4200, gain: 0.45, q: 2 });
+  }, 1),
+  'step-wet': step([soft('noise', 0.2, 0.09, { attack: 0.008, filter: band([3500, 6000], 0.9) })], 0.65),
 
-  leap: { group: 'sounds', loud: 0.45, variants: 3, most: 2, recipe: [soft('noise', 0.3, 0.34, { attack: 0.09, release: 0.22, filter: band([350, 1500], 1.3) })] },
+  leap: { group: 'sounds', loud: 0.9, variants: 3, most: 2, recipe: [soft('noise', 0.3, 0.34, { attack: 0.09, release: 0.22, filter: band([350, 1500], 1.3) })] },
   land: {
     group: 'sounds', loud: 0.7, variants: 3, most: 2,
     recipe: [soft('sine', 0.3, 0.14, { freq: [120, 55] }), soft('noise', 0.4, 0.16, { filter: low([900, 200]) })],
