@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { createBossBar } from './boss-bar.js';
 import { HALL } from './dark-places.js';
-import { collapse, createPiece, freeze, loosen, vanish } from './debris.js';
+import { collapse, createPiece, freeze, keepWorn, loosen, vanish } from './debris.js';
 import { CASTLE, groundHeight } from './ground.js';
 import { BLACK_FIRE, COLD, createRajaMagic, createSeat, GOLD, WARNING } from './raja-magic.js';
 import { DOOR_HALF } from './castle.js';
@@ -574,6 +574,7 @@ export function createRaja({ scene, world, effects, fight, scenes, combat = null
     if (pose.isSeated && self.hall) at.lerpVectors(THRONE, rules.at, pose.clip === 'rise' ? THREE.MathUtils.smoothstep(pose.share, 0.2, 1) : 0);
     else if (pose.isSeated && pose.clip === 'sit') at.addScaledVector(aheadOf(rules.facing, to), SEATED - 0.8);
     const storm = world.wind.storm.w > 0.1 && rules.state === 'roaming' ? 0.2 : 0;
+    keepWorn(shape.parts);
     shape.update(dt, {
       at, facing: rules.facing, floor: rules.at.y, clip: pose.clip,
       time: pose.share === undefined ? self.clipTime : pose.share * long * 0.999,

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createBosses } from '../src/boss-world.js';
 import { createCombat } from '../src/combat.js';
 import { createFlight, HIGHEST } from '../src/flight.js';
+import { crack } from '../src/debris.js';
 import { groundHeight } from '../src/ground.js';
 import { magicWorld } from './magic-world.js';
 import { FIGHT } from '../src/words.js';
@@ -284,4 +285,22 @@ test('a small fight with a foe of its own gives up too; a great one does not, an
   assert.ok(m.combat.meet({ place, foe: foe({ givesUp: true }) })); // as the goblins of the town
   assert.ok(m.bosses.start('test'));
   assert.equal(left, 1);
+});
+
+test('ice that shatters takes nothing off him: spells still find him', () => {
+  const m = arrive();
+  m.bosses.add(testBoss({ answers: answers({ ice: { freezes: 3 } }) }));
+  m.bosses.start('test');
+  m.run(7);
+  const { foe } = m.structures[0];
+  const [part] = m.bosses.shape.parts;
+  for (let i = 0; i < 3; i++) {
+    foe.freeze(foe.middle);
+    m.run(0.2);
+    crack(m.structures[0], foe.middle);
+    m.run(1);
+    assert.equal(part.piece.state, 'solid');
+    assert.ok(part.isWorn);
+    assert.ok(part.piece.scale.x > 0.9);
+  }
 });

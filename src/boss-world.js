@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { createBoss, createEntrance, createLastBlow } from './boss.js';
 import { createBossBar } from './boss-bar.js';
 import { createBossMarks, GOLD } from './boss-marks.js';
-import { createPiece, freeze } from './debris.js';
+import { createPiece, freeze, keepWorn } from './debris.js';
 import { groundHeight } from './ground.js';
 import { sweepHall } from './raja-boss.js';
 import { PURPLE_STOP } from './raja-scenes.js';
@@ -395,6 +395,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
       sweepHall(world.structures, self.swept);
     }
     self.hurtFor -= dt;
+    keepWorn(shape.parts);
     shape.update(dt, rules, her);
     for (const { body, structure } of self.bodies) body.middle(structure.center);
     if (self.burnsFor > 0) {

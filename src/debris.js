@@ -308,6 +308,17 @@ export function vanish(piece) {
   piece.scale.setScalar(0.001);
 }
 
+// A boss keeps what he wears until his own rules take it: shattered ice and the purple ball take nothing from him.
+// Without this, one ice spell too many would leave nothing of him that a spell can reach.
+export function keepWorn(parts = []) {
+  for (const { isWorn, piece } of parts) {
+    if (!isWorn || piece.state === 'solid') continue;
+    Object.assign(piece, { state: 'solid', burning: 0, frozen: 0, frost: 0, thawed: null, crackIn: null, changed: true });
+    piece.color.copy(piece.home.color);
+    piece.scale.copy(piece.home.scale);
+  }
+}
+
 // Returns whether it has just burst.
 function updateIce(piece, dt) {
   if (piece.crackIn !== null && (piece.crackIn -= dt) <= 0) return true;

@@ -7,8 +7,8 @@ export const answers = (more = {}) => Object.fromEntries(SPELL_NAMES.map((spell)
 
 function shape() {
   const piece = (y) => Object.assign(createPiece({ shape: 'glow-ball', position: new THREE.Vector3(0, y, 0), scale: new THREE.Vector3(1, 1, 1), color: '#ffffff', matter: 'plain', moves: true, lives: { part: 'creature' } }), { radius: 1.2, worn: true });
-  const pieces = [piece(1), piece(2.5)];
-  const parts = [{ group: 'crown', piece: piece(3.5), isWorn: true }];
+  const pieces = [piece(1), piece(2.5), piece(3.5)];
+  const parts = [{ group: 'crown', piece: pieces[2], isWorn: true }];
   const made = {
     pieces, parts, isVisible: true, isDisposed: false, ending: null,
     breakOff(group) { for (const part of parts) if (part.group === group) part.isWorn = false; },
