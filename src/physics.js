@@ -308,14 +308,18 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
     parts.delete(part);
   }
 
+  const isApart = (part) => part.pieces.some((p) => p.state !== 'joined' || p.part !== part);
+
   function prepare(dt) {
-    for (const part of parts) {
-      if (part.pieces.some((p) => p.state !== 'joined' || p.part !== part)) breakPart(part);
-    }
+    for (const part of parts) if (isApart(part)) breakPart(part);
     for (const structure of structures) {
       for (const piece of structure.pieces) {
         if (piece.delay > 0) piece.delay -= dt;
-        if (piece.state === 'joined' && !piece.part.rigid) addPart(piece.part);
+        if (piece.state === 'joined' && !piece.part.rigid) {
+          const { part } = piece;
+          addPart(part);
+          if (isApart(part)) breakPart(part); // struck again in the same moment in which it was cut
+        }
         const kind = wantedBody(piece);
         if (piece.body?.kind !== kind) {
           removeBody(piece);

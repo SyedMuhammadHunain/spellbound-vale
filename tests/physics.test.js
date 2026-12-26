@@ -289,3 +289,17 @@ test('a structure can be forgotten while a part of it still flies', () => {
   for (let i = 0; i < 10; i++) physics.update(1 / 60);
   assert.equal(pile.pieces[0].body, null);
 });
+
+test('a cut part that is struck again in the same moment falls apart, without an error', () => {
+  for (const hit of [0, 1, 2]) {
+    const pile = heap({ y: 2 }, { y: 3 }, { y: 4 });
+    const physics = createPhysics([pile]);
+    join(pile.pieces, { velocity: new THREE.Vector3(1, 0, 0) });
+    loosen(pile.pieces[hit], STILL); // the second blow, before the physics has seen the first
+    for (let t = 0; t < 3; t += 0.05) physics.update(0.05);
+    for (const p of pile.pieces) {
+      assert.notEqual(p.state, 'joined', `struck ${hit}`);
+      assert.ok(above(p) < 3 && above(p) > 0.2, `struck ${hit}: ${above(p)} above the land`);
+    }
+  }
+});
