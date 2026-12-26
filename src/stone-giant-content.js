@@ -109,7 +109,7 @@ export function build(kit) {
     placeOf(event) {
       if (event === 'stone-giant-chip') return chips.find((chip) => !isFound(event, chip.name)) ?? null;
       if (event === 'stone-giant-face') return faces.find((one) => !isFound(event, one.name)) ?? null;
-      return event === ID ? { x: body.home.x + 3, z: body.home.z + 9, y: body.home.y + 17 } : null;
+      return event === ID ? body.garden : null;
     },
     things,
     body,
