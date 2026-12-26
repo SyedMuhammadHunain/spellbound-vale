@@ -1,0 +1,8 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+odran-roar-1.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+odran-roar-2.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+odran-roar-3.ogg: "Lion lament" by roman_cgr, CC0, https://freesound.org/people/roman_cgr/sounds/223978/
+orrud-groan.ogg: "Heavy stone door opens 2" by PostProdDog, CC0, https://freesound.org/people/PostProdDog/sounds/578491/
+vorrak-breath.ogg: "MONSTER BREATH.wav" by mchekic, CC0, https://freesound.org/people/mchekic/sounds/321984/
+vorrak-roar.ogg: "Dino Hiss Dragon Roar" by 999999990, CC0, https://freesound.org/people/999999990/sounds/320345/

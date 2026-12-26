@@ -34,6 +34,7 @@ import { createVoices } from './voices.js';
 import { createTownSounds } from './town-sounds.js';
 import { createListener, createMusic } from './music.js';
 import { createNature, createSurroundings } from './nature.js';
+import { createCreatureSounds } from './creature-sounds.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -359,13 +360,14 @@ const combat = taken(() => createCombat({
   },
 }));
 
+const creatureSounds = createCreatureSounds({ sound, combat, player, bosses: () => bossGame?.bosses.current, raja: () => raja.fight?.rules });
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 // Away from the land, see realm.js
 const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => { spells.letGo(); spellSounds.stop(); } });
 // What a region's content and a gift get, see region-loader.js and rewards.js
 const kit = {
   sound, realm, world, effects, combat, fight: combat.fight, player, camera, view, spells, quests: story.quests, day, scenes, forget, unlock,
-  voices, say: (text, seconds) => { hint.say(text, seconds); voices.heard(text, seconds); }, clock: () => pause.now(), isCalm: () => view.isCalm,
+  voices, creatureSounds, say: (text, seconds) => { hint.say(text, seconds); voices.heard(text, seconds); }, clock: () => pause.now(), isCalm: () => view.isCalm,
   isTalking: () => story.talk.shown !== null, wand: () => magicHand.fingertip.position, girl: () => girl,
 };
 bossGame = createBossGame({ kit, scene, rewards, regions: () => regions, isPlaying: () => pause.isPlaying && !pause.isOpen });
@@ -938,6 +940,7 @@ renderer.setAnimationLoop(() => {
   else world.drawAloft(camera);
   regions.draw(camera);
   bossGame.update(dt * scenes.world, { feet: player.feet, velocity: player.velocity, isPlaying, night: day.look.stars, realDt: dt });
+  creatureSounds.update(); // after all that moves, before the picture: warnings begin with their signs
   if (isHome) {
     leavesView.draw();
     updateParrots(worldDt);
