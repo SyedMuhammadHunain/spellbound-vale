@@ -152,6 +152,7 @@ export function* build(kit) {
     // The King waits for his part of the story; before it his yard is only a yard.
     mayFight: () => Boolean(kit.quests.stateOf('goblin-king') !== 'hidden' && kit.quests.stepOf('goblin-king')?.beat),
   });
+  kit.voices?.watch('goblins', town.crowd.goblins); // heard when they run or cheer
   yield;
   const story = createGoblinStory({ kit, town, floorAt: groundHeight });
   return {
