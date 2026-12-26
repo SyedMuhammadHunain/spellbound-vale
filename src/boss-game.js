@@ -15,7 +15,7 @@ export function createBossGame({ kit, scene, rewards, regions, isPlaying = () =>
   let isComing = false;
   const bosses = createBosses({
     ...kit, scene, document, kept: (id) => quests.boss(id), keep: (id, record) => quests.keepBoss(id, record),
-    onReward: (reward) => gifts.win(reward.id),
+    onReward: (reward) => gifts.win(reward.id), speak: (id, text, seconds) => kit.voices?.speak(id, text, seconds),
   });
   Object.assign(kit, { bosses, scene });
   gifts = createGifts({ store: rewards, kit });
