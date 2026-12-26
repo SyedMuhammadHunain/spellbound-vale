@@ -30,6 +30,14 @@ const place = (isSwaying) => `
   ${isSwaying ? 'placed.xyz += swayAt(placed.xyz, (modelMatrix * instanceMatrix[3]).xyz);' : ''}
   vec4 mvPosition = viewMatrix * placed;`;
 
+// The villages draw many sleeping buildings together (a BatchedMesh): each has its matrix there.
+function batchable(shader) {
+  shader.vertexShader = shader.vertexShader.replace('#include <batching_vertex>', `#include <batching_vertex>
+    #ifdef USE_BATCHING
+      mat4 instanceMatrix = batchingMatrix;
+    #endif`);
+}
+
 // leaf: how far this corner is from the middle of its bunch, in x and y, and how the picture is turned
 const TURN_TO_VIEWER = `
   vec2 across = leaf.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -128,6 +136,7 @@ function createPane(windows) {
   const material = createPaint({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.windows = windows;
+    batchable(shader);
     weathered(shader);
     shader.vertexShader = `${ROOM_VERTEX}\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>\n${ROOM_PLACE}`);
     shader.fragmentShader = `uniform float windows;\n${ROOM_PAINT}\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
@@ -151,6 +160,7 @@ function createMaterial(create, { map, isLeaf, isTwoSided, isSwaying, wind }) {
   const material = create({ ...(map && { map, alphaTest: SEEN_FROM }), side: isTwoSided ? THREE.DoubleSide : THREE.FrontSide });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { time: wind.time, storm: wind.storm });
+    batchable(shader);
     if (material.isMeshToonMaterial && !map) painted(shader);
     if (material.isMeshToonMaterial) weathered(shader);
     shader.vertexShader = `${isSwaying ? SWAY : ''}\n${isLeaf ? 'attribute vec3 leaf; varying vec3 puff;' : ''}\n${shader.vertexShader}`
@@ -177,6 +187,7 @@ function createShroom() {
   const material = createPaint({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.her = { value: shroomLight };
+    batchable(shader);
     weathered(shader);
     shader.vertexShader = `uniform vec3 her; varying float near;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
       near = smoothstep(12.0, 4.0, distance((modelMatrix * instanceMatrix[3]).xz, her.xz));`);
