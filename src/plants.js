@@ -19,6 +19,8 @@ import { landHeights } from './surface.js';
 
 const AHEAD = 0.55; // of the reach
 const LOOK_AGAIN = 1; // metres
+const NO_GRASS = 0.06; // of the grass map: with this little, no blade has any size, see GRASS_SHARE
+const FAR_GRASS = { from: 20, to: 40, share: 0.4 }; // metres from the eyes; so many of the far blades are left out
 
 // Where each kind of flower is in its picture: middle and half of its size
 const BLOSSOMS = [[0.236, 0.776, 0.235], [0.77, 0.768, 0.225], [0.518, 0.488, 0.19], [0.217, 0.218, 0.22], [0.822, 0.206, 0.21]];
@@ -34,7 +36,7 @@ export const BLOSSOM_COLORS = ['#ffd9ae', '#b58ce6', '#f79aa5', '#f0503a', '#ffd
 export const plantGlow = { value: 0 }; // how much of it there is now, from 0 to 1
 const LUCKY = 'smoothstep(luck, luck + 0.12, growth.x)';
 const BLADES = 'min(1.0, size * 4.0)';
-const GRASS_SHARE = 'smoothstep(0.06, 0.3, ground.a) * (0.4 + 0.6 * ground.a)';
+const GRASS_SHARE = `smoothstep(${NO_GRASS}, 0.3, ground.a) * (0.4 + 0.6 * ground.a)`;
 const GRASS_PAINT = `
   painted = vec4(ground.rgb * mix(0.84, 1.1, position.y) + vec3(0.05, 0.06, 0.0) * position.y * (0.35 + gust * 1.5), 0.0);
   painted.rgb = mix(painted.rgb, ground.rgb, smoothstep(0.45, 0.95, away)) * (1.0 - 0.22 * down); // pressed blades are darker`;
@@ -47,7 +49,7 @@ const ownFlower = (plant, height, geometry, petal, glow) => ({
 });
 export const FIELDS = [
   { reach: 15, count: 7000, height: 0.42, geometry: () => tuftGeometry({ blades: 5, width: 0.044 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
-  { reach: 46, count: 20000, height: 0.42, geometry: () => tuftGeometry({ blades: 4, width: 0.074 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT },
+  { reach: 46, count: 20000, height: 0.42, geometry: () => tuftGeometry({ blades: 4, width: 0.074 }), wide: BLADES, share: GRASS_SHARE, paint: GRASS_PAINT, thin: FAR_GRASS },
   {
     reach: 42, count: 6200, height: 0.74, geometry: flowerGeometry, picture: 'flowers', plant: 'flowers',
     share: `${LUCKY} * step(0.6, scar.r)`,
@@ -177,19 +179,36 @@ export function findPlant(spots, middle, reach, place, near, growsAt) {
   return null;
 }
 
-// Copies the plants that grow where they stand now into kept, and says how many they are.
+// The field is round and the corners of its square have no size, so they need not be drawn at all.
+// With thin, plants far from the eyes are left out too, more of them the further they are.
+export function isLeftOut(x, z, size, middle, reach, eyes, thin) {
+  if (Math.hypot(x - middle.x, z - middle.y) > reach + LOOK_AGAIN) return true;
+  if (!thin) return false;
+  return (size * 91.7) % 1 < thin.share * THREE.MathUtils.smoothstep(Math.hypot(x - eyes.x, z - eyes.z), thin.from, thin.to);
+}
+
+// Is there any grass on the points of the map around a place? The shader blends between them.
+export function hasGrass(grass, x, z) {
+  const i = Math.floor((x + LAND_SIZE / 2) / LAND_CELL);
+  const n = Math.floor((z + LAND_SIZE / 2) / LAND_CELL) * MAP_SIZE + i;
+  return grass[n] > NO_GRASS || grass[n + 1] > NO_GRASS || grass[n + MAP_SIZE] > NO_GRASS || grass[n + MAP_SIZE + 1] > NO_GRASS;
+}
+
+// Copies the plants that are to be seen where they stand now into kept, and says how many they are.
 // The graphics chip gets only these; most places have none of a kind.
-export function keepGrowing(spots, kept, middle, reach, growsAt) {
+export function keepGrowing(spots, kept, middle, reach, growsAt, leftOut = () => false) {
   let count = 0;
   for (let i = 0; i < spots.length; i += 4) {
-    if (growsAt(wrap(spots[i], middle.x, reach), wrap(spots[i + 1], middle.y, reach)) < luckOf(spots[i + 3]) - 0.01) continue;
+    const x = wrap(spots[i], middle.x, reach);
+    const z = wrap(spots[i + 1], middle.y, reach);
+    if (leftOut(x, z, spots[i + 3]) || growsAt(x, z) < luckOf(spots[i + 3]) - 0.01) continue;
     for (let n = 0; n < 4; n++) kept[count * 4 + n] = spots[i + n];
     count++;
   }
   return count;
 }
 
-function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor, glow }, growth, growsAt, isNear, map, uniforms, storm) {
+function createField({ reach, count, height, geometry: createGeometry, picture, share, paint, wide = 'size', isStiff, leafColor, glow, thin }, growth, growsAt, isNear, map, uniforms, storm) {
   const geometry = createGeometry();
   const spots = new Float32Array(count * 4); // x, z, angle, size
   for (let i = 0; i < spots.length; i += 4) {
@@ -256,20 +275,21 @@ function createField({ reach, count, height, geometry: createGeometry, picture, 
   // A plant changes its place only at the edge of the field, where it is too small to see. So it is enough
   // to look again when the field has moved a little.
   const lookedAt = new THREE.Vector2(Infinity, Infinity);
-  function keepOnlyGrowing() {
+  function keepOnlyGrowing(eyes) {
     if (lookedAt.distanceTo(middle.value) < LOOK_AGAIN) return;
     lookedAt.copy(middle.value);
-    geometry.instanceCount = keepGrowing(spots, kept.array, middle.value, reach, growsAt);
+    geometry.instanceCount = keepGrowing(spots, kept.array, middle.value, reach, growsAt, (x, z, size) => isLeftOut(x, z, size, middle.value, reach, eyes, thin));
     kept.clearUpdateRanges();
     kept.addUpdateRange(0, geometry.instanceCount * 4);
     kept.needsUpdate = geometry.instanceCount > 0;
   }
 
   // Moves with the player. isAll: also draw it where none of its plants are.
-  field.follow = ({ x, z }, ahead, isAll) => {
+  field.follow = (eyes, ahead, isAll) => {
+    const { x, z } = eyes;
     middle.value.set(x + ahead.x * reach * AHEAD, z + ahead.z * reach * AHEAD);
     field.visible = isAll || isNear(middle.value.x, middle.value.y, reach);
-    if (field.visible && !isAll && growsAt) keepOnlyGrowing();
+    if (field.visible && !isAll) keepOnlyGrowing(eyes);
   };
   return field;
 }
@@ -330,8 +350,8 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   const plants = { flowers, ...others };
   const fields = FIELDS.map((look) => {
     const growth = look.plant && createGrowthTexture(plants[look.plant], flowerKinds);
-    const isNear = look.plant ? createPresence(plants[look.plant]) : () => true;
-    const growsAt = look.plant && ((x, z) => plants[look.plant][mapIndex(x, z)] ?? 0);
+    const isNear = createPresence(look.plant ? plants[look.plant] : grass.map((share) => (share > NO_GRASS ? share : 0)));
+    const growsAt = look.plant ? (x, z) => plants[look.plant][mapIndex(x, z)] ?? 0 : (x, z) => (hasGrass(grass, x, z) ? 1 : -1);
     return createField(look, growth, growsAt, isNear, pictures[look.picture], plantUniforms, wind.storm);
   });
   const bushes = FIELDS.flatMap(({ plant, leafColor, height }, i) => (leafColor ? [{ field: fields[i], shares: plants[plant], color: new THREE.Color(leafColor), height }] : []));

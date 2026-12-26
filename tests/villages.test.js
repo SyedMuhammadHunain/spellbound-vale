@@ -362,12 +362,15 @@ test('the first picture draws every village; later only what is asleep and near 
   const scene = new THREE.Scene();
   const paint = () => new THREE.MeshBasicMaterial();
   const view = createVillageView(scene, sites, { solid: paint(), leaves: paint(), fir: paint(), pane: paint() });
-  const shown = () => scene.children.filter((mesh) => mesh.visible).length;
+  // Each building and thing has its own places in the shared meshes, one for each of its materials
+  const all = () => scene.children.reduce((sum, mesh) => sum + mesh.instanceCount, 0);
+  const shown = () => scene.children.reduce((sum, mesh) => sum + Array.from({ length: mesh.instanceCount }, (_, i) => mesh.getVisibleAt(i)).filter(Boolean).length, 0);
   view.draw({ position: new THREE.Vector3(0, 0, 0) });
-  assert.equal(shown(), scene.children.length);
+  assert.equal(shown(), all());
+  assert.ok(scene.children.length <= 8, `${scene.children.length} meshes`); // drawn together
   view.draw({ position: new THREE.Vector3(0, 0, 0) });
   const asleep = shown();
-  assert.ok(asleep >= 28 && asleep < scene.children.length, `${asleep} of ${scene.children.length}`);
+  assert.ok(asleep >= 28 && asleep < all(), `${asleep} of ${all()}`);
   sites.find((s) => s.kind === 'cabin').isAwake = true;
   view.draw({ position: new THREE.Vector3(0, 0, 0) });
   assert.equal(shown(), asleep - 2); // its walls and its windows
