@@ -81,7 +81,7 @@ export function createGoblins({ places, fight, floorAt, random = Math.random, co
   for (const goblin of goblins) goblin.own = { hat: goblin.hat, skin: goblin.skin.clone() };
 
   const limit = (goblin) => (goblin.kind === 'grubber' ? 2 : 3);
-  const isStanding = (goblin) => ['home', 'wander', 'chase', 'rest', 'scatter'].includes(goblin.state);
+  const isStanding = (goblin) => ['home', 'wander', 'chase', 'rest', 'scatter', 'mending'].includes(goblin.state);
 
   function go(goblin, state, lasts = Infinity) {
     if (state !== 'attacking' && state !== 'announcing') fight.endTurn(goblin);
@@ -243,7 +243,10 @@ export function createGoblins({ places, fight, floorAt, random = Math.random, co
       if (goblin.age > 12) goblin.age = 0;
       return;
     }
-    goblin.clip = AT_HOME[goblin.does] ?? 'idle';
+    // In peace some of them take up a broom.
+    const sweeps = crowd.isPeaceful && goblin.id % 3 === 0 && goblin.kind !== 'drummer';
+    goblin.prop = sweeps ? PROPS.broom : PROPS.weapon;
+    goblin.clip = sweeps ? 'sweep' : AT_HOME[goblin.does] ?? 'idle';
     goblin.face = goblin.does === 'cheer' ? FACES.shout : goblin.does === 'tease' ? FACES.tongue : FACES.grin;
     if (home.face !== undefined) goblin.facing = turnTo(goblin.facing, home.face, 3 * dt);
     else if (goblin.does === 'cheer' || goblin.does === 'tease') goblin.facing = turnTo(goblin.facing, headingTo(her.feet.x - goblin.at.x, her.feet.z - goblin.at.z), 2 * dt);
@@ -305,6 +308,14 @@ export function createGoblins({ places, fight, floorAt, random = Math.random, co
       goblin.facing = turnTo(goblin.facing, headingTo(her.feet.x - goblin.at.x, her.feet.z - goblin.at.z), 4 * dt);
       if (goblin.age > goblin.lasts) go(goblin, 'home');
     },
+    // To the hole in the wall, and there it hammers, see goblin-mend.js
+    mending(goblin, dt) {
+      const far = head(goblin, goblin.spot.x, goblin.spot.y, PACE.run * 0.6, dt);
+      goblin.prop = PROPS.weapon;
+      goblin.face = FACES.grin;
+      goblin.clip = far < 1.2 ? 'work' : 'run';
+      if (goblin.age > goblin.lasts) go(goblin, 'home');
+    },
     // goblin-magic.js moves it, or a scene does
     held() {},
   };
@@ -317,6 +328,7 @@ export function createGoblins({ places, fight, floorAt, random = Math.random, co
 
   const crowd = {
     isCalm: false, // the King's hour, or peace: nobody is after her
+    isPeaceful: false, // their King is beaten: they sweep and mend
     goblins,
     water,
     get dangers() { return attacks.dangers; },

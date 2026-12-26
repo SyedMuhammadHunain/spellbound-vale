@@ -13,7 +13,7 @@ const [ROOT, CHEST, HEAD, EARL, EARR, ARML, ARMR, HAND, LEGL, LEGR] = BONES.keys
 // What a goblin shows: one hat, one face, one thing in its hands
 export const HATS = { none: 0, pot: 1, cap: 2, feather: 3, tuft: 4, standing: 11 };
 export const FACES = { grin: 5, shout: 6, dizzy: 7, angry: 8, tongue: 12 };
-export const PROPS = { none: 0, weapon: 9, flower: 10 };
+export const PROPS = { none: 0, weapon: 9, flower: 10, broom: 13 };
 
 // Which colour a corner takes: its own, or one of the goblin's, only darker or lighter
 const [FIXED, SKIN, CLOTH, SECOND] = [0, 1, 2, 3];
@@ -203,6 +203,9 @@ function body(s, isNear, kind) {
     }
     s.disc(0.03, 6, { bone: HAND, at: [0.33, 0.52, 0.13], paint: '#ffd95a', only: PROPS.flower });
   }
+  // A twig broom, for the sweeping after the end
+  s.limb([0.3, 0.62, 0], [0.36, 0.14, 0.3], 0.017, 0.017, 4, { bone: HAND, paint: '#8a5a30', only: PROPS.broom });
+  s.cone(0.1, 0.2, 5, { bone: HAND, only: PROPS.broom, at: [0.37, 0.07, 0.34], turn: [-0.45, 0, 0], paint: '#d8a24a' });
   PROP[kind](s, isNear);
 }
 
@@ -345,6 +348,11 @@ const MOVES = {
   work: [0.9, (t) => ({
     root: [0.3, 0, 0], head: [0.1, wave(t) * 0.1, 0], ...ears(-max(0, wave(t)) * 0.3),
     armL: [-0.8, 0, 0.1], armR: [-0.9 - max(0, -wave(t)) * 1.2 + max(0, wave(t)) * 0.2, 0, 0], hand: [-max(0, -wave(t)) * 0.8, 0, 0],
+  })],
+  // Sweeps from side to side
+  sweep: [1.5, (t) => ({
+    root: [0.28, wave(t) * 0.3, 0], head: [0.15, -wave(t) * 0.2, 0], ...ears(wave(t) * 0.15),
+    armL: [-0.7, 0, -0.45 + wave(t) * 0.25], armR: [-0.65, 0, -0.2 + wave(t) * 0.5], hand: [0.1, 0, wave(t) * 0.35],
   })],
 };
 

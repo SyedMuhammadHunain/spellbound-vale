@@ -213,6 +213,7 @@ export function createFinale(shape, b) {
   }
 
   return (stage.finale = {
+    shape,
     update,
     mud,
     lands,

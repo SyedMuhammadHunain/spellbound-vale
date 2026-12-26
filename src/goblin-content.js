@@ -8,6 +8,7 @@ import { BOSS } from './goblin-king-boss.js';
 import { stage } from './goblin-king-scenes.js';
 import { createGoblinStory } from './goblin-story.js';
 import { createGoblinMarks } from './goblin-marks.js';
+import { createMending } from './goblin-mend.js';
 import { goblinPlaces, MIDDLE, WALL, YARD } from './goblin-places.js';
 import { townSites } from './goblin-town.js';
 import { createGoblinView } from './goblin-view.js';
@@ -29,6 +30,7 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
   const foes = createGoblinFoes({ crowd, structures, effects, floorAt: groundHeight, forget });
   const view = createGoblinView(scene, crowd.goblins.length);
   const marks = createGoblinMarks(scene);
+  const mending = createMending({ crowd, structures });
   const middle = new THREE.Vector3(places.middle.x, groundHeight(places.middle.x, places.middle.z), places.middle.z);
   let isFighting = false;
   let calmFor = 0;
@@ -60,23 +62,25 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
     });
   }
 
-  function won({ shape }) {
+  function won() {
     town.isHostile = false;
     staysFor = STAYS;
-    town.kingShape = shape;
   }
 
   function goHome() {
     stage.finale?.release();
+    stage.finale?.shape.dispose();
     stage.finale = null;
     stage.hasLooked = false;
-    town.kingShape?.dispose();
-    town.kingShape = null;
+    staysFor = 0;
   }
 
   // In his yard the King waits. Returns whether this is his hour: then the town only looks on.
   function king(dt, her) {
     if (staysFor > 0 && (staysFor -= dt) <= 0) goHome();
+    // Fought once more from the book: the end of last time is cleared, and this end stays a while too.
+    if (bosses?.isBusy && bosses.current?.isAlive && stage.finale) goHome();
+    else if (stage.finale && !bosses?.isBusy && staysFor <= 0) staysFor = STAYS;
     if (!bosses) return false;
     town.isHostile = !bosses.record(BOSS.id).beaten;
     if (bosses.isBusy) return true;
@@ -115,6 +119,8 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
       crowd.isCalm = king(dt, her) || !town.isHostile;
       if (crowd.isCalm && isFighting) foe.isAlive = false;
       watch(dt, her);
+      crowd.isPeaceful = !town.isHostile && !town.isKingBusy;
+      mending.update(dt, crowd.isPeaceful && !fight.isOn);
       crowd.update(dt, her);
       foes.update(dt, her);
       view.draw(crowd.goblins, now.camera ?? camera, dt);
