@@ -46,3 +46,21 @@ export const arenaOf = (name) => {
   const { x, z, radius, standAt } = ARENAS[name];
   return { middle: { x, z }, radius, standAt, stones: [], endsAt: radius + 14, endsAbove: 30 };
 };
+
+// A howl or a roar pushes her away. The rules note it down, and the region's content carries her (see player.carry).
+const SHOVE = 0.45; // seconds
+export const shove = {
+  begin(data, from, feet, metres) {
+    const [x, z] = [feet.x - from.x, feet.z - from.z];
+    const long = Math.hypot(x, z) || 1;
+    data.shove = { x: (x / long) * metres, z: (z / long) * metres, left: SHOVE };
+  },
+  update(data, player, dt) {
+    const push = data.shove;
+    if (!push) return;
+    const share = Math.min(dt, push.left) / SHOVE;
+    player.carry(new THREE.Vector3(push.x * share, 0, push.z * share));
+    push.left -= dt;
+    if (push.left <= 1e-6) data.shove = null;
+  },
+};

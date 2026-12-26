@@ -1,6 +1,7 @@
 // The good dragons, over the whole land and at all times: their life (dragon-sky.js) and their looks (dragon-view.js).
 // See region-loader.js for what a region's content is given and gives back.
 import * as THREE from 'three';
+import { createDragonCreatures } from './dragon-creatures.js';
 import { createDragonSky } from './dragon-sky.js';
 import { createDragonStory } from './dragon-story.js';
 import { BOSS } from './dragons-boss.js';
@@ -12,6 +13,7 @@ export const STROKE_WORDS = 'Stroke the dragon';
 export const WAKE_WORDS = 'Wake the Storm Wyrm';
 const WAKES_WITHIN = 18; // metres of the middle of the top
 const FAR_OFF = 110; // metres from the top
+const OVER = 11; // metres over the top, clear of its rocks
 
 // What a fight in the air needs to know of him now, or null
 function him(kit) {
@@ -19,7 +21,7 @@ function him(kit) {
   const shape = kit.bosses.shape;
   if (!rules || !shape || !rules.data.wings) return null;
   const structure = kit.structures?.find((one) => one.pieces.includes(shape.pieces[0]));
-  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing' };
+  return { at: rules.at, velocity: rules.velocity, pieces: shape.pieces, structure, isFalling: rules.state === 'changing', least: rules.arena.middle.y + OVER };
 }
 
 export function build(kit) {
@@ -28,6 +30,7 @@ export function build(kit) {
   const sky = createDragonSky({ nosePlace: (dragon) => view.placeOf(dragon, 'nose', new THREE.Vector3()) });
   const lair = createLair((...meshes) => meshes.forEach((mesh) => kit.add(mesh)));
   const story = createDragonStory(kit);
+  const creatures = kit.combat && createDragonCreatures(kit); // on the path up, see dragon-creatures.js
   let time = 0;
   let skyFight = null;
   kit.bosses?.add(BOSS);
@@ -40,6 +43,7 @@ export function build(kit) {
   return {
     update(dt, { feet, camera }) {
       lair.update((time += dt));
+      creatures?.update(dt);
       const { player } = kit;
       sky.update(dt, { place: feet, yaw: player.yaw, isFlying: player.flightMode !== 'walk' });
       const isFought = Boolean(kit.bosses && him(kit));
@@ -63,6 +67,7 @@ export function build(kit) {
     things: [{ isNear: (feet) => Boolean(sky.strokable(feet)), use: () => sky.stroke(kit.player.feet), words: STROKE_WORDS }, wake],
     dispose() {
       skyFight?.end();
+      creatures?.dispose();
       view.dispose();
     },
   };
