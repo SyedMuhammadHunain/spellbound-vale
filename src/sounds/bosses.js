@@ -1,6 +1,7 @@
 // Sounds: The bosses: steps, breath, roar, a warning for each attack. See sound-list.js for how an entry looks.
-// creature-sounds.js decides when. Their words are not here, see people.js. Most is made in code; a few roars and
-// breaths are CC0 recordings, see public/sounds/bosses/LICENSE.txt.
+// creature-sounds.js decides when. Their words are not here, see people.js. Warnings and blows are made in code; the
+// living voices are CC0 recordings (public/sounds/bosses/LICENSE.txt), some go with a blow as its `cry`.
+// hazard-*: what stays on the floor after an attack.
 import { playRecipe } from '../sound-makers.js';
 import { pulsed } from './creatures.js';
 
@@ -181,30 +182,26 @@ export const BODIES = {
 // A breath in and out, `rate` times a second, through a throat as wide as `freq`
 const breath = (rate, freq, gain = 0.5) => pulsed(rate, 0.95, [air('bandpass', freq, undefined, { gain, attack: 0.5 }, 1.5), air('lowpass', freq * 0.6, undefined, { gain: gain * 0.6, attack: 0.5 })]);
 const step = (freq, dur, more = []) => mixed([...thud(freq, dur), ...more]);
-const hurt = (freq, mouth, dur) => [throat([freq * 1.3, freq * 0.8], dur, [mouth * 1.2, mouth * 0.8], { wobble: { rate: 18, depth: 0.07 } }), air('bandpass', mouth * 2, dur * 0.5, { gain: 0.25 })];
-const roar = (freq, mouth, dur, more = []) => mixed([throat([freq, freq * 1.3], dur * 0.4, [mouth * 0.7, mouth], { attack: 0.08, gain: 0.8 }),
-  throat([freq * 1.3, freq * 0.65], dur * 0.7, [mouth, mouth * 0.6], { at: dur * 0.3, release: dur * 0.3, wobble: { rate: 24, depth: 0.09 }, gain: 0.8 }),
-  tone('sine', [freq * 0.5, freq * 0.4], dur, { gain: 0.45, attack: 0.1, release: dur * 0.4 }), air('lowpass', mouth * 2, dur, { gain: 0.3, attack: 0.1, release: dur * 0.4 }), ...more]);
-const flap = (from, dur) => [air('lowpass', [from, from * 3], dur, { gain: 0.8, attack: dur * 0.45, release: dur * 0.5 }), tone('sine', [from * 0.3, from * 0.15], dur, { gain: 0.35, attack: dur * 0.4 })];
 const laugh = (freq, mouth, count, apart) => Array.from({ length: count }, (_, i) =>
   throat([freq * (1.15 - i * 0.05), freq * (1 - i * 0.05)], apart * 0.7, [mouth, mouth * 0.8], { at: i * apart, gain: 0.7 - i * 0.07 }));
 // Sinking and growing still: no scream, only an end
 const end = (freq, mouth, dur) => [throat([freq, freq * 0.45], dur, [mouth, mouth * 0.4], { attack: 0.15, release: dur * 0.6, gain: 0.6 }),
   air('lowpass', [mouth * 3, 120], dur, { gain: 0.35, attack: 0.2, release: dur * 0.6 }), ...ring(freq * 4, dur * 0.8, { at: dur * 0.4, gain: 0.08 })];
 
+const some = (name) => [1, 2, 3].map((i) => `${name}-${i}.ogg`);
 const BODY_SOUNDS = {
-  raja: { step: step(65, 0.35, ring(110, 0.3)), breath: breath(0.35, 320), roar: roar(82, 620, 2), hurt: hurt(105, 700, 0.45), end: end(90, 600, 3), laugh: laugh(98, 520, 5, 0.22) },
-  dragons: { breath: ['vorrak-breath.ogg'], roar: ['vorrak-roar.ogg'], hurt: hurt(150, 800, 0.55), end: end(120, 700, 3.5), wing: flap(140, 0.6) },
+  raja: { step: step(65, 0.35, ring(110, 0.3)), breath: breath(0.35, 320), roar: ['raja-roar.ogg'], hurt: some('raja-hurt'), end: ['raja-end.ogg'], laugh: some('raja-laugh') },
+  dragons: { breath: ['vorrak-breath.ogg'], roar: ['vorrak-roar.ogg'], hurt: some('vorrak-hurt'), end: ['vorrak-end.ogg'], wing: some('vorrak-wing') },
   goddess: { breath: pulsed(0.3, 0.8, [...chord([392, 588], undefined, { gain: 0.14, attack: 0.8 }), air('highpass', 5000, undefined, { gain: 0.1, attack: 0.8 })]),
     roar: [...chord([392, 494, 587, 784], 2.2, { attack: 0.4, release: 1.2 }), whoosh(600, 4000, 2)], hurt: [...ring(880, 0.6), ...ring(622, 0.6, { at: 0.08 })],
     end: [...chord([523, 392, 330], 3.5, { attack: 0.5, release: 2.5 }), ...ring(1568, 2, { at: 1, gain: 0.1 })], wing: [whoosh(900, 2600, 0.7, { gain: 0.35 }), ...ring(2093, 0.6, { at: 0.2, gain: 0.07 })] },
-  'goblin-king': { step: step(95, 0.22, ring(196, 0.25)), breath: breath(0.55, 650, 0.4), roar: roar(185, 1100, 1.4), hurt: hurt(330, 1600, 0.35), end: end(250, 1100, 2), laugh: laugh(290, 1400, 7, 0.14) },
-  'beast-people': { step: step(85, 0.25), breath: breath(0.4, 420), roar: ['odran-roar-1.ogg', 'odran-roar-2.ogg', 'odran-roar-3.ogg'], hurt: hurt(120, 750, 0.4), end: end(105, 600, 2.5) },
-  hesk: { step: step(120, 0.16), breath: breath(0.7, 700, 0.35), roar: [tone('triangle', [300, 560], 0.5, { attack: 0.1, gain: 0.5 }), tone('triangle', [560, 380], 0.9, { at: 0.46, wobble: { rate: 6, depth: 0.03 }, release: 0.5, gain: 0.5 })], hurt: hurt(360, 1400, 0.25), end: end(300, 900, 1.8) },
-  sorrel: { step: step(150, 0.12), breath: breath(0.8, 900, 0.25), roar: [0, 1, 2].map((i) => throat([520 + i * 90, 760 + i * 90], 0.12, [1600, 2000], { at: i * 0.18 })), hurt: hurt(430, 1700, 0.22), end: end(350, 1100, 1.6), laugh: laugh(440, 1800, 4, 0.13) },
-  'mummy-king': { step: step(70, 0.35, [air('bandpass', 2200, 0.4, { gain: 0.3 }, 1)]), breath: breath(0.25, 900, 0.4), roar: roar(76, 500, 2.4, [air('highpass', 2500, 2, { gain: 0.3, release: 1 })]), hurt: [...hurt(110, 900, 0.5), ...clicks(5, 0.04, 1200)], end: [...end(80, 500, 4), air('highpass', [5000, 1500], 4, { gain: 0.3, release: 2.5 })] },
+  'goblin-king': { step: step(95, 0.22, ring(196, 0.25)), breath: breath(0.55, 650, 0.4), roar: ['gobbo-roar.ogg'], hurt: some('gobbo-hurt'), end: ['gobbo-end.ogg'], laugh: some('gobbo-laugh') },
+  'beast-people': { step: step(85, 0.25), breath: ['odran-breath.ogg'], roar: some('odran-roar'), hurt: some('odran-hurt'), end: ['odran-end.ogg'] },
+  hesk: { step: step(120, 0.16), breath: breath(0.7, 700, 0.35), roar: ['hesk-roar.ogg'], hurt: some('hesk-hurt'), end: ['hesk-end.ogg'] },
+  sorrel: { step: step(150, 0.12), breath: breath(0.8, 900, 0.25), roar: [0, 1, 2].map((i) => throat([520 + i * 90, 760 + i * 90], 0.12, [1600, 2000], { at: i * 0.18 })), hurt: some('sorrel-hurt'), end: end(350, 1100, 1.6), laugh: laugh(440, 1800, 4, 0.13) },
+  'mummy-king': { step: step(70, 0.35, [air('bandpass', 2200, 0.4, { gain: 0.3 }, 1)]), breath: ['ossaren-breath.ogg'], roar: ['ossaren-roar.ogg'], hurt: some('ossaren-hurt'), end: ['ossaren-end.ogg'] },
   'stone-giant': { step: step(36, 1.3, [air('lowpass', [600, 80], 1.4, { gain: 0.5, release: 1 }), ...clicks(8, 0.1, 380)]), breath: breath(0.13, 190, 0.8), roar: ['orrud-groan.ogg'],
-    hurt: [...thud(70, 0.6), ...clicks(9, 0.05, 700), throat([60, 45], 0.8, [260, 180])], end: [...end(48, 260, 6), ...clicks(20, 0.18, 420)] },
+    hurt: some('orrud-hurt'), end: ['orrud-end.ogg'] },
   'demon-rani': { breath: breath(0.16, 520, 0.4), roar: mixed([...chord([110, 165, 220, 262], 3, { attack: 0.6, release: 1.6 }), air('bandpass', [300, 900], 3, { gain: 0.3, attack: 1 })]),
     hurt: [...ring(233, 0.9), ...clicks(6, 0.04, 1500), tone('sine', [330, 262], 0.6, { gain: 0.2 })], end: [...chord([220, 196, 147, 110], 6, { attack: 0.5, release: 4 }), ...ring(880, 3, { at: 2, gain: 0.08 })] },
 };
@@ -236,13 +233,49 @@ for (const [id, attacks] of Object.entries(WARNINGS)) {
   }
 }
 
-// Those that came out above the ceiling when measured alone are turned down
-const TOO_LOUD = {
-  'goddess-roar': 1.13, 'mummy-king-roar': 1.02, 'demon-rani-roar': 0.96, 'raja-star-blow': 1.19, 'raja-sun-blow': 1.34,
-  'dragons-rings-blow': 1.33, 'goddess-statues-blow': 1.05, 'goddess-mornings-blow': 1.03, 'goblin-king-stomp-blow': 1.1,
-  'beast-people-ring-blow': 1.05, 'mummy-king-sink-blow': 1.05, 'mummy-king-eclipse-blow': 1.55, 'stone-giant-stomp-blow': 0.98,
-  'stone-giant-clap-blow': 1.58, 'demon-rani-hand-blow': 1.09,
+// Recordings that go with the code of a blow
+const CRIES = {
+  dragons: { breath: 'vorrak-breath-cry', lunge: 'vorrak-lunge-cry' },
+  'goblin-king': { charge: 'gobbo-charge-cry' },
+  'beast-people': { roar: 'odran-roar-cry' },
+  hesk: { howl: 'hesk-howl-cry' },
+  'stone-giant': { stomp: 'orrud-stomp-cry', clap: 'orrud-clap-cry', boulder: 'orrud-boulder-cry' },
 };
-for (const [name, peak] of Object.entries(TOO_LOUD)) sounds[`boss-${name}`].loud *= 0.9 / peak;
+for (const [id, cries] of Object.entries(CRIES)) {
+  const { reach } = BODIES[id];
+  for (const [attack, file] of Object.entries(cries)) {
+    sounds[`boss-${id}-${attack}-cry`] = { group: 'sounds', files: [`bosses/${file}.ogg`], rank: 'big', loud: 0.5, reach, near: reach / 4, once: true, most: 2 };
+  }
+}
+
+// What stays on the floor after an attack, one soft loop each
+const trail = (rate, depth, layers) => ({ group: 'sounds', recipe: pulsed(rate, depth, layers), loop: true, rank: 'small', loud: 0.3, reach: 45, near: 6 });
+const hum = (freq, gain = 0.3) => tone('sine', freq, undefined, { gain, attack: 0.3 });
+const hiss = (type, freq, gain, q = 1) => air(type, freq, undefined, { gain, attack: 0.3 }, q);
+Object.assign(sounds, {
+  'hazard-walker': trail(1.6, 0.9, [hiss('bandpass', 260, 0.9, 3), hum(62, 0.35)]), // stone that grinds as it goes
+  'hazard-porridge': trail(5.3, 0.8, [hiss('bandpass', 380, 0.7, 6), hum(150, 0.2)]), // it bubbles
+  'hazard-runner': trail(9, 1, [hiss('bandpass', 750, 0.8, 2), hum(190, 0.15)]), // small feet
+  'hazard-sink': trail(0.7, 0.5, [hiss('highpass', 2600, 0.35), hiss('lowpass', 300, 0.4)]), // sand runs
+  'hazard-held': trail(2.4, 0.8, [hiss('bandpass', 1100, 0.5, 4), hum(233, 0.2)]), // cloth creaks
+  'hazard-ball': trail(31, 0.85, [tone('sawtooth', 190, undefined, { gain: 0.35, filter: band(1700, 2) }), hiss('bandpass', 3600, 0.25)]), // many small wings
+  'hazard-mirror': trail(0.9, 0.5, [hum(880, 0.2), hum(1318, 0.12)]),
+  'hazard-image': trail(3.7, 0.7, [hum(660, 0.18), hiss('highpass', 4200, 0.2)]), // a shimmer
+  'hazard-wave': trail(12, 0.6, [hiss('lowpass', 500, 0.8), hum(55, 0.3)]), // a ring that rolls
+});
+
+// Those that came out above the ceiling when measured alone are turned down: the measured peak, then where to
+const down = (peaks, to) => {
+  for (const [name, peak] of Object.entries(peaks)) sounds[`boss-${name}`].loud *= to / peak;
+};
+down({ 'goddess-roar': 1.13, 'demon-rani-roar': 0.96 }, 0.9);
+down({
+  'raja-star-blow': 1.35, 'sorrel-images-blow': 0.86, 'raja-lines-blow': 0.92, 'dragons-lunge-blow': 0.88, 'mummy-king-statues-blow': 0.9,
+  'demon-rani-statues-blow': 0.89, 'demon-rani-meteors-blow': 0.83, 'hesk-swings-blow': 0.84, 'raja-sun-blow': 1.34, 'dragons-rings-blow': 1.33, 'goddess-statues-blow': 1.05,
+  'goddess-mornings-blow': 1.03, 'goblin-king-stomp-blow': 1.1, 'beast-people-ring-blow': 1.05, 'beast-people-leap-blow': 0.99,
+  'beast-people-circles-blow': 0.96, 'mummy-king-sink-blow': 1.05, 'mummy-king-bandage-blow': 1.04,
+  'mummy-king-eclipse-blow': 1.55, 'stone-giant-stomp-blow': 0.98, 'stone-giant-boulder-blow': 0.99,
+  'stone-giant-heart-blow': 0.96, 'stone-giant-clap-blow': 1.62, 'demon-rani-hand-blow': 1.09,
+}, 0.72);
 
 export default sounds;

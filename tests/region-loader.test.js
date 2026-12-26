@@ -107,6 +107,24 @@ test('it is never put away during a fight in it', async () => {
   assert.ok(g.loader.isHere('test-land'));
 });
 
+test('no region farther off comes in the midst of a fight, which would stop the picture; it comes when the fight is over', async () => {
+  const g = game();
+  g.fighting.is = true;
+  await g.go(x + r + 140, z, 60);
+  assert.equal(g.loader.states['test-land'], 'away');
+  g.fighting.is = false;
+  await g.go(x + r + 140, z, 2);
+  assert.notEqual(g.loader.states['test-land'], 'away');
+  g.fighting.is = true; // one that is half built waits too
+  await g.go(x + r + 140, z, 60);
+  assert.ok(!g.loader.isHere('test-land'));
+  let isThere = false;
+  g.loader.load('test-land').then(() => { isThere = true; });
+  await g.go(x + r + 140, z);
+  assert.ok(isThere, 'one asked for by name comes all the same');
+  g.loader.release('test-land');
+});
+
 test('at most two are here; one asked for by name comes from anywhere; one that stays always is there from the start', async () => {
   const region = (id, at, more = {}) => ({ id, x: at, z: 0, r: 10, content: async () => ({ build: () => ({}) }), ...more });
   const g = game([region('a', 0), region('b', 20), region('c', 60), region('d', 5000, { content: async () => ({ build: async () => ({}) }) }), region('e', 9000, { content: undefined, always: async () => ({ build: () => ({}) }) })]);

@@ -28,7 +28,7 @@ test('its content brings the buildings and the two wild kinds', async () => {
     world: { plantSites: [] }, structures: [], isTalking: () => false, person: (p) => p,
   });
   assert.ok(sites.length > 10);
-  assert.equal(added.length, 7, 'camp floor, feast, two groups asleep and three lamps');
+  assert.equal(added.length, 4, 'camp floor, feast and two groups asleep');
   content.dispose();
 });
 

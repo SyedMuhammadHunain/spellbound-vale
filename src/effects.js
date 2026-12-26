@@ -100,6 +100,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
   const dragon = createDragonView(scene);
   const hole = createHoleView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
+  const lantern = { place: new THREE.Vector3(), color: '', wanted: 0 }; // a steady lamp of some place, when nothing is brighter
   let glare = 0;
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
@@ -206,6 +207,15 @@ export function createEffects(scene, storm, daylight, eyes = null) {
       fire.wanted = Math.min(75, 25 + count * 2) * dark;
       if (fire.power < 1) fire.place.copy(point);
       else fire.place.lerp(point, 0.05);
+    },
+
+    // The lamp of a place, such as a camp by night. The brightest one gets it. Call it for every picture.
+    // Never add a light of your own to the scene: every material would have to be made anew, and the game stands still.
+    lantern(point, color, power) {
+      if (power <= lantern.wanted) return;
+      lantern.place.copy(point);
+      lantern.color = color;
+      lantern.wanted = power;
     },
 
     // A white-hot ball with flames that lick backwards. Call fly() while it flies and end() when it hits.
@@ -477,6 +487,8 @@ export function createEffects(scene, storm, daylight, eyes = null) {
       fire.power = flash.intensity > fire.power + 5 ? 0 : fire.power + (fire.wanted - fire.power) * Math.min(1, dt * 3);
       fire.wanted = 0;
       if (fire.power > flash.intensity) effects.light(fire.place, '#ff8a3a', fire.power, 2.5);
+      if (lantern.wanted > flash.intensity) effects.light(lantern.place, lantern.color, lantern.wanted, 0);
+      lantern.wanted = 0;
       lightning.update(dt);
       marks.update(dt);
       ice.update();

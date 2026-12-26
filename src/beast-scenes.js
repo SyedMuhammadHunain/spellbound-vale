@@ -35,7 +35,6 @@ export function createRoarSigns(scene) {
   let rings = [];
   let beats = [];
   let beams = [];
-  let glow = null;
   const material = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
 
   function make(at) {
@@ -53,8 +52,7 @@ export function createRoarSigns(scene) {
       mesh.position.set(x, groundHeight(x, z), z);
       return mesh;
     });
-    glow = new THREE.PointLight('#ffca6a', 0, 16, 1.6);
-    group.add(...rings, ...beats, ...beams, glow);
+    group.add(...rings, ...beats, ...beams);
     scene.add(group);
   }
 
@@ -95,9 +93,6 @@ export function createRoarSigns(scene) {
         beam.scale.set(1.3 * t, 6 + 42 * t, 1.3 * t);
         beam.material.opacity = 0.3 * t * (1 - gone);
       });
-      // behind him: it draws a golden edge round him and leaves his face clear
-      glow.position.set(mouth.x + sin(b.facing) * 1.4, mouth.y + 0.4, mouth.z + cos(b.facing) * 1.4);
-      glow.intensity = 2.5 * smooth(age, AT.lift, AT.roar) * (1 - smooth(age, AT.still, ROAR_LASTS));
     },
     dispose() {
       if (!group) return;
@@ -118,6 +113,9 @@ export function lastRoar(age, { b, effects, say }) {
     return true;
   };
   const above = (high) => v(b.at.x, b.floorAt(b.at.x, b.at.z) + high, b.at.z);
+  // behind him: it draws a golden edge round him and leaves his face clear
+  const shine = 2.5 * smooth(age, AT.lift, AT.roar) * (1 - smooth(age, AT.still, ROAR_LASTS));
+  if (shine > 0) effects?.lantern?.(above(3.6).add(v(sin(b.facing) * 1.4, 0, cos(b.facing) * 1.4)), '#ffca6a', shine);
   if (once('laughs', AT.laugh)) say?.('Ha! Ha ha! Such a small one... and you stood.', 2.6);
   if (once('roars', AT.roar)) {
     effects?.puff?.(above(0), 24, 3.5, 1.6);
