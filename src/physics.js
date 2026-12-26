@@ -855,6 +855,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       for (const part of parts) if (part.pieces.some((p) => pieces.includes(p))) breakPart(part);
       pieces.forEach(removeBody);
     },
+    // How much it holds, to see that nothing is left behind
+    get counts() { return { bodies: world.bodies.len(), colliders: world.colliders.len() }; },
     addLimpBody,
     findPlace,
     isFree,

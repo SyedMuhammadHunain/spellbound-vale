@@ -115,6 +115,7 @@ export function createSleepers(structures, sites, { onSleep = () => {} } = {}) {
     // Sites that come and go, see region-loader.js. Those that are removed are forgotten, whether awake or not.
     add: (more) => more.forEach(take),
     remove: (some) => some.forEach(drop),
+    get size() { return all.size; }, // sites, awake or not
     get awake() { return awake.size; },
     set isFrozen(value) { isFrozen = value; },
 
