@@ -1,0 +1,21 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+boss-beast-people.ogg: "March of Manganda" by Eldritch Grim, CC0, https://opengameart.org/content/march-of-manganda
+boss-demon-rani.ogg: "The Final Battle" by skrjablin, CC0, https://opengameart.org/content/the-final-battle
+boss-dragons.ogg: "Determined Pursuit (epic orchestra loop)" by Emma_MA, CC0, https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
+boss-goblin-king.ogg: "Fairy Boss Battles" by MintoDog, CC0, https://opengameart.org/content/fairy-boss-battles
+boss-mummy-king.ogg: "Predynastic Dawn" by Bobjt, CC0, https://opengameart.org/content/predynastic-dawn
+lost.ogg: "Medieval: Defeat Theme" by RandomMind, CC0, https://opengameart.org/content/medieval-defeat-theme
+walk-beast-people.ogg: "Tribal" by Of Far Different Nature, CC0, https://opengameart.org/content/tribal
+walk-day-2.ogg: "Medieval: Exploration" by RandomMind, CC0, https://opengameart.org/content/medieval-exploration
+walk-day-3.ogg: "Medieval: Exploration" by RandomMind, CC0, https://opengameart.org/content/medieval-exploration
+walk-day.ogg: "Town Theme RPG" by cynicmusic, CC0, https://opengameart.org/content/town-theme-rpg
+walk-demon-rani.ogg: "Forest Whisper Theme" by CleytonKauffman, CC0, https://opengameart.org/content/forest-whisper-theme
+walk-dragons.ogg: "The Ancient Legend" by vitalezzz, CC0, https://opengameart.org/content/the-ancient-legend
+walk-evening.ogg: "Morning Sky" by Centurion_of_war, CC0, https://opengameart.org/content/morning-sky
+walk-goblin-king.ogg: "Medieval: Market Day" by RandomMind, CC0, https://opengameart.org/content/medieval-market-day
+walk-goddess.ogg: "Heavenly Loop" by isaiah658, CC0, https://opengameart.org/content/heavenly-loop
+walk-mummy-king.ogg: "Desert_mystic (dynastic Egyptian theme) CC0" by PolygonDan, CC0, https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0
+walk-night.ogg: "The Field Of Dreams" by pauliuw, CC0, https://opengameart.org/content/the-field-of-dreams
+walk-stone-giant.ogg: "Sirens in Darkness" by cynicmusic, CC0, https://opengameart.org/content/sirens-in-darkness
+won.ogg: "Medieval: Victory Theme" by RandomMind, CC0, https://opengameart.org/content/medieval-victory-theme

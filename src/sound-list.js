@@ -11,6 +11,7 @@
 //     near: 6,                         // metres of full loudness, else a tenth of reach
 //     rank: 'normal',                  // 'small', 'normal', 'big' or 'always' (never dropped), else 'normal'
 //     variants: 3,                     // of a recipe, else 3
+//     lowpass: 900,                    // of a file that is not streamed: dull above these hertz
 //     vary: 0.06,                      // how much the pitch changes from time to time, else 0.06 (music: 0)
 //     most: 6,                         // of this name at once, else 6
 //     loop: true,                      // goes on until stopped; play it with sound.loop
@@ -36,7 +37,7 @@ export const SOUNDS = Object.assign({}, ...Object.values(PARTS));
 export const GROUPS = ['music', 'sounds', 'voices'];
 export const RANKS = ['small', 'normal', 'big', 'always'];
 const WAVES = ['sine', 'triangle', 'square', 'sawtooth', 'noise'];
-const KEYS = ['group', 'files', 'recipe', 'loud', 'reach', 'near', 'rank', 'variants', 'vary', 'most', 'loop', 'once', 'stream', 'ui'];
+const KEYS = ['group', 'files', 'recipe', 'loud', 'reach', 'near', 'rank', 'variants', 'vary', 'most', 'loop', 'once', 'stream', 'ui', 'lowpass'];
 
 const above = (value, low) => value === undefined || (Number.isFinite(value) && value > low);
 const isFreq = (freq) => [freq].flat().every((f) => Number.isFinite(f) && f > 0);
@@ -54,6 +55,7 @@ export function checkSound(name, entry) {
   need(near === undefined || (near >= 0 && near < (reach ?? 40)), 'near is less than reach');
   need(rank === undefined || RANKS.includes(rank), `rank is one of ${RANKS.join(', ')}`);
   need(above(most, 0), 'most is at least 1');
+  need(above(entry.lowpass, 0), 'lowpass is hertz, more than 0');
   need(vary === undefined || (vary >= 0 && vary < 0.5), 'vary is 0..0.5');
   const repeats = !loop && !once;
   if (files !== undefined) {

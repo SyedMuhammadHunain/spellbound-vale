@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
-import { choose, createListener, createMusic, themeOf, MISSING } from '../src/music.js';
-import { PIECES, entriesOf, layersOf, BANK } from '../src/sounds/music.js';
-import { render } from '../src/music-synth.js';
+import { choose, createListener, createMusic, themeOf } from '../src/music.js';
+import { PIECES, entriesOf, entryName, isFile, layersOf, BANK } from '../src/sounds/music.js';
+import { LOUD, loudnessOf, render } from '../src/music-synth.js';
 import { REGIONS } from '../src/region-list.js';
 import { checkList, SOUNDS } from '../src/sound-list.js';
 import { createSound } from '../src/sound.js';
@@ -11,12 +12,17 @@ import { fakeAudio } from './web-audio.js';
 const walking = { region: null, time: 'day', life: 100 };
 const raja = (more = {}) => ({ ...walking, fight: true, boss: { id: 'raja', phase: 'fight', form: 1, forms: 2, life: 1, ...more } });
 const levels = (state) => choose(state).layers;
+const recorded = (more = {}) => ({ ...walking, fight: true, boss: { id: 'dragons', phase: 'fight', form: 1, forms: 2, life: 1, ...more } });
+const FOLDER = 'public/sounds/music/';
 
 test('every state gives the right music', () => {
-  assert.equal(choose({ ...walking, menu: true }).piece, 'walk');
-  assert.equal(choose(walking).piece, 'walk');
+  assert.equal(choose(walking).piece, 'walk-day');
   assert.ok(choose(walking).rests);
-  assert.equal(choose({ ...walking, time: 'night', region: 'dragons' }).piece, 'walk');
+  for (const [time, piece] of [['dawn', 'walk-day'], ['morning', 'walk-day'], ['evening', 'walk-evening'], ['dusk', 'walk-evening'], ['night', 'walk-night']]) {
+    assert.equal(choose({ ...walking, time }).piece, piece, time);
+  }
+  assert.equal(choose({ ...walking, time: 'night', region: 'dragons' }).piece, 'walk-dragons');
+  assert.deepEqual([0, 1, 2, 3].map((turn) => choose({ ...walking, turn }).piece), ['walk-day', 'walk-day-2', 'walk-day-3', 'walk-day']);
   assert.equal(choose({ ...walking, fight: true }).piece, 'fight');
   assert.equal(choose(raja({ phase: 'before', age: 1, quiet: 4 })).piece, null);
   assert.equal(choose(raja({ phase: 'before', age: 4.1, quiet: 4 })).piece, 'boss-raja');
@@ -61,107 +67,201 @@ test('changes are soft: 2 to 4 s, quicker only into the silence before a boss', 
   assert.ok(choose(raja({ phase: 'before', age: 0, quiet: 4 })).fade <= 1.5);
 });
 
-test('every boss has a theme or is named as still missing', () => {
-  for (const id of ['raja', ...REGIONS.map((region) => region.id)]) {
-    assert.ok(Boolean(themeOf(id)) !== MISSING.includes(id), id);
-  }
-  assert.ok(themeOf('raja'));
+test('every boss and every region of the game has its music', () => {
+  for (const id of ['raja', ...REGIONS.map((region) => region.id)]) assert.ok(themeOf(id), id);
+  for (const { id } of REGIONS) assert.ok(PIECES[`walk-${id}`], `walk-${id}`);
+  for (const name of ['walk-day', 'walk-evening', 'walk-night', 'fight', 'won', 'lost']) assert.ok(PIECES[name], name);
 });
 
-test('the entries keep the rules of the list, and a recorded file takes one line', () => {
+test('every theme grows with the forms: more in each step, nothing that was there is lost', () => {
+  for (const id of ['raja', ...REGIONS.map((region) => region.id)]) {
+    const step = (more) => levels({ ...walking, fight: true, boss: { id, phase: 'fight', form: 1, forms: 2, life: 1, ...more } });
+    const all = [step(), step({ form: 2, life: 0.5 }), step({ form: 2, life: 0.2 })];
+    const sum = all.map((one) => Object.values(one).reduce((a, b) => a + b, 0));
+    assert.ok(sum[0] < sum[1] && sum[1] < sum[2], `${id}: ${sum}`);
+  }
+});
+
+test('a recorded theme: soft first, then full with drums, then choir and brass', () => {
+  assert.deepEqual(levels(recorded()), { soft: 1, full: 0, beat: 0, choir: 0 });
+  assert.deepEqual(levels(recorded({ form: 2, life: 0.5 })), { soft: 0, full: 1, beat: 1, choir: 0 });
+  assert.deepEqual(levels(recorded({ form: 2, life: 0.2 })), { soft: 0, full: 1, beat: 1, choir: 1 });
+  assert.deepEqual(levels(recorded({ phase: 'lastBlow', form: 2, life: 0 })), { soft: 0.45, full: 0, beat: 0, choir: 0 });
+});
+
+test('the entries keep the rules of the list', () => {
   assert.deepEqual(checkList({ music: entriesOf(PIECES) }), []);
-  const filed = entriesOf({ 'walk-day': { files: 'walk-day.ogg', bpm: 80, long: 150 }, 'boss-x': { files: { strings: 'a.ogg', drums: 'b.ogg' }, bpm: 76 } });
-  assert.deepEqual(checkList({ music: filed }), []);
+  const filed = entriesOf(PIECES);
   assert.equal(filed['music:walk-day:all'].stream, true);
-  assert.equal(filed['music:boss-x:drums'].files[0], 'b.ogg');
+  // a streamed file has a hole where it goes round: what is heard over its end is unpacked whole
+  for (const [name, piece] of Object.entries(PIECES)) {
+    if (piece.loops) assert.ok(!filed[entryName(name, 'all')].stream, name);
+  }
+  assert.ok(PIECES['walk-goddess'].loops);
+  assert.deepEqual(filed['music:boss-dragons:soft'].files, filed['music:boss-dragons:full'].files);
+  assert.ok(filed['music:boss-dragons:soft'].lowpass < 2000 && !filed['music:boss-dragons:full'].lowpass);
+  assert.ok(!filed['music:boss-dragons:full'].stream, 'layers are decoded, else they would not keep time');
+  assert.ok(filed['music:boss-dragons:beat'].recipe && filed['music:boss-dragons:choir'].recipe);
   assert.ok(SOUNDS.heartbeat && SOUNDS['music:boss-raja:choir']);
 });
 
-// The player, with a silent Web Audio and pieces that are already made
+test('all music is at most 32 MB, and no file has changed since it was measured', () => {
+  let size = 0;
+  for (const [name, piece] of Object.entries(PIECES)) {
+    if (!piece.files) continue;
+    assert.ok(existsSync(FOLDER + piece.files), name);
+    assert.equal(statSync(FOLDER + piece.files).size, piece.bytes, `${name}: measure it again`);
+  }
+  for (const file of readdirSync(FOLDER)) size += statSync(FOLDER + file).size;
+  assert.ok(size <= 32e6, `${size}`);
+});
+
+test('all pieces are equally loud, within 2 dB', () => {
+  // recorded: measured when cut (lufs in the list); made in code: measured here
+  for (const [name, piece] of Object.entries(PIECES)) {
+    let lufs = piece.lufs;
+    if (!piece.files) {
+      const made = render(piece.made, { bpm: piece.bpm });
+      const all = Object.values(made.layers);
+      const whole = [0, 1].map((side) => Float32Array.from(all[0][side], (_, i) => all.reduce((sum, layer) => sum + layer[side][i], 0)));
+      lufs = loudnessOf(whole, made.rate);
+    }
+    assert.ok(Math.abs(lufs - LOUD) <= 2.001, `${name}: ${lufs}`);
+  }
+});
+
+test('what is added to a recording is as long as it, stays behind it and goes in its beat', () => {
+  for (const [name, piece] of Object.entries(PIECES)) {
+    if (piece.made !== 'over') continue;
+    assert.ok(piece.onBeat >= 2, name);
+    assert.equal(piece.data.chords.split(' ').length, Math.round((piece.data.seconds * piece.data.bpm) / 240), name);
+    const made = render('over', piece.data);
+    assert.deepEqual(Object.keys(made.layers), ['beat', 'choir']);
+    const [drums] = made.layers.beat;
+    assert.equal(drums.length, Math.round(piece.data.seconds * made.rate), name);
+    // the strokes are strongest where the beats are
+    const beat = (60 / piece.data.bpm) * made.rate;
+    const level = (off) => {
+      let sum = 0;
+      for (let n = 0; n + 1 < drums.length / beat; n += 4) for (let i = 0; i < 1600; i++) sum += Math.abs(drums[Math.round((n + off) * beat) + i] ?? 0);
+      return sum;
+    };
+    assert.ok(level(0) > 1.5 * level(-0.12), name);
+  }
+});
+
+// The player, with a silent Web Audio; pieces in code are already made, files "load" at once
 function make() {
   const audio = fakeAudio();
-  const sound = createSound({ context: audio.make, target: audio.window, page: audio.page });
+  const fetched = [];
+  const elements = [];
+  const sound = createSound({
+    context: audio.make, target: audio.window, page: audio.page,
+    load: async (url) => { fetched.push(url); return { seconds: 1 }; },
+    media: (url) => {
+      const element = { url, play: async () => {}, pause() {} };
+      elements.push(element);
+      return element;
+    },
+  });
   audio.click();
   audio.context.currentTime = 1;
-  for (const [name, piece] of Object.entries(PIECES)) {
-    BANK.set(name, { rate: 8000, layers: Object.fromEntries(layersOf(piece).map((layer) => [layer, [new Float32Array(8000), new Float32Array(8000)]])) });
-  }
+  const bank = () => ({ rate: 8000, layers: { strings: null, drums: null, choir: null, all: null, beat: null } });
+  const ready = async (name, piece) => {
+    const layers = layersOf(piece).filter((layer) => !isFile(piece, layer));
+    BANK.set(name, { ...bank(), layers: Object.fromEntries(layers.map((layer) => [layer, [new Float32Array(8000), new Float32Array(8000)]])) });
+  };
+  BANK.clear();
   let state = walking;
-  const music = createMusic({ sound, listen: () => state, render: async () => {}, random: () => 0 });
-  const run = (next, seconds = 0.1) => {
+  const music = createMusic({ sound, listen: () => state, render: ready, random: () => 0 });
+  const run = async (next, seconds = 0.1) => {
     state = next;
     for (let t = 0; t < seconds - 1e-9; t += 0.1) {
       audio.context.currentTime += 0.1;
       sound.update();
       music.update();
+      await new Promise(setImmediate);
     }
   };
-  // Every buffer that was ever started, and those that still sound
-  const started = () => audio.context.nodes.filter((n) => n.kind === 'buffer' && n.startedAt !== null);
-  return { audio, sound, music, run, started };
+  // Every buffer and every streamed file that was ever started
+  const started = () => [...audio.context.nodes.filter((n) => n.kind === 'buffer' && n.startedAt !== null), ...elements];
+  return { audio, sound, music, run, started, fetched, elements };
 }
 
-test('no piece starts anew between forms, and the layers start together', () => {
-  const { run, started, music } = make();
-  run(raja(), 2);
-  const first = started();
-  assert.equal(first.length, 3);
-  assert.equal(new Set(first.map((n) => n.startedAt)).size, 1);
-  run(raja({ phase: 'changing', form: 2, life: 0.5 }), 4);
-  run(raja({ form: 2, life: 0.4 }), 20);
-  run(raja({ form: 2, life: 0.1 }), 20);
-  run({ ...raja({ form: 2, life: 0.1 }), paused: true }, 3);
-  run(raja({ form: 2, life: 0.1 }), 3);
-  assert.equal(started().length, 3);
-  assert.deepEqual(music.playing, ['boss-raja']);
+test('no piece starts anew between forms, and the layers start together', async () => {
+  for (const [state, piece, layers] of [[raja, 'boss-raja', 3], [recorded, 'boss-dragons', 4]]) {
+    const { run, started, music } = make();
+    await run(state(), 2);
+    const first = started();
+    assert.equal(first.length, layers, piece);
+    assert.equal(new Set(first.map((n) => n.startedAt)).size, 1, piece);
+    await run(state({ phase: 'changing', form: 2, life: 0.5 }), 4);
+    await run(state({ form: 2, life: 0.4 }), 20);
+    await run(state({ form: 2, life: 0.1 }), 20);
+    await run({ ...state({ form: 2, life: 0.1 }), paused: true }, 3);
+    await run(state({ form: 2, life: 0.1 }), 3);
+    assert.equal(started().length, layers, piece);
+    assert.deepEqual(music.playing, [piece]);
+  }
 });
 
-test('nothing plays twice: a piece wanted again while it fades goes on', () => {
-  const { run, started, audio, music } = make();
-  run(walking, 2);
+test('the theme of a region is fetched when she comes near, and let go when she is far for long', async () => {
+  const { run, fetched } = make();
+  await run(walking, 1);
+  assert.ok(!fetched.some((url) => url.includes('boss-')));
+  await run({ ...walking, near: 'dragons' }, 1);
+  assert.equal(fetched.filter((url) => url.endsWith('boss-dragons.ogg')).length, 1);
+  await run(walking, 40);
+  assert.ok(!BANK.has('boss-dragons'));
+  await run({ ...walking, near: 'dragons' }, 1);
+  assert.equal(fetched.filter((url) => url.endsWith('boss-dragons.ogg')).length, 2);
+});
+
+test('nothing plays twice: a piece wanted again while it fades goes on', async () => {
+  const { run, started, music } = make();
+  await run(walking, 2);
   assert.equal(started().length, 1);
-  run({ ...walking, fight: true }, 1);
-  run(walking, 5);
+  await run({ ...walking, fight: true }, 1);
+  await run(walking, 5);
   assert.equal(started().length, 2); // walk once, fight once
-  assert.deepEqual(music.playing, ['walk']);
-  assert.equal(audio.playing().length, 1);
+  assert.deepEqual(music.playing, ['walk-day']);
 });
 
-test('walking pieces rest for one to three minutes', () => {
+test('walking pieces rest for one to three minutes, and then comes the next of the day', async () => {
   const { run, started, music } = make();
-  run(walking, 2);
-  run(walking, PIECES.walk.long * PIECES.walk.plays - 10);
-  run(walking, 20);
+  await run(walking, 2);
+  await run(walking, PIECES['walk-day'].long - 10);
+  await run(walking, 20);
   assert.deepEqual(music.playing, []);
-  run(walking, 30);
+  await run(walking, 30);
   assert.deepEqual(music.playing, []);
-  run(walking, 200);
-  assert.ok(started().length >= 2);
+  await run(walking, 40);
+  assert.deepEqual(music.playing, ['walk-day-2']);
+  assert.equal(started().length, 2);
 });
 
-test('the silence before a boss, the theme, the ending once, then nature for a while', () => {
-  const { run, started, music, audio } = make();
-  run(walking, 2);
-  run(raja({ phase: 'before', age: 0, quiet: 4 }), 3);
+test('the silence before a boss, the theme, the ending once, then nature for a while', async () => {
+  const { run, started, music } = make();
+  await run(walking, 2);
+  await run(raja({ phase: 'before', age: 0, quiet: 4 }), 3);
   assert.deepEqual(music.playing, []);
-  assert.equal(audio.playing().length, 0);
-  run(raja(), 5);
-  run(raja({ phase: 'won' }), 8);
+  await run(raja(), 5);
+  await run(raja({ phase: 'won' }), 8);
   assert.deepEqual(music.playing, ['won']);
   const count = started().length;
-  run(walking, 10);
+  await run(walking, 10);
   assert.deepEqual(music.playing, []);
   assert.equal(started().length, count);
 });
 
-test('a heartbeat while her life is low', () => {
+test('a heartbeat while her life is low', async () => {
   const { run, music, sound } = make();
-  run(raja(), 1);
+  await run(raja(), 1);
   const before = sound.count;
-  run({ ...raja(), life: 10 }, 1);
+  await run({ ...raja(), life: 10 }, 1);
   assert.equal(sound.count, before + 1);
   assert.ok(music.heart);
-  run(raja(), 2);
+  await run(raja(), 2);
   assert.equal(sound.count, before);
 });
 
@@ -205,8 +305,8 @@ test('the listener hears from the game: before, won by the last blow, lost by a 
   assert.equal(listen().boss, null);
 });
 
-test('the theme of the Raja: about a minute, three layers, soft seam, never past the limit', () => {
-  const made = render('raja', PIECES['boss-raja']);
+for (const name of ['boss-raja', 'boss-goddess', 'boss-stone-giant']) test(`the theme in code of ${name}: about a minute, three layers, soft seam, never past the limit`, () => {
+  const made = render(PIECES[name].made, PIECES[name]);
   assert.deepEqual(Object.keys(made.layers), ['strings', 'drums', 'choir']);
   const [first] = made.layers.strings;
   const seconds = first.length / made.rate;
