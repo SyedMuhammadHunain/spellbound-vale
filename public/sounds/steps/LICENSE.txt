@@ -1,0 +1,30 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+cloth-1.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+cloth-2.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+cloth-3.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+cloth-4.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+gravel-1.ogg: "Footsteps_Mountain_Boots_Gravel_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/556002/
+gravel-2.ogg: "Footsteps_Mountain_Boots_Gravel_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/556002/
+gravel-3.ogg: "Footsteps_Mountain_Boots_Gravel_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/556002/
+gravel-4.ogg: "Footsteps_Mountain_Boots_Gravel_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/556002/
+mud-1.ogg: "25 CC0 mud sfx" by rubberduck, CC0, https://opengameart.org/content/25-cc0-mud-sfx
+mud-2.ogg: "25 CC0 mud sfx" by rubberduck, CC0, https://opengameart.org/content/25-cc0-mud-sfx
+mud-3.ogg: "25 CC0 mud sfx" by rubberduck, CC0, https://opengameart.org/content/25-cc0-mud-sfx
+mud-4.ogg: "25 CC0 mud sfx" by rubberduck, CC0, https://opengameart.org/content/25-cc0-mud-sfx
+sand-1.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+sand-2.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+sand-3.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+sand-4.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+snow-1.ogg: "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/613849/
+snow-2.ogg: "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/613849/
+snow-3.ogg: "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/613849/
+snow-4.ogg: "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav" by Nox_Sound, CC0, https://freesound.org/people/Nox_Sound/sounds/613849/
+stone-1.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+stone-2.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+stone-3.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+stone-4.ogg: "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup, CC0, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+water-1.ogg: "Footsteps Water 01" by aglinder, CC0, https://freesound.org/people/aglinder/sounds/265582/
+water-2.ogg: "Footsteps Water 01" by aglinder, CC0, https://freesound.org/people/aglinder/sounds/265582/
+water-3.ogg: "Footsteps Water 01" by aglinder, CC0, https://freesound.org/people/aglinder/sounds/265582/
+water-4.ogg: "Footsteps Water 01" by aglinder, CC0, https://freesound.org/people/aglinder/sounds/265582/
