@@ -325,7 +325,7 @@ test('checkSound says plainly what is wrong', () => {
 
 test('the list is put together from parts, and all of it is right', () => {
   assert.deepEqual(checkList(PARTS), []);
-  assert.deepEqual(Object.keys(PARTS), ['spells', 'nature', 'breaking', 'steps', 'people', 'creatures', 'bosses', 'book', 'music']);
+  assert.deepEqual(Object.keys(PARTS), ['spells', 'nature', 'breaking', 'steps', 'people', 'town', 'creatures', 'bosses', 'book', 'music']);
   assert.ok(checkList({ one: { x: LIST.beep }, two: { x: LIST.beep } }).some((w) => w.includes('twice')));
   assert.ok(SOUNDS.chime);
 });
