@@ -65,8 +65,9 @@ export const BOSS = {
     radius: YARD.r,
     endsAt: 34,
     endsAbove: 30,
-    // Just outside the part of the yard where he begins, so that after a fall he waits until she walks in
-    standAt: { x: MIDDLE.x + YARD.x + 11.8, y: -4, z: MIDDLE.z + YARD.z },
+    // South of him, so that she looks at him and the camera is free; just outside the part of the yard where he
+    // begins, so that after a fall he waits until she walks in
+    standAt: { x: MIDDLE.x + YARD.x, y: -4, z: MIDDLE.z + YARD.z + 11.8 },
     pull: 3,
   },
   entrance: {

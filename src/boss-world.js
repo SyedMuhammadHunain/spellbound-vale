@@ -421,7 +421,7 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
   function won(self) {
     const { boss, shape, options } = self;
     const isFirst = !record(boss.id).beaten;
-    save(boss.id, { lost: 0, beaten: true, form: boss.forms.length });
+    save(boss.id, { lost: 0, beaten: true, form: 1 }); // the form that was reached is forgotten: again begins at the first
     if (!boss.ending.lives) {
       lingering = shape;
       setTimeout(() => { if (lingering === shape) clearLingering(); }, LINGERS);

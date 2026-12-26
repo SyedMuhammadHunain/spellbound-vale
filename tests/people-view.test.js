@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createPerson, readPeople, readPose } from '../src/people-view.js';
 import { LOOKS } from '../src/people-looks.js';
 import { headAt } from '../src/people-shapes.js';
-import { choose, MOST_NEAR } from '../src/people-crowd.js';
+import { choose, createCrowd, MOST_NEAR } from '../src/people-crowd.js';
 
 const { buffer, byteOffset, length } = readFileSync(new URL('../public/models/people.bin', import.meta.url));
 const file = readPeople(buffer.slice(byteOffset, byteOffset + length));
@@ -90,4 +90,20 @@ test('at most twelve are drawn near, the nearest ones, and nobody who is at home
   assert.equal(shown.get('p18'), 'near');
   assert.equal(shown.get('p0'), 'far');
   assert.ok(!shown.has('p19') && !shown.has('gone'));
+});
+
+test('somebody who goes, or changes what they wear, leaves no picture behind', () => {
+  const crowd = createCrowd(new THREE.Scene(), file, { list: [], by: {} });
+  const freed = [];
+  const watch = (name) => {
+    const picture = new THREE.Texture();
+    const person = createPerson(file, Object.values(LOOKS)[0], picture);
+    const [near] = [0, 1].map((i) => meshOf(person, i));
+    near.skeleton.computeBoneTexture();
+    for (const [what, thing] of [['bones', near.skeleton.boneTexture], ['face', picture], ['material', near.material], ['geometry', near.geometry]]) thing.addEventListener('dispose', () => freed.push(`${name} ${what}`));
+    crowd.drawn[name] = person;
+  };
+  watch('rolf');
+  crowd.drop('rolf');
+  assert.deepEqual([...new Set(freed)].sort(), ['rolf bones', 'rolf face', 'rolf geometry', 'rolf material']);
 });

@@ -73,7 +73,7 @@ test('the whole way: entrance, forms, last blow, saved, reward once, and again f
   m.run(10);
   assert.ok(!m.combat.fight.isOn);
   assert.ok(!m.bosses.isBusy);
-  assert.deepEqual(m.kept.test, { lost: 0, beaten: true, form: 3 });
+  assert.deepEqual(m.kept.test, { lost: 0, beaten: true, form: 1 });
   assert.deepEqual([m.rewards, m.beaten], [['gift'], ['test']]);
   assert.ok(m.said.includes('So it ends.'));
   assert.equal(m.structures.length, 0);
@@ -236,4 +236,15 @@ test('a fight gives back what a building had said about flying', () => {
   m.run(4);
   assert.equal(m.player.flightBanned, false);
   assert.equal(m.player.noFly, false);
+});
+
+test('once he is beaten the kept form is forgotten: with resume, again begins at the first form', () => {
+  const m = arrive();
+  m.bosses.add(testBoss({ resume: true }));
+  m.bosses.start('test');
+  m.run(7);
+  m.beat();
+  m.run(10);
+  assert.ok(m.bosses.start('test', { again: true }));
+  assert.equal(m.bosses.current.form, 1);
 });

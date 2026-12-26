@@ -737,6 +737,7 @@ export function createBeastShape(scene, file, who) {
     dispose() {
       scene.remove(root);
       if (!figure.merged) mesh.geometry.dispose(); // the shared one stays for the next
+      mesh.skeleton.dispose(); // the picture of the bones is its own
       paint.material.dispose();
     },
   };

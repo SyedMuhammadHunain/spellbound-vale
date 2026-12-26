@@ -29,7 +29,7 @@ export function createBossGame({ kit, scene, rewards, regions, isPlaying = () =>
     const x = standAt?.x ?? middle.x;
     const z = standAt?.z ?? middle.z + radius * FROM_MIDDLE;
     player.standAt({ x, y: standAt?.y ?? floorAt?.(x, z) ?? groundHeight(x, z), z, clone() { return { ...this }; } });
-    player.lookTo(0);
+    player.lookTo(Math.atan2(x - middle.x, z - middle.z)); // towards him
     if (standAt?.flying) player.takeOff();
   }
 
