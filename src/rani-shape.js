@@ -321,7 +321,8 @@ export function createRaniShape(scene, file) {
   }
   const rootPlace = (bone, out) => root.worldToLocal(out.setFromMatrixPosition(bone.matrixWorld));
 
-  const SPREAD = { index: 1.8, middle: 0.35, ring: -0.9, pinky: -2.2 };
+  const STRETCH = 1.8; // of her arm
+const SPREAD = { index: 1.8, middle: 0.35, ring: -0.9, pinky: -2.2 };
 
   // The arm from the shoulder, so that the wrist comes to target (in the space of the root)
   const [shoulder, elbow, way, pole, ahead, back] = [V(), V(), V(), V(), V(), V()];
@@ -329,9 +330,15 @@ export function createRaniShape(scene, file) {
     const [upper, lower, hand] = [by[`upperarm_${L}`], by[`lowerarm_${L}`], by[`hand_${L}`]];
     by[`clavicle_${L}`].updateWorldMatrix(true, true);
     rootPlace(upper, shoulder);
-    const a = joints[`lowerarm_${L}`].distanceTo(joints[`upperarm_${L}`]);
-    const b = joints[`hand_${L}`].distanceTo(joints[`lowerarm_${L}`]);
+    let a = joints[`lowerarm_${L}`].distanceTo(joints[`upperarm_${L}`]);
+    let b = joints[`hand_${L}`].distanceTo(joints[`lowerarm_${L}`]);
     way.subVectors(target, shoulder);
+    // What she cannot reach, her arm grows to: the hand lands where the floor says that it will strike.
+    const long = clamp(way.length() / (a + b - 0.004), 1, STRETCH);
+    lower.position.subVectors(joints[`lowerarm_${L}`], joints[`upperarm_${L}`]).multiplyScalar(long);
+    hand.position.subVectors(joints[`hand_${L}`], joints[`lowerarm_${L}`]).multiplyScalar(long);
+    a *= long;
+    b *= long;
     const far = clamp(way.length(), Math.abs(a - b) + 0.01, a + b - 0.004);
     way.normalize();
     pole.set(s * 0.9, -0.55, -0.35);
