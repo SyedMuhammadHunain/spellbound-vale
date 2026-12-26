@@ -105,6 +105,9 @@ export function createRaniFight(scene, file, arena) {
     const mark = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: '#ffd070', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }));
     mark.visible = false;
     mark.renderOrder = 8;
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), new THREE.MeshBasicMaterial({ color: '#ff2a44', transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }));
+    heart.renderOrder = 8;
+    mark.add(heart);
     return mark;
   });
   scene.add(...marks, beam, shadow, wave, ...veil, ...rocks.map((r) => r.group), ...slivers);
@@ -115,7 +118,8 @@ export function createRaniFight(scene, file, arena) {
     { name: 'hand', reach: 9, pieces: [hitPiece(7), hitPiece(7)] },
     { name: 'gem', reach: 7, pieces: [hitPiece(4.5), hitPiece(5)] }, // on her brow, and on her breast
   ];
-  for (const body of bodies) body.middle = (out) => out.copy(body.pieces[0].position);
+  // A spell counts only near the middle of a body (foes.js), so the reach of one with targets apart spans them all.
+  for (const body of bodies) Object.assign(body, { middle: (out) => out.copy(body.pieces[0].position), wide: body.reach });
 
   const pose = { at: home, look: V() };
   const over = new THREE.Vector3();
@@ -288,6 +292,7 @@ export function createRaniFight(scene, file, arena) {
     shape.jointAt('gem', gem.pieces[0].position);
     if (isBare) shape.jointAt('heart', gem.pieces[1].position);
     else gem.pieces[1].position.copy(gem.pieces[0].position);
+    for (const body of bodies) body.reach = body.wide + Math.max(...body.pieces.map((p) => p.position.distanceTo(body.pieces[0].position)));
   }
 
   // Slow rings, so that the eye is drawn to where a spell will tell

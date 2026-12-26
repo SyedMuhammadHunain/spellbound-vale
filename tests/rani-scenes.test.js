@@ -135,3 +135,21 @@ test('in the third form both her red diamonds are targets that nothing stands be
   assert.ok(fight.marks.every((mark) => !mark.visible));
   fight.dispose();
 });
+
+test('a spell that bursts on any target of hers counts: on the diamond of her breast, and on either hand', async () => {
+  const { hitFoes } = await import('../src/foes.js');
+  for (const form of [1, 3]) {
+    const { fight, b, run } = scene();
+    Object.assign(b, { form, state: 'roaming' });
+    run(8);
+    for (const body of fight.bodies) {
+      for (const [i, piece] of body.pieces.entries()) {
+        const told = [];
+        const foe = { isAlive: true, get reach() { return body.reach; }, hit: () => told.push(body.name) };
+        hitFoes([{ foe, pieces: body.pieces, center: body.middle(new THREE.Vector3()) }], piece.position.clone(), 0.5, 'ball');
+        assert.equal(told.length, 1, `form ${form}: ${body.name}, target ${i}`);
+      }
+    }
+    fight.dispose();
+  }
+});
