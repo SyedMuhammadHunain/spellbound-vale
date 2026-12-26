@@ -191,3 +191,9 @@ test('the kit takes them, and each fight can be won by many spells but not by on
   assert.ok(run(HESK, many, 1.6) < 60 && run(SORREL, many, 1.6) < 60);
   assert.ok(run(ODRAN, ['ball'], 1.6) > took * 1.5, 'one spell alone is not enough');
 });
+
+test('his walk out of the palace and his roar can be played through', () => {
+  const b = { at: new THREE.Vector3(), data: {}, facing: 0, floorAt: () => 0, arena: { middle: new THREE.Vector3(338, 0, 232) } };
+  for (let age = 0; age <= ODRAN.entrance.long; age += 0.1) ODRAN.entrance.at(age, { b });
+  assert.ok(Math.hypot(b.at.x - 338, b.at.z - 232) < 0.1, 'he stands in the middle of the court');
+});
