@@ -48,5 +48,5 @@ body:has(#start:not(.hidden)) :is(#talk, #goal) { visibility: hidden; }
 .page.quests .kept { position: absolute; left: 3rem; right: 3rem; bottom: 5.1rem; font: italic 1.02rem/1.3 var(--serif); text-align: center; }
 .page.quests .written { position: absolute; left: 50%; bottom: 2rem; margin: 0; translate: -50%; white-space: nowrap; }
 /* More settings on this page: the rest moves together */
-.page.settings.right > fieldset + fieldset { margin-top: 1.1rem; }
+.page.settings.right > :is(fieldset, .pair) + fieldset { margin-top: 1.1rem; }
 .page.settings.right .written { margin-top: 1rem; }
