@@ -318,7 +318,7 @@ export function createStoneGiantShape(scene, materials) {
   const loose = [];
 
   const stones = buildStones();
-  const sources = { a: unitRock(packRocks.round0.near), b: unitRock(packRocks.round1.far), c: unitRock(packRocks.slab0.far) };
+  const sources = { a: unitRock(packRocks.round0.far), b: unitRock(packRocks.round1.far), c: unitRock(packRocks.slab0.far) };
   const lists = {};
   const firstExtra = {}; // where the places begin that are no stone of his
   const group = new THREE.Group();

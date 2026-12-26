@@ -33,6 +33,7 @@ export function build(kit) {
   const chipMaterial = new THREE.MeshBasicMaterial({ color: '#ff4a32', toneMapped: false });
   const chips = CHIPS.map(({ x, z }, i) => {
     const mesh = kit.add(new THREE.Mesh(chipGeometry, chipMaterial));
+    mesh.name = 'stone-giant';
     mesh.position.set(x, groundHeight(x, z) + 1, z);
     return { x, z, mesh, name: `chip-${i}` };
   });
@@ -42,6 +43,7 @@ export function build(kit) {
   const faceMaterial = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const faces = FACES.map(({ x, z }, i) => {
     const mesh = kit.add(new THREE.Mesh(face, faceMaterial));
+    mesh.name = 'stone-giant';
     mesh.scale.set(4.2, 5, 3.6);
     mesh.position.set(x, groundHeight(x, z) + 1.9, z);
     mesh.rotation.set(-0.12, Math.atan2(x - body.home.x, z - body.home.z), (i - 1) * 0.14);
@@ -52,6 +54,7 @@ export function build(kit) {
 
   // Flowers over him once he sleeps in peace
   const flowers = kit.add(new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: '#ffffff' }), FLOWERS));
+  flowers.name = 'stone-giant';
   const matrix = new THREE.Matrix4();
   const tint = new THREE.Color();
   for (let i = 0; i < FLOWERS; i++) {
