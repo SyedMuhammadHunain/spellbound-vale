@@ -37,6 +37,10 @@ const lightness = (piece) => (piece.leaf ? 1.3 : piece.burns ? 1.15 : 0.8);
 // options: shape, position, rotation (Euler), scale, color, layer, burns, leaf, dry (it burns fast, and nothing is left), burnTime,
 // matter (what it is made of, see surface.js), isWindow (it shines at night, see foliage.js), moves (while it is whole, see motion.js),
 // waves (metres from the pole of its flag), isChimneyTop (see chimney-smoke.js), lives (a door, a shutter, a vine ..., see house-life.js)
+// Says what happens to a piece, for its sound, see breaking-sounds.js: 'burns', 'freezes', 'shatters', 'home'
+let tell = () => {};
+export const onTold = (listener = () => {}) => { tell = listener; };
+
 export function createPiece(options) {
   const home = {
     position: options.position.clone(),
@@ -169,8 +173,10 @@ export function explode(structures, point, radius, force, fire) {
 export function ignite(piece) {
   if (piece.charred || piece.burning > 0 || piece.isFixed || piece.frozen > 0 || isGone(piece)) return;
   if (piece.thawed) melt(piece);
-  if (piece.burns) piece.burning = piece.burnTime * (0.7 + Math.random() * 0.6);
-  else {
+  if (piece.burns) {
+    piece.burning = piece.burnTime * (0.7 + Math.random() * 0.6);
+    tell('burns', piece);
+  } else {
     piece.color.lerp(CHARCOAL, 0.55); // stone only gets sooty
     putOut(piece);
     piece.charred = true;
@@ -185,6 +191,7 @@ export function igniteBlack(piece, seconds) {
   if (piece.charred && piece.burns) return false; // burnt out already
   piece.burning = seconds;
   piece.black = piece.changed = true;
+  tell('burns', piece);
   return true;
 }
 
@@ -241,6 +248,7 @@ export function findBroken(structures, eyes, point) {
 
 // One piece flies back to its place.
 export function sendHome(piece) {
+  if (piece.state !== 'solid' || piece.charred || piece.burning > 0 || piece.thawed) tell('home', piece);
   piece.from = {
     position: piece.position.clone(),
     rotation: piece.rotation.clone(),
@@ -278,6 +286,7 @@ export const isGone = ({ state }) => state === 'gone' || state === 'swallowed';
 // Ice holds a piece for some seconds: it cannot burn, and breaks at the next hit.
 export function freeze(piece, seconds) {
   if (piece.isFixed || isGone(piece) || piece.state === 'returning' || (piece.black && piece.burning > 0)) return;
+  if (!(piece.frozen > 0)) tell('freezes', piece);
   piece.burning = 0;
   piece.isBursting = false;
   piece.thawed ??= piece.color.clone();
@@ -301,6 +310,7 @@ export function crack(structure, point) {
 // Takes a piece away. Healing brings it back like one that has burnt.
 export function vanish(piece) {
   if (piece.isFixed) return;
+  if (piece.frozen > 0) tell('shatters', piece);
   if (piece.thawed) melt(piece);
   putOut(piece);
   Object.assign(piece, { state: 'gone', burning: 0, black: false, crackIn: null, isBursting: false, delay: 0, changed: true });

@@ -1,0 +1,44 @@
+All sounds in this folder are CC0 (public domain). They were cut, and made louder or softer.
+
+cloth-strike-1.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+cloth-strike-2.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+cloth-strike-3.ogg: "50 RPG sound effects" by Kenney, CC0, https://opengameart.org/content/50-rpg-sound-effects
+fire.ogg: "Fireplace Sound loop" by PagDev, CC0, https://opengameart.org/content/fireplace-sound-loop
+glass-break-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+glass-break-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+glass-break-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+glass-strike-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+glass-strike-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+glass-strike-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+ice-break-1.ogg: "Ice breaking/shattering" by IgnasD, CC0, https://opengameart.org/content/ice-breakingshattering
+ice-break-2.ogg: "Ice breaking/shattering" by IgnasD, CC0, https://opengameart.org/content/ice-breakingshattering
+ice-break-3.ogg: "Ice breaking/shattering" by IgnasD, CC0, https://opengameart.org/content/ice-breakingshattering
+leaves-break-1.ogg: "Plants or ferns - Manipulation & Hit" by Vrymaa, CC0, https://freesound.org/people/Vrymaa/sounds/770112/
+leaves-break-2.ogg: "Plants or ferns - Manipulation & Hit" by Vrymaa, CC0, https://freesound.org/people/Vrymaa/sounds/770112/
+leaves-break-3.ogg: "Plants or ferns - Manipulation & Hit" by Vrymaa, CC0, https://freesound.org/people/Vrymaa/sounds/770112/
+metal-break-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+metal-break-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+metal-break-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+metal-strike-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+metal-strike-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+metal-strike-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+rubble-1.ogg: "rockfall2a.wav" by AlanCat, CC0, https://freesound.org/people/AlanCat/sounds/389303/
+rubble-2.ogg: "rockfall2a.wav" by AlanCat, CC0, https://freesound.org/people/AlanCat/sounds/389303/
+rubble-3.ogg: "rockfall2a.wav" by AlanCat, CC0, https://freesound.org/people/AlanCat/sounds/389303/
+scrape.ogg: "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)" by NahuelMartinez, CC0, https://freesound.org/people/NahuelMartinez/sounds/844329/
+stone-break-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-break-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-break-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-strike-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-strike-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+stone-strike-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+tower-crash.ogg: "Big falling debris (crash)" by xkeril, CC0, https://freesound.org/people/xkeril/sounds/703247/
+tower-rumble.ogg: "underwater or space engine rumble" by gmason, CC0, https://opengameart.org/content/underwater-or-space-engine-rumble
+tree-creak.ogg: "Tree Creaking" by AntumDeluge, CC0, https://opengameart.org/content/tree-creaking
+tree-thud.ogg: "tree chop fall thud" by kheetor, CC0, https://opengameart.org/content/tree-chop-fall-thud
+wood-break-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+wood-break-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+wood-break-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+wood-strike-1.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+wood-strike-2.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+wood-strike-3.ogg: "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx

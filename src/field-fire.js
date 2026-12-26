@@ -29,6 +29,7 @@ export function createFieldFire(meadow) {
 
   return {
     get count() { return burning.size; },
+    get places() { return burning.values(); }, // each with x and z, for their sound
 
     ignite(point, radius) {
       for (let x = Math.floor(point.x - radius); x <= point.x + radius; x++) for (let z = Math.floor(point.z - radius); z <= point.z + radius; z++) {
