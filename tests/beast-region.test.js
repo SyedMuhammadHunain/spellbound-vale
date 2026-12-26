@@ -1,3 +1,4 @@
+import { ARENAS } from '../src/beast-places.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkRegion, REGIONS } from '../src/region-list.js';
@@ -66,4 +67,29 @@ test('who has stood before the king finds the feast', async () => {
   content.update(0.1, { night: 0 });
   assert.equal(feast.visible, true);
   content.dispose();
+});
+
+test('fought once more, she is set down looking up the court at his palace', async () => {
+  const { build } = await region.content();
+  let boss = null;
+  let stood = null;
+  let yaw = 0;
+  const content = build({
+    sites: () => {}, add: (o) => o, person: (p) => p, combat: { fight: { isOn: false } },
+    player: { feet: { x: 0, y: 0, z: 0 }, standAt: (p) => { stood = p; }, lookTo: (to) => { yaw = to; } },
+    world: { plantSites: [] }, structures: [], isTalking: () => false,
+    bosses: { add: (b) => { boss = b; }, record: () => ({ beaten: true }), isBusy: false, current: null },
+  });
+  boss.bring();
+  const lookingZ = -Math.cos(yaw);
+  assert.ok((boss.arena.middle.z - stood.z) * lookingZ > 5, 'he is in front of her');
+  assert.ok(Math.hypot(stood.x - boss.arena.middle.x, stood.z - boss.arena.middle.z) < boss.arena.endsAt);
+  content.dispose();
+});
+
+test('nothing grows or lies where she is set down to fight the king', () => {
+  const { standAt } = ARENAS.court;
+  const holds = (list) => list.some((d) => Math.hypot(standAt.x - d.x, standAt.z - d.z) < d.r - 5);
+  assert.ok(holds(region.clear), 'clear');
+  assert.ok(holds(region.grows.filter((d) => d.stones === 0 && d.trees === 0)), 'grows');
 });

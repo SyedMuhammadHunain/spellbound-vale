@@ -62,8 +62,9 @@ export default {
   ...STORY,
   gifts: [{ id: 'prides-call', name: "The Pride's Call", about: 'In a great fight, when you are nearly beaten, a friend springs in.', always: () => import('./prides-call.js') }],
   level,
-  clear: level.map(({ x, z, r }) => ({ x, z, r })),
+  // and around where she is set down before the king (ARENAS.court.standAt in beast-places.js)
+  clear: [...level.map(({ x, z, r }) => ({ x, z, r })), { x: 338, z: 219, r: 9 }],
   // bare floors under the paving, earth in the camp
-  grows: level.map(({ x, z, r }) => ({ x, z, r: r + 0.5, soft: 2, trees: 0, stones: 0, grass: 0, small: 0 })),
+  grows: [...level.map(({ x, z, r }) => ({ x, z, r: r + 0.5, soft: 2, trees: 0, stones: 0, grass: 0, small: 0 })), { x: 338, z: 219, r: 9, soft: 2, trees: 0, stones: 0 }],
   ground: ['#c2a074', '#c9c0b0', '#e0c08c'].map((color, i) => ({ x: level[i].x, z: level[i].z, r: level[i].r, soft: 3, color })),
 };
