@@ -1,6 +1,6 @@
 # Spec Delta: Dragons
 
-Status: built; a bot played its story with real spells to the end (last win in 78 s). Open: hand signs with a real webcam, the speed with the camera on, the owner's own look
+Status: built; a bot played its story with real spells to the end (last win in 78 s). Open: hand signs with a real webcam, the owner's own look
 
 Module 26 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). Good dragons live in the sky over the whole land. One bad
 dragon waits on the big mountain (130, 330) and is fought on the broom, then on the ground. It builds on `region-kit`.

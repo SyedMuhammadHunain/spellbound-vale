@@ -1,6 +1,6 @@
 # Spec Delta: Region Kit, what all regions and bosses share
 
-Status: built; all seven regions stand on it. Open: the Black Flame sign with a real hand, the speed with the camera on
+Status: built; all seven regions stand on it. Open: the Black Flame sign with a real hand
 
 The base under modules 26 and 27 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md): `dragons`, `goddess`, `goblin-king`,
 `beast-people`, `stone-giant`, `mummy-king` and `demon-rani` stand on it. It has no place and no boss of its own.

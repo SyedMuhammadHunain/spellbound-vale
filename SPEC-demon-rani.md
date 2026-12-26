@@ -1,6 +1,6 @@
 # Spec Delta: Demon Rani, the Final Boss
 
-Status: built; a bot played its story with real spells to the end (last win in 411 s). Open: hand signs with a real webcam, the speed with the camera on, the owner's own look
+Status: built; a bot played its story with real spells to the end (last win in 411 s). Open: hand signs with a real webcam, the owner's own look
 
 Module 28, the last of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md). The one who has stood behind the
 mountains since the first minute. She is built last, on combat, creatures and bosses that do not exist

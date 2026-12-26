@@ -1,6 +1,6 @@
 # Spec Delta: Stone Giant, the Sleeping Hill
 
-Status: built; a bot played its story with real spells to the end. Open: hand signs with a real webcam, the speed with the camera on, the owner's own look
+Status: built; a bot played its story with real spells to the end. Open: hand signs with a real webcam, the owner's own look
 
 Part of module 27 of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md), after the beast people and before the Mummy King.
 Uses `region-kit`, [SPEC-combat.md](SPEC-combat.md) and [SPEC-quests.md](SPEC-quests.md).
