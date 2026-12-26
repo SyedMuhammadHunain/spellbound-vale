@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { BOSS, counts, eyeOf, METEORS } from '../src/demon-rani-boss.js';
 import { SIGNS } from '../src/isle-sign.js';
 import { ISLE } from '../src/isle.js';
+import { HINT } from '../src/demon-rani-words.js';
 import { doAttack, herAt, stand } from './rani-stand.js';
 
 const SPELLS = ['fireball', 'lightning', 'telekinesis', 'storm', 'heal', 'slash', 'ice', 'hole', 'ball', 'flame'];
@@ -150,4 +151,31 @@ test('her warnings are thin rings with a light fill, never a whole floor of colo
     const { marks } = doAttack(b, name, herAt(b, 0, -10));
     assert.deepEqual([...new Set(marks.map(([kind]) => kind))].filter((kind) => kind === 'circle' || kind === 'cone'), [], name);
   }
+});
+
+test('in the third form she says what can still hurt her, again when a spell slides off, and how to end it', () => {
+  const b = stand({ form: 3 });
+  const said = [];
+  b.say = (text) => said.push(text);
+  b.life = 2500;
+  b.state = 'changing';
+  b.data.isBegun = true;
+  b.data.form = 3;
+  BOSS.always(b, 0.1);
+  assert.equal(said.length, 0, 'not while she changes');
+  b.state = 'roaming';
+  BOSS.always(b, 0.1);
+  assert.deepEqual(said, [HINT.diamonds]);
+  for (let t = 0; t < 6; t += 0.1) BOSS.always(b, 0.1);
+  BOSS.onHit(b, 'fireball', b.at, { part: 'armour', taken: 0 });
+  assert.equal(said.length, 2, 'the spell slid off: told again');
+  BOSS.onHit(b, 'fireball', b.at, { part: 'hand', taken: 0 });
+  assert.equal(said.length, 2, 'not with every spell');
+  b.life = 1;
+  BOSS.onHit(b, 'ball', b.at, { part: 'gem', taken: 0 });
+  assert.equal(said.at(-1), HINT.cut);
+  const early = stand({ form: 1 });
+  early.say = () => assert.fail('no hint before the third form');
+  BOSS.always(early, 0.1);
+  BOSS.onHit(early, 'fireball', early.at, { part: 'armour', taken: 10 });
 });

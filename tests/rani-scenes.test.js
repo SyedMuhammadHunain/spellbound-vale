@@ -109,3 +109,29 @@ test('the island stays when her shape is put away after a fall, and goes when sh
   arena.dropView();
   assert.ok(!view.group.parent && arena.view === null);
 });
+
+test('in the third form both her red diamonds are targets that nothing stands before, and both are marked', () => {
+  const { fight, b, run, arena } = scene();
+  Object.assign(b, { form: 3, state: 'roaming' });
+  run(8);
+  const [armour, , , gem] = fight.bodies;
+  const chest = fight.shape.jointAt('heart', new THREE.Vector3());
+  assert.ok(gem.pieces[1].position.distanceTo(chest) < 1, 'the one on her breast');
+  assert.ok(armour.pieces[0].position.distanceTo(chest) > 10, 'her armour does not swallow the spell');
+  assert.ok(fight.marks.every((mark) => mark.visible));
+  const eye = arena.middle.clone().add(new THREE.Vector3(0, 1.6, 10));
+  for (const target of gem.pieces) {
+    const way = target.position.clone().sub(eye).normalize();
+    const reached = (piece) => {
+      const to = piece.position.clone().sub(eye);
+      const along = to.dot(way);
+      const beside = to.lengthSq() - along ** 2;
+      return beside < piece.radius ** 2 ? along - Math.sqrt(piece.radius ** 2 - beside) : Infinity;
+    };
+    for (const body of fight.bodies.slice(0, 3)) for (const piece of body.pieces) assert.ok(reached(piece) > reached(target), body.name);
+  }
+  Object.assign(b, { form: 1 });
+  run(1);
+  assert.ok(fight.marks.every((mark) => !mark.visible));
+  fight.dispose();
+});

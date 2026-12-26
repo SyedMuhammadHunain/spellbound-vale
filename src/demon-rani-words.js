@@ -15,6 +15,12 @@ export const SPARKS = {
   ring: { x: 328, z: -208, guards: ['ghost', 'ghost', 'ghost'] },
 };
 
+// What tells the witch, in the third form, where she can still be hurt, and how it ends
+export const HINT = {
+  diamonds: 'Nothing else hurts her now: strike the red diamonds, on her breast and on her brow!',
+  cut: 'One cut will end it: the golden blade (key 6). Hold, and draw across a red diamond!',
+};
+
 export const QUEST = {
   steps: [{ talk: 'edwin' }, { event: 'demon-rani-spark', count: 3 }, { event: 'demon-rani-sign' }, { beat: 'demon-rani' }, { talk: 'edwin' }],
   words: {
