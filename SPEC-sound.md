@@ -1,6 +1,6 @@
 # Spec Delta: Sound
 
-Status: built. Open: the speed measured with and without sound, and the owner's listening (see "As built")
+Status: built. Open: the owner's listening (see "As built")
 
 Comes after all modules of [CAPABILITY-MAP-V3.md](CAPABILITY-MAP-V3.md) are finished and merged. Until now the
 game was silent by decision; this ends that. Everything not named here stays as it is.
@@ -189,3 +189,6 @@ As in SPEC.md, and:
 2. `M` for sound off, since no other key has it.
 3. The girl makes a sound at most at every third cast.
 4. Three sliders and not one, because music and sounds are matters of taste.
+
+Speed at 1080p, with and without sound: six of the seven boss fights within 2 pictures a second of each other, and in
+Vorrak's, measured in 84 pairs by chance, 0.9 fewer with sound (42 to 47 a second).

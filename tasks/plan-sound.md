@@ -36,7 +36,7 @@ Har kaam mein: pehle test, phir code, saare tests aur build, browser mein napi h
 ## Phase 3: Mukammal karna
 - [x] **15. Menu, kitaab aur kahani.** Menu ki dhun pehle click par, safhe, button, slider; quest mila, qadam poora, raaz, rang, inaam. Done: har button ki awaaz. Check: test sab buttons par, browser. Pehle: 4. Files: `book.js`, `menu.js`, `quest-game.js`, `sound-list.js`, test
 - [x] **16. Settings aur `M`.** Teen slider (Music, Sounds, Voices), sab band ka button, `M`; save rahe. Pause mein sirf naram music. Done: badalte hi asar, reload ke baad wahi. Check: test, browser mein mouse aur keyboard se (kitaab ko haath chalata hi nahi, is liye nakli haath ki jaanch nahi). Pehle: 1. Files: `settings.js`, `book-pages.js`, `sound.js`, `main.js`, `settings.test.js`
-- [ ] **17. Kuch bhoola nahi, aur aakhri kaam.** Aik test sab fehriston se guzre: jadoo, zameen, maadda, makhlooq, hamle, log, buttons, files, licenses. Raftaar awaaz ke sath aur baghair, 1080p; files ka size; docs aur capability map. Done: spec ke saare nishan. Check: poore tests, build, FPS ka farq 2 se kam. Pehle: sab. Files: `sound-all.test.js`, `SPEC-sound.md`, `SPEC.md`, `CAPABILITY-MAP-V3.md`
+- [x] **17. Kuch bhoola nahi, aur aakhri kaam.** Aik test sab fehriston se guzre: jadoo, zameen, maadda, makhlooq, hamle, log, buttons, files, licenses. Raftaar awaaz ke sath aur baghair, 1080p; files ka size; docs aur capability map. Done: spec ke saare nishan. Check: poore tests, build, FPS ka farq 2 se kam. Pehle: sab. Files: `sound-all.test.js`, `SPEC-sound.md`, `SPEC.md`, `CAPABILITY-MAP-V3.md`
 
 **Checkpoint 4: aap sunen.** Kya yeh khoobsurat hai? Aik ghante baad bhi koi cheez tang nahi karti?
 
