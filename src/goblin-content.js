@@ -84,8 +84,9 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
     if (!bosses) return false;
     town.isHostile = !bosses.record(BOSS.id).beaten;
     if (bosses.isBusy) return true;
-    const inYard = Math.hypot(her.feet.x - yard.x, her.feet.z - yard.z) < YARD.r - 1.5;
-    if (!town.isHostile || !mayFight() || !inYard) return staysFor > 0;
+    const far = Math.hypot(her.feet.x - yard.x, her.feet.z - yard.z);
+    // His goblins stay out of his yard: who stands up there after a fall is left in peace.
+    if (!town.isHostile || !mayFight() || far >= YARD.r - 1.5) return staysFor > 0 || (town.isHostile && mayFight() && far < YARD.r + 5);
     if (isFighting) foe.isAlive = false; // the town's own scuffle ends first
     else bosses.start(BOSS.id, { onWon: won });
     return true;
