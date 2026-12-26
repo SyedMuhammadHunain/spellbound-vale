@@ -35,6 +35,8 @@ test('the three bowls are lit by fire, telekinesis and a won fight; bell and sta
   content.hear(fireAt, 1, false, 'ice');
   assert.equal(quests.haveOf('goddess-bowl').length, 0);
   content.hear(fireAt, 1, true); // as the game tells it: a blast has no name
+  const light = content.placeOf('goddess-bowl'); // the golden light: on the mirror that lies there, not beside it
+  assert.ok(Math.hypot(light.x - placeAt(gardenPlaces[1].angle, 32.5).x, light.z - placeAt(gardenPlaces[1].angle, 32.5).z - 2.4) < 0.1);
   content.hear(placeAt(gardenPlaces[1].angle, 32.5).add(new THREE.Vector3(0, 0, 2.4)), 1, false, 'telekinesis');
   for (let i = 0; i < 20; i++) content.update(0.1, { feet, isPlaying: true, camera: { position: new THREE.Vector3() } });
   content.things[0].use();
