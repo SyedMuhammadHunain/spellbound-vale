@@ -182,7 +182,7 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
         for (const value of [...Object.values(material), ...Object.values(material.uniforms ?? {}).map((u) => u.value)]) if (value?.isTexture) value.dispose();
         material.dispose();
       }
-      if (part.isInstancedMesh) part.dispose();
+      if (part.isInstancedMesh || part.isBatchedMesh) part.dispose();
     });
   }
 

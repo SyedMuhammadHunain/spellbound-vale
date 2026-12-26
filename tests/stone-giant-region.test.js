@@ -111,3 +111,15 @@ test('the golden light knows where to point while the region is away', () => {
   assert.ok(REGION.quest.places['stone-giant-face']);
   assert.equal(REGION.quest.words.places, undefined);
 });
+
+test('the golden light stands on the garden, and a fight that ends in the middle of a picture breaks nothing', () => {
+  const { kit, run } = makeKit();
+  const content = build(kit);
+  run(0.2, content);
+  const light = content.placeOf('stone-giant');
+  const garden = content.body.decks().find((deck) => deck.id === 'plateau');
+  assert.ok(light.distanceTo(garden.a.clone().lerp(garden.b, 0.5)) < 0.1);
+  const shape = content.body.stage.shape(new THREE.Scene(), {});
+  shape.dispose();
+  shape.update(0.1, {});
+});

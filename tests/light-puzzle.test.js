@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bounce, createPuzzle, PUZZLES } from '../src/light-puzzle.js';
+import { bounce, createPuzzle, nextToDo, PUZZLES } from '../src/light-puzzle.js';
 
 test('a mirror turns a beam by right angles and eighths, and lets an edge-on beam end', () => {
   assert.equal(bounce(4, 3), 6); // going west, it goes north
@@ -39,5 +39,19 @@ test('it cannot be spoiled: after any turns at all the solution is still a few t
     for (const w of puzzle.walls) p.breakWall(w.id);
     for (const [id, to] of Object.entries(puzzle.solution)) p.turn(id, to - p.turns[id]);
     assert.equal(p.isSolved, true);
+  }
+});
+
+test('following the next thing to do, one press of E at a time, solves each puzzle', () => {
+  for (const [name, puzzle] of Object.entries(PUZZLES)) {
+    const p = createPuzzle(puzzle);
+    for (let n = 0; n < 60 && !p.isSolved; n++) {
+      const next = nextToDo(p);
+      assert.ok(next, name);
+      if (next.wall) p.breakWall(next.wall);
+      else p.turn(next.mirror);
+    }
+    assert.equal(p.isSolved, true, name);
+    assert.equal(nextToDo(p), null, name);
   }
 });

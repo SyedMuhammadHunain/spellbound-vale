@@ -2,6 +2,7 @@
 // Only rules in the form of region-kit's BOSS; what is seen is in rani-fight.js. She stands still, behind the north
 // edge of her island (see isle.js), and never walks: her hand, her diamond and her island fight for her.
 import * as THREE from 'three';
+import { HINT } from './demon-rani-words.js';
 import { createIsle, ISLE } from './isle.js';
 import { createRaniFight } from './rani-fight.js';
 import { loadRani } from './rani-shape.js';
@@ -231,6 +232,20 @@ export function raniArena(isle = createIsle(new THREE.Vector3(0, HIGH_ABOVE, 0))
 // The island is whole, and so is she, when a fight begins in the first form.
 const whole = { radius: ISLE.radius, bites: [] };
 
+const HINT_EVERY = 15; // seconds; sooner again when a spell has slid off her
+function hint(b, text) {
+  b.say(text, 6);
+  b.data.untilHint = HINT_EVERY;
+}
+// Who strikes her armour learns at once; who strikes a diamond knows, until only the golden blade is left.
+function tellWeak(b, spell, part) {
+  if (b.life <= 1 && spell !== 'slash' && !b.data.isCutTold) {
+    b.data.isCutTold = true;
+    hint(b, HINT.cut);
+  } else if (part === 'gem') b.data.untilHint = HINT_EVERY;
+  else if ((b.data.untilHint ?? 0) < HINT_EVERY - 5) hint(b, b.life <= 1 ? HINT.cut : HINT.diamonds);
+}
+
 export const BOSS = {
   id: 'demon-rani',
   name: 'The Demon Rani',
@@ -258,6 +273,7 @@ export const BOSS = {
   breaks: BREAKS,
   counts,
   onHit(b, spell, point, { part }) {
+    if (b.form === 3) tellWeak(b, spell, part);
     if (spell === 'storm') b.data.stormed = 4;
     if (spell === 'heal' && b.data.hand) b.data.hand.left = 0;
     if (spell === 'ice' && part === 'hand' && b.data.hand) b.data.hand.left += HAND.held;
@@ -278,6 +294,10 @@ export const BOSS = {
     arena.reached[b.form] ??= { island: arena.isle.snapshot(), broken: [...b.broken] };
     b.at.set(arena.middle.x, arena.middle.y, arena.middle.z - ISLE.rani);
     data.stormed = Math.max(0, (data.stormed ?? 0) - dt);
+    if (b.form === 3 && b.state !== 'changing' && b.state !== 'waiting') {
+      data.untilHint = (data.untilHint ?? 0) - dt;
+      if (data.untilHint <= 0) hint(b, b.life <= 1 ? HINT.cut : HINT.diamonds);
+    }
     if (data.hand && (data.hand.left -= dt) <= 0) data.hand = null;
   },
   load: loadRani,

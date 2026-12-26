@@ -252,12 +252,12 @@ export function createParrots(sites, ...foods) {
     }
   }
 
-  // Places nearby on the same tree or roof where nobody sits
-  const freeFor = (flock) => (bird, reach) => perchesOf(bird.perch.site).filter(({ position }) => (
-    position.distanceTo(bird.perch.position) < reach && flock.birds.every((other) => other.perch.position.distanceTo(position) > APART)));
+  // Places nearby on the same tree or roof where nobody sits, of whatever flock, and where nobody who eats on the ground comes back to
+  const isTaken = (position) => birds.some(({ perch, home }) => [perch, home].some((own) => own && own.position.distanceTo(position) <= APART));
+  const free = (bird, reach) => perchesOf(bird.perch.site).filter(({ position }) => position.distanceTo(bird.perch.position) < reach && !isTaken(position));
 
   function sit(bird, flock, dt, wind) {
-    followHabit(bird, dt, perchNow(bird.perch, wind, seat), { isHuddled: flock.isHuddled, free: freeFor(flock) });
+    followHabit(bird, dt, perchNow(bird.perch, wind, seat), { isHuddled: flock.isHuddled, free });
     if (bird.landing < 1) {
       bird.landing = Math.min(1, bird.landing + dt / 0.25);
       bird.position.lerp(bird.from, 1 - bird.landing);

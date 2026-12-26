@@ -5,7 +5,7 @@ import { HOUSES, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDist
 import { createLandMap, MAP_SIZE } from '../src/land.js';
 import { bushesAt, cloverAt, earsAt, fineAt, FLOWER_NAMES, flowersAt, mushroomsAt, pebblesAt, PICTURED } from '../src/meadow.js';
 import { pathAt } from '../src/paths.js';
-import { createPresence, FIELDS, findPlant, keepGrowing } from '../src/plants.js';
+import { createPresence, FIELDS, findPlant, hasGrass, isLeftOut, keepGrowing } from '../src/plants.js';
 import { wallDistance } from '../src/walls.js';
 
 const places = [];
@@ -126,4 +126,26 @@ test('only plants that grow where they stand are sent to the graphics chip', () 
   assert.deepEqual(seen, [[83, 45], [93, 45], [103, 45]]);
   assert.equal(count, 1);
   assert.deepEqual([...kept.slice(0, 4)], [13, 5, 0, 1]);
+});
+
+test('no blade is drawn outside the round field or where no grass is, and fewer far from the eyes', () => {
+  const middle = { x: 100, y: 0 };
+  const eyes = { x: 100, z: -25 };
+  const thin = { from: 20, to: 40, share: 0.4 };
+  const reach = 46;
+  const spots = new Float32Array(20000 * 4);
+  for (let i = 0; i < spots.length; i += 4) spots.set([Math.random() * reach * 2, Math.random() * reach * 2, 0, 0.65 + Math.random() * 0.5], i);
+  const kept = new Float32Array(spots.length);
+  const count = keepGrowing(spots, kept, middle, reach, () => 1, (x, z, size) => isLeftOut(x, z, size, middle, reach, eyes, thin));
+  const places = Array.from({ length: count }, (_, i) => [kept[i * 4], kept[i * 4 + 1]]);
+  // findPlant tells where a spot stands in the world
+  const all = Array.from({ length: 20000 }, (_, i) => findPlant(spots.subarray(i * 4, i * 4 + 4), middle, reach, { x: 100, z: 0 }, 100, () => 2));
+  const near = all.filter(({ x, z }) => Math.hypot(x - eyes.x, z - eyes.z) < 20 && Math.hypot(x - 100, z) < reach);
+  const isNearKept = keepGrowing(spots, new Float32Array(spots.length), middle, reach, () => 1, (x, z, size) => Math.hypot(x - eyes.x, z - eyes.z) >= 20 || isLeftOut(x, z, size, middle, reach, eyes, thin));
+  assert.ok(isNearKept >= near.length, 'none near her is missing');
+  assert.ok(places.length < 20000 * 0.7 && places.length > 20000 * 0.4, `${places.length}`);
+  const bare = new Float32Array(MAP_SIZE * MAP_SIZE);
+  assert.ok(!hasGrass(bare, 100, 0));
+  bare[Math.floor((0 + LAND_SIZE / 2) / LAND_CELL) * MAP_SIZE + Math.floor((100 + LAND_SIZE / 2) / LAND_CELL) + 1] = 0.2;
+  assert.ok(hasGrass(bare, 100, 0));
 });

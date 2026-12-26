@@ -254,3 +254,13 @@ export function regionName(x, z) {
   const [name, share] = Object.entries(regionAt(x, z)).sort((a, b) => b[1] - a[1])[0];
   return share > 0.5 ? name : 'meadow';
 }
+
+// The land as it is felt and drawn: flat triangles between points 2 m apart. At a bank or the
+// edge of a flat place they lie well over or under groundHeight.
+export function feltHeight(x, z) {
+  const [i, j] = [Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)];
+  const [u, v] = [x / LAND_CELL - i, z / LAND_CELL - j];
+  const at = (a, b) => groundHeight((i + a) * LAND_CELL, (j + b) * LAND_CELL);
+  if (u + v <= 1) return at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v;
+  return at(1, 1) * (u + v - 1) + at(1, 0) * (1 - v) + at(0, 1) * (1 - u);
+}

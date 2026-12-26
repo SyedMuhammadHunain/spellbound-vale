@@ -164,6 +164,20 @@ test('while they sit they look around, preen, call and hop, and each time sit st
   parrots.birds.forEach((a, i) => parrots.birds.slice(i + 1).forEach((b) => assert.ok(a.perch.position.distanceTo(b.perch.position) > 0.4)));
 });
 
+test('nobody hops to where a bird of another flock sits', () => {
+  const { parrots, run } = setup();
+  const far = (a, b) => a.position.distanceTo(b.position);
+  // A free place that a bird can reach with one hop
+  const seatFor = (flock) => flock.birds.flatMap((bird) => perchesOf(bird.perch.site).filter((perch) => far(perch, bird.perch) < 2.5 && flock.birds.every((b) => far(b.perch, perch) > 0.7)))[0];
+  const flock = parrots.flocks.find(seatFor);
+  const seat = seatFor(flock);
+  const [guest] = parrots.flocks.find((other) => other !== flock).birds;
+  run(120, () => {
+    guest.perch = seat; // stays there
+    for (const bird of flock.birds) assert.ok(far(bird.perch, seat) > 0.4);
+  });
+});
+
 test('some fly down to fallen fruit, peck, and go back to their tree', () => {
   const { parrots, lying, now, run, middle } = setup();
   const flock = parrots.flocks.find((f) => {

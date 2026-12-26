@@ -80,7 +80,7 @@ test('the storm is never stronger than the rain, and there is none in other weat
 test('storms come by themselves, inside of rain', () => {
   const day = createDay();
   let [rains, storms, before, most] = [0, 0, 'clear', 0];
-  for (let t = 0; t < 60 * 720; t++) {
+  for (let t = 0; t < 60 * 3600; t++) { // about 165 rains: with fewer, luck alone goes over the bounds
     day.update(1);
     assert.notEqual(day.weather, 'storm');
     if (day.weather === 'rain' && before !== 'rain') { rains++; most = 0; }

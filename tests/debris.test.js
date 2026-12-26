@@ -6,7 +6,7 @@ import { createTower, createHouse } from '../src/buildings.js';
 import { createTree } from '../src/trees.js';
 import { createPiece, explode, findBroken, ignite, isDamaged, loosen, rebuild, swayOf, updateStructures } from '../src/debris.js';
 import { createPhysics } from '../src/physics.js';
-import { groundHeight, pondAt, pondRadius, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
+import { feltHeight, groundHeight, pondAt, pondRadius, waterHeight, PONDS, TOWERS, HOUSES, TREES } from '../src/ground.js';
 
 const engines = new Map(); // one for each building under test
 function run([structure], seconds) {
@@ -42,7 +42,7 @@ test('fallen pieces come to rest on the ground, not in it', () => {
   const tower = hitTower();
   run([tower], 15);
   for (const p of tower.pieces.filter((q) => q.state !== 'solid')) {
-    const height = p.position.y - groundHeight(p.position.x, p.position.z);
+    const height = p.position.y - feltHeight(p.position.x, p.position.z);
     assert.ok(height > 0 && height < 9, `height ${height}`); // some lie on what still stands
   }
   assert.ok(tower.pieces.filter((p) => p.state === 'loose').length < 10);

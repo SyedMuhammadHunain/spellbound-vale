@@ -20,6 +20,7 @@ export function stand({ form = 1, seed = 1, minions = 0, arena = raniArena(creat
     },
     summon: (kinds) => b.summoned.push(...kinds),
     tell: (what, more) => b.told.push([what, more]),
+    say: () => {},
   };
   return b;
 }

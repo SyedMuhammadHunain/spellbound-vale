@@ -153,3 +153,23 @@ test('his sides stop her and the camera, but not somebody on top', () => {
   assert.ok(freeWay(shapes, from, new THREE.Vector3(0, 0, -1), 40) < 29);
   assert.equal(freeWay(shapes, from, new THREE.Vector3(0, 0, 1), 10), 10);
 });
+
+test('up the goat path and then straight to the garden, she never leaves it, even a little wide at the bends', () => {
+  const list = at(POSES.sleep, { isAsleep: true });
+  const garden = middleOf(list, 'plateau');
+  for (const wide of [0, -2.2, 2.2]) {
+    const r = rider();
+    r.set(list);
+    const feet = new THREE.Vector3(...PATH[0]);
+    assert.notEqual(r.one.land(feet, feet.y + 0.1), null);
+    const bends = PATH.slice(1).map(([x, y, z]) => new THREE.Vector3(x + wide, y, z));
+    for (const goal of [...bends, garden]) {
+      for (let i = 0; i < 1000 && Math.hypot(goal.x - feet.x, goal.z - feet.z) > 0.2; i++) {
+        const way = new THREE.Vector3(goal.x - feet.x, 0, goal.z - feet.z).setLength(0.1);
+        feet.add(r.one.carry(feet, way.x, way.z, 1 / 60));
+        assert.ok(r.one.isOn, `${wide}: fell at ${feet.toArray().map(Math.round)}`);
+      }
+    }
+    assert.ok(feet.distanceTo(garden) < 1, `${wide}: ${feet.toArray()}`);
+  }
+});

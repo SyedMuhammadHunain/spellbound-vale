@@ -138,3 +138,13 @@ export function createPuzzle(puzzle, { room } = {}) {
     },
   };
 }
+
+// What is still wrong in an unsolved puzzle, for the golden light: { mirror, at } to turn by E, then { wall, at } to
+// break, or null. A mirror that only reflects does the same when turned half round; the one under the hole does not.
+export function nextToDo(puzzle) {
+  if (puzzle.isSolved) return null;
+  const wrong = puzzle.mirrors.find((m) => (puzzle.turns[m.id] - puzzle.solution[m.id]) % (m.isSource ? 8 : 4) !== 0);
+  if (wrong) return { mirror: wrong.id, at: wrong.at };
+  const wall = puzzle.walls.find((w) => !puzzle.broken.has(w.id));
+  return wall ? { wall: wall.id, at: [(wall.a[0] + wall.b[0]) / 2, (wall.a[1] + wall.b[1]) / 2] } : null;
+}
