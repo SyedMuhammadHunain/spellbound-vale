@@ -37,6 +37,7 @@ export function build(kit) {
   let time = 0;
   let skyFight = null;
   let isMounted = false;
+  kit.town?.watch('dragons', () => sky.dragons);
   kit.bosses?.add(BOSS);
   const { x, z } = BOSS.arena.middle;
   const wake = {

@@ -40,6 +40,8 @@ export function build(kit) {
   kit.sites?.(camp.sites);
   kit.plants?.(camp.plants);
   kit.add(camp.camels);
+  kit.town?.watch('camels', () => camp.camels.children.map((camel) => camel.position));
+  kit.town?.watch('stone-doors', () => Object.values(pyramid.doors).map(({ share, pieces }) => ({ share, at: pieces[0].position })));
   const rain = createFirstRain({ floorAt: floorUnder });
   kit.add(rain.group);
   kit.bosses?.add(BOSS);
@@ -59,6 +61,7 @@ export function build(kit) {
     kit.add(lens);
     return { id, lens, ground, isGuarded, isFree: false, rise: 0 };
   });
+  kit.town?.watch('shimmer:mummy', () => lenses.filter((own) => own.isFree).map((own) => own.lens.position));
   const free = (own) => {
     own.isFree = true;
     kit.say(SAYS.freed, 3);

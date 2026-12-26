@@ -31,6 +31,7 @@ import { createSound } from './sound.js';
 import { createSpellSounds } from './spell-sounds.js';
 import { createSoundMenu } from './sound-menu.js';
 import { createVoices } from './voices.js';
+import { createTownSounds } from './town-sounds.js';
 import { createListener, createMusic } from './music.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
@@ -849,6 +850,8 @@ function brushBushes(dt) {
 }
 
 const music = createMusic({ sound, listen: createListener({ pause, day, combat, raja, bosses: bossGame.bosses, story, player }) });
+// The town and the animals, see town-sounds.js. A region tells it what it shows by kit.town.
+const townSounds = kit.town = createTownSounds({ sound, sites: world.buildingSites, houses: world.houseLife.homes, parrots, deer: story.deer, things: story.things, quests: story.quests, gate: world.castle.sites.find(({ part }) => part === 'gate') });
 let lastTime = pause.now();
 let drawn = 0;
 renderer.setAnimationLoop(() => {
@@ -856,6 +859,7 @@ renderer.setAnimationLoop(() => {
   spellSounds.update({ caster, slasher, spells, button: mouseDown || spaceDown, now: pause.now(), at: magicHand.fingertip.position, isPaused: pause.isOpen });
   voices.update({ isOpen: pause.isOpen });
   music.update();
+  townSounds.update({ feet: player.feet, look: day.look, isRough: day.look.stars > 0.5 || day.look.rain > 0.2 || day.look.snow > 0.2, isAway: realm.isAway });
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);

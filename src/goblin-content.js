@@ -9,7 +9,7 @@ import { stage } from './goblin-king-scenes.js';
 import { createGoblinStory } from './goblin-story.js';
 import { createGoblinMarks } from './goblin-marks.js';
 import { createMending } from './goblin-mend.js';
-import { goblinPlaces, MIDDLE, WALL, YARD } from './goblin-places.js';
+import { goblinPlaces, MARKET, MIDDLE, STALLS, WALL, YARD } from './goblin-places.js';
 import { townSites } from './goblin-town.js';
 import { createGoblinView } from './goblin-view.js';
 import { groundHeight } from './ground.js';
@@ -143,7 +143,10 @@ export function createGoblinTown({ scene, structures, effects, combat, fight, pl
 }
 
 export function* build(kit) {
-  kit.sites(townSites());
+  const sites = townSites();
+  kit.sites(sites);
+  // Where the goblins trade: the great market and the stalls
+  kit.town?.watch('market', () => sites.filter((site) => [MARKET, ...STALLS].some((p) => site.x === p.x + MIDDLE.x && site.z === p.z + MIDDLE.z)));
   yield;
   const town = createGoblinTown({
     scene: { add: (object) => kit.add(object), remove: () => {} },
@@ -153,6 +156,7 @@ export function* build(kit) {
     mayFight: () => Boolean(kit.quests.stateOf('goblin-king') !== 'hidden' && kit.quests.stepOf('goblin-king')?.beat),
   });
   kit.voices?.watch('goblins', town.crowd.goblins); // heard when they run or cheer
+  kit.town?.watch('goblins', () => town.crowd.goblins); // their drums and hammers
   yield;
   const story = createGoblinStory({ kit, town, floorAt: groundHeight });
   return {

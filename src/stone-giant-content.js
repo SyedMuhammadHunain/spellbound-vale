@@ -73,6 +73,8 @@ export function build(kit) {
   const mayRise = () => !isBeaten() && ['beat', 'done'].some((what) => (what === 'beat' ? kit.quests.stepOf(ID)?.beat === ID : kit.quests.stateOf(ID) === 'done'));
   let waited = 0;
   let time = 0;
+  kit.town?.watch('stone-birds', () => ({ up: body.isFighting, at: body.home }));
+  kit.town?.watch('shimmer:stone', () => chips.filter((chip) => chip.mesh.visible).map((chip) => chip.mesh.position));
 
   const things = [
     ...chips.map((chip) => ({ isNear: (feet) => !isFound('stone-giant-chip', chip.name) && isNear(chip)(feet), use: () => kit.quests.happened('stone-giant-chip', chip.name), words: 'E: take the red chip' })),
