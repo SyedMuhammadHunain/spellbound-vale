@@ -117,7 +117,8 @@ article figcaption { margin-top: -.1rem; font: italic .84rem/1.05 var(--serif); 
 .page dd { font-size: 1.08rem; line-height: 1.2; }
 .page.controls section + section { margin-top: 1.35rem; }
 .page.controls h3, .page legend { padding: 0; font: 700 1.36rem/1.2 var(--serif); color: var(--ink-red); }
-.page.controls.right { padding-top: 3.2rem; }
+.page.controls.right { padding-top: 2.1rem; }
+.page.controls.right .drawing:not(.flourish) { bottom: 1.4rem; width: 14rem; }
 .page.controls .drawing:not(.flourish) { position: absolute; bottom: 2.3rem; left: 50%; width: 19rem; translate: -50%; }
 
 .page fieldset { min-width: 0; padding: 0; border: 0; }
@@ -139,7 +140,12 @@ article figcaption { margin-top: -.1rem; font: italic .84rem/1.05 var(--serif); 
 .written { display: block; margin: 1.6rem auto 0; padding: .4rem 1.4rem .5rem; border: 0; background: url(./art/line.svg) 50% 100%/100% .8rem no-repeat; color: var(--ink-red); font: 700 1.2rem/1.2 var(--serif); cursor: pointer; }
 .written:hover { color: #c2402f; }
 .page.settings.right { padding-top: 3.4rem; }
-.page.settings .drawing:not(.flourish) { position: absolute; bottom: 1.8rem; left: 50%; width: 15rem; translate: -50%; }
+.page.settings .drawing:not(.flourish) { position: absolute; bottom: 1.5rem; left: 50%; width: 12rem; translate: -50%; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.1rem; }
+.page.settings .pair fieldset { margin: 0; }
+.volume { gap: .7rem; margin-top: 0; }
+.volume i { width: 4.6rem; }
+.volume input { height: 1.8rem; }
 
 /* the drawings move a little */
 #start svg [class] { transform-box: fill-box; transform-origin: center; }

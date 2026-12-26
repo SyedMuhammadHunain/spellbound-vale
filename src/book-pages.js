@@ -53,18 +53,19 @@ const controls = () => {
 const choice = (name, { name: title, choices, about }, more = '') => `<fieldset><legend>${title}</legend>
     <div class="ways">${Object.entries(choices).map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}"><span>${text}</span></label>`).join('')}</div>
     <p>${about}</p>${more}</fieldset>`;
+const volume = (name, title) => `<label class="slider volume"><i>${title}</i><input type="range" name="${name}" min="0" max="100" step="5" aria-label="${title}"></label>`;
 const settings = () => {
-  const { graphics, mouse, camera, view, calm, guide, reset } = BOOK.settings;
+  const { graphics, mouse, camera, view, calm, guide, sound, reset } = BOOK.settings;
   return [
     `${heading(BOOK.pages.settings)}
      ${choice('graphics', graphics)}
      <fieldset><legend>${mouse.name}</legend><label class="slider"><i>${mouse.least}</i><input type="range" name="mouse" min="0" max="100" step="5" aria-label="${mouse.name}"><i>${mouse.most}</i></label></fieldset>
-     ${choice('camera', camera, `<p class="private">${BOOK.private}</p><p class="news" role="status"></p>`)}`,
-    `${choice('view', view)}
-     ${choice('calm', calm)}
-     ${choice('guide', guide)}
-     <button id="reset" class="written">${reset}</button>
+     ${choice('camera', camera, `<p class="private">${BOOK.private}</p><p class="news" role="status"></p>`)}
      ${potions()}`,
+    `${choice('view', view)}
+     <div class="pair">${choice('calm', calm)}${choice('guide', guide)}</div>
+     ${choice('sound', sound, ['music', 'sounds', 'voices'].map((name) => volume(name, sound[name])).join(''))}
+     <button id="reset" class="written">${reset}</button>`,
   ];
 };
 

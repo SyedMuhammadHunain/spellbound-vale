@@ -42,7 +42,7 @@ test('every spell is on its page with icon, name, text, key and a drawing of its
 
 test('every key of the game is explained', () => {
   const html = both('controls');
-  for (const key of ['W', 'A', 'S', 'D', 'Shift', 'C', 'E', 'F', 'V', 'T', 'G', 'Tab', 'Esc', 'Space', 'Click', '1', '9', '0']) assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
+  for (const key of ['W', 'A', 'S', 'D', 'Shift', 'C', 'E', 'F', 'V', 'T', 'G', 'Tab', 'Esc', 'Space', 'Click', 'M', '1', '9', '0']) assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
 });
 
 test('every setting can be changed, and all can be set back', () => {
@@ -84,4 +84,10 @@ test('the page of the quests shows what is running, what is done, and nothing of
   assert.doesNotMatch(html, /data-follow="(hat|ring|bread)"/, 'only what can be chosen');
   for (const id of ['ring', 'mountains']) assert.ok(!html.includes(QUEST_WORDS[id].name), 'no surprise is spoiled');
   assert.match(html, /id="restart"/);
+});
+
+test('the settings page has a switch for the sound and three sliders', () => {
+  const html = both('settings');
+  assert.match(html, /Sound on/);
+  for (const name of ['music', 'sounds', 'voices']) assert.match(html, new RegExp(`type="range" name="${name}" min="0" max="100"`), name);
 });

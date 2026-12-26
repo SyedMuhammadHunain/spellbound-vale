@@ -28,6 +28,9 @@ body { margin: 0; overflow: hidden; background: #8fd3f5; color: #fff; font: 16px
 
 #hint { position: fixed; left: 50%; bottom: 1.7em; translate: -50%; font-size: clamp(17px, .7rem + 7px, 28px); opacity: 0; transition: opacity .35s; pointer-events: none; }
 #hint.shown { opacity: 1; }
+/* Sound off and on (key M), over the game and over the book */
+#sound-hint { position: fixed; z-index: 11; left: 50%; top: .6rem; translate: -50%; padding: .25em 1.2em .35em; border: .1em solid #3b2312; border-radius: .4em .6em .45em .65em; background: #f5e4b8; color: #3b2312; font: 700 clamp(16px, .6rem + 7px, 26px)/1.3 var(--serif); white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; pointer-events: none; }
+#sound-hint.shown { opacity: 1; visibility: visible; }
 /* A long line breaks into rows, and stays clear of the life bar at the lower left (22.1 of its em, see fight.css). */
 #hint { --life-em: clamp(14px, .55rem + 7px, 24px); width: max-content; max-width: calc(100vw - 50 * var(--life-em) - 4.2em); text-wrap: balance; line-height: 1.35em; }
 /* The torn edges above and below keep their height, however many rows there are (the id twice: to beat the rule of the name tag). */

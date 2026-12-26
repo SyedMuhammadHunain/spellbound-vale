@@ -28,6 +28,7 @@ import { createScenes } from './scenes.js';
 import { createSceneView } from './scene-view.js';
 import { createSpells } from './spells.js';
 import { createSound } from './sound.js';
+import { createSoundMenu } from './sound-menu.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -278,6 +279,7 @@ let spaceDown = false;
 
 const isLocked = () => document.pointerLockElement === canvas;
 const book = createBook($('#start'), { settings });
+createSoundMenu({ sound, settings });
 // The mouse, the book, and the time of the game, see pause.js
 const pause = createPause({
   clock: realTime,
@@ -286,6 +288,7 @@ const pause = createPause({
   open() {
     mouseDown = spaceDown = false;
     mouseLine = null;
+    sound.setPaused(true); // only music and the book are heard
     slasher.cancel();
     story.write();
     caster.stop(pause.now() + 0.3); // an old hand sign must not cast when it closes
@@ -293,6 +296,7 @@ const pause = createPause({
   },
   close() {
     playingSince = pause.now();
+    sound.setPaused(false);
     book.close();
   },
 });
