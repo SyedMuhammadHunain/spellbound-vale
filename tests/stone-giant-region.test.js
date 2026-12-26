@@ -105,3 +105,9 @@ test('the crawler rolls at her and strikes where it is', async () => {
   assert.ok(creature.at.x > 5 && creature.at.z > 7);
   assert.deepEqual(struck, [creature.at]);
 });
+
+test('the golden light knows where to point while the region is away', () => {
+  assert.deepEqual(REGION.quest.places['stone-giant-chip'], CHIPS[0]);
+  assert.ok(REGION.quest.places['stone-giant-face']);
+  assert.equal(REGION.quest.words.places, undefined);
+});
