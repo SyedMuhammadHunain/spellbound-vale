@@ -82,3 +82,14 @@ test('every piece of her gear can break off and falls', () => {
   shape.staffTip(new THREE.Vector3());
   shape.dispose();
 });
+
+test('when she is put away the picture of her bones leaves the graphics card too', () => {
+  const { scene, shape } = stand({}, 0.1);
+  let mesh = null;
+  scene.traverse((part) => { if (part.isSkinnedMesh) mesh = part; });
+  mesh.skeleton.computeBoneTexture();
+  let isFreed = false;
+  mesh.skeleton.boneTexture.addEventListener('dispose', () => { isFreed = true; });
+  shape.dispose();
+  assert.ok(isFreed);
+});

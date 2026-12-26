@@ -829,6 +829,7 @@ export function createGoddessShape(scene, file) {
     dispose() {
       scene.remove(root, cloth.mesh, aura);
       mesh.geometry.dispose();
+      mesh.skeleton.dispose(); // the picture of her bones
       cloth.mesh.geometry.dispose();
       paint.material.dispose();
       cloth.mesh.material.dispose();
