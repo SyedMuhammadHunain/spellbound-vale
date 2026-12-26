@@ -2,7 +2,21 @@
 
 Nothing has been downloaded. No sound or music file was fetched: only web pages were read, and servers were asked for file sizes (HEAD). No login, no account.
 
-## Summary
+## What is asked for now
+
+The five doubtful files (see "Doubts") are **not** taken: the plan says that a file in doubt stays out. What is left to fetch:
+
+| | files | MB |
+|---|---|---|
+| Needed: first choice of music, best sound of every other row | 105, and Kenney's Impact Sounds (size not shown) | 189.6 |
+| Second choice of music, to compare by ear | 17 | 77.1 |
+| Choir pack, since Aurelle has no other piece without doubt | 1 | 69.7 |
+| **Together** | **123, and the Kenney pack** | **336.4** |
+
+The 25 spare files are asked for only if a first one turns out bad. All come from opengameart.org, freesound.org and kenney.nl, without a login.
+Where a first choice of music was in doubt, the second one takes its place.
+
+## Summary (as first gathered, with the doubtful files)
 
 | what you say yes to | downloads (files) | MB to download |
 |---|---|---|
