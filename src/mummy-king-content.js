@@ -162,6 +162,13 @@ export function build(kit) {
       const wall = pyramid.structures.find((s) => s.name === 'beamwall');
       if (wall && broken(wall)) play.breakWall('statues', 'crack');
     },
+    // The golden light stands at the nearest lens not yet taken
+    placeOf(event, at) {
+      if (event !== 'mummy-lens') return null;
+      const far = ({ lens }) => Math.hypot(lens.position.x - at.x, lens.position.z - at.z);
+      const next = lenses.reduce((best, own) => (!best || far(own) < far(best) ? own : best), null);
+      return next && { x: next.lens.position.x, y: next.ground, z: next.lens.position.z };
+    },
     things: [{ isNear: (feet) => play.isNear(feet), use: () => play.turnNear(kit.player.feet), words: 'E: turn the mirror' }],
     dispose() {
       shutOut(false);

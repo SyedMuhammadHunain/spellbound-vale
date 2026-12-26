@@ -137,3 +137,11 @@ test('the living sand asks the land only once for each metre', async () => {
   floorAt(1.2, 2.8);
   assert.equal(asked, 4);
 });
+
+test('the golden light has a place for every event of the quest and for the king', async () => {
+  const { default: own } = await import('../src/region-mummy-king.js');
+  for (const step of own.quest.steps) {
+    const wanted = step.event ?? step.beat;
+    if (wanted) assert.ok(own.quest.places[wanted], wanted);
+  }
+});
