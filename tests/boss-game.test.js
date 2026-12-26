@@ -54,3 +54,11 @@ test('where one cannot fly, the F key says why', () => {
   press();
   assert.deepEqual(said, ['You cannot fly in here.', 'The roof is too low.']);
 });
+
+test('brought to him again she looks at him, also when she does not stand south of him', async () => {
+  const { own, player } = game({ def: { arena: { middle: { x: 10, z: 20 }, radius: 10, standAt: { x: 20, z: 20 } } } });
+  let yaw = null;
+  player.lookTo = (value) => { yaw = value; };
+  await own.again('dragons');
+  assert.ok(Math.abs(yaw - Math.PI / 2) < 1e-6, `${yaw}`); // she is east of him, so she looks west
+});

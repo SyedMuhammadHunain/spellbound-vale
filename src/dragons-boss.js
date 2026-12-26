@@ -7,7 +7,7 @@ import { createVorrak } from './dragon-shape.js';
 
 export const AIR = { round: 17, high: 17, pace: 0.16 }; // metres round the middle of the top, over it, and radians a second
 export const CHANGE = { long: 8.5, breaks: 0.5, passes: 3, crashes: 4.4, rises: 6.4 }; // seconds of the fall
-const BREATH = { lead: 2.1, reach: 36, wide: 2.8, sweep: 1.1 }; // metres, metres, radians
+const BREATH = { lead: 1.8, reach: 36, wide: 2.8, sweep: 1.1 }; // metres, metres, radians
 const DIVE_LEAD = 0.9; // seconds she flies on while he dives
 const SHARDS = { count: 8, pace: 21, spread: 0.11 };
 const SWEEP = { reach: 13, high: 2.4 };
@@ -111,7 +111,7 @@ const attacks = {
       const { from, to } = b.data.dive;
       const share = b.share ** 1.6;
       // in the first half he still turns after her
-      if (b.share < 0.7) {
+      if (b.share < 0.8) {
         const { feet, velocity } = b.data.dive.her;
         spot.copy(feet).addScaledVector(velocity, (1 - b.share) * this.lasts * 0.8).setY(feet.y + 1);
         to.lerp(spot, Math.min(1, dt * 5));
@@ -312,7 +312,8 @@ function onHit(b, spell, point, { strength, part }) {
 }
 
 // The head, and places where plates are gone, are soft
-const counts = (b, part) => (part === 'head' ? 1.4 : 1) * (1 + 0.04 * PLATE_GROUPS.filter((g) => b.broken.has(g)).length);
+// What catches all of him at once (storm, hole) meets four parts of him, so each counts for a part only.
+const counts = (b, part, spell) => (answers[spell]?.each ? 0.3 : 1) * (part === 'head' ? 1.4 : 1) * (1 + 0.04 * PLATE_GROUPS.filter((g) => b.broken.has(g)).length);
 
 // ---- How it begins: a shadow passes, he lands, roars the clouds apart and takes off ----
 export const ENTRANCE = { long: 9, lands: 3, roars: 5, leaves: 7.4 };

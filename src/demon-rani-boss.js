@@ -16,6 +16,12 @@ export const PULL = { ceiling: 16, seconds: 8 };
 const ARMY = { most: 8, at: ['wolf', 'ghost', 'knight', 'wolf', 'ghost'], come: 4 };
 const FALLING = 15; // life, by a fall from the island
 
+// Her warnings are rings, not floors of colour: the rim of what will be struck, and a ring inside it that widens to
+// the rim as the warning runs out.
+function warnAt(marks, at, r, share) {
+  marks.ring(at, r, 0.5);
+  if (share < 1) marks.ring(at, Math.max(0.4, r * share), 0.25);
+}
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const angleTo = (from, to) => Math.atan2(to.z - from.z, to.x - from.x);
 const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -39,7 +45,7 @@ const meteors = {
     });
     b.data.isShot = false;
   },
-  warn(b, marks) { for (const spot of b.data.spots) marks.circle(spot, METEORS.reach, b.state === 'announcing' ? b.announce : 1); },
+  warn(b, marks) { for (const spot of b.data.spots) warnAt(marks, spot, METEORS.reach, b.state === 'announcing' ? b.announce : 1); },
   during(b) {
     if (b.data.isShot) return;
     b.data.isShot = true;
@@ -107,7 +113,7 @@ function walker(statue, b) {
       else if (rest > 0 && rest - dt <= 0) fight.strike({ at: onFloor(fight, hazard.at.x, hazard.at.z), reach: WALKERS.reach, life: 20 });
       return false;
     },
-    warn(marks) { if (stopped <= 0) marks.circle(onFloor(b, hazard.at.x, hazard.at.z), WALKERS.reach, rest > 0 ? 1 - rest / WALKERS.rest : 0.2); },
+    warn(marks) { if (stopped <= 0) warnAt(marks, onFloor(b, hazard.at.x, hazard.at.z), WALKERS.reach, rest > 0 ? 1 - rest / WALKERS.rest : 0.2); },
   };
   return hazard;
 }
@@ -119,7 +125,7 @@ const statues = {
   can: (b) => awake(b) === 0 && standing(b).length > 0,
   begin(b, her) { b.data.walkers = standing(b).sort((a, c) => flat(a, her.feet) - flat(c, her.feet)).slice(0, b.form === 1 ? 2 : 3); },
   // dust falls from those that wake
-  warn(b, marks) { for (const s of b.data.walkers) marks.circle(onFloor(b, s.x, s.z), 2.4, b.state === 'announcing' ? b.announce : 1); },
+  warn(b, marks) { for (const s of b.data.walkers) warnAt(marks, onFloor(b, s.x, s.z), 2.4, b.state === 'announcing' ? b.announce : 1); },
   end(b) {
     for (const s of b.data.walkers) b.add(walker(s, b));
   },
@@ -134,7 +140,7 @@ const hand = {
     if (out > HAND.farthest) at.lerp(onFloor(b, middle.x, middle.z), 1 - HAND.farthest / out);
     b.data.blow = { at, side: handSide(middle, at), isStruck: false };
   },
-  warn(b, marks) { marks.circle(b.data.blow.at, HAND.reach, b.state === 'announcing' ? b.announce : 1); },
+  warn(b, marks) { warnAt(marks, b.data.blow.at, HAND.reach, b.state === 'announcing' ? b.announce : 1); },
   during(b) {
     const { blow } = b.data;
     if (blow.isStruck || b.share < HAND.strikes) return;

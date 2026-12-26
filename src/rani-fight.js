@@ -18,6 +18,13 @@ const CLOUDS = { tears: 2.2, open: 5.6, gone: 7.5, eyes: 6.2 }; // seconds of th
 const FIRE = new THREE.Color(1, 0.45, 0.12);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { lerp } = THREE.MathUtils;
+// Her hand: how much larger than the rest of her, the metres from wrist to the middle of the palm, and the metres
+// that the palm comes down before the place that is struck, so that the fingers reach to it and do not hide all.
+const HELD = { grow: 1.2, palm: 5.5, back: 10 };
+const FLAT = V(0, 0, 1);
+const TOP = V(0, 1, 0);
+const RAISED = { fingers: V(0, 1, -0.3), up: V(0, -0.3, -1) };
+const TIPPED = { fingers: V(0, 0.35, 0.94), up: V(0, 0.94, -0.35) };
 
 addShape('rani-rock', () => new THREE.IcosahedronGeometry(0.5, 0));
 
@@ -105,6 +112,7 @@ export function createRaniFight(scene, file, arena) {
   for (const body of bodies) body.middle = (out) => out.copy(body.pieces[0].position);
 
   const pose = { at: home, look: V() };
+  const over = new THREE.Vector3();
   const hands = { l: { at: V(), fingers: null }, r: { at: V(), fingers: null } };
   let revealed = null; // the age of the entrance, null when it is over
   let end = null; // the age of her end
@@ -114,26 +122,29 @@ export function createRaniFight(scene, file, arena) {
   const walking = new Map(); // statue → where its pieces stood about it
 
   // ---- Her hands ----
+  // One hand with the middle of its palm at a place: the wrist, which is what her arm is moved by, lies behind it.
+  function holdAt(side, palm, fingers, up, how) {
+    const one = hands[side];
+    one.at.copy(palm).addScaledVector(fingers, -HELD.palm * HELD.grow / fingers.length());
+    pose[`hand_${side}`] = Object.assign(one, { fingers, up, grow: HELD.grow, ...how });
+  }
   function moveHands(b) {
     pose.hand_l = pose.hand_r = null;
     const { blow, hand } = b.data;
     const isRising = b.running.includes('hand') && blow && !blow.isStruck;
-    if (hand) { // it lies where it struck
-      const one = hands[hand.side];
-      one.at.copy(hand.at).setY(middle.y + 2.2);
-      pose[`hand_${hand.side}`] = Object.assign(one, { curl: 0.2, fast: 7, grow: 1.5 });
-    } else if (isRising) { // high over the place where it will fall, then down
-      const one = hands[blow.side];
+    if (hand) { // it lies where it struck, the palm before the place and the fingers reaching to it
+      holdAt(hand.side, over.copy(hand.at).setY(middle.y + 1.3).add(way.set(0, 0, -HELD.back)), FLAT, TOP, { curl: 0.2, fast: 7 });
+    } else if (isRising) {
       const falls = b.state === 'attacking';
-      // over her head and a little to the side of it, so that her face is still seen past the fingers
-      one.at.copy(blow.at).setY(middle.y + (falls ? 1.5 : 16 + 9 * b.announce));
       const s = blow.side === 'l' ? 1 : -1;
-      if (!falls) one.at.x += s * 17;
-      pose[`hand_${blow.side}`] = Object.assign(one, { curl: falls ? 0.2 : 0.06, fast: falls ? 11 : 2.2, grow: 2.3 });
-      // Raised, the witch sees it from the side: the fingers spread and reaching across the sky above her, each
-      // one by itself; then it turns over and comes down flat.
-      pose[`hand_${blow.side}`].fingers = falls ? null : V(-s * 0.92, 0.3, 0.28);
-      pose[`hand_${blow.side}`].up = falls ? null : V(0, 0.35, -1);
+      if (falls) holdAt(blow.side, over.copy(blow.at).setY(middle.y + 1.3).add(way.set(0, 0, -HELD.back)), FLAT, TOP, { curl: 0.15, fast: 11 });
+      else {
+        // First it stands before her as an open hand, palm to the witch and fingers spread, so that it is known at
+        // once for what it is; then it tips over, high above the place, and its shadow lies under it.
+        const tips = smooth((b.announce - 0.5) / 0.4);
+        over.set(s * 8 * (1 - tips), 19 + tips, -28 + 14 * tips).add(way.copy(blow.at).setY(middle.y));
+        holdAt(blow.side, over, RAISED.fingers.clone().lerp(TIPPED.fingers, tips), RAISED.up.clone().lerp(TIPPED.up, tips), { curl: 0.02, fast: 3 });
+      }
     }
     // She lifts both hands, palms up, when she calls her army or turns the world over.
     if (!hand && !isRising && b.state !== 'roaming' && (b.running.includes('army') || b.running.includes('upside'))) {

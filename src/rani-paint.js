@@ -135,11 +135,12 @@ const FACE = `
     lines = max(lines, smoothstep(0.0022, 0.0004, abs(across + 0.056 - 0.3 * (ax - 0.68))));
     lines = max(lines, smoothstep(0.002, 0.0004, abs(ax - 0.668 - 0.25 * (across + 0.05)))) * palm;
     float nail = smoothstep(0.783, 0.787, ax);
-    float dark = clamp(crease * 0.5 + between * 0.7 + lines * 0.45, 0.0, 1.0);
-    vec3 base = mix(vec3(0.6, 0.07, 0.13), vec3(0.2, 0.0, 0.08), dark);
+    float dark = clamp(crease * 0.4 + between * 0.35 + lines * 0.22, 0.0, 1.0);
+    vec3 base = mix(mix(vec3(0.6, 0.07, 0.13), vec3(0.9, 0.24, 0.22), palm), vec3(0.24, 0.0, 0.09), dark); // the palm is paler than the back
     base = mix(base, vec3(0.08, 0.0, 0.05), nail);
     vec3 color = lit(base, base * 0.3, n, view, 0.6);
-    color *= mix(0.45, 1.0, smoothstep(0.0, 0.85, abs(dot(n, view)))); // round: dark towards its edges
+    color *= mix(0.6, 1.0, smoothstep(0.0, 0.85, abs(dot(n, view)))); // round: dark towards its edges
+    color += vec3(1.0, 0.45, 0.2) * pow(1.0 - abs(dot(n, view)), 3.0) * 0.55; // and a warm rim, so that each finger stands free
     float gold = smoothstep(0.0016, 0.0003, abs(across + 0.044 - 0.25 * (ax - 0.69))) * smoothstep(0.64, 0.66, ax) * smoothstep(0.725, 0.69, ax);
     return min(color, vec3(0.92)) * (1.0 - dark * 0.3) + vec3(1.0, 0.6, 0.2) * gold * 0.6;
   }

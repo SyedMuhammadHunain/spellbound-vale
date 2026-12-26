@@ -42,3 +42,12 @@ test('what Odran wears can break off him, and he has nothing left of it', () => 
   assert.ok(off.every((piece) => piece.state !== 'solid'));
   assert.ok(!shape.has('bronze'));
 });
+
+test('one of the beast people who goes takes the picture of its bones along from the graphics card', () => {
+  const shape = createBeastShape(new THREE.Scene(), file, 'hesk');
+  shape.mesh.skeleton.computeBoneTexture();
+  let isFreed = false;
+  shape.mesh.skeleton.boneTexture.addEventListener('dispose', () => { isFreed = true; });
+  shape.dispose();
+  assert.ok(isFreed);
+});
