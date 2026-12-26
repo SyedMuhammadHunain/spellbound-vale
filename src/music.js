@@ -4,36 +4,47 @@
 //   createMusic(...)      plays it through `sound`, with soft changes and rests
 // happens: { menu, paused, talking, region, time, fight, life, boss }
 //   life: of her, 0..100. fight: a fight is on. region: its id or null. time: 'morning' ... 'night'
+//   turn: how many walking pieces have had their turn, so that by day another one comes next
 //   boss: null or { id, phase, form, forms, life (0..1 of his), age, quiet }
 //   phase: 'before' | 'fight' | 'changing' | 'lastBlow' | 'won' | 'lost' | 'spent' (the ending is over, he is not)
 //   In 'before' the theme begins at age quiet.
-import { BANK, PIECES, entryName, layersOf, prepare } from './sounds/music.js';
+import { BANK, PIECES, entryName, isFile, layersOf, prepare } from './sounds/music.js';
 import { REGIONS } from './region-list.js';
 import { CASTLE } from './ground.js';
 
-export const MISSING = ['dragons', 'goddess', 'goblin-king', 'beast-people', 'stone-giant', 'mummy-king', 'demon-rani']; // bosses with no theme yet
 export const themeOf = (id) => (PIECES[`boss-${id}`] ? `boss-${id}` : null);
 
 const LITTLE = 25; // of her life: the music goes dull
 const DULL = 0.55;
 const SOFT = 3; // seconds of a crossing
 const HUSH = 1; // into the silence before a boss
-const HOLD = 8; // seconds that an ending is remembered
+const HOLD = 9; // seconds that an ending is remembered
 const RESTS = [60, 180]; // seconds of only nature after a walking piece
 const AFTER = 30; // and at least after the end of a boss
+const KEPT = 30; // seconds that the theme of a boss who is far is still held in memory
+const HOURS = { dawn: 'day', morning: 'day', day: 'day', evening: 'evening', dusk: 'evening', night: 'night' };
 
 const SILENCE = { piece: null, layers: {}, fade: SOFT, dull: 0, heart: false, rests: false };
 const first = (...names) => names.find((name) => PIECES[name]) ?? null;
 
-// How much there is of each layer in step 1, 2 and 3 of a boss
-const STEPS = { strings: [1, 1, 1], drums: [0.35, 1, 1], choir: [0, 0, 1] };
+// How much there is of each layer in step 1, 2 and 3 of a boss. A theme in code has strings, drums and choir; a
+// recorded one is heard soft, then full with drums added ('beat'), then with choir and brass too.
+const STEPS = { strings: [1, 1, 1], drums: [0.35, 1, 1], choir: [0, 0, 1], soft: [1, 0, 0], full: [0, 1, 1], beat: [0, 1, 1] };
+const CARRIES = ['all', 'strings', 'soft']; // the layer that stays when all else is silent
+
+// The walking piece of a time of day; where there are several, they take turns
+function walkAt(time, turn) {
+  const name = `walk-${HOURS[time] ?? 'day'}`;
+  const all = [name, `${name}-2`, `${name}-3`].filter((one) => PIECES[one]);
+  return all[turn % all.length];
+}
 // A boss of fewer than three forms has the third step in the last half of his last form
 function stepOf({ form = 1, forms = 1, life = 1 }) {
   if (forms < 3 && form >= forms && life < 0.5 / forms) return 3;
   return Math.min(3, form);
 }
 
-export function choose({ menu = false, paused = false, talking = false, region = null, time = 'day', fight = false, life = 100, boss = null }) {
+export function choose({ menu = false, paused = false, talking = false, region = null, time = 'day', fight = false, life = 100, boss = null, turn = 0 }) {
   const isWeak = fight && life < LITTLE && !paused;
   const quiet = (share) => share * (talking ? 0.5 : 1);
   const made = (piece, share, more = {}) => {
@@ -53,15 +64,16 @@ export function choose({ menu = false, paused = false, talking = false, region =
     const step = stepOf(boss) - 1;
     const share = (layer) => {
       const full = (STEPS[layer] ?? [1, 1, 1])[step];
-      if (paused) return layer === 'strings' || layer === 'all' ? 0.4 : 0;
-      if (phase === 'lastBlow') return layer === 'strings' || layer === 'all' ? 0.45 : 0;
+      if (paused) return CARRIES.includes(layer) ? 0.4 : 0;
+      // the last blow: only the carrying layer is left; a recording stays dull from then on
+      if (phase === 'lastBlow') return CARRIES.includes(layer) ? 0.45 : 0;
       return phase === 'before' && layer === 'drums' ? 0.2 : full;
     };
     return made(theme, share, { dull, heart: weak });
   }
   if (fight) return paused ? made(null) : made(first('fight'), 1, { dull: isWeak ? DULL : 0, heart: isWeak });
-  if (menu) return made(first('book', 'walk'), 1);
-  return made(first(`walk-${region}`, `walk-${time}`, 'walk'), paused ? 0.5 : 1, { rests: true });
+  if (menu) return made(first('book'), 1);
+  return made(first(`walk-${region}`, walkAt(time, turn)), paused ? 0.5 : 1, { rests: true });
 }
 
 // What happens, from the game. raja and bosses tell `heard`, see raja-boss.js and boss-world.js.
@@ -132,7 +144,7 @@ function inWorker() {
       worker.onerror = (error) => waiting.forEach((one) => one.fail(error));
     }
     waiting.set(++id, { name, done, fail });
-    worker.postMessage({ id, made: piece.made, data: { bpm: piece.bpm } });
+    worker.postMessage({ id, made: piece.made, data: piece.data ?? { bpm: piece.bpm } });
   });
 }
 
@@ -144,21 +156,39 @@ export function createMusic({ sound, listen, render = inWorker(), random = Math.
   let dull = 0;
   let restUntil = 0;
   let turn = null; // of a walking piece: { piece, until }
+  let turns = 0; // that have ended
+  const unused = new Map(); // theme of a boss → since when nobody wants it
   let spent = null; // the ending that has been played
 
   // Whether a piece can sound now; the first call starts to make it ready
   function isReady(name) {
     if (!asked.has(name)) {
       const piece = PIECES[name];
-      asked.set(name, false);
-      if (piece.made && BANK.has(name)) asked.set(name, true);
-      else {
-        const work = piece.made ? render(name, piece) : sound.load(layersOf(piece).map((layer) => entryName(name, layer)));
-        Promise.resolve(work).then(() => asked.set(name, true)).catch((error) => console.warn(`The music ${name} could not be made:`, error));
+      const work = [];
+      if (piece.made && !BANK.has(name)) work.push(render(name, piece));
+      const files = layersOf(piece).filter((layer) => isFile(piece, layer));
+      if (files.length) work.push(sound.load(files.map((layer) => entryName(name, layer))));
+      asked.set(name, !work.length);
+      if (work.length) {
+        Promise.all(work).then(() => asked.set(name, true)).catch((error) => console.warn(`The music ${name} could not be made:`, error));
       }
     }
     const made = BANK.get(name);
     return asked.get(name) && (!made || prepare(sound.graph().context, made));
+  }
+
+  // What is unpacked whole is large: one that is far is let go after a while
+  function letGo(near, now) {
+    for (const [name, isMade] of asked) {
+      if (!(name.startsWith('boss-') || PIECES[name].loops) || !isMade || name === near || live.has(name)) unused.delete(name);
+      else if (!unused.has(name)) unused.set(name, now);
+      else if (now - unused.get(name) > KEPT) {
+        BANK.delete(name);
+        sound.forget(layersOf(PIECES[name]).map((layer) => entryName(name, layer)));
+        asked.delete(name);
+        unused.delete(name);
+      }
+    }
   }
 
   function begin(name) {
@@ -209,6 +239,7 @@ export function createMusic({ sound, listen, render = inWorker(), random = Math.
     if (turn?.piece !== want.piece) turn = isReady(want.piece) ? { piece: want.piece, until: now + long * plays } : null;
     else if (now >= turn.until) {
       turn = null;
+      turns++;
       restUntil = now + RESTS[0] + random() * (RESTS[1] - RESTS[0]);
       return { ...want, piece: null, fade: 4 };
     }
@@ -224,12 +255,15 @@ export function createMusic({ sound, listen, render = inWorker(), random = Math.
       const now = sound.now;
       if (!now) return; // nothing sounds before the first click
       const happens = listen();
-      // All that may be wanted at any time. The Raja's theme takes some seconds, so it is made at the start too.
-      for (const name of ['walk', 'fight', 'boss-raja', 'won', 'lost']) isReady(name);
-      const near = happens.boss?.id ?? happens.near;
-      if (near && themeOf(near)) isReady(themeOf(near));
+      // Small ones that may be wanted at any time. Before the game begins only the tune of the book is fetched.
+      if (!happens.menu) for (const name of ['fight', 'won', 'lost']) isReady(name);
+      // The theme of a boss is fetched or made when her way brings her into his region
+      const near = happens.boss?.id ?? (happens.menu ? null : happens.near);
+      const theme = near ? themeOf(near) : null;
+      if (theme) isReady(theme);
+      letGo(theme, now);
 
-      let want = choose(happens);
+      let want = choose({ ...happens, turn: turns });
       const phase = happens.boss?.phase;
       // An ending is played once
       if (phase === 'won' || phase === 'lost') {

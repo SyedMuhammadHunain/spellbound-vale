@@ -3,10 +3,13 @@
 //
 //   render('raja', { bpm }) → { rate, layers: { strings: [left, right], ... } }
 //
+// Every piece is made as loud as the others: LOUD in LUFS, measured as broadcasters do (loudnessOf).
+//
 // A piece that goes round is written into a ring: what rings on past its end comes in at its beginning, and so does
 // the echo of the hall. So there is no seam. All melodies are our own.
 
 export const RATE = 32000;
+export const LOUD = -18;
 const TAU = Math.PI * 2;
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 const NOTES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -169,7 +172,7 @@ function drum(to, dice_, at, { low = 52, gain = 0.5, ring = 0.5, pan = 0 } = {})
   });
 }
 
-// For the walking piece: a breathy flute and a plucked string
+// A breathy flute
 function flute(to, dice_, at, long, note, { gain = 0.1, pan = 0 } = {}) {
   put(to, at, long + 0.5, pan, gain, `flute ${note} ${long}`, () => {
     const air = filter('band', hz(note) * 2, 3);
@@ -180,13 +183,14 @@ function flute(to, dice_, at, long, note, { gain = 0.1, pan = 0 } = {}) {
     };
   });
 }
-function pluck(to, at, note, { gain = 0.1, pan = 0 } = {}) {
-  put(to, at, 2.2, pan, gain, `pluck ${note}`, () => {
+// A struck piece of glass: a clear tone with two high ones that die away first
+function bell(to, at, note, { gain = 0.1, pan = 0 } = {}) {
+  put(to, at, 2.4, pan, gain, `bell ${note}`, () => {
     let phase = 0;
     return (t) => {
       phase += (TAU * hz(note)) / RATE;
-      return (Math.sin(phase) * Math.exp(-t / 0.6) + 0.35 * Math.sin(phase * 2) * Math.exp(-t / 0.25) + 0.12 * Math.sin(phase * 3) * Math.exp(-t / 0.12))
-        * Math.min(1, t / 0.008) * Math.min(1, (2.2 - t) / 0.2);
+      return (Math.sin(phase) * Math.exp(-t / 0.8) + 0.3 * Math.sin(phase * 2.76) * Math.exp(-t / 0.22) + 0.14 * Math.sin(phase * 5.4) * Math.exp(-t / 0.08))
+        * Math.min(1, t / 0.006) * Math.min(1, (2.4 - t) / 0.3);
     };
   });
 }
@@ -294,26 +298,7 @@ function raja({ bpm = 76 }) {
   echo(low, { wet: 0.22 });
   echo(drums, { wet: 0.2, long: 0.75 });
   echo(high, { wet: 0.35, long: 0.84 });
-  return { layers: { strings: low, drums, choir: high }, loud: 0.17 };
-}
-
-// A soft walking piece in G: plucked chords and a flute, 12 bars
-function walk({ bpm = 72 }) {
-  const beat = 60 / bpm;
-  const chords = ['G2 D3 B3 D4', 'E2 B2 G3 B3', 'C3 G3 E4 G4', 'D3 A3 F#4 A4', 'G2 D3 B3 D4', 'B2 F#3 D4 F#4', 'C3 G3 E4 G4', 'D3 A3 F#4 A4', 'E2 B2 G3 B3', 'C3 G3 E4 G4', 'A2 E3 C4 E4', 'D3 A3 F#4 A4'];
-  const length = Math.round(chords.length * 4 * beat * RATE);
-  const random = dice(41);
-  const all = track(length, true);
-  chords.forEach((chord, bar) => {
-    const notes = chord.split(' ').map(midi);
-    [0, 1, 2, 3, 2, 1].forEach((n, i) => pluck(all, (bar * 4 + [0, 0.5, 1, 1.5, 2.5, 3][i]) * beat, notes[n], { gain: 0.09, pan: (n - 1.5) * 0.25 }));
-    strings(all, random, bar * 4 * beat, 4 * beat * 0.95, notes[1], { gain: 0.022, attack: 1.4, release: 1.4, bright: 500 });
-  });
-  for (const { note, at, long } of line('B4:1.5 D5:0.5 G5:2 -:1 E5:1 D5:2 -:4 A4:1.5 B4:0.5 D5:2 -:1 D5:1 B4:2 -:4 G5:1.5 F#5:0.5 D5:2 -:1 E5:1 B4:2 -:8 G4:1 B4:1 E5:2 D5:1.5 B4:0.5 G4:2 C5:1.5 B4:0.5 A4:2 A4:3', 0)) {
-    flute(all, random, at * beat, long * beat * 0.9, note, { gain: 0.085, pan: 0.15 });
-  }
-  echo(all, { wet: 0.3 });
-  return { layers: { all }, loud: 0.07 };
+  return { layers: { strings: low, drums, choir: high } };
 }
 
 // Small fights: only light drums, 4 bars
@@ -329,58 +314,196 @@ function fight({ bpm = 96 }) {
     for (const [step, gain] of [[0.75, 0.13], [1.5, 0.2], [2.75, 0.13], [3, 0.2], [3.5, 0.16]]) drum(all, random, at + step * beat, { low: 96, gain, ring: 0.14, pan: step < 2 ? -0.35 : 0.35 });
   }
   echo(all, { wet: 0.18, long: 0.7 });
-  return { layers: { all }, loud: 0.08 };
+  return { layers: { all }, loud: LOUD - 2 }; // only light drums
 }
 
-// The endings: one that opens into the major, and one that sinks
-function won({ bpm = 72 }) {
+// ---- Themes of bosses that have no good recording. Each has its own melody; strings, drums and choir as the Raja.
+// score: bars: [kind, bass, held chord], kind: 'wait', 'walk', 'climb' or 'rest'; drums: kind → [beat, low, gain,
+// ring, pan] of one bar; tread: kind → beats of the short strings; melody: [beat where it begins, notes]
+function theme(score, bpm) {
   const beat = 60 / bpm;
-  const random = dice(11);
-  const all = track(Math.round(9 * RATE), false);
-  drum(all, random, 0, { low: 46, gain: 0.55, ring: 0.8 });
-  drum(all, random, 2 * beat, { low: 58, gain: 0.35, ring: 0.6 });
-  for (const [notes, at, long] of [['G2 D3 B3 D4 G4', 0, 2 * beat], ['D2 A2 F#3 A3 D4 F#4 A4', 2 * beat, 4.2]]) {
-    for (const note of notes.split(' ').map(midi)) {
-      strings(all, random, at, long, note, { gain: 0.045, attack: 0.5, release: 2, bright: 1500 });
-      if (note >= 55) choir(all, random, at, long, note, { gain: 0.03, attack: 0.6, release: 2 });
-      else brass(all, random, at, long, note, { gain: 0.05, attack: 0.3, release: 1.6, bright: 1100 });
+  const length = Math.round(score.bars.length * 4 * beat * RATE);
+  const random = dice(score.seed);
+  const [low, drums, high] = [track(length, true), track(length, true), track(length, true)];
+  score.bars.forEach(([kind, bass, held], bar) => {
+    const at = bar * 4 * beat;
+    const root = midi(bass);
+    const notes = held.split(' ').map(midi);
+    strings(low, random, at, 4 * beat * 0.97, root + 12, { gain: 0.08, attack: 0.9, release: 1, bright: 700 });
+    strings(low, random, at, 4 * beat * 0.97, root + 19, { gain: 0.045, attack: 1.1, release: 1, bright: 800, pan: 0.25 });
+    for (const step of score.tread[kind] ?? []) {
+      strings(low, random, at + step * beat, beat * 0.3, root + 12, { gain: 0.055, attack: 0.07, release: 0.2, bright: 900, pan: -0.25 });
     }
+    for (const [step, deep, gain, ring, pan] of score.drums[kind] ?? []) drum(drums, random, at + step * beat, { low: deep, gain, ring, pan });
+    score.extra?.({ kind, bar, at, beat, notes, root, low, drums, high, random });
+    for (const [i, note] of notes.entries()) {
+      choir(high, random, at, 4 * beat * 0.93, note - (kind === 'climb' ? 0 : 12), { gain: { climb: 0.048, walk: 0.038 }[kind] ?? 0.028, pan: (i - 1) * 0.5 });
+    }
+    if (kind === 'climb' || kind === 'walk') {
+      for (const [i, note] of [root + 12, root + 19, notes[1] - 12].entries()) {
+        brass(high, random, at, beat * (kind === 'climb' ? 3.4 : 2), note, { gain: kind === 'climb' ? 0.048 : 0.03, attack: 0.3, bright: kind === 'climb' ? 1100 : 750, pan: (i - 1) * 0.35 });
+      }
+    }
+  });
+  for (const [from, text] of score.melody) {
+    for (const { note, at, long } of line(text, from)) score.lead({ at: at * beat, long: long * beat, note, low, high, random });
   }
-  for (const { note, at, long } of line('B4:1 C#5:1 D5:4', 0)) brass(all, random, at * beat, long * beat, note, { gain: 0.07, release: 1.4 });
-  echo(all, { wet: 0.35, long: 0.84 });
-  return { layers: { all }, loud: 0.13 };
-}
-function lost({ bpm = 56 }) {
-  const beat = 60 / bpm;
-  const random = dice(13);
-  const all = track(Math.round(9 * RATE), false);
-  drum(all, random, 0, { low: 42, gain: 0.4, ring: 0.9 });
-  for (const { note, at, long } of line('D4:1 C4:1 Bb3:1 A3:3', 0)) strings(all, random, at * beat, long * beat, note, { gain: 0.09, attack: 0.3, release: 1.6, bright: 900 });
-  for (const note of ['D2', 'A2', 'F3']) strings(all, random, 0, 5.5, midi(note), { gain: 0.05, attack: 1.2, release: 2, bright: 500 });
-  echo(all, { wet: 0.35, long: 0.84 });
-  return { layers: { all }, loud: 0.09 };
+  echo(low, { wet: score.wet ?? 0.25 });
+  echo(drums, { wet: 0.2, long: 0.75 });
+  echo(high, { wet: 0.38, long: 0.85 });
+  return { layers: { strings: low, drums, choir: high } };
 }
 
-const MADE = { raja, walk, fight, won, lost };
+const bars = (kind, text) => text.split(' | ').map((one) => {
+  const [bass, ...held] = one.split(' ');
+  return [kind, bass, held.join(' ')];
+});
+
+// Aurelle: radiant and dangerous. E with a raised fourth; glass over the strings, and two chords that do not belong.
+function aurelle({ bpm = 88 }) {
+  return theme({
+    seed: 2012,
+    bars: [
+      ...bars('wait', 'E2 E4 G#4 B4 | E2 E4 A#4 B4 | E2 F#4 A#4 C#5 | E2 E4 G#4 B4'),
+      ...bars('walk', 'E2 E4 G#4 B4 | F#2 F#4 A#4 C#5 | C#2 E4 G#4 C#5 | B1 D#4 F#4 B4 | E2 E4 G#4 B4 | F#2 F#4 A#4 C#5 | A1 E4 A4 C#5 | B1 D#4 F#4 B4'),
+      ...bars('climb', 'C#2 E4 G#4 C#5 | A1 E4 A4 C#5 | F#2 F#4 A4 C#5 | D2 F#4 A4 D5 | C2 E4 G4 C5 | B1 D#4 F#4 B4'),
+      ...bars('rest', 'B1 E4 F#4 B4 | B1 D#4 F#4 B4'),
+    ],
+    drums: {
+      wait: [[0, 50, 0.28, 0.7, 0]],
+      walk: [[0, 48, 0.5, 0.55, 0], [1.5, 92, 0.14, 0.2, -0.4], [2, 62, 0.3, 0.35, 0.2], [3.5, 92, 0.16, 0.2, 0.4]],
+      climb: [[0, 46, 0.6, 0.6, 0], [1, 82, 0.2, 0.25, -0.4], [1.5, 92, 0.18, 0.2, 0.4], [2, 56, 0.42, 0.4, 0], [2.75, 92, 0.18, 0.2, -0.4], [3, 72, 0.26, 0.25, 0.3], [3.5, 84, 0.22, 0.25, -0.3]],
+      rest: [[0, 44, 0.45, 0.9, 0]],
+    },
+    tread: { walk: [0, 1, 2, 3], climb: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5] },
+    // Glass goes up and down the chord, all the time
+    extra({ kind, at, beat, notes, low }) {
+      if (kind === 'rest') return;
+      const round = [0, 1, 2, 1, 0, 1, 2, 1];
+      round.forEach((n, i) => bell(low, at + (i / 2) * beat, notes[n] + 12, { gain: i % 4 ? 0.022 : 0.034, pan: (n - 1) * 0.6 }));
+    },
+    melody: [
+      [16, 'B4:3 A#4:0.5 B4:0.5 C#5:3 A#4:1 G#4:2 E5:2 D#5:4 B4:1.5 E5:1.5 G#5:1 F#5:3 A#4:1 C#5:2 E5:1 A5:1 F#5:4'],
+      [48, 'G#5:2 E5:1 C#5:1 A5:3 E5:1 F#5:1.5 G#5:0.5 A5:2 A5:1.5 F#5:0.5 D5:2 G5:2 E5:2 F#5:3 D#5:1 E5:1.5 F#5:0.5 B4:6'],
+    ],
+    lead({ at, long, note, low, high, random }) {
+      strings(low, random, at, long * 0.95, note - 12, { gain: 0.085, attack: Math.min(0.25, long * 0.4), release: 0.4, bright: 2000 });
+      flute(low, random, at, long * 0.9, note, { gain: 0.05, pan: 0.15 });
+      choir(high, random, at, long * 0.92, note - 12, { gain: 0.045, attack: 0.25, release: 0.6 });
+    },
+  }, bpm);
+}
+
+// Orrud: a hill that wakes. Very slow, very low, C with a flat second; stone knocks under long horns.
+function orrud({ bpm = 54 }) {
+  return theme({
+    seed: 305,
+    bars: [
+      ...bars('wait', 'C2 C4 Eb4 G4 | C2 C4 Eb4 G4'),
+      ...bars('walk', 'C2 C4 Eb4 G4 | Ab1 C4 Eb4 Ab4 | Db2 Db4 F4 Ab4 | C2 C4 Eb4 G4 | F2 C4 F4 Ab4 | Db2 Db4 F4 Ab4'),
+      ...bars('climb', 'Ab1 C4 Eb4 Ab4 | Bb1 D4 F4 Bb4 | C2 Eb4 G4 C5 | Db2 F4 Ab4 Db5'),
+      ...bars('rest', 'G1 D4 G4 B4'),
+    ],
+    drums: {
+      wait: [[0, 40, 0.45, 1.1, 0]],
+      walk: [[0, 40, 0.7, 1, 0], [1.75, 120, 0.1, 0.08, -0.3], [2, 48, 0.42, 0.7, 0.15], [3.5, 100, 0.12, 0.1, 0.35]],
+      climb: [[0, 38, 0.75, 1.1, 0], [1, 56, 0.3, 0.5, -0.3], [2, 42, 0.6, 0.9, 0.15], [3, 56, 0.3, 0.5, 0.3], [3.5, 66, 0.26, 0.4, -0.3]],
+      rest: [[0, 40, 0.6, 1.2, 0], [2, 50, 0.2, 0.4, 0], [2.5, 50, 0.26, 0.4, 0], [3, 50, 0.32, 0.4, 0], [3.5, 50, 0.4, 0.4, 0]],
+    },
+    tread: { walk: [0, 2], climb: [0, 1, 2, 3] },
+    melody: [
+      [8, 'C3:3 G3:1 Ab3:4 F3:2 Db3:2 Eb3:3 C3:1 F3:2 Ab3:2 Db4:3 C4:1'],
+      [32, 'Eb4:3 C4:1 D4:2 F4:2 G4:4 F4:3 Db4:1 D4:4'],
+    ],
+    lead({ at, long, note, low, high, random }) {
+      brass(low, random, at, long * 0.96, note, { gain: 0.13, attack: 0.4, release: 0.7, bright: 1000 });
+      strings(low, random, at, long * 0.96, note - 12, { gain: 0.07, attack: 0.5, release: 0.8, bright: 800 });
+      brass(high, random, at, long * 0.96, note + 12, { gain: 0.06, attack: 0.45, release: 0.7, bright: 1100 });
+    },
+  }, bpm);
+}
+
+// Drums, choir and horns over a recorded theme, exactly as long as it and in its chords.
+// data: bpm, seconds (of the recording), chords (one for each bar, such as 'F Am C5'), drums: [beat, low, gain, ring, pan]
+function over({ bpm, seconds, chords: text, drums: pattern }) {
+  const chords = text.split(' ');
+  const beat = 60 / bpm;
+  const length = Math.round(seconds * RATE);
+  const bar = seconds / chords.length; // the recording is cut to whole bars
+  const random = dice(3 + chords.length);
+  const [drums, high] = [track(length, true), track(length, true)];
+  chords.forEach((chord, n) => {
+    const at = n * bar;
+    const [, name, kind] = /^([A-G][#b]?)(m|5)?$/.exec(chord); // 5: only the root and the fifth, where the file does not say more
+    const root = midi(`${name}3`);
+    for (const [step, low, gain, ring, pan] of pattern) drum(drums, random, at + step * beat, { low, gain, ring, pan });
+    const third = { m: 15, 5: 24 }[kind] ?? 16;
+    const held = [root + 12, root + third, root + 19].map((note) => (note > 70 ? note - 12 : note));
+    for (const [i, note] of held.entries()) choir(high, random, at, bar * 0.92, note, { gain: 0.04, attack: Math.min(0.5, bar * 0.2), pan: (i - 1) * 0.5 });
+    for (const note of [root - 12, root - 5]) brass(high, random, at, bar * 0.8, note, { gain: 0.035, attack: 0.25, bright: 800 });
+  });
+  echo(drums, { wet: 0.18, long: 0.72 });
+  echo(high, { wet: 0.35, long: 0.84 });
+  return { layers: { beat: drums, choir: high }, loud: LOUD - 4 }; // the recording stays in front
+}
+
+// ---- How loud (ITU-R BS.1770): the ear's weighting, then the mean of blocks of 0.4 s without the silent ones
+function weigh(data, rate) {
+  const stage = (b0, b1, b2, a1, a2) => {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    return (x) => {
+      const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2 + 1e-18;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      return y;
+    };
+  };
+  let K = Math.tan((Math.PI * 1681.974450955533) / rate);
+  let Q = 0.7071752369554196;
+  const high = 10 ** (3.999843853973347 / 20);
+  const mid = high ** 0.4996667741545416;
+  let a0 = 1 + K / Q + K * K;
+  const shelf = stage((high + (mid * K) / Q + K * K) / a0, (2 * (K * K - high)) / a0, (high - (mid * K) / Q + K * K) / a0, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0);
+  K = Math.tan((Math.PI * 38.13547087602444) / rate);
+  Q = 0.5003270373238773;
+  a0 = 1 + K / Q + K * K;
+  const rumble = stage(1, -2, 1, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0);
+  const out = new Float64Array(data.length);
+  for (let i = 0; i < data.length; i++) out[i] = rumble(shelf(data[i])) ** 2;
+  return out;
+}
+export function loudnessOf(channels, rate) {
+  const squares = channels.map((data) => weigh(data, rate));
+  const long = Math.min(Math.round(0.4 * rate), squares[0].length);
+  const blocks = [];
+  for (let from = 0; from + long <= squares[0].length; from += Math.round(long / 4)) {
+    let sum = 0;
+    for (const data of squares) for (let i = from; i < from + long; i++) sum += data[i];
+    blocks.push(sum / long);
+  }
+  const level = (power) => -0.691 + 10 * Math.log10(power);
+  const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+  const heard = blocks.filter((power) => level(power) > -70);
+  const gate = level(mean(heard)) - 10;
+  return level(mean(heard.filter((power) => level(power) > gate)));
+}
+
+const MADE = { raja, fight, aurelle, orrud, over };
 const CEILING = 0.9;
 
 export function render(name, data = {}) {
   made = new Map();
-  const { layers, loud } = MADE[name](data);
+  const { layers, loud = LOUD } = MADE[name](data);
   made.clear();
   // All layers by the same: as loud as wanted on the whole, and never past the ceiling when they sound together
   const all = Object.values(layers);
+  const whole = ['left', 'right'].map((side) => {
+    const sum = new Float32Array(all[0].length);
+    for (const layer of all) for (let i = 0; i < sum.length; i++) sum[i] += layer[side][i];
+    return sum;
+  });
   let peak = 0;
-  let sum = 0;
-  for (const side of ['left', 'right']) {
-    for (let i = 0; i < all[0].length; i++) {
-      let value = 0;
-      for (const layer of all) value += layer[side][i];
-      peak = Math.max(peak, Math.abs(value));
-      sum += value * value;
-    }
-  }
-  const times = Math.min(CEILING / peak, loud / Math.sqrt(sum / (2 * all[0].length)));
+  for (const side of whole) for (const value of side) peak = Math.max(peak, Math.abs(value));
+  const times = Math.min(CEILING / peak, 10 ** ((loud - loudnessOf(whole, RATE)) / 20));
   for (const layer of all) for (const data_ of [layer.left, layer.right]) for (let i = 0; i < data_.length; i++) data_[i] *= times;
   return { rate: RATE, layers: Object.fromEntries(Object.entries(layers).map(([key, { left, right }]) => [key, [left, right]])) };
 }

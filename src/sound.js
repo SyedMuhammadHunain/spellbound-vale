@@ -8,6 +8,7 @@
 //   const loop = sound.loop('river', { at, loud: 0.5 });          // always gives a handle
 //   voice.set({ at, loud, pitch, size }, ramp);  voice.stop(fade);  voice.isOn  voice.level  voice.pan
 //   sound.load(['roar']);                  // fetches files early; else the first call is silent and starts it
+//   sound.forget(['roar']);                // and lets go of them
 //   sound.now                              // seconds of the sound's own clock, 0 before there is sound
 //   sound.setVolume('music', 0..100)  sound.setOn(bool)  sound.setPaused(bool)   // pause: only music and ui
 //   sound.setDull(0..1, ['music'])  sound.setEcho(0..1)  sound.graph()           // for echo places and measuring
@@ -276,7 +277,12 @@ export function createSound({
         source.buffer = file.buffer;
         source.loop = voice.isLoop;
         source.playbackRate.value = rate;
-        source.connect(fade);
+        if (entry.lowpass) {
+          const dark = context.createBiquadFilter();
+          dark.type = 'lowpass';
+          dark.frequency.value = entry.lowpass;
+          source.connect(dark).connect(fade);
+        } else source.connect(fade);
         source.start(at);
         voice.sources.push(source);
         if (!voice.isLoop) voice.end = at + file.buffer.duration / rate;
@@ -405,6 +411,11 @@ export function createSound({
       if (!context) return Promise.resolve();
       return Promise.all(names.flatMap((name) => (list[name]?.stream ? [] : list[name]?.files ?? []))
         .map((url) => fileAt(FOLDER + url).ready));
+    },
+
+    // Lets go of decoded files that are not needed now; the next call fetches them again
+    forget(names) {
+      for (const name of names) for (const url of list[name]?.files ?? []) files.delete(FOLDER + url);
     },
 
     setListener(position, facing) {
