@@ -196,7 +196,7 @@ export function createIsleView(scene, isle) {
   const ring = add(new THREE.BufferGeometry());
   const rock = add(root(ISLE.radius - 1));
   const falling = [];
-  let [bitten, radius] = ['', 0];
+  let [bitten, radius] = [' ', 0]; // unlike any list of bites, so that the ring is built in the first picture
   function buildRing() {
     const gone = isle.bites;
     const parts = [];

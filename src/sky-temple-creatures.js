@@ -182,13 +182,13 @@ function mothForms() {
   both('moth-wing', shade(join(
     sheet([[0.01, 0, -0.02], [0.05, 0.008, -0.09], [0.11, 0.015, -0.125], [0.165, 0.022, -0.12], [0.185, 0.022, -0.085], [0.16, 0.018, -0.035], [0.11, 0.012, -0.012]]),
     sheet([[0.01, 0, 0.0], [0.07, 0.006, 0.0], [0.12, 0.01, 0.03], [0.125, 0.01, 0.075], [0.09, 0.008, 0.105], [0.055, 0.004, 0.09], [0.06, 0.002, 0.14], [0.035, 0, 0.09]]),
-  ), 0.8, 1.2));
-  both('moth-spot', join(...[[0.115, 0.02, -0.078, 0.022], [0.078, 0.012, 0.05, 0.016]].map(([x, y, z, r]) => lump([x, y, z], r, { squash: [1, 0.25, 1], detail: 0, isHard: true }))));
+  ), 0.8, 1.2).scale(1.3, 1.3, 1.3));
+  both('moth-spot', join(...[[0.115, 0.02, -0.078, 0.022], [0.078, 0.012, 0.05, 0.016]].map(([x, y, z, r]) => lump([x, y, z], r, { squash: [1, 0.25, 1], detail: 0, isHard: true }))).scale(1.3, 1.3, 1.3));
   addForm('moth-feelers', join(...sides((v) => [tube([[v * 0.01, 0.005, -0.09], [v * 0.035, 0.035, -0.15], [v * 0.06, 0.045, -0.165]], [0.004, 0.003, 0.006], { sides: 4 })])));
   addForm('glow-moth-body', tube([[0, 0, -0.1], [0, 0, -0.03], [0, 0, 0.11]], [0.012, 0.03, 0.004], { sides: 5, isHard: true }));
   addForm('glow-moth-heart', lump(O, 0.12, { isHard: true, detail: 0 }));
 }
-const GLASS = ['#bfe6ff', '#d9c8ff', '#c8f4ee', '#ffe2f2', '#e8f6ff'];
+const GLASS = ['#8fd2ff', '#c3a4ff', '#8ff0dc', '#ffb4e0', '#d4ecff'];
 function mothParts() {
   return [
     part('swarm', 'glow-moth-heart', O, O, 1, '#bfe4ff', { glow: 'heart', core: true }),

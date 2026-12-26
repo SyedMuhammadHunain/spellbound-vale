@@ -14,6 +14,11 @@ const MOST_TORN = 90; // stones that spells tear out of him in one fight
 
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+// A blink of slow time when a great thing breaks off him, see scenes.js
+const STOP = [[0, 0.12], [0.28, 0.12], [0.5, 1]];
+export const HIT_STOP = { dark: '#000000', light: '#ffffff', cast: { world: STOP, magic: STOP } };
+const LIFT = 4.5; // metres that her view goes up while she is on him
+
 // kit: what the content of a region gets, see region-loader.js
 export function createStoneGiantBody(kit) {
   const { effects, player, camera, world } = kit;
@@ -31,6 +36,9 @@ export function createStoneGiantBody(kit) {
   const asleep = { pose: solveSleep(), time: 0 };
   let fight = null; // { b, rises, torn, owed, flung, flash, wasInEyes, rising }
   let shiver = 0;
+  let night = 0;
+  let onBack = false;
+  const see = { from: v(), to: v(), floor: 0 }; // what may not stand between her and the view
   let eyes = 0;
   player.rider = rider;
   view.blocker = (from, direction, distance) => freeWay(shapes, from, direction, distance);
@@ -46,6 +54,7 @@ export function createStoneGiantBody(kit) {
     const body = { pose: shape.pose, root, facing, gone: gone ?? new Set(), isAsleep };
     decksOf(body, decks);
     shapesOf(body, shapes);
+    lookDown();
     shape.hutAt(hut.a);
     hut.b.copy(hut.a);
     shapes.push(hut);
@@ -74,6 +83,20 @@ export function createStoneGiantBody(kit) {
       shape.breakOff(piece, way);
     }
   }
+
+  // Behind her on his back the view is higher, and no stone or bush of his stands between.
+  function lookDown() {
+    onBack = rider.isOn && !view.isInEyes && Boolean(camera);
+    if (!onBack) return;
+    see.floor = player.feet.y;
+    see.to.copy(player.feet).y += 1.3;
+    camera.position.y += LIFT;
+    camera.lookAt(see.to.x, see.to.y + 0.6, see.to.z);
+    camera.updateMatrixWorld();
+    see.from.copy(camera.position);
+  }
+
+  const stop = () => { if (!isCalm()) kit.scenes?.play(HIT_STOP, player.feet); };
 
   // What each spell leaves on him
   function spellOn({ part, point, spell, answer, strength }) {
@@ -113,6 +136,7 @@ export function createStoneGiantBody(kit) {
         const at = plateAt(b, more.name);
         burst(shape.platePieces(more.name), pointOn(b, PLATES[more.name].part, v(), v()), 9);
         shape.losePlate(more.name);
+        stop();
         effects.burst(at, '#ffd27a', 40, 11, 0.6, 0.9, 7);
         effects.puff(at, 18, 2.4, 2.2);
         if (more.name.startsWith('knee')) {
@@ -125,6 +149,7 @@ export function createStoneGiantBody(kit) {
       case 'arm falls': {
         effects.puff(joint(b, `elbow${more.side}`), 24, 2.4, 2.4);
         const cover = shape.dropArm(more.side, home.y);
+        stop();
         stage.covers.push({ x: cover.x, z: cover.z, r: 4.5 });
         kit.say('His arm comes off. Hide behind it from his heart.', 4);
         break;
@@ -206,6 +231,8 @@ export function createStoneGiantBody(kit) {
       shiver,
       birds: true,
       warn: warnOf(b),
+      night,
+      see: onBack ? see : null,
     });
     for (const struck of shape.fallArms(dt)) thud(struck, 2);
     shape.drawPebbles(dt);
@@ -221,7 +248,7 @@ export function createStoneGiantBody(kit) {
     asleep.pose.hips[1] = POSES.sleep.hips[1] + Math.sin(asleep.time * 0.9) * (sunk ? 0.08 : 0.3);
     place(dt, asleep.pose, spot.copy(home).setY(home.y - sunk), 0, { isAsleep: true });
     eyes = 0;
-    shape.draw(dt, { eyes: 0, wake: sunk ? 0 : 0.12, anger: 0, heart: 0, plates: {}, shiver: 0, birds: false });
+    shape.draw(dt, { eyes: 0, wake: sunk ? 0 : 0.12, anger: 0, heart: 0, plates: {}, shiver: 0, birds: false, see: onBack ? see : null });
     shape.drawPebbles(dt);
   }
 
@@ -278,6 +305,7 @@ export function createStoneGiantBody(kit) {
     rider,
     home,
     sleep,
+    set night(value) { night = value; },
     decks: () => decks.list,
     get isFighting() { return fight !== null; },
     dispose() {

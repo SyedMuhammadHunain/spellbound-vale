@@ -26,9 +26,12 @@ export const QUEST = {
         goal: 'The diamond burns red. Ask Edwin what it means',
         say: [
           'Sit down. No — stand. This is not a sitting story.',
-          'All six are gone, and the one behind the mountains has no one left to send. So she looks for herself.',
-          'When her diamond burns, three sparks fall from it: by the lake village, at the old fort, and in the ring of stones.',
-          'Something will be waiting beside each. Bring their light to the carved sign in your garden. Then she will take you up.',
+          'All six are gone, and the one behind the mountains has no one left to send.',
+          'So she looks for herself.',
+          'When her diamond burns, three sparks fall from it.',
+          'One by the lake village, one at the old fort, and one in the ring of stones.',
+          'Something will be waiting beside each. Bring their light to the carved sign in your garden.',
+          'Then she will take you up.',
           'You may go when you choose. She has waited longer than this.',
         ],
       },
@@ -57,8 +60,8 @@ export const SECRETS = {
     text: 'A child’s drawing: a girl with small horns, holding up a red stone to see the sun through it.',
   },
   'demon-rani-high': {
-    // high up: only when the world is upside down does one come there
-    x: ISLAND.x - 24, y: ISLAND.y + 13, z: ISLAND.z + 6, after: 'demon-rani-sign', light: '#b98cff',
+    // on a floating stone of isle.js: only when the world is upside down does one come there
+    x: ISLAND.x - 26.1, y: ISLAND.y + 13, z: ISLAND.z - 23, after: 'demon-rani-sign', light: '#b98cff',
     name: 'On the stone that floats', clue: 'Only when up is down',
     text: 'Scratched very small: “From up here the mountains are not big. I can hide behind them.”',
   },

@@ -15,10 +15,10 @@ export const COLD_FIRE = { x: 376, z: 189 }; // by the tents; one of the secrets
 export const ARENAS = {
   camp: { x: 368, z: 177, radius: 11, standAt: { x: 368, z: 164 } },
   grove: { x: 300, z: 200, radius: 11.5, standAt: { x: 300, z: 185 } },
-  court: { x: 322, z: 232, radius: 11, standAt: { x: 322, z: 219 } },
+  court: { x: 338, z: 232, radius: 11, standAt: { x: 338, z: 219 }, stones: [{ x: 332.5, z: 232, r: 0.8 }, { x: 343.5, z: 232, r: 0.8 }, { x: 334.5, z: 238.5, r: 0.8 }, { x: 341.5, z: 238.5, r: 0.8 }] }, // stones: its columns
 };
 
 // The palace: its doors look to -z, down into the court. The drum stands beside the doors.
-export const PALACE = { x: 322, z: 248, wide: 20 };
-export const DOORS = { x: 322, z: 245.5 };
-export const SUN_DRUM = { x: 331, z: 243 };
+export const PALACE = { x: 338, z: 248, wide: 20 };
+export const DOORS = { x: 338, z: 245.5 };
+export const SUN_DRUM = { x: 347.5, z: 241 };

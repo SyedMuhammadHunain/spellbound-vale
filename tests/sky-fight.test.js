@@ -53,3 +53,10 @@ test('the view turns softly to him, a little in each picture, and not past him',
   assert.ok(Math.abs(view.yaw + Math.PI / 2) < 0.1, `${view.yaw}`);
   assert.ok(view.pitch > 0.3);
 });
+
+test('with him down on the floor the broom still circles high over the rocks round it', () => {
+  const feet = V(25, 1, 0);
+  const wish = V();
+  for (let i = 0; i < 600; i++) feet.addScaledVector(circleWish(feet, V(0, 0, 0), wish, 11), 22 / 60);
+  assert.ok(feet.y > 9, `${feet.y}`);
+});

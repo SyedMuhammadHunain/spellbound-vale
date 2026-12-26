@@ -14,6 +14,8 @@ export default {
   clear: [{ r: 34 }],
   ground: [{ r: 55, soft: 25, color: '#a9ad78' }],
   grows: [{ r: 55, soft: 15, trees: 0.1, stones: 1, grass: 0.6 }, { r: 30, soft: 8, trees: 0, stones: 0.4 }],
+  // Beating him wins her his strength for good, see rewards.js
+  gifts: [{ id: 'wardensGrip', name: 'Warden\'s Grip', about: 'With 3 she lifts great stones and boulders whole.', always: () => import('./wardens-grip.js') }],
   quest: {
     steps: [{ talk: 'stone-giant-marn', feels: 'sad' }, { event: 'stone-giant-chip', count: 3 }, { event: 'stone-giant-face', count: 3 }, { beat: 'stone-giant' }, { talk: 'stone-giant-marn', feels: 'happy' }],
     words: {

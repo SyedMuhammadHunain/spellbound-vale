@@ -23,6 +23,7 @@ export const PEOPLE = {
   hesk: { head: 'wolf', isFemale: true, size: 1.05, broad: 0.93, headSize: 1.08 },
   sorrel: { head: 'fox', size: 1.02, broad: 0.96, headSize: 1.06 },
   odran: { head: 'lion', size: 1.33, broad: 1.2, headSize: 1.13 },
+  tuva: { head: 'fox', isFemale: true, size: 0.96, broad: 0.9, headSize: 1.1 }, // who asks for her help
 };
 
 // ---- Parts that are bound to bones ----
@@ -124,6 +125,10 @@ const joint = (a, b, at, axis, soft = 0.07) => (p) => {
 
 // ---- Clothes ----
 const LOOKS = {
+  tuva: {
+    coat: '#3f8f7a', deep: '#2a6656', light: '#a8d8c4', trim: '#e6c37a', under: '#f4e8cc', boot: '#6b4a38', wrap: '#f2e6cc', belt: '#a5702f', fur: '#7d5b93', pale: '#f6e9d2',
+    hem: 0.4, sleeve: [0.07, 0.056, 0.06], trunk: [[0.175, 0.122], [0.14, 0.105], [0.168, 0.122], [0.182, 0.112], [0.1, 0.086]],
+  },
   hesk: {
     coat: '#506592', deep: '#35446c', light: '#8fa3c8', trim: '#c9b48c', under: '#2b3050', boot: '#6b4a38', wrap: '#d3c7ad', belt: '#8a5c38', fur: '#66789b', pale: '#eef1f7',
     hem: 0.52, sleeve: [0.072, 0.056, 0.05], trunk: [[0.175, 0.125], [0.142, 0.108], [0.17, 0.128], [0.188, 0.118], [0.105, 0.09]],
@@ -269,6 +274,7 @@ function clothes(who, joints, broad) {
 
 // ---- Tails: a chain of five bones that swings ----
 const TAILS = {
+  tuva: { long: 0.95, thick: 0.1, droop: 0.7, curl: 1.3, tip: '#f6e9d2' },
   hesk: { long: 0.82, thick: 0.08, droop: 1.0, curl: 0.5, tip: '#eef1f7' },
   sorrel: { long: 1.05, thick: 0.115, droop: 0.75, curl: 1.25, tip: '#f6e9d2' },
   odran: { long: 0.95, thick: 0.028, droop: 1.15, curl: 0.95, tip: '#d3ac66' },

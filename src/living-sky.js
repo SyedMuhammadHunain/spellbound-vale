@@ -8,6 +8,7 @@ import { plantGlow } from './plants.js';
 import { createLanternView, createSkyLanterns } from './sky-lanterns.js';
 import { createSparkles } from './sparkles.js';
 import { createSunRays } from './sun-rays.js';
+import { DESERT } from './region-mummy-king.js';
 
 const METEOR = { color: '#ffcf8a', power: 58, away: 13, high: 11 }; // metres from her, where their light falls on the land
 const EDGE = 70; // metres before the end of the world, where the wind begins
@@ -61,6 +62,7 @@ export function createLivingSky(scene, world, effects, look) {
     const share = smooth((far - WALK_RADIUS + EDGE) / EDGE);
     // None through the walls of the black castle, which stands near that end of the world
     if (Math.random() > share * CLOUDS * dt || Math.hypot(x - CASTLE.x, z - CASTLE.z) < CASTLE.r + 30) return;
+    if (Math.hypot(x - DESERT.x, z - DESERT.z) < DESERT.rim) return; // nor in the desert: its pyramid stands near the end too
     const [outX, outZ] = [x / far, z / far];
     const [ahead, aside] = [9 + Math.random() * 12, random(11)];
     place.set(x + outX * ahead - outZ * aside, y + 0.5 + Math.random() * 6, z + outZ * ahead + outX * aside);

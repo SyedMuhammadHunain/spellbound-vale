@@ -5,7 +5,7 @@ const LAGS = 0.6; // seconds until the light rest of a hit runs out
 const STYLE = `
 #boss-bar { position: fixed; left: 50%; top: 5.6em; width: min(38em, 62vw); translate: -50% -.8em; opacity: 0; transition: opacity .5s, translate .5s; pointer-events: none; font-size: clamp(14px, .55rem + 7px, 24px); text-align: center; z-index: 2; }
 #boss-bar.shown { opacity: 1; translate: -50% 0; }
-#boss-bar b { display: block; margin-bottom: .25em; font: bold 1.15em 'Palatino Linotype', 'Book Antiqua', Palatino, serif; letter-spacing: .12em; color: #ffe7a8; text-shadow: 0 0 .5em #7a2bd0, 0 .1em .15em #1a0a24, 0 0 .1em #1a0a24; }
+#boss-bar b { display: block; margin-bottom: .25em; font: bold 1.15em var(--serif); letter-spacing: .12em; color: #ffe7a8; text-shadow: 0 0 .5em #7a2bd0, 0 .1em .15em #1a0a24, 0 0 .1em #1a0a24; }
 #boss-bar .frame { position: relative; height: .95em; border: .16em solid #3b2312; border-radius: .5em; background: #24121e; box-shadow: 0 0 0 .14em #e9b440, 0 0 0 .26em #3b2312, 0 .25em .5em #0008; }
 #boss-bar .frame i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: .3em; }
 #boss-bar .rest { background: #fff1cc; }
