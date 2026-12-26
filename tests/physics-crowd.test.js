@@ -27,12 +27,33 @@ test('with slow pictures the pieces still come to rest on the ground, not in it'
   const tree = heap(250);
   const physics = createPhysics([tree]);
   for (const piece of tree.pieces) loosen(piece, new THREE.Vector3(0, 0, 0));
-  // Half of the heaps lie still after 5 s; one in a hundred, in which a last block tips over late, needs up to 17 s
+  // Half of the heaps lie still after 5 s; a few, in which a last block creeps on, need up to 20 s
   for (let i = 0; i < 900 && (i < 60 || tree.pieces.some(({ state }) => state !== 'resting')); i++) physics.update(1 / 30);
   for (const { position, state } of tree.pieces) {
     assert.ok(position.y > groundHeight(position.x, position.z) + 0.1, `${state} ${position.y - groundHeight(position.x, position.z)}`);
     assert.equal(state, 'resting');
   }
+});
+
+test('a block that only creeps goes to sleep after a while, and keeps nobody else awake', () => {
+  const tree = heap(2);
+  const physics = createPhysics([tree]);
+  const [creeper, still] = tree.pieces;
+  still.position.x += 6;
+  for (const piece of tree.pieces) loosen(piece, new THREE.Vector3(0, 0, 0));
+  const run = (seconds, speed) => {
+    for (let i = 0; i < seconds * 60; i++) {
+      const { rigid } = creeper.body ?? {};
+      if (rigid && !rigid.isSleeping()) rigid.setLinvel({ x: speed, y: rigid.linvel().y, z: 0 }, false); // as down a gentle slope; rubbing on the ground takes half of it
+      physics.update(1 / 60);
+    }
+  };
+  run(6, 0.6);
+  assert.equal(creeper.state, 'loose', 'what rolls goes on');
+  run(3, 0.25);
+  assert.equal(creeper.state, 'loose', 'not at once: a block may begin to tip over as slowly as that');
+  run(4, 0.25);
+  assert.deepEqual([creeper.state, still.state], ['resting', 'resting']);
 });
 
 test('a flying branch wakes the sleeping trees it comes to, a flying leaf does not', () => {

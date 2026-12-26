@@ -29,6 +29,8 @@ const STILL = 0.05; // when everything is slower than this for a second, it may 
 const SUNK = 0.2; // metres its middle may be in the land
 const TREMBLE = 0.03; // metres; what stays within this for two seconds only trembles, and may sleep
 const TREMBLE_TIME = 2;
+const CREEP = 0.15; // metres per second; what is slower than this
+const CREEP_TIME = 5; // for so many seconds only creeps, and keeps nobody awake: one that begins to tip over is faster by then
 const TIP_SPEED = 0.3; // radians per second; no push once it turns faster than this
 const TIP_GROWTH = 1.5; // the push grows this fast, per second
 const TIP_MOST = 2.5; // times its weight; then the stones it is caught on give way
@@ -207,7 +209,7 @@ export function createPhysics(structures, {
     body.from = { position: position.clone(), rotation: rotation.clone() }; // one step ago
     body.to = { position: position.clone(), rotation: rotation.clone() };
     body.anchor = position.clone(); // where it was when it last really moved
-    body.calmFor = 0;
+    body.calmFor = body.slowFor = 0;
     body.height = body.usual = position.y; // over the wave, if it floats: now, and most of the time
     body.rides = null; // how high the wave below it was, if it floats on a lake
     moving.add(piece);
@@ -631,7 +633,7 @@ export function createPhysics(structures, {
   function wakeAll() {
     stillTime = 0;
     for (const { body } of moving) {
-      body.calmFor = 0;
+      body.calmFor = body.slowFor = 0;
       body.rigid.wakeUp();
     }
     for (const part of parts) part.rigid.wakeUp();
@@ -699,11 +701,12 @@ export function createPhysics(structures, {
         body.calmFor = 0;
       } else body.calmFor += tick;
       const { x, y, z } = rigid.linvel();
+      body.slowFor = Math.hypot(x, y, z) < CREEP ? body.slowFor + tick : 0;
       if (isCrowd && wave === null && body.calmFor > TREMBLE_TIME) rigid.sleep();
       // What is small only ever touches the land and walls, so it cannot shake the rubble: a log
       // that still rolls goes on alone and keeps nobody else awake.
       body.isAlone = body.isAdrift || (body.calmFor < TREMBLE_TIME && isSmall(piece));
-      if (body.calmFor < TREMBLE_TIME && !body.isAlone) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
+      if (body.calmFor < TREMBLE_TIME && body.slowFor < CREEP_TIME && !body.isAlone) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
     }
     stillTime = fastest < STILL ? stillTime + tick : 0;
     if (stillTime > 1) for (const { body } of moving) if (!body.isAlone) body.rigid.sleep();
