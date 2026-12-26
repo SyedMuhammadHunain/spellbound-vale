@@ -74,7 +74,7 @@ export function build(kit) {
       feast.update(dt);
       lamps.forEach((lamp, i) => {
         const power = 22 * (now?.night ?? 0) + (i === 2 && feast.look.visible ? 6 : 0);
-        const near = 1 - THREE.MathUtils.smoothstep(lamp.distanceTo(kit.player.feet), 60, 90); // from afar nobody sees it change
+        const near = 1 - THREE.MathUtils.smoothstep(lamp.distanceTo(kit.player.feet), 16, 28); // the next one is 50 m away: she never sees the light jump
         if (power * near > 0) kit.effects?.lantern(lamp, '#ffb45a', power * near);
       });
       if (bosses?.current) shove.update(bosses.current.data, kit.player, dt);
