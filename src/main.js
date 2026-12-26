@@ -358,7 +358,7 @@ const combat = taken(() => createCombat({
   },
 }));
 
-const creatureSounds = createCreatureSounds({ sound, combat, player });
+const creatureSounds = createCreatureSounds({ sound, combat, player, bosses: () => bossGame?.bosses.current, raja: () => raja.fight?.rules });
 const darkGroups = createDarkGroups({ scene, combat, player, sites: world.plantSites, structures: world.structures, isTalking: () => story.talk.shown !== null });
 // Away from the land, see realm.js
 const realm = createRealm({ scene, world, physics, player, forget, kept: (object) => hers.has(object), setElsewhere, isFighting: () => combat.fight.isOn || !combat.foes.isEmpty, onSwitch: () => { spells.letGo(); spellSounds.stop(); } });

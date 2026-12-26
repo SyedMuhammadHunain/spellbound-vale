@@ -12,7 +12,9 @@ import { registerKind } from '../src/groups.js';
 import { registerSkyCreatures } from '../src/sky-temple-creatures.js';
 import { checkSound, SOUNDS } from '../src/sound-list.js';
 import { createSound } from '../src/sound.js';
+import bosses, { BODIES, WARNINGS } from '../src/sounds/bosses.js';
 import creatures from '../src/sounds/creatures.js';
+import { ATTACKS } from '../src/raja.js';
 import { knowCrawlers } from '../src/stone-giant-crawler.js';
 import { fakeAudio } from './web-audio.js';
 
@@ -178,4 +180,128 @@ test('a crowd of goblins is one murmur and a few voices', () => {
   e.on();
   heard.update();
   assert.deepEqual(e.open('creature-'), []);
+});
+
+// ---- The bosses ----
+
+// Every fight of the game: each file that writes an entrance, and the Demon Raja
+async function everyBoss() {
+  const src = new URL('../src/', import.meta.url);
+  const found = new Map([['raja', { id: 'raja', attacks: ATTACKS }]]); // he has no BOSS
+  for (const file of readdirSync(src).filter((name) => name.endsWith('.js') && name !== 'boss.js')) {
+    if (!file.endsWith('-boss.js') && !/entrance:\s*\{/.test(readFileSync(new URL(file, src), 'utf8'))) continue;
+    for (const one of Object.values(await import(new URL(file, src)))) {
+      if (one?.id && one.attacks && one.forms) for (const boss of [...(one.before ?? []), one]) found.set(boss.id, boss);
+    }
+  }
+  return [...found.values()];
+}
+
+test('every attack of every boss has its own warning and blow, and each boss a body', async () => {
+  const all = await everyBoss();
+  assert.ok(all.length >= 10, all.map((one) => one.id).join());
+  const needed = [];
+  for (const { id, attacks } of all) {
+    needed.push(...['breath', 'roar', 'hurt', 'end'].map((part) => `boss-${id}-${part}`));
+    for (const attack of Object.keys(attacks)) needed.push(`boss-${id}-${attack}-warn`, `boss-${id}-${attack}-blow`);
+    const { step, wing } = BODIES[id];
+    if (id !== 'demon-rani') assert.ok(step || wing, `${id} neither steps nor flies`);
+    if (step) needed.push(`boss-${id}-step`);
+    if (wing) needed.push(`boss-${id}-wing`);
+    if (BODIES[id].laugh) needed.push(`boss-${id}-laugh`);
+  }
+  for (const name of needed) {
+    const entry = SOUNDS[name];
+    assert.ok(entry, `${name} is not in the list`);
+    assert.deepEqual(checkSound(name, entry), []);
+    assert.equal(Boolean(entry.loop), /-(warn|breath)$/.test(name), `${name} loop`);
+    if (name.endsWith('-warn')) assert.equal(entry.rank, 'always', name);
+  }
+  assert.deepEqual(Object.keys(bosses).filter((name) => !needed.includes(name)), [], 'a sound that nothing plays');
+});
+
+test('the warnings of one boss are told apart, by their pitch or their beat', async () => {
+  for (const { id, attacks } of await everyBoss()) {
+    const signs = Object.keys(attacks).map((name) => [name, WARNINGS[id][name]]);
+    for (const [i, [name, a]] of signs.entries()) {
+      for (const [other, b] of signs.slice(i + 1)) {
+        const tones = Math.abs(Math.log2(a.tone[0] / b.tone[0]));
+        const beats = Math.abs(Math.log2(a.beat / b.beat));
+        assert.ok(tones >= 0.55 || beats >= 0.6, `${id}: ${name} and ${other} sound alike`);
+      }
+    }
+  }
+});
+
+test('each sound of the bosses made in code can be made', () => {
+  const audio = fakeAudio();
+  const sound = createSound({ context: audio.make, target: audio.window, page: audio.page });
+  audio.click();
+  for (const name of Object.keys(bosses).filter((n) => bosses[n].recipe)) {
+    const voice = SOUNDS[name].loop ? sound.loop(name) : sound.play(name);
+    assert.ok(voice?.isOn, name);
+    voice.stop(0.1);
+    audio.context.currentTime += 10;
+    sound.update();
+    assert.equal(audio.playing().length, 0, `${name} goes on`);
+  }
+});
+
+// A boss as far as the sounds look at him, see boss.js
+function stand(def) {
+  const b = { def, id: def.id, at: new THREE.Vector3(0, 0, -10), state: 'waiting', attack: null, running: [], age: 0, share: 0, announce: 0, life: 100, full: 100 };
+  const e = ears();
+  let now = b;
+  const fight = { life: 100 };
+  const isRaja = def.id === 'raja';
+  const heard = createCreatureSounds({ sound: e.sound, combat: { pack: { creatures: [] }, fight }, player: { feet: new THREE.Vector3() },
+    bosses: () => (isRaja ? null : now), raja: () => (isRaja ? now : null) });
+  const step = (state, age, dt = 0.03) => {
+    Object.assign(b, { state, age });
+    e.on(dt);
+    heard.update();
+  };
+  return { ...e, b, fight, step, gone: () => { now = null; e.on(); heard.update(); } };
+}
+
+test('a warning of a boss starts with its sign and lasts as long as it; then the blow', async () => {
+  for (const def of await everyBoss()) {
+    for (const [name, attack] of Object.entries(def.attacks)) {
+      const s = stand(def);
+      const warn = `boss-${def.id}-${name}-warn`;
+      s.step('roaming', 1);
+      Object.assign(s.b, { attack: name, running: [name] });
+      s.step('announcing', 0);
+      assert.equal(s.open(warn).length, 1, warn);
+      assert.equal(s.open(warn)[0].rank, 'always', warn);
+      assert.equal(s.open(warn)[0].voice.isOn, true, warn);
+      s.step('announcing', 1);
+      s.step('attacking', 0);
+      assert.ok(s.played.includes(`boss-${def.id}-${name}-blow`), name);
+      s.step('attacking', attack.lasts * 0.9);
+      assert.equal(s.open(warn).length, 1, `${warn} ends before its sign`);
+      s.step('attacking', attack.lasts + 0.05);
+      assert.deepEqual(s.open(warn), [], `${warn} outlasts its sign`);
+    }
+  }
+});
+
+test('two attacks at once warn twice; a stun ends both, and the fight\'s end all', async () => {
+  const rani = (await everyBoss()).find((one) => one.id === 'demon-rani');
+  const s = stand(rani);
+  s.step('roaming', 1);
+  assert.equal(s.open('boss-demon-rani-breath').length, 1);
+  Object.assign(s.b, { attack: 'meteors', running: ['meteors', 'statues'] });
+  s.step('announcing', 0);
+  assert.equal(s.open('boss-demon-rani-').filter((one) => one.name.endsWith('-warn')).length, 2);
+  s.step('stunned', 0);
+  assert.deepEqual(s.open('boss-demon-rani-').filter((one) => one.name.endsWith('-warn')), []);
+  s.b.life = 60;
+  s.step('stunned', 0.5);
+  assert.ok(s.played.includes('boss-demon-rani-hurt'));
+  s.b.life = 0;
+  s.step('dead', 0);
+  assert.ok(s.played.includes('boss-demon-rani-end'));
+  s.gone();
+  assert.deepEqual(s.open('boss-'), []);
 });

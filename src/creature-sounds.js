@@ -1,8 +1,11 @@
-// When the creatures are heard. The sounds themselves are in sounds/creatures.js. No graphics here.
+// When the creatures and the bosses are heard. The sounds themselves are in sounds/creatures.js and
+// sounds/bosses.js. No graphics here.
 // Nothing is told by the game: every picture it looks at what each one does, so that a warning begins in the very
 // picture in which its sign is first seen (call update() after the fight has moved and before the picture is drawn),
 // and no loop can outlive its owner.
 import { KINDS } from './creatures.js';
+import { ATTACKS } from './raja.js';
+import { BLOWS, BODIES } from './sounds/bosses.js';
 
 const HURT = 3; // life: less than this at once is not cried about (fire eats slowly)
 const AGAIN = { hurt: 0.45, call: 0.4, goblin: 0.25, end: 0.3 }; // seconds
@@ -17,7 +20,12 @@ const goblinName = (goblin) => (goblin.kind === 'barrel' ? 'goblin-barrel' : 'go
 // As the sign fills, the warning grows and climbs
 const grown = (share) => ({ loud: 0.6 + 0.4 * share, pitch: 0.9 + 0.25 * share });
 
-export function createCreatureSounds({ sound, combat, player, random = Math.random }) {
+const HIM = { hurt: 1.2, laugh: 9 }; // seconds between two cries of a boss, and two laughs
+const BOSS_HURT = 0.005; // share of his life: less at once is not cried about
+const STOPPED = ['stunned', 'frozen', 'calm', 'changing', 'dead']; // his attack is broken off
+
+// bosses(), raja(): the rules of the one who is fought now, or nothing (see boss.js and raja.js)
+export function createCreatureSounds({ sound, combat, player, bosses = () => null, raja = () => null, random = Math.random }) {
   const known = new Map(); // creature → what it was, and its loops
   const goblins = new Map(); // goblin → { state, warn }
   let list = null; // of goblins, see watch
@@ -132,6 +140,100 @@ export function createCreatureSounds({ sound, combat, player, random = Math.rand
     else murmur?.set({ at, loud }, 0.6);
   }
 
+  // ---- The bosses ----
+  let him = null; // the one who is fought: { b, id, state, age, life, breath, signs, blows }
+
+  const placeOfHim = (b, id) => ({ x: b.at.x, y: b.at.y + (b.up ?? 0) + BODIES[id].high, z: b.at.z });
+
+  function endSigns() {
+    for (const one of him.signs) one.voice.stop(0.1);
+    him.signs = [];
+  }
+  function leaveHim() {
+    endSigns();
+    him.breath?.stop(1);
+    if (him.b.life <= 0 && him.state !== 'dead') sound.play(`boss-${him.id}-end`, { at: him.at });
+    him = null;
+  }
+
+  // The attack that begins: a warning for each of them (two may come at once)
+  function warn(at) {
+    const { b, id } = him;
+    for (const name of b.running ?? [b.attack]) {
+      const lasts = (b.def?.attacks ?? ATTACKS)[name].lasts;
+      him.signs.push({ name, lasts, voice: sound.loop(`boss-${id}-${name}-warn`, { at, ...grown(0), fadeIn: WARN }) });
+    }
+  }
+  function strike(at) {
+    him.blows = him.signs.map(({ name, lasts }) => sound.play(`boss-${him.id}-${name}-blow`, { at, delay: BLOWS[him.id][name].hit * lasts }));
+  }
+
+  function boss() {
+    const b = raja() ?? bosses() ?? null;
+    if (him && him.b !== b) leaveHim();
+    if (!b) return;
+    const id = b.def?.id ?? 'raja';
+    const body = BODIES[id];
+    if (!body) return;
+    const at = placeOfHim(b, id);
+    const play = (part, more) => sound.play(`boss-${id}-${part}`, { at, ...more });
+    if (!him) {
+      him = { b, id, state: b.state, age: b.age, life: b.life, x: b.at.x, z: b.at.z, walked: 0, wing: 0, herLife: combat.fight?.life, signs: [], blows: [], breath: null };
+      if (b.state !== 'dead') him.breath = sound.loop(`boss-${id}-breath`, { at, fadeIn: 1 });
+    }
+    him.at = at;
+    const isNew = b.state !== him.state || b.age < him.age;
+    if (isNew) {
+      if (b.state === 'announcing') {
+        endSigns();
+        warn(at);
+      } else if (b.state === 'attacking') strike(at);
+      else if (STOPPED.includes(b.state)) {
+        endSigns();
+        for (const voice of him.blows) voice?.stop(0.1);
+      }
+      if (b.state === 'changing' || (him.state === 'waiting' && b.state !== 'waiting')) play('roar');
+      if (b.state === 'dead') {
+        play('end');
+        him.breath?.stop(2);
+        him.breath = null;
+      }
+    }
+    // Each warning lasts as long as its sign: through the announcement and as long as its own attack goes on
+    him.signs = him.signs.filter((one) => {
+      const isOn = b.state === 'announcing' || (b.state === 'attacking' && b.age < one.lasts);
+      if (isOn) one.voice.set({ at, ...grown(b.state === 'announcing' ? b.announce : 1) }, 0.03);
+      else one.voice.stop(0.1);
+      return isOn;
+    });
+    him.breath?.set({ at });
+    const full = b.full ?? 1;
+    if (him.life - b.life >= full * BOSS_HURT && b.life > 0) {
+      if (may('his hurt', HIM.hurt)) play('hurt');
+      him.life = b.life;
+    }
+    // He laughs when he has hit her
+    const herLife = combat.fight?.life;
+    if (body.laugh && b.state !== 'dead' && herLife < him.herLife && may('his laugh', HIM.laugh)) play('laugh', { delay: 0.5 });
+    him.herLife = herLife;
+
+    const isStill = ['waiting', 'frozen', 'stunned', 'dead'].includes(b.state);
+    him.walked += Math.hypot(b.at.x - him.x, b.at.z - him.z);
+    if (body.step && him.walked >= body.step) {
+      // a leap or a new place is no step
+      if (him.walked < body.step * 2 && !(b.up > 0.5) && !(b.data?.up > 0.5) && b.state !== 'changing') play('step');
+      him.walked = 0;
+    }
+    if (body.wing && !isStill && sound.now >= him.wing) {
+      him.wing = sound.now + body.wing;
+      play('wing');
+    }
+    him.x = b.at.x;
+    him.z = b.at.z;
+    him.state = b.state;
+    him.age = b.age;
+  }
+
   function forgetGoblins() {
     for (const one of goblins.values()) hush(one);
     goblins.clear();
@@ -151,6 +253,7 @@ export function createCreatureSounds({ sound, combat, player, random = Math.rand
     update() {
       creatures();
       if (list) crowd();
+      boss();
     },
   };
 }
