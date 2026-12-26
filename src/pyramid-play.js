@@ -4,6 +4,7 @@
 //   play.turnNear(feet)   the key E: turns the mirror she stands at by one eighth. isNear(feet)
 //   play.hear(point, radius, isBlast)   her magic strikes: wind and telekinesis turn a mirror too
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPuzzle, PUZZLES } from './light-puzzle.js';
 import { PYRAMID, roomAt, roomOf } from './pyramid-plan.js';
 import { createTraps, swing, WARNS } from './trap-rules.js';
@@ -15,6 +16,15 @@ const UP = new THREE.Vector3(0, 1, 0);
 const flat = (color) => new THREE.MeshBasicMaterial({ color });
 const bright = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
 const light = (opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.72, 0.3), transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+
+// A shape painted in one colour, so that many can be joined and drawn as one
+function tinted(geometry, color, x = 0, y = 0, z = 0) {
+  const count = geometry.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geometry.translate(x, y, z);
+}
 
 // How far light runs from a place in a direction before the walls of its room
 function reach(room) {
@@ -36,37 +46,50 @@ export function createPlay({ scene, pyramid }) {
   };
 
   // ---- Mirrors, beams and the gold discs that are to be lit ----
-  const gold = flat('#e8aa3a');
-  const bronze = flat('#8a5826');
-  const shine = bright(1.5, 1.2, 0.6);
+  // What never moves by itself is joined, and what repeats is one instanced drawing: the tomb costs few draw calls.
+  const [gold, bronze, back] = ['#e8aa3a', '#8a5826', '#2f9089'].map((c) => new THREE.Color(c));
+  const shine = new THREE.Color(1.5, 1.2, 0.6);
+  const painted = () => new THREE.MeshBasicMaterial({ vertexColors: true });
+  const many = (geometry, material, count) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    return mesh;
+  };
+  const all = Object.values(PUZZLES);
+  const stands = all.reduce((n, data) => n + data.mirrors.length, 0);
+  const foot = many(mergeGeometries([
+    tinted(new THREE.CylinderGeometry(0.34, 0.46, 0.18, 8), bronze, 0, 0.09, 0),
+    tinted(new THREE.CylinderGeometry(0.06, 0.1, 1.0, 8), bronze, 0, 0.62, 0),
+  ]), painted(), stands);
+  const faces = many(mergeGeometries([
+    tinted(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 24).rotateX(Math.PI / 2).rotateY(Math.PI / 2), shine),
+    tinted(new THREE.TorusGeometry(0.38, 0.055, 8, 6).rotateY(Math.PI / 2), gold),
+    tinted(new THREE.BoxGeometry(0.12, 0.26, 0.08), back, -0.09, -0.42, 0), // its back
+  ]), painted(), stands);
+  const receivers = all.flatMap((data) => data.receivers);
+  const lamps = many(new THREE.SphereGeometry(0.3, 16, 12), flat('#ffffff'), receivers.length);
+  const still = []; // all that is joined into one drawing
+  receivers.forEach(({ at: [x, z] }, i) => {
+    still.push(
+      tinted(new THREE.CylinderGeometry(0.34, 0.5, 0.3, 6), bronze, x, 0.15, z),
+      tinted(new THREE.CylinderGeometry(0.1, 0.16, 1.1, 6), gold, x, 0.7, z),
+      tinted(new THREE.TorusGeometry(0.46, 0.06, 6, 6), gold, x, HIGH, z));
+    lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, HIGH, z));
+    lamps.setColorAt(i, new THREE.Color(0.16, 0.09, 0.04));
+  });
   const beamCore = bright(1.75, 1.3, 0.55);
   const rod = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0);
+  const RODS = 64; // more stretches of light than the mirrors can ever make
+  const cores = many(rod, beamCore, RODS);
+  const glows = many(rod, light(0.16), RODS);
+  let stand = 0;
+  let lamp = 0;
   const puzzles = Object.entries(PUZZLES).map(([name, data]) => {
     const rules = createPuzzle(data, { room: reach(roomOf(name)) });
-    const mirrors = data.mirrors.map(({ id, at: [x, z] }) => {
-      const own = new THREE.Group(); // all of one stand, so that it can give way to the camera
-      group.add(own);
-      add(new THREE.CylinderGeometry(0.34, 0.46, 0.18, 8), bronze, x, 0.09, z, own);
-      add(new THREE.CylinderGeometry(0.06, 0.1, 1.0, 8), bronze, x, 0.62, z, own);
-      const head = new THREE.Group();
-      head.position.set(x, HIGH, z);
-      own.add(head);
-      add(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 24).rotateX(Math.PI / 2).rotateY(Math.PI / 2), shine, 0, 0, 0, head);
-      add(new THREE.TorusGeometry(0.38, 0.055, 8, 6).rotateY(Math.PI / 2), gold, 0, 0, 0, head);
-      add(new THREE.BoxGeometry(0.12, 0.26, 0.08), flat('#2f9089'), -0.09, -0.42, 0, head); // its back
-      return { id, head, own, x, z };
-    });
-    const discs = data.receivers.map(({ id, at: [x, z] }) => {
-      add(new THREE.CylinderGeometry(0.34, 0.5, 0.3, 6), bronze, x, 0.15, z);
-      add(new THREE.CylinderGeometry(0.1, 0.16, 1.1, 6), gold, x, 0.7, z);
-      const material = flat('#6b4a2a');
-      const disc = add(new THREE.SphereGeometry(0.3, 16, 12), material, x, HIGH, z);
-      add(new THREE.TorusGeometry(0.46, 0.06, 6, 6), gold, 0, 0, 0, disc);
-      return { id, disc, material };
-    });
-    const beams = [];
-    const beam = (n) => (beams[n] ??= { core: add(rod, beamCore), glow: add(rod, light(0.16)) });
-    return { name, rules, mirrors, discs, beam, beams, wasSolved: false };
+    const mirrors = data.mirrors.map(({ id, at: [x, z] }) => ({ id, x, z, n: stand++, turned: 0, isShown: true }));
+    const discs = data.receivers.map(({ id }) => ({ id, n: lamp++ }));
+    return { name, rules, mirrors, discs, wasSolved: false };
   });
 
   // ---- Traps ----
@@ -91,13 +114,15 @@ export function createPlay({ scene, pyramid }) {
 
   // Jets: round mouths with a golden ring in both walls, and streaks of sand between them
   const jetZ = (jets.z0 + jets.z1) / 2;
-  const mouths = [];
+  const mouth = new THREE.Color('#1c0f0c');
+  const rings = [];
   for (const x of [11.52, 16.48]) for (const y of [0.5, 1.3, 2.1]) {
-    add(new THREE.CircleGeometry(0.15, 16).rotateY(x < 14 ? Math.PI / 2 : -Math.PI / 2), flat('#1c0f0c'), x, y, jetZ);
-    const ring = flat('#a8762c');
-    add(new THREE.TorusGeometry(0.17, 0.035, 6, 6).rotateY(Math.PI / 2), ring, x, y, jetZ);
-    mouths.push(ring);
+    still.push(tinted(new THREE.CircleGeometry(0.15, 16).rotateY(x < 14 ? Math.PI / 2 : -Math.PI / 2), mouth, x, y, jetZ));
+    rings.push(new THREE.TorusGeometry(0.17, 0.035, 6, 6).rotateY(Math.PI / 2).translate(x, y, jetZ));
   }
+  const ring = flat('#a8762c');
+  add(mergeGeometries(rings), ring);
+  add(mergeGeometries(still), painted());
   const STREAKS = 260;
   const streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: '#f0bd72' }), STREAKS);
   streaks.frustumCulled = false;
@@ -109,12 +134,16 @@ export function createPlay({ scene, pyramid }) {
   const long = 4.3;
   pendulum.position.set(14, pivot, (weight.z0 + weight.z1) / 2);
   group.add(pendulum);
-  add(new THREE.CylinderGeometry(0.07, 0.07, long, 6).translate(0, -long / 2, 0), bronze, 0, 0, 0, pendulum);
-  const drum = add(new THREE.CylinderGeometry(1, 1, 0.9, 8).rotateX(Math.PI / 2), flat('#8d5f47'), 0, -long, 0, pendulum);
-  for (const z of [-0.48, 0.48]) {
-    add(new THREE.TorusGeometry(0.75, 0.09, 6, 8).translate(0, 0, z), gold, 0, 0, 0, drum);
-    add(new THREE.SphereGeometry(0.26, 12, 8).scale(0.7, 1.15, 0.4).translate(0, 0, z), bright(0.5, 1.6, 1.3), 0, 0, 0, drum);
-  }
+  const stone = new THREE.Color('#8d5f47');
+  const jewel = new THREE.Color(0.5, 1.6, 1.3);
+  add(mergeGeometries([
+    tinted(new THREE.CylinderGeometry(0.07, 0.07, long, 6), bronze, 0, -long / 2, 0),
+    tinted(new THREE.CylinderGeometry(1, 1, 0.9, 8).rotateX(Math.PI / 2), stone, 0, -long, 0),
+    ...[-0.48, 0.48].flatMap((z) => [
+      tinted(new THREE.TorusGeometry(0.75, 0.09, 6, 8), gold, 0, -long, z),
+      tinted(new THREE.SphereGeometry(0.26, 12, 8).scale(0.7, 1.15, 0.4), jewel, 0, -long, z),
+    ]),
+  ]), painted(), 0, 0, 0, pendulum);
   const shade = add(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a0a14', transparent: true, depthWrite: false }), 14, 0.07, pendulum.position.z);
 
   const matrix = new THREE.Matrix4();
@@ -122,27 +151,40 @@ export function createPlay({ scene, pyramid }) {
   const to = new THREE.Vector3();
   const spot = new THREE.Vector3();
   const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
+  const round = new THREE.Quaternion();
+  const size = new THREE.Vector3();
+  const color = new THREE.Color();
+  let rods = 0;
   let clock = 0;
   let caughtBy = null;
 
-  function drawPuzzle(puzzle, night) {
-    const { rules, mirrors, discs, beam, beams } = puzzle;
-    for (const { id, head } of mirrors) head.rotation.y = lerp(head.rotation.y, -rules.turns[id] * (Math.PI / 4), 0.25);
-    for (const { id, material } of discs) material.color.setRGB(...(rules.lit.has(id) ? [3, 2.2, 0.7] : [0.16, 0.09, 0.04]));
-    let n = 0;
-    for (const path of rules.paths) for (let i = 0; i < path.length - 1; i++) {
-      const own = beam(n++);
+  function drawPuzzle(puzzle) {
+    const { rules, mirrors, discs } = puzzle;
+    for (const own of mirrors) {
+      own.turned = lerp(own.turned, -rules.turns[own.id] * (Math.PI / 4), 0.25);
+      matrix.makeTranslation(own.x, 0, own.z);
+      foot.setMatrixAt(own.n, own.isShown ? matrix : nowhere);
+      matrix.makeRotationY(own.turned).setPosition(own.x, HIGH, own.z);
+      faces.setMatrixAt(own.n, own.isShown ? matrix : nowhere);
+    }
+    for (const { id, n } of discs) lamps.setColorAt(n, rules.lit.has(id) ? color.setRGB(3, 2.2, 0.7) : color.setRGB(0.16, 0.09, 0.04));
+    for (const path of rules.paths) for (let i = 0; i < path.length - 1 && rods < RODS; i++) {
       way.set(path[i][0], HIGH, path[i][1]);
       to.set(path[i + 1][0], HIGH, path[i + 1][1]).sub(way);
       const far = to.length();
-      for (const [mesh, wide] of [[own.core, 0.022], [own.glow, 0.075 + 0.01 * Math.sin(clock * 5 + i)]]) {
-        mesh.visible = far > 0.05;
-        mesh.position.copy(way);
-        mesh.scale.set(wide, far, wide);
-        mesh.quaternion.setFromUnitVectors(UP, spot.copy(to).normalize());
-      }
+      if (far <= 0.05) continue;
+      round.setFromUnitVectors(UP, spot.copy(to).normalize());
+      for (const [mesh, wide] of [[cores, 0.022], [glows, 0.075 + 0.01 * Math.sin(clock * 5 + i)]]) mesh.setMatrixAt(rods, matrix.compose(way, round, size.set(wide, far, wide)));
+      rods++;
     }
-    for (; n < beams.length; n++) beams[n].core.visible = beams[n].glow.visible = false;
+  }
+
+  function drawPuzzles(night) {
+    rods = 0;
+    for (const puzzle of puzzles) drawPuzzle(puzzle);
+    cores.count = glows.count = rods;
+    for (const mesh of [foot, faces, cores, glows]) mesh.instanceMatrix.needsUpdate = true;
+    lamps.instanceColor.needsUpdate = true;
     beamCore.color.setRGB(...(night ? [0.9, 1.25, 1.9] : [1.75, 1.3, 0.55])); // at night it is moonlight
   }
 
@@ -153,7 +195,7 @@ export function createPlay({ scene, pyramid }) {
     sandDisc.uniforms.share.value = r.state === 'resting' ? 0 : r.state === 'warning' ? smoothstep(r.share, 0, 0.4) * 0.9 : 1 - smoothstep(r.share, 0.85, 1);
     sandDisc.uniforms.fast.value = r.state === 'acting' ? 1 : 0;
     const glint = warning(j) * (0.6 + 0.4 * Math.sin(clock * 22));
-    for (const ring of mouths) ring.color.setRGB(0.4 + glint * 3, 0.18 + glint * 2, 0.02 + glint * 0.5);
+    ring.color.setRGB(0.4 + glint * 3, 0.18 + glint * 2, 0.02 + glint * 0.5);
     for (let i = 0; i < STREAKS; i++) {
       const isOn = j.state === 'acting' || (j.state === 'warning' && i < warning(j) * 40);
       if (!isOn) {
@@ -191,13 +233,13 @@ export function createPlay({ scene, pyramid }) {
     update(dt, { feet = null, night = false, camera = null } = {}) {
       clock += dt;
       // A stand right before the camera, or between it and her, is not drawn: the beams tell where it is.
-      for (const { mirrors } of puzzles) for (const { own, x, z } of mirrors) {
-        const [mx, mz] = [PYRAMID.x + x, PYRAMID.z + z];
-        own.visible = !camera || !feet || Math.hypot(camera.x - mx, camera.z - mz) > Math.min(2.6, Math.hypot(camera.x - feet.x, camera.z - feet.z) - 0.4);
+      for (const { mirrors } of puzzles) for (const own of mirrors) {
+        const [mx, mz] = [PYRAMID.x + own.x, PYRAMID.z + own.z];
+        own.isShown = !camera || !feet || Math.hypot(camera.x - mx, camera.z - mz) > Math.min(2.6, Math.hypot(camera.x - feet.x, camera.z - feet.z) - 0.4);
       }
       const happened = [];
+      drawPuzzles(night);
       for (const puzzle of puzzles) {
-        drawPuzzle(puzzle, night);
         if (puzzle.rules.isSolved && !puzzle.wasSolved) {
           puzzle.wasSolved = true;
           pyramid.open(puzzle.rules.door);
