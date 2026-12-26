@@ -9,7 +9,7 @@ const low = (freq, q = 0.7) => ({ type: 'lowpass', freq, q });
 
 // Wood or iron that rubs: a rough, low voice through a narrow band, in a few small jerks
 const creak = (freq, dur, gain, at = 0) => [0, 0.34, 0.62].map((share, i) => ({
-  wave: 'sawtooth', freq: [freq * (1 + i * 0.12), freq * (1.18 + i * 0.1)], at: at + share * dur, dur: dur * 0.42, gain: gain * (1 - i * 0.2),
+  wave: 'sawtooth', freq: [freq * (1 + i * 0.12), freq * (1.18 + i * 0.1)], at: at + share * dur, dur: dur * 0.42, gain: 3 * gain * (1 - i * 0.2),
   attack: dur * 0.12, release: dur * 0.2, filter: band(freq * 6, 5), wobble: { rate: 23 + i * 7, depth: 0.09 },
 }));
 // A knock on wood
@@ -48,8 +48,8 @@ export default {
   'town-shutter': sound(0.25, 22, { most: 3 }, creak(150, 0.4, 0.45)),
   'town-shutter-shut': sound(0.3, 22, { most: 3 }, knock(230, 0, 0.45), knock(190, 0.09, 0.25)),
   'town-lamp': sound(0.25, 18, { most: 3 },
-    { wave: 'noise', dur: 0.5, gain: 0.3, attack: 0.12, release: 0.35, filter: low([300, 1400]) },
-    { wave: 'sine', freq: 2093, at: 0.08, dur: 0.5, gain: 0.12, release: 0.45 }),
+    { wave: 'noise', dur: 0.5, gain: 0.6, attack: 0.12, release: 0.35, filter: low([300, 1400]) },
+    { wave: 'sine', freq: 2093, at: 0.08, dur: 0.5, gain: 0.24, release: 0.45 }),
   'town-creak': sound(0.3, 20, { most: 3 }, creak(210, 0.45, 0.5)),
   'town-flags': { group: 'sounds', rank: 'small', loud: 0.35, reach: 28, loop: true,
     recipe: (make) => flutter(make, { freq: 650, q: 0.8, rates: [[5.3, 0.55], [8.9, 0.4]], gain: 0.4 }) },
@@ -105,15 +105,15 @@ export default {
     { wave: 'noise', dur: 0.7, gain: 0.12, attack: 0.2, release: 0.4, filter: band(700, 1) }),
   // The dark birds that live on the sleeping hill
   'animal-stone-birds': sound(0.35, 70, { most: 3, vary: 0.12 }, [0, 0.19].map((at) => (
-    { wave: 'sawtooth', freq: [980, 690], at, dur: 0.16, gain: 0.35, attack: 0.02, release: 0.08, filter: band(1700, 3), wobble: { rate: 55, depth: 0.1 } }))),
+    { wave: 'sawtooth', freq: [980, 690], at, dur: 0.16, gain: 0.8, attack: 0.02, release: 0.08, filter: band(1700, 3), wobble: { rate: 55, depth: 0.1 } }))),
   'animal-stone-birds-up': sound(0.55, 80, {}, Array.from({ length: 11 }, (_, i) => air(i * 0.07 + (i % 3) * 0.02, 0.09, 0.4, 500, 1500))),
   // The good dragons over the land
-  'animal-dragon-wing': sound(0.5, 110, { most: 3 }, { wave: 'noise', dur: 0.75, gain: 0.8, attack: 0.28, release: 0.45, filter: low([180, 520]) }),
+  'animal-dragon-wing': sound(0.5, 110, { most: 3 }, { wave: 'noise', dur: 0.75, gain: 1.7, attack: 0.28, release: 0.45, filter: low([180, 520]) }),
   'animal-dragon-yawn': sound(0.5, 70, {},
     { wave: 'sawtooth', freq: [88, 148], dur: 1.2, gain: 0.3, attack: 0.5, release: 0.3, filter: band([320, 750], 2) },
     { wave: 'sawtooth', freq: [148, 64], at: 1.1, dur: 1.2, gain: 0.3, attack: 0.1, release: 0.8, filter: band([750, 260], 2) },
     air(0, 2.2, 0.2, 400, 900)),
-  'animal-dragon-breath': sound(0.35, 40, { most: 2 }, { wave: 'noise', dur: 1.9, gain: 0.55, attack: 0.9, release: 0.9, filter: band([260, 420], 1.6) }),
+  'animal-dragon-breath': sound(0.35, 40, { most: 2 }, { wave: 'noise', dur: 1.9, gain: 1.2, attack: 0.9, release: 0.9, filter: band([260, 420], 1.6) }),
   'animal-dragon-purr': sound(0.5, 40, {},
     Array.from({ length: 26 }, (_, i) => ({ wave: 'sine', freq: [68, 60], at: i * 0.085, dur: 0.08, gain: 0.5 * Math.sin(((i + 1) / 27) * Math.PI), attack: 0.02, release: 0.04 }))),
 };
