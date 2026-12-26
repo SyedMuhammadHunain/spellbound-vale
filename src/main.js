@@ -28,6 +28,7 @@ import { createScenes } from './scenes.js';
 import { createSceneView } from './scene-view.js';
 import { createSpells } from './spells.js';
 import { createSound } from './sound.js';
+import { createListener, createMusic } from './music.js';
 import { createSlasher } from './slash.js';
 import { createCaster, SPELLS } from './gestures.js';
 import { createPieceRenderer, pushOf, updateStructures } from './debris.js';
@@ -826,10 +827,12 @@ function brushBushes(dt) {
   if (bush) fallingLeaves.brush(bush, velocity);
 }
 
+const music = createMusic({ sound, listen: createListener({ pause, day, combat, raja, bosses: bossGame.bosses, story, player }) });
 let lastTime = pause.now();
 let drawn = 0;
 renderer.setAnimationLoop(() => {
   sound.update(camera.position, player.yaw); // in the book too
+  music.update();
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);
@@ -928,7 +931,7 @@ renderer.setAnimationLoop(() => {
 });
 
 if (import.meta.env.DEV) {
-  window.game = { sound, looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
+  window.game = { sound, music, looseLimit, bossGame, realm, regions, openQuest: (id) => story.quests.open(id), unlock, combat, scenes, livingSky, story, people, get crowd() { return crowd; }, pause, settings, book, fogHoles, strike, strikes, thunder, camera, day, fruit, vegetables, butterflies, fallingLeaves, parrots, view, effects, get girl() { return girl; }, player, world, physics, caster, spells, renderer, picture, slasher, useHand(look) { lookAtHand = look; } };
   // The Demon Raja on open ground, for scripts only; in the game he waits in the castle.
   window.game.raja = Object.assign(raja, {
     meetHere(options = {}) {

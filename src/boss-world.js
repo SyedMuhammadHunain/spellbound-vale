@@ -486,6 +486,15 @@ export function createBosses({ scene, world, effects, combat, scenes, player, ca
     record,
     get isBusy() { return now !== null; },
     get current() { return now?.rules ?? null; },
+    // What the music needs to know, see music.js. quiet: seconds of silence in the entrance, until the first line
+    get heard() {
+      if (!now) return null;
+      const { boss, rules, entrance, end } = now;
+      return {
+        id: boss.id, form: rules.form, forms: boss.forms.length, life: rules.life / rules.full, isChanging: rules.state === 'changing',
+        entrance: entrance.isDone ? null : { age: entrance.age, quiet: entrance.long > 3 ? entrance.long * 0.35 : 1 }, end: end?.age ?? null,
+      };
+    },
     get shape() { return now?.shape ?? null; },
     // Metres that the camera goes back, see view.js
     get pull() { return now?.rules.arena.pull ?? 0; },
