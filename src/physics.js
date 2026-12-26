@@ -631,6 +631,8 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       body.usual += (height - body.usual) * (wave === null ? 1 : tick);
       body.isBobbing = wave !== null && (bob > 0.2 || Math.abs(height - body.usual) > 0.03);
       body.height = height;
+      // The river takes things along for ever, and a lake may rock them as long. Neither must keep the rubble on land awake.
+      body.isAdrift = body.isBobbing || (share > 0 && Boolean(flowAt(to.position.x, to.position.z)));
       const away = Math.hypot(body.anchor.x - to.position.x, wave === null ? body.anchor.y - to.position.y : 0, body.anchor.z - to.position.z);
       body.rides = wave;
       if (away > TREMBLE) {
@@ -639,10 +641,10 @@ export function createPhysics(structures, { onHit = () => {}, onSplash = () => {
       } else body.calmFor += tick;
       const { x, y, z } = rigid.linvel();
       if (isCrowd && wave === null && body.calmFor > TREMBLE_TIME) rigid.sleep();
-      if (body.calmFor < TREMBLE_TIME) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
+      if (body.calmFor < TREMBLE_TIME && !body.isAdrift) fastest = Math.max(fastest, Math.hypot(x, wave === null ? y : 0, z));
     }
     stillTime = fastest < STILL ? stillTime + tick : 0;
-    if (stillTime > 1) for (const { body } of moving) if (!body.isBobbing) body.rigid.sleep();
+    if (stillTime > 1) for (const { body } of moving) if (!body.isAdrift) body.rigid.sleep();
   }
 
   // Pictures come between two steps, so draw the pieces between two places.
