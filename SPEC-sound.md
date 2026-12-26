@@ -132,7 +132,10 @@ Where it differs from what is written above:
 
 The sizes hold: 18.9 MB of files in all; before the game begins only the book's tune (0.9 MB) is fetched.
 
-**Not yet shown:** the frames with and without sound, and everything that only ears can judge. The owner has not listened.
+Speed at 1080p: in six of the seven boss fights sound costs at most 2 pictures a second; in Vorrak's, measured in 84
+pairs in chance order, 0.9 (42 to 47 a second are left).
+
+**Not yet shown:** everything that only ears can judge. The owner has not listened.
 
 ## Commands
 
@@ -189,6 +192,3 @@ As in SPEC.md, and:
 2. `M` for sound off, since no other key has it.
 3. The girl makes a sound at most at every third cast.
 4. Three sliders and not one, because music and sounds are matters of taste.
-
-Speed at 1080p, with and without sound: six of the seven boss fights within 2 pictures a second of each other, and in
-Vorrak's, measured in 84 pairs by chance, 0.9 fewer with sound (42 to 47 a second).
