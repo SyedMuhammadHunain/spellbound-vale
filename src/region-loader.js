@@ -207,6 +207,9 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
     record.state = 'away';
   }
 
+  // To build a region costs pictures: not in the midst of a fight that is somewhere else
+  const mayCome = (record) => !isFighting() || record.isAlways || record.held || distanceTo(record) < NEAR_FIGHT;
+
   // Which of them should be here now
   function choose() {
     const near = records.filter((record) => !record.isAlways).map((record) => ({ record, far: distanceTo(record), isHere: record.own !== null }))
@@ -216,7 +219,7 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
     if (isFighting()) for (const record of records) if (record.own && distanceTo(record) < NEAR_FIGHT) wanted.add(record);
     for (const record of records) {
       if (record.isAlways || wanted.has(record)) {
-        if (record.state === 'away') start(record);
+        if (record.state === 'away' && mayCome(record)) start(record);
       } else if (record.own) putAway(record);
     }
   }
@@ -246,7 +249,7 @@ export function createRegionLoader({ regions = REGIONS, scene, sleepers, structu
       feet.copy(now.feet);
       if (!now.isAway) choose(); // on the island of the Rani no region comes or goes, see realm.js
       for (const record of records) {
-        if (record.state === 'building' && !now.isAway) carryOn(record, distanceTo(record) < HURRY || record.held ? BUDGET[1] : BUDGET[0]);
+        if (record.state === 'building' && !now.isAway && mayCome(record)) carryOn(record, distanceTo(record) < HURRY || record.held ? BUDGET[1] : BUDGET[0]);
         if (record.state !== 'here') continue;
         const { own } = record;
         updateMotion(own.moving, dt);
