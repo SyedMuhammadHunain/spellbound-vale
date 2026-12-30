@@ -1,6 +1,6 @@
 // What grows on the ground, and what magic has done to it. Pure data; plants.js draws it.
 import * as THREE from 'three';
-import { castleAt, chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
+import { castleAt, chance, groundHeight, HOUSES, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, isNearPond, shoreDistance, smooth, TOWERS, WALK_RADIUS } from './ground.js';
 import { HOLLOW } from './dark-places.js';
 import { besideFields, cropAt, fieldAt } from './fields.js';
 import { pathAt, pathDistance } from './paths.js';
@@ -30,6 +30,7 @@ export function grassAt(x, z, region = regionAt(x, z)) {
   for (const [name, share] of Object.entries(region)) grass += (GRASS[name] - grass) * share;
   grass *= 0.86 + noise(x / 17, z / 17, 30) * 0.14;
   for (const pond of PONDS) {
+    if (!isNearPond(pond, x, z, 12)) continue;
     const shore = shoreDistance(pond, x, z);
     if (shore > -12) grass *= smooth((-shore - (pond.wobble ? 1.5 : 0.2)) / (pond.wobble ? 5 : 1));
   }
@@ -126,7 +127,7 @@ export function pebblesAt(x, z, region = regionAt(x, z), grass = grassAt(x, z, r
 // Reeds at the edge of the lakes, and here and there in the slow water beside the river. The small ponds of the garden stay clear.
 export function reedsAt(x, z) {
   for (const pond of PONDS) {
-    if (!pond.wobble) continue;
+    if (!pond.wobble || !isNearPond(pond, x, z, 0.8)) continue;
     const shore = shoreDistance(pond, x, z); // more than 0 is in the water
     if (shore < -0.8 || shore > 3) continue;
     return smooth(noise(x / 11, z / 11, 52) * 5 - 1.7) * smooth((3 - shore) / 1.5);

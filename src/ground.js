@@ -179,6 +179,12 @@ export function pondRadius({ x, z, r, wobble = 0 }, angle) {
   return r * (1 + wobble * (Math.sin(angle * 2 + x) * 0.5 + Math.sin(angle * 3 + z) * 0.35 + Math.sin(angle * 7 + x) * 0.15));
 }
 
+// Whether a place can be within so many metres of the water. Quick, for what is asked at every point of the land.
+export function isNearPond({ x: cx, z: cz, r, wobble = 0 }, x, z, metres) {
+  const most = r * (1 + wobble) + metres;
+  return (x - cx) ** 2 + (z - cz) ** 2 <= most * most;
+}
+
 // Metres from a place in the pond to its edge; less than 0 outside
 export function shoreDistance(pond, x, z) {
   const dx = x - pond.x;
