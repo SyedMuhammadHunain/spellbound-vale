@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import * as THREE from 'three';
 import { createPiece, freeze, ignite, loosen, onTold, sendHome, updateStructures, vanish, join } from '../src/debris.js';
 import { createBreakingSounds, kindOf, KINDS, OF_MATTER, sizeOf } from '../src/breaking-sounds.js';
@@ -360,4 +362,34 @@ test('physics tells of what breaks, falls and strikes, and of nothing when all i
   assert.equal(told.onStrike, 0);
   physics.forget(structure);
   assert.equal(told.onForget, 1);
+});
+
+test('a broken thing that has gone from the game is not kept in memory', async () => {
+  setFlagsFromString('--expose-gc');
+  const collect = runInNewContext('gc');
+  const { breaking, pass } = setup();
+  const kept = [];
+  for (let i = 0; i < 20; i++) {
+    const structure = { pieces: [piece()] };
+    breaking.physics.onBreak(structure.pieces[0], structure);
+    breaking.physics.onForget(structure.pieces);
+    kept.push(new WeakRef(structure));
+  }
+  pass(1); // what was gathered has been played
+  await new Promise((done) => setTimeout(done, 10));
+  collect();
+  assert.ok(kept.filter((one) => one.deref()).length <= 1);
+});
+
+test('the time in the book does not count: a tower that leans when it is opened is heard when it lands', () => {
+  const { sound, breaking, pass } = setup();
+  const part = { direction: { x: 1, z: 0 }, velocity: new THREE.Vector3(), spin: new THREE.Vector3() };
+  part.pieces = Array.from({ length: 30 }, () => Object.assign(piece({ scale: new THREE.Vector3(1, 1, 1) }), { state: 'joined', part }));
+  breaking.physics.onFall(part);
+  pass(1);
+  pass(20, { isPaused: true });
+  pass(1);
+  for (const one of part.pieces) one.state = 'loose';
+  pass(0.2);
+  assert.equal(sound.names().filter((name) => name === 'tower-crash').length, 1);
 });

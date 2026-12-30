@@ -877,7 +877,7 @@ renderer.setAnimationLoop(() => {
   nature.update();
   townSounds.update({ feet: player.feet, look: day.look, isRough: day.look.stars > 0.5 || day.look.rain > 0.2 || day.look.snow > 0.2, isAway: realm.isAway });
   steps.update(pause.now(), pause.isOpen);
-  breaking.update({ rain: day.look.rain });
+  breaking.update({ rain: day.look.rain, isPaused: pause.isOpen });
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);

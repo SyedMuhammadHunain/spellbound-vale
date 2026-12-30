@@ -54,9 +54,12 @@ export function createBreakingSounds({ sound, field = () => [] }) {
   const fires = new Map(); // burning piece → how long it still burned at the last look
   const crackling = new Map(); // place → loop
   const falls = new Map(); // part, or heap → what is known about it
-  const loosened = new Map(); // structure → what has just come loose of it
+  const loosened = new WeakMap(); // structure → what has just come loose of it
   let voices = [];
   let lastFlush = -Infinity;
+  let lastNow = sound.now;
+  let stood = 0; // seconds that the world has stood still in all, while the book was open
+  const clock = () => sound.now - stood; // for what falls
   let lastLook = -Infinity;
   let scrape = null; // { voice, until }
   let isAsked = false; // for the recordings
@@ -133,7 +136,7 @@ export function createBreakingSounds({ sound, field = () => [] }) {
   }
 
   function lands(part, fall) {
-    if (fall.isHeap) part.over = sound.now;
+    if (fall.isHeap) part.over = clock();
     fall.voice?.stop(1.2);
     falls.delete(part);
     play(fall.isTree ? 'tree-thud' : 'tower-crash', { at: placeOf(part), size: fall.size });
@@ -142,10 +145,10 @@ export function createBreakingSounds({ sound, field = () => [] }) {
   // A wide tower does not tip as one: it folds into many loose pieces, see slash.js
   function loose(piece, structure) {
     let heap = loosened.get(structure);
-    const isOver = heap?.over !== undefined && sound.now - heap.over < ONCE;
+    const isOver = heap?.over !== undefined && clock() - heap.over < ONCE;
     if (isOver) return;
-    if (!heap || (!falls.has(heap) && (heap.over !== undefined || sound.now - heap.since > SOON))) {
-      loosened.set(structure, heap = { pieces: [], since: sound.now, low: Infinity, high: -Infinity, volume: 0 });
+    if (!heap || (!falls.has(heap) && (heap.over !== undefined || clock() - heap.since > SOON))) {
+      loosened.set(structure, heap = { pieces: [], since: clock(), low: Infinity, high: -Infinity, volume: 0 });
     }
     heap.pieces.push(piece);
     heap.volume += volumeOf(piece);
@@ -154,7 +157,7 @@ export function createBreakingSounds({ sound, field = () => [] }) {
     if (falls.has(heap) || heap.pieces.length < HEAP || heap.high - heap.low < TALL) return;
     const size = sizeOf(heap.volume / 4);
     const voice = rumble(heap, size, 0.5);
-    if (voice) falls.set(heap, { isHeap: true, size, born: sound.now, voice });
+    if (voice) falls.set(heap, { isHeap: true, size, born: clock(), voice });
   }
 
   function rumble(part, size, loud) {
@@ -173,12 +176,12 @@ export function createBreakingSounds({ sound, field = () => [] }) {
       else if (piece.state === 'loose' && piece.velocity.length() > 2.5) fast++;
     }
     if (taken > count / 2) { // magic has it, nothing lands
-      heap.over = sound.now;
+      heap.over = clock();
       fall.voice.stop(0.4);
       return falls.delete(heap);
     }
     fall.voice.set({ at: placeOf(heap), loud: Math.min(1, 0.4 + fast / count) }, 0.2);
-    if (sound.now - fall.born > 0.6 && (fast < count / 4 || sound.now - fall.born > 8)) lands(heap, fall);
+    if (clock() - fall.born > 0.6 && (fast < count / 4 || clock() - fall.born > 8)) lands(heap, fall);
   }
 
   function updateFalls() {
@@ -196,11 +199,11 @@ export function createBreakingSounds({ sound, field = () => [] }) {
         continue;
       }
       const speed = part.velocity.length() + 4 * (part.spin?.length() ?? 0);
-      if (speed > 1) fall.moved = sound.now;
+      if (speed > 1) fall.moved = clock();
       fall.voice?.set({ at: placeOf(part), loud: Math.min(1, 0.3 + speed / 12) }, 0.2);
       // It may come to rest in one piece
-      if (fall.moved !== null && sound.now - fall.moved > 0.8) lands(part, fall);
-      else if (sound.now - fall.born > 15) {
+      if (fall.moved !== null && clock() - fall.moved > 0.8) lands(part, fall);
+      else if (clock() - fall.born > 15) {
         fall.voice?.stop(1);
         falls.delete(part);
       }
@@ -286,7 +289,7 @@ export function createBreakingSounds({ sound, field = () => [] }) {
         const isTree = pieces.some((p) => p.leaf);
         const volume = pieces.reduce((sum, p) => sum + volumeOf(p), 0);
         if (!isTree && volume < BIG) return;
-        const fall = { isTree, size: sizeOf(volume / 4), born: sound.now, moved: null, voice: null };
+        const fall = { isTree, size: sizeOf(volume / 4), born: clock(), moved: null, voice: null };
         falls.set(part, fall);
         if (!direction) return; // it is thrown, nothing leans
         const at = placeOf(part);
@@ -305,13 +308,15 @@ export function createBreakingSounds({ sound, field = () => [] }) {
     },
 
     // Once for each picture
-    update({ rain = 0 } = {}) {
+    update({ rain = 0, isPaused = false } = {}) {
+      if (isPaused) stood += sound.now - lastNow;
+      lastNow = sound.now;
       if (!isAsked && sound.now) { // before the first tower falls, or it falls in silence
         isAsked = true;
         sound.load?.(Object.keys(SOUNDS));
       }
       flush();
-      updateFalls();
+      if (!isPaused) updateFalls();
       updateFires(rain);
       if (scrape && sound.now > scrape.until) {
         scrape.voice.stop(0.2);
