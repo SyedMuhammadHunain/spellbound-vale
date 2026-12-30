@@ -20,8 +20,8 @@ export function joinMaps(parts) {
 
 const inWorker = (from, until) => new Promise((done, fail) => {
   const worker = new Worker(new URL('./land-worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data }) => { worker.terminate(); done(data); };
-  worker.onerror = (error) => { worker.terminate(); fail(error); };
+  worker.onmessage = ({ data: { maps, error } }) => { worker.terminate(); if (maps) done(maps); else fail(new Error(error)); };
+  worker.onerror = ({ message }) => { worker.terminate(); fail(new Error(message)); };
   worker.postMessage({ from, until });
 });
 

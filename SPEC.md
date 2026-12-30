@@ -199,6 +199,7 @@ index.html        → canvas, start page, places for the menu and the hint
 src/main.js       → scene setup and game loop
 src/ground.js     → shape of the land, its regions, where things stand
 src/land.js       → draws the land; maps of height, colour and plants
+src/land-maps.js  → has these maps made by some workers (land-worker.js) side by side
 src/land-blocks.js → the land for physics, only where something moves
 src/meadow.js     → what grows where; remembers burnt and cut plants
 src/plants.js     → draws grass, flowers, ferns, bushes, reeds, clover, mushrooms and pebbles near the player

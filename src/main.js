@@ -869,7 +869,7 @@ const nature = createNature({ sound, listen: createSurroundings({ player, camera
 const townSounds = kit.town = createTownSounds({ sound, sites: world.buildingSites, houses: world.houseLife.homes, parrots, deer: story.deer, things: story.things, quests: story.quests, gate: world.castle.sites.find(({ part }) => part === 'gate'), flames: story.flames.list, ring: () => isAtStone(player.feet) });
 const steps = createSteps({ sound, player, girl: () => (view.isInEyes ? null : girl), under: physics.underFoot, look: () => day.look, isAway: () => realm.isAway, isSheltered: () => physics.isUnderRoof(player.eyes), isTalking: () => story.talk.shown !== null, hasWings: () => rewards.has('gift-wings-of-dawn') }); // her steps and her broom
 let drawn = 0;
-await picture.prepare(); // else the page stands still while the first picture is drawn
+await picture.prepare().catch(console.warn); // else the page stands still while the first picture is drawn
 let lastTime = pause.now();
 renderer.setAnimationLoop(() => {
   sound.update(camera.position, player.yaw); // in the book too
