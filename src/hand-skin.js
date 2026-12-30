@@ -1,6 +1,7 @@
 // The skin of the hand: one smooth surface around 21 joints, which bends with them.
 // It is made once, around an open hand, and then moved by bones.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPaint } from './paint.js';
 
 const CELL = 0.0036; // metres; smaller is smoother and slower to make
@@ -60,12 +61,15 @@ const PALM_RODS = [5, 9, 13, 17].map((i) => {
   return { wrist, knuckle: REST[i], arm: wrist.clone().setY(-ARM_LENGTH) };
 });
 
+const KNUCKLES = [5, 9, 13, 17].map((i) => REST[i]); // they stand out on the back of the hand
+
 function toPalm(point) {
   let nearest = 1;
   for (const { wrist, knuckle, arm } of PALM_RODS) {
     nearest = melt(nearest, toRod(point, wrist, knuckle, 0.0145, 0.0118), BLEND);
     nearest = melt(nearest, toRod(point, arm, wrist, 0.0155, 0.0145), BLEND);
   }
+  if (point.z > 0 && point.y > 0.06) for (const { x, y } of KNUCKLES) nearest = melt(nearest, Math.hypot(point.x - x, point.y - y, point.z - 0.0032) - 0.0094, 0.01);
   return melt(nearest, toRod(point, REST[0], REST[1], 0.016, THICK[0][0]), BLEND);
 }
 
@@ -149,6 +153,48 @@ function pullsOn(point) {
   return pulls.map((p) => ({ bone: p.bone, pull: p.pull / total }));
 }
 
+// Painted as in an anime: rosy at the knuckles and tips, and darker where a finger lies beside another, so that
+// they can be told apart in a fist too. The number is what the colour of the skin is multiplied with.
+const [ROSY, FOLD] = [new THREE.Color(1.04, 0.86, 0.82), new THREE.Color(0.7, 0.52, 0.5)];
+const { smoothstep } = THREE.MathUtils;
+function paintSkin(point, normal, paint) {
+  let rosy = 0;
+  const isBack = smoothstep(normal.z, 0, 0.6);
+  FINGERS.forEach((finger, f) => finger.forEach((joint, i) => {
+    const far = point.distanceTo(REST[joint]);
+    if (far > 0.017 || (f === 0 && i === 0)) return;
+    rosy = Math.max(rosy, (1 - smoothstep(far, 0.006, 0.017)) * (i === 3 ? 0.8 : 0.75 * isBack));
+  }));
+  const isFinger = smoothstep(point.y, 0.082, 0.096) * (point.x > -0.045 ? 1 : 0);
+  const between = isFinger * smoothstep(Math.abs(normal.x), 0.4, 0.85);
+  return paint.setRGB(1, 1, 1).lerp(ROSY, rosy).lerp(FOLD, between);
+}
+
+// A nail for each finger: a small flat shell on the back of its tip, which moves with the last bone
+function addNails({ positions, index, colors, bones, pulls }) {
+  const shell = mergeVertices(new THREE.SphereGeometry(1, 12, 8).deleteAttribute('uv').deleteAttribute('normal'));
+  const { position } = shell.attributes;
+  const at = new THREE.Vector3();
+  const [along, out, wide] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  FINGERS.forEach((finger, f) => {
+    const [from, tip, thick] = [REST[finger[2]], REST[finger[3]], THICK[f][3]];
+    along.subVectors(tip, from).normalize();
+    out.set(f === 0 ? -0.35 : 0, 0, 1).projectOnPlane(along).normalize();
+    wide.crossVectors(along, out);
+    const first = positions.length / 3;
+    for (let i = 0; i < position.count; i++) {
+      at.fromBufferAttribute(position, i);
+      const bow = 1 - 0.3 * at.x * at.x; // it follows the round finger
+      const [x, y, z] = [at.x * thick * 0.72, at.y * thick * 0.95 + thick * 0.12, thick * (0.86 * bow + 0.13 * at.z)];
+      positions.push(...at.copy(tip).addScaledVector(wide, x).addScaledVector(along, y).addScaledVector(out, z).toArray());
+      colors.push(1.16, 1.12, 1.16);
+      bones.push(2 + f * 3 + 2, 0, 0, 0);
+      pulls.push(1, 0, 0, 0);
+    }
+    for (const i of shell.index.array) index.push(first + i);
+  });
+}
+
 // The same for every hand, and slow to make, so it is made once.
 let shape = null;
 function createShape() {
@@ -162,8 +208,19 @@ function createShape() {
     bones.push(...four.map((p) => p.bone));
     pulls.push(...four.map((p) => p.pull));
   }
+  const bare = new THREE.BufferGeometry();
+  bare.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  bare.setIndex(index);
+  bare.computeVertexNormals();
+  const colors = [];
+  const [point, normal, paint] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Color()];
+  for (let i = 0; i < positions.length / 3; i++) {
+    colors.push(...paintSkin(point.fromArray(positions, i * 3), normal.fromBufferAttribute(bare.attributes.normal, i), paint).toArray());
+  }
+  addNails({ positions, index, colors, bones, pulls });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bones, 4));
   geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pulls, 4));
   geometry.setIndex(index);
@@ -174,7 +231,7 @@ function createShape() {
 export function createSkin(color = '#d99a6c') {
   shape ??= createShape();
   const geometry = shape.clone();
-  const mesh = new THREE.SkinnedMesh(geometry, createPaint({ color }));
+  const mesh = new THREE.SkinnedMesh(geometry, createPaint({ color, vertexColors: true }));
   mesh.frustumCulled = false;
   const skeleton = Array.from({ length: BONES.length + 2 }, () => new THREE.Bone());
   for (const bone of skeleton) bone.matrixAutoUpdate = false;

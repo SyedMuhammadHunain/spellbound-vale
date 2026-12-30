@@ -44,6 +44,32 @@ for (const [name, joints] of Object.entries(POSES)) {
   });
 }
 
+test('with the wand her thumb lies on it, all fingers close around it, and she sees the thumb', () => {
+  const hand = createHand(new THREE.PerspectiveCamera());
+  for (let i = 0; i < 90; i++) hand.update(1 / 60, NO_HAND, false, i / 60);
+  const { position, quaternion } = hand.wand.object;
+  const along = new THREE.Vector3(0, 1, 0).applyQuaternion(quaternion);
+  const fromWand = (joint) => { const way = joint.clone().sub(position); return way.addScaledVector(along, -way.dot(along)).length(); };
+  assert.ok(fromWand(hand.joints[4]) < 0.055, `thumb ${fromWand(hand.joints[4])}`);
+  for (const tip of [8, 12, 16, 20]) assert.ok(fromWand(hand.joints[tip]) < 0.065, `joint ${tip} ${fromWand(hand.joints[tip])}`);
+  const seen = (joint) => joint.clone().add(hand.wrist).project(new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 10));
+  assert.ok(seen(hand.joints[4]).x < seen(hand.joints[5]).x - 0.02, 'the thumb is beside the knuckles, not behind them');
+});
+
+test('every finger has a nail that goes with its last bone', () => {
+  const skin = createSkin();
+  const { color, skinIndex, skinWeight } = skin.geometry.attributes;
+  const nails = Array.from({ length: color.count }, (_, i) => i).filter((i) => color.getX(i) > 1.1 && skinWeight.getX(i) === 1);
+  assert.deepEqual([...new Set(nails.map((i) => skinIndex.getX(i)))].sort((a, b) => a - b), [4, 7, 10, 13, 16]);
+  // in the open hand of the geometry the back is where z is more
+  const { position } = skin.geometry.attributes;
+  for (const bone of [7, 10, 13, 16]) {
+    const mean = (list) => list.reduce((sum, i) => sum + position.getZ(i), 0) / list.length;
+    const all = Array.from({ length: color.count }, (_, i) => i).filter((i) => skinIndex.getX(i) === bone);
+    assert.ok(mean(all.filter((i) => nails.includes(i))) > mean(all.filter((i) => !nails.includes(i))), 'on the back of the finger');
+  }
+});
+
 test('in a pinch thumb and index finger touch', () => {
   assert.ok(POSES.pinch[4].distanceTo(POSES.pinch[8]) < 0.02);
   assert.ok(POSES.rest[4].distanceTo(POSES.rest[8]) > 0.04);

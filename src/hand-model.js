@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createPaint } from './paint.js';
 import { createSkin, handTurn, makePose, placeBones } from './hand-skin.js';
 import { createTipGlow } from './tip-glow.js';
-import { createWand, GRIP, GRIP_TURN, LONGER, MOVE_TIME, MOVES } from './wand.js';
+import { createWand, GRIP_TURN, LONGER, MOVE_TIME, MOVES } from './wand.js';
 import { SPELLS } from './gestures.js';
 import { GOLD, ROBE_COLOR } from './girl-clothes.js';
 
@@ -17,7 +17,23 @@ const WAND_TIME = 0.2; // seconds the wand takes to dissolve, and to come back
 const BARE_FOR = 0.35; // seconds the hand stays bare after a pinch
 const ELBOW = new THREE.Vector3(0.18, -0.75, 0.55); // seen from the wrist
 
+const ARM_FLAT = 0.68; // how thick the arm is, compared with how wide
+
 const UP = new THREE.Vector3(0, 1, 0);
+
+// How her own eyes see the wand held: the thumb lies along it on top, and each finger closes a little more than
+// the one before. The girl of the other view has a grip of her own, see wand.js.
+function makeGrip() {
+  const joints = makePose([0, 0.8, 0.92, 0.98, 1]);
+  [[-0.025, 0.024, -0.016], [-0.044, 0.049, -0.034], [-0.065, 0.071, -0.041], [-0.089, 0.081, -0.041]].forEach((place, i) => joints[i + 1].set(...place));
+  joints[19].set(0.039, 0.067, -0.039); // the little finger goes well into the palm
+  joints[20].set(0.034, 0.06, -0.022);
+  return joints;
+}
+const GRIP = makeGrip();
+const middleOf = (from) => GRIP.slice(from, from + 4).reduce((sum, j) => sum.add(j), new THREE.Vector3()).divideScalar(4);
+// Turned around the wand, so that she sees thumb and knuckles and not only the back of the hand
+const TURN = GRIP_TURN.clone().multiply(new THREE.Quaternion().setFromAxisAngle(middleOf(5).sub(middleOf(17)).normalize(), 0.55));
 const between = new THREE.Vector3();
 
 function makePinch() {
@@ -54,14 +70,17 @@ function createSleeve() {
   const [gold, purple] = [new THREE.Color(GOLD), new THREE.Color(ROBE_COLOR)];
   puff.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: puff.attributes.position.count }, (_, i) => (puff.attributes.position.getY(i) > 0.405 ? gold : purple).toArray()).flat(), 3));
   const sleeve = new THREE.Mesh(puff, createPaint({ vertexColors: true, side: THREE.DoubleSide }));
+  // Flat bands, each a little askew over the one before. An arm is less thick than wide.
   const wraps = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
-    const strip = new THREE.Mesh(new THREE.TorusGeometry(0.074 + i * 0.004, 0.02, 7, 22), cloth);
-    strip.scale.set(1, 0.72, 1);
-    strip.position.y = -0.03 - i * 0.026;
-    strip.rotation.set(Math.PI / 2 + (i % 2 ? 0.16 : -0.12), (i % 3) * 0.1 - 0.1, 0);
+  for (let i = 0; i < 4; i++) {
+    const wide = 0.076 + i * 0.0025;
+    const band = [[wide - 0.012, -0.021], [wide, -0.018], [wide + 0.003, 0], [wide, 0.018], [wide - 0.012, 0.021]];
+    const strip = new THREE.Mesh(new THREE.LatheGeometry(band.map(([x, y]) => new THREE.Vector2(x, y)), 26), cloth);
+    strip.position.y = -0.012 - i * 0.027;
+    strip.rotation.set([0.14, -0.1, 0.12, -0.08][i], 0, [-0.1, 0.13, -0.05, 0.1][i]);
     wraps.add(strip);
   }
+  wraps.scale.z = ARM_FLAT;
   return { sleeve, wraps };
 }
 
@@ -90,7 +109,7 @@ export function createLight() {
 
 // The hand as seen through her eyes. It hangs in front of the camera.
 export function createHand(camera) {
-  const joints = GRIP.map((j) => j.clone().applyQuaternion(GRIP_TURN).multiplyScalar(HAND_SIZE));
+  const joints = GRIP.map((j) => j.clone().applyQuaternion(TURN).multiplyScalar(HAND_SIZE));
   const small = joints.map((j) => j.clone()); // the same in metres, as the skin wants them
   const skin = createSkin();
   skin.scale.setScalar(HAND_SIZE);
@@ -108,6 +127,7 @@ export function createHand(camera) {
   const pinch = new THREE.Vector3();
   const elbow = new THREE.Vector3();
   const cloth = new THREE.Vector3();
+  const [wide, out, armTurn] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()];
   const smallElbow = ELBOW.clone().divideScalar(HAND_SIZE);
   let kick = 0;
   let raisedFor = 0;
@@ -194,7 +214,7 @@ export function createHand(camera) {
       sway.set(0, 0, 0);
       casting?.(castAge / castTime, shift, sway);
       group.position.copy(base).add(shift);
-      wanted.setFromEuler(sway).multiply(held).multiply(GRIP_TURN);
+      wanted.setFromEuler(sway).multiply(held).multiply(TURN);
 
       joints.forEach((joint, i) => {
         if (!isBare) target.copy(GRIP[i]).applyQuaternion(wanted);
@@ -220,7 +240,10 @@ export function createHand(camera) {
 
       elbow.copy(group.position).add(ELBOW);
       wraps.position.copy(group.position);
-      wraps.quaternion.setFromUnitVectors(UP, cloth.copy(ELBOW).negate().normalize());
+      // Along the arm, and as flat as the hand lies
+      cloth.copy(ELBOW).negate().normalize();
+      wide.subVectors(small[17], small[5]).projectOnPlane(cloth).normalize();
+      wraps.quaternion.setFromRotationMatrix(armTurn.makeBasis(wide, cloth, out.crossVectors(wide, cloth)));
       stretch(sleeve, elbow, cloth.copy(ELBOW).setLength(0.085).add(group.position));
     },
   };
