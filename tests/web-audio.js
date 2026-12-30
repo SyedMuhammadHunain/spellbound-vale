@@ -12,7 +12,7 @@ function param(value) {
   for (const name of ['setValueAtTime', 'setTargetAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime']) {
     made[name] = (to, at, tau) => { made.value = to; made.events.push({ name, value: to, at, tau }); };
   }
-  made.cancelScheduledValues = () => {};
+  made.cancelScheduledValues = (from) => { made.events = made.events.filter(({ at }) => at < from); };
   return made;
 }
 

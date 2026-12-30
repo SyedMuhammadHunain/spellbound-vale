@@ -335,3 +335,16 @@ test('a sound of the list made in code plays', () => {
   assert.ok(sound.play('ui-start').isOn);
   assert.ok(audio.playing().length > 1);
 });
+
+test('a loop that is stopped while it still swells grows no louder: it fades from where it is', () => {
+  const { audio, sound, later } = ready();
+  const hum = sound.loop('hum', { fadeIn: 0.8 });
+  later(0.2);
+  const { gain } = audio.context.nodes.find((n) => n.gain?.events.some((e) => e.name === 'linearRampToValueAtTime')); // its fade
+  const now = audio.context.currentTime;
+  hum.stop(0.6);
+  assert.ok(!gain.events.some((e) => e.at > now && e.name === 'linearRampToValueAtTime'), 'the swelling is called off');
+  const held = gain.events.findLast((e) => e.name === 'setValueAtTime');
+  assert.ok(held.at === now && Math.abs(held.value - 0.25) < 0.01, `held at ${held.value}`);
+  assert.equal(gain.events.at(-1).value, 0);
+});

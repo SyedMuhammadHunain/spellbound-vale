@@ -212,6 +212,10 @@ export function createSound({
     const { node, sources, element } = voice;
     if (!node) return;
     const now = context.currentTime;
+    if (now < voice.fullAt) { // it still swells: from here on it does not
+      node.fade.gain.cancelScheduledValues(now);
+      node.fade.gain.setValueAtTime(Math.max(0, 1 - (voice.fullAt - now) / voice.fadeIn), now);
+    }
     node.fade.gain.setTargetAtTime(0, now, fade / 4);
     for (const source of sources) source.stop(now + fade);
     if (element) fading.push({ element, until: now + fade }); // paused when it has faded, see update
@@ -253,6 +257,7 @@ export function createSound({
     gain.gain.value = gain.gain.wanted = voice.level;
     pan.pan.value = pan.pan.wanted = voice.pan;
     fade.connect(gain).connect(pan).connect(entry.ui ? graph.groups[entry.group].volume : graph.groups[entry.group].input);
+    voice.fullAt = voice.isLoop ? at + voice.fadeIn : 0;
     if (voice.isLoop) {
       fade.gain.setValueAtTime(0, at);
       fade.gain.linearRampToValueAtTime(1, at + voice.fadeIn);
