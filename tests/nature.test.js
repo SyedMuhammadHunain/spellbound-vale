@@ -6,6 +6,8 @@ import { DARK } from '../src/dark-places.js';
 import { groundHeight } from '../src/ground.js';
 import { REGIONS } from '../src/region-list.js';
 import { checkList, PARTS, SOUNDS } from '../src/sound-list.js';
+import { keepBed, makeBeds } from '../src/sounds/nature.js';
+import { fakeContext } from './web-audio.js';
 
 const place = (x, z, up = 0) => ({ x, y: groundHeight(x, z) + up, z });
 const MEADOW = place(40, 60);
@@ -207,4 +209,30 @@ test('in a fight the living voices fall silent, but not the wind and the weather
   assert.ok(loud(fight, 'wind-soft') > 0);
   assert.deepEqual(calls(fight), []);
   assert.equal(loud(here({ isFighting: true }), 'birds'), 0);
+});
+
+test('the loops made in code are made away from the game after the first click, once', () => {
+  const sound = { now: 0, loop: () => null, play: () => null, setEcho() {}, setDull() {} };
+  let asked = 0;
+  const nature = createNature({ sound, listen: here, prepare: () => asked++ });
+  nature.update(0.1);
+  assert.equal(asked, 0);
+  sound.now = 1;
+  nature.update(0.1);
+  nature.update(0.1);
+  assert.equal(asked, 1);
+});
+
+test('a loop that is ready is only put into the sound, not made again', () => {
+  const make = (context) => ({ context, out: context.createGain(), start: 0, rate: 1, sources: [] });
+  const [first, second] = [fakeContext(), fakeContext()];
+  SOUNDS['rain-roof'].recipe(make(first));
+  const own = first.nodes.at(-1).buffer.getChannelData(0);
+  assert.ok(own.some((v) => v !== 0));
+  const beds = [];
+  makeBeds((seed, data) => beds.push([seed, data]));
+  assert.ok(beds.length >= 13);
+  keepBed(12, Float32Array.from(beds.find(([seed]) => seed === 12)[1]).fill(0.5));
+  SOUNDS['rain-roof'].recipe(make(second));
+  assert.ok(second.nodes.at(-1).buffer.getChannelData(0).every((v) => v === 0.5));
 });

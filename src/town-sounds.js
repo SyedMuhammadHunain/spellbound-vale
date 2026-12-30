@@ -190,7 +190,7 @@ export function createTownSounds({ sound, sites = [], houses = [], parrots = nul
       const far = flat(site, feet);
       if (far > (site.motion === 'telling' ? 230 : FAR)) continue;
       const key = `site:${i}`;
-      if (!isBroken(site)) SITE[site.motion]?.(site, key);
+      if (SITE[site.motion] && !isBroken(site)) SITE[site.motion](site, key);
       if (isDusk && far < 22 && (site.kind === 'lantern' || site.kind === 'streetLamp') && !isBroken(site)) {
         sound.play('town-lamp', { at: { x: site.x, y: (site.y ?? 0) + 2.6, z: site.z }, delay: 0.25 * lamps++ });
       }

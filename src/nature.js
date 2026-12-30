@@ -11,7 +11,7 @@ import { courses, dryAt, groundHeight, isUnderwater, pondRadius, PONDS, shoreDis
 import { PYRAMID, roomAt } from './pyramid-plan.js';
 import { TEMPLE } from './region-goddess.js';
 import { REGIONS } from './region-list.js';
-import PART from './sounds/nature.js';
+import PART, { keepBed } from './sounds/nature.js';
 import { MARKET } from './town.js';
 
 export const MOST_LOOPS = 8;
@@ -197,7 +197,15 @@ function heard({ name, loud, at: place }, ears) {
   return loud * own * (far <= near ? 1 : far >= reach ? 0 : ((reach - far) / (reach - near)) ** 2);
 }
 
-export function createNature({ sound, listen, random = Math.random }) {
+// Has the loops that are made in code written by a worker. Without it each is made when it is first heard.
+function prepareBeds() {
+  if (!globalThis.Worker) return;
+  const worker = new Worker(new URL('./nature-worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => (data.isDone ? worker.terminate() : keepBed(data.seed, data.samples));
+}
+
+// prepare(): asked for once, after the first click
+export function createNature({ sound, listen, random = Math.random, prepare = prepareBeds }) {
   const live = new Map(); // name -> { voice, loud, goal, at, to }
   const waits = new Map(); // call -> seconds until the next
   let air = null;
@@ -207,6 +215,7 @@ export function createNature({ sound, listen, random = Math.random }) {
   let clock = 0;
   let flashedAt = -Infinity;
   let wasFlash = false;
+  let isPrepared = false;
   const gust = { now: 0.8, to: 0.8, left: 0 };
 
   const wait = (mean, least) => least - Math.log(1 - random() * 0.999) * (mean - least);
@@ -285,6 +294,10 @@ export function createNature({ sound, listen, random = Math.random }) {
     // Once for each picture. dt: seconds; without it, what the sound's own clock says.
     update(dt = Math.min(0.1, Math.max(0, sound.now - lastNow))) {
       lastNow = sound.now;
+      if (!isPrepared && sound.now) {
+        isPrepared = true;
+        prepare();
+      }
       clock += dt;
       if ((untilLook -= dt) <= 0) {
         untilLook = LOOK_EVERY;

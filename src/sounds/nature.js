@@ -63,23 +63,37 @@ function drops(data, luck, { each, from, to, decay, gain, rise = 0, hiss = 0 }) 
   }
 }
 
+// Making a bed takes up to 80 ms, so nature-worker.js makes all of them away from the game. One that is wanted before
+// that is made on the spot.
+const writers = new Map(); // seed -> what writes the bed
+const ready = new Map(); // seed -> its samples, until they are in the sound
 const beds = new WeakMap(); // context -> { seed: buffer }
+
+function samplesOf(seed) {
+  const length = LONG * RATE;
+  const data = new Float32Array(length + RATE);
+  writers.get(seed)(data, luckFrom(seed));
+  if (seed > 20) for (let i = 0; i < data.length; i++) data[i] *= 2.2; // the airs: heard under the soft wind, not over it
+  for (let i = 0; i < RATE; i++) { // blend the second after the end into the beginning
+    const share = i / RATE;
+    data[i] = data[i] * Math.sqrt(share) + data[length + i] * Math.sqrt(1 - share);
+  }
+  return data.slice(0, length);
+}
+export const makeBeds = (tell) => writers.forEach((_, seed) => tell(seed, samplesOf(seed)));
+export const keepBed = (seed, samples) => ready.set(seed, samples);
+
 function bed(seed, write) {
+  writers.set(seed, write);
   return (make) => {
     const { context } = make;
     if (!beds.has(context)) beds.set(context, new Map());
     let buffer = beds.get(context).get(seed);
     if (!buffer) {
-      const length = LONG * RATE;
-      const data = new Float32Array(length + RATE);
-      write(data, luckFrom(seed));
-      if (seed > 20) for (let i = 0; i < data.length; i++) data[i] *= 2.2; // the airs: heard under the soft wind, not over it
-      for (let i = 0; i < RATE; i++) { // blend the second after the end into the beginning
-        const share = i / RATE;
-        data[i] = data[i] * Math.sqrt(share) + data[length + i] * Math.sqrt(1 - share);
-      }
-      buffer = context.createBuffer(1, length, RATE);
-      buffer.getChannelData(0).set?.(data.subarray(0, length));
+      const samples = ready.get(seed) ?? samplesOf(seed);
+      ready.delete(seed);
+      buffer = context.createBuffer(1, samples.length, RATE);
+      buffer.getChannelData(0).set?.(samples);
       beds.get(context).set(seed, buffer);
     }
     const source = context.createBufferSource();
