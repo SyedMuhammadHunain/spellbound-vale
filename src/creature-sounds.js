@@ -299,9 +299,9 @@ export function createCreatureSounds({ sound, combat, player, bosses = () => nul
       // what they are at now is not news
       for (const g of list ?? []) goblins.set(g, { state: g.state, warn: null });
     },
-    // Once for each picture, after the fight has moved
-    update() {
-      if (!isFetched && sound.now > 0) {
+    // Once for each picture, after the fight has moved. isPlaying: the game has begun
+    update({ isPlaying = true } = {}) {
+      if (!isFetched && isPlaying && sound.now > 0) {
         isFetched = true;
         sound.load(recorded(creatureList));
       }

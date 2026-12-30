@@ -158,6 +158,16 @@ test('a warning stops when a spell stops the attack, and nothing is left when th
   assert.ok(!s.played.includes('creature-wolf-end'));
 });
 
+test('the recordings of the creatures are fetched when the game has begun, not at the first click in the menu', () => {
+  const asked = [];
+  const sound = { now: 1, load: (names) => asked.push(...names) };
+  const heard = createCreatureSounds({ sound, combat: { pack: { creatures: [] } }, player: { feet: new THREE.Vector3() } });
+  heard.update({ isPlaying: false });
+  assert.equal(asked.length, 0);
+  heard.update();
+  assert.ok(asked.length > 10, `${asked.length}`);
+});
+
 test('a crowd of goblins is one murmur and a few voices', () => {
   const e = ears();
   const heard = createCreatureSounds({ sound: e.sound, combat: { pack: { creatures: [] } }, player: { feet: new THREE.Vector3() } });

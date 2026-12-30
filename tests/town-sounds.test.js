@@ -315,6 +315,8 @@ test('the recordings are fetched as soon as there is sound, so that the first be
   const town = createTownSounds({ sound: ear });
   town.update({ feet: HERE, look: DAY });
   assert.equal(asked.length, 0, 'no sound yet');
+  step(ear, town, 1 / 60, { isPlaying: false });
+  assert.equal(asked.length, 0, 'the game has not begun');
   step(ear, town);
   step(ear, town);
   assert.equal(asked.length, 1);

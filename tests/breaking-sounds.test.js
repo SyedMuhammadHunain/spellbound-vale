@@ -332,6 +332,8 @@ test('the recordings are fetched before the first of them is needed', () => {
   const asked = [];
   sound.load = (names) => asked.push(names);
   const breaking = createBreakingSounds({ sound });
+  breaking.update({ isPlaying: false });
+  assert.equal(asked.length, 0, 'not while the book still lies closed in front');
   breaking.update();
   breaking.update();
   assert.equal(asked.length, 1);

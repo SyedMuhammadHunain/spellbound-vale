@@ -307,11 +307,11 @@ export function createBreakingSounds({ sound, field = () => [] }) {
       },
     },
 
-    // Once for each picture
-    update({ rain = 0, isPaused = false } = {}) {
+    // Once for each picture. isPlaying: the game has begun; in the menu before it nothing is fetched
+    update({ rain = 0, isPaused = false, isPlaying = true } = {}) {
       if (isPaused) stood += sound.now - lastNow;
       lastNow = sound.now;
-      if (!isAsked && sound.now) { // before the first tower falls, or it falls in silence
+      if (!isAsked && isPlaying && sound.now) { // before the first tower falls, or it falls in silence
         isAsked = true;
         sound.load?.(Object.keys(SOUNDS));
       }

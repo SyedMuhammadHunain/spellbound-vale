@@ -420,10 +420,10 @@ export function createTownSounds({ sound, sites = [], houses = [], parrots = nul
     watch(key, read) {
       watched.set(key, read);
     },
-    // look: see day.js. isRough: night, rain or snow, as for the parrots. isAway: she is off the land
-    update({ feet: her, look, isRough = false, isAway = false }) {
+    // look: see day.js. isRough: night, rain or snow, as for the parrots. isAway: she is off the land. isPlaying: the game has begun
+    update({ feet: her, look, isRough = false, isAway = false, isPlaying = true }) {
       feet = her;
-      if (!isLoaded && sound.now > 0) { // else the first door, bell or call would be silent while its file is fetched
+      if (!isLoaded && isPlaying && sound.now > 0) { // else the first door, bell or call would be silent while its file is fetched
         isLoaded = true;
         sound.load?.([...new Set(ALL)]);
       }
