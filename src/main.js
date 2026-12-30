@@ -1,5 +1,6 @@
 // Puts everything together and runs the game loop.
 import * as THREE from 'three';
+import { makeLandMap } from './land-maps.js';
 import { createWorld } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createDizzyStars } from './dizzy-stars.js';
@@ -104,7 +105,7 @@ const sound = createSound(); // silent until the first click or key
 const spellSounds = createSpellSounds({ sound });
 
 const day = createDay();
-const world = createWorld(scene, day.look);
+const world = await createWorld(scene, day.look, makeLandMap());
 for (const object of world.skyThings) hers.add(object);
 day.shade = world.darkAir.shade; // darker and more purple in the dark forest
 const pieceRenderer = createPieceRenderer(scene, world.pieceMaterials);
@@ -379,7 +380,7 @@ bossGame = createBossGame({ kit, scene, rewards, regions: () => regions, isPlayi
 // The regions of the far lands come and go as she draws near, see region-loader.js
 const regions = createRegionLoader({
   scene, sleepers: world.sleepers, structures: world.structures, people, materials: world.pieceMaterials, forestMaterials: world.forestMaterials, forget,
-  compile: (group) => renderer.compileAsync(group, camera, scene), isFighting: () => combat.fight.isOn, dropPerson: (id) => crowd?.drop(id),
+  compile: (group) => picture.prepare(group), isFighting: () => combat.fight.isOn, dropPerson: (id) => crowd?.drop(id),
   kit,
 });
 bossGame.gifts.start().then(() => story.write());
@@ -867,17 +868,18 @@ const nature = createNature({ sound, listen: createSurroundings({ player, camera
 // The town and the animals, see town-sounds.js. A region tells it what it shows by kit.town.
 const townSounds = kit.town = createTownSounds({ sound, sites: world.buildingSites, houses: world.houseLife.homes, parrots, deer: story.deer, things: story.things, quests: story.quests, gate: world.castle.sites.find(({ part }) => part === 'gate'), flames: story.flames.list, ring: () => isAtStone(player.feet) });
 const steps = createSteps({ sound, player, girl: () => (view.isInEyes ? null : girl), under: physics.underFoot, look: () => day.look, isAway: () => realm.isAway, isSheltered: () => physics.isUnderRoof(player.eyes), isTalking: () => story.talk.shown !== null, hasWings: () => rewards.has('gift-wings-of-dawn') }); // her steps and her broom
-let lastTime = pause.now();
 let drawn = 0;
+await picture.prepare(); // else the page stands still while the first picture is drawn
+let lastTime = pause.now();
 renderer.setAnimationLoop(() => {
   sound.update(camera.position, player.yaw); // in the book too
   spellSounds.update({ caster, slasher, spells, button: mouseDown || spaceDown, now: pause.now(), at: magicHand.fingertip.position, isPaused: pause.isOpen });
   voices.update({ isOpen: pause.isOpen });
   music.update();
   nature.update();
-  townSounds.update({ feet: player.feet, look: day.look, isRough: day.look.stars > 0.5 || day.look.rain > 0.2 || day.look.snow > 0.2, isAway: realm.isAway });
+  townSounds.update({ feet: player.feet, look: day.look, isRough: day.look.stars > 0.5 || day.look.rain > 0.2 || day.look.snow > 0.2, isAway: realm.isAway, isPlaying: pause.isPlaying });
   steps.update(pause.now(), pause.isOpen);
-  breaking.update({ rain: day.look.rain, isPaused: pause.isOpen });
+  breaking.update({ rain: day.look.rain, isPaused: pause.isOpen, isPlaying: pause.isPlaying });
   if (pause.isOpen) { // the world stands still, and the last picture stays
     lookAtHand(realTime()); // so that no old sign is left when it goes on
     if (mustDraw) picture.draw(0, spells.purple, day.look.stars, scenes.look);
@@ -952,7 +954,7 @@ renderer.setAnimationLoop(() => {
   else world.drawAloft(camera);
   regions.draw(camera);
   bossGame.update(dt * scenes.world, { feet: player.feet, velocity: player.velocity, isPlaying, night: day.look.stars, realDt: dt });
-  creatureSounds.update(); // after all that moves, before the picture: warnings begin with their signs
+  creatureSounds.update({ isPlaying: pause.isPlaying }); // after all that moves, before the picture: warnings begin with their signs
   if (isHome) {
     leavesView.draw();
     updateParrots(worldDt);

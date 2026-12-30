@@ -50,6 +50,10 @@
 .book.closed .cover .front { box-shadow: .15rem .15rem #3a1216, .3rem .32rem #f0dcae, .4rem .42rem #b28a4e, .5rem .52rem #ecd8a8, .6rem .62rem #b28a4e, .7rem .72rem #ecd8a8, .8rem .84rem #3a1216, 1.6rem 2.4rem 3rem #000b; }
 .cover .front::after { content: ''; position: absolute; left: 7rem; top: 7rem; width: 19.5rem; height: 19.5rem; border-radius: 50%; background: radial-gradient(#ffe9a0cc, #ffb84a55 35%, #0000 68%); mix-blend-mode: screen; animation: call 1.6s ease-in-out infinite alternate; }
 @keyframes call { from { opacity: 0; } }
+/* Until the world is made. It moves by itself, also while the page has much to do. */
+.cover .loading { position: absolute; left: 0; right: 0; top: 33.75rem; font: italic 1.45rem/1.2 var(--serif); letter-spacing: .04em; text-align: center; color: #ffdf94; text-shadow: 0 .1rem .1rem #2a0c08; animation: breathe 1.4s ease-in-out infinite alternate; transition: opacity .3s; }
+.book:not(.closed) .loading { opacity: 0; animation: none; }
+@keyframes breathe { from { opacity: .45; } }
 .cover .inside { transform: rotateY(180deg) translateZ(-3px); background: url(./art/page-left.svg) 100% 50%/95.5% 94.7% no-repeat, url(./art/leather.svg) 0 0/100% 100%; }
 .book:not(.closed, .unfolding) .cover { display: none; }
 
@@ -169,5 +173,5 @@ article figcaption { margin-top: -.1rem; font: italic .84rem/1.05 var(--serif); 
 @keyframes rain { from { transform: translate(1px, -3px); opacity: 0; } 40% { opacity: 1; } to { transform: translate(-2px, 6px); opacity: 0; } }
 @keyframes bubble { from { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
 .calm #start :is(.book, .plaque, .ribbon), .calm#start { transition: none; }
-.calm #start.playing:not(.hidden) .book, .calm .front::after { animation: none; }
+.calm #start.playing:not(.hidden) .book, .calm .front::after, .calm .loading { animation: none; }
 .calm .drawing * { animation: none !important; }

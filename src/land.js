@@ -5,7 +5,7 @@ import { pathAt } from './paths.js';
 import { ringAt } from './ring-place.js';
 import { bigAt, edgeAt } from './mountains.js';
 import { REGIONS as LANDS } from './region-list.js';
-import { castleAt, chance, ditchAt, duneShade, groundHeight, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight, growAt } from './ground.js';
+import { castleAt, chance, ditchAt, duneShade, groundHeight, isNearPond, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, riverAt, shoreDistance, smooth, waterHeight, growAt } from './ground.js';
 
 const CELLS = LAND_SIZE / LAND_CELL;
 export const TILE = 64; // cells
@@ -64,8 +64,9 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
     if (river.off < river.half) color.lerp(COLORS.mud, 0.75);
   }
   for (const pond of PONDS) {
-    const shore = shoreDistance(pond, x, z);
     const beach = pond.beach ?? (pond.wobble ? 5 : 1.2);
+    if (!isNearPond(pond, x, z, beach * 2)) continue;
+    const shore = shoreDistance(pond, x, z);
     if (shore < -beach * 2) continue;
     const isWet = height < waterHeight(pond) - 0.1;
     color.lerp(pond.beach ? COLORS.gravel : COLORS.sand, smooth(1 + (shore + noise(x / 9, z / 9, 9) * beach * 0.6) / beach));
@@ -76,15 +77,16 @@ export function groundColor(x, z, height, color = new THREE.Color(), region = re
 }
 
 // Heights, colours and grass of all points, row by row. crowns: how much of the sky the trees hide. x and z go from -LAND_SIZE / 2 up.
-export function createLandMap() {
-  const heights = new Float32Array(MAP_SIZE * MAP_SIZE);
+// from, until: only these rows, see land-maps.js
+export function createLandMap(from = 0, until = MAP_SIZE) {
+  const heights = new Float32Array((until - from) * MAP_SIZE);
   const colors = new Float32Array(heights.length * 3);
   const [grass, flowers, ferns, reeds, clover, mushrooms, pebbles, crowns, ears, fine] = Array.from({ length: 10 }, () => new Float32Array(heights.length));
   const ownFlowers = Object.fromEntries(FLOWER_NAMES.slice(PICTURED).map((name) => [name, new Float32Array(heights.length)]));
   const allBushes = Object.fromEntries(BUSH_NAMES.map((name) => [name, new Float32Array(heights.length)]));
   const flowerKinds = new Uint8Array(heights.length);
   const color = new THREE.Color();
-  for (let j = 0, n = 0; j < MAP_SIZE; j++) {
+  for (let j = from, n = 0; j < until; j++) {
     for (let i = 0; i < MAP_SIZE; i++, n++) {
       const x = i * LAND_CELL - LAND_SIZE / 2;
       const z = j * LAND_CELL - LAND_SIZE / 2;

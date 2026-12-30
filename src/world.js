@@ -8,7 +8,7 @@ import { createFarLand } from './far-land.js';
 import { createStoneFoam } from './stone-foam.js';
 import { createFarWaterfall } from './far-waterfall.js';
 import { createFarForest } from './far-forest.js';
-import { createLand, createLandMap } from './land.js';
+import { createLand } from './land.js';
 import { createMountainClouds } from './mountain-clouds.js';
 import { createPlants } from './plants.js';
 import { createSky } from './sky.js';
@@ -42,8 +42,11 @@ const wind = { time: { value: 0 }, storm: { value: new THREE.Vector4(0, 0, 0, 0)
 const [METEOR_LIGHT, SNOW_LIGHT] = [new THREE.Color('#ffd9a0'), new THREE.Color('#7df0c8')]; // what the sky throws on the land
 const FLASH_LIGHT = 0.25; // so much brighter the land gets in a flash; more would harm sensitive eyes
 
-// look: the colours of this moment, see day.js
-export function createWorld(scene, look) {
+// Lets the page answer and move between two long pieces of work
+const breath = () => new Promise((done) => setTimeout(done));
+
+// look: the colours of this moment, see day.js. landMap: a promise, see land-maps.js; the sky is made in the meantime
+export async function createWorld(scene, look, landMap) {
   const windows = { value: 0 }; // how much they shine
   const sky = createSky(scene, look);
   const skylight = new THREE.HemisphereLight();
@@ -55,12 +58,15 @@ export function createWorld(scene, look) {
   Object.assign(sunlight.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
   scene.add(sunlight, sunlight.target);
 
-  const landMap = createLandMap();
   const pictures = loadPictures();
-  const plants = createPlants(scene, landMap, wind, pictures);
-  const land = createLand(landMap, plants.landMaterial);
+  const maps = await landMap;
+  const plants = createPlants(scene, maps, wind, pictures);
+  await breath();
+  const land = createLand(maps, plants.landMaterial);
+  await breath();
   const farLand = createFarLand();
   scene.add(land, farLand, createFarForest());
+  await breath();
   const mountainClouds = createMountainClouds(scene, look);
   const fogVeils = createFogVeils(scene, look);
 
@@ -75,6 +81,8 @@ export function createWorld(scene, look) {
     createHouse(HOUSES[1].x, HOUSES[1].z, '#8a5bc4'),
   ];
 
+  await breath();
+
   let flashPower = 0;
   let forget = () => {};
   let regrowFruit = () => {};
@@ -86,15 +94,18 @@ export function createWorld(scene, look) {
   const buildingSites = [...villageSites(), ...canalSites(), ...fieldSites(), ...townSites(), ...gardenSites(), ...iceCaveSites(), ...ringSites(), ...castleSites(), ...hollowSites()];
   const darkGrowth = growthSites(plantSites);
   const sleepers = createSleepers(structures, [...plantSites, ...darkGrowth, ...buildingSites], { onSleep: (structure) => forget(structure) });
+  await breath();
   const pieceMaterials = createFoliage(pictures, wind, false, windows);
   const castle = createCastle(buildingSites.filter((site) => site.village === 'castle'), { sleepers, scene });
   const stoneFoam = createStoneFoam(scene, plants.groundUniforms, plantSites);
   const forestMaterials = createFoliage(pictures, wind, true);
   const forestView = createForestView(scene, [...plantSites, ...darkGrowth], forestMaterials);
   const darkAir = createDarkAir(scene, look, plantSites);
+  await breath();
   const movingSites = buildingSites.filter((site) => site.motion);
   let forgetAsleep = () => {};
   const houseLife = createHouseLife(buildingSites, structures, { look, wake: (site) => sleepers.wake({ site }), onWake: (house) => forgetAsleep(house) });
+  await breath();
   const villageView = createVillageView(scene, buildingSites, pieceMaterials);
 
   const crops = createCrops(scene, plants.plantUniforms, wind.storm);

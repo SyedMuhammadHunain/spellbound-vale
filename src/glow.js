@@ -221,6 +221,14 @@ export function createPicture(renderer, scene, camera) {
 
   return {
     get sharpness() { return sharpness.value; },
+    // Makes the shaders of a part of the scene (or all of it) beside the game. Returns a promise. They are other ones for
+    // the screen than for a picture that is still worked on, so it must know where the scene is drawn.
+    prepare(part = scene) {
+      renderer.setRenderTarget(composer.readBuffer);
+      const ready = renderer.compileAsync(part, camera, scene);
+      renderer.setRenderTarget(null);
+      return ready;
+    },
     // 'low', 'medium' or 'high'
     set level(name) {
       const { shadows, hasGlow } = LEVELS[name];
