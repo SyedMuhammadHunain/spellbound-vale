@@ -1,5 +1,5 @@
 // The story so far: quests, secrets and the colours she has found. It is kept on this computer only.
-const KEPT_AS = 'wizard-hands-story';
+const KEPT_AS = 'wizard-hands-story'; // the first name of the game: with another one, players would lose what they have
 
 const isPlain = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const names = (value) => (Array.isArray(value) ? [...new Set(value.filter((name) => typeof name === 'string'))] : []);

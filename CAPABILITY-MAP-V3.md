@@ -1,4 +1,4 @@
-# Capability Map: Wizard Hands V3, the Adventure
+# Capability Map: Spellbound Vale V3, the Adventure
 
 Status: all modules, 18 to 28, are built. Open: the owner's own play, and the hand signs with a real webcam
 

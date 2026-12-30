@@ -1,4 +1,4 @@
-# Capability Map: Wizard Hands V2
+# Capability Map: Spellbound Vale V2
 
 Status: modules 1 to 17 are built
 

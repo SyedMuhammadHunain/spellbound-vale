@@ -35,6 +35,6 @@
     <path fill="none" stroke="url(#edge)" stroke-width="1.8" d="M446 268c5-4 8-6 10-13 1-5 4-8 9-8h18c4 0 6 4 10 4h35M446 268c5 4 8 6 10 13 1 5 4 8 9 8h18c4 0 6-4 10-4h35"/></g>
     <circle cx="474" cy="268" r="13" fill="url(#rivet)" stroke="#3a1a08" stroke-width="1.8"/><circle cx="474" cy="268" r="8.5" fill="#7a2fb8" stroke="#3a1a08" stroke-width="1.5"/><path fill="#e3b0ff" d="M468 266a7 7 0 0 1 8-5l-3 6z"/>
     <circle cx="510" cy="257" r="3.2" fill="url(#rivet)" stroke="#3a1a08"/><circle cx="510" cy="279" r="3.2" fill="url(#rivet)" stroke="#3a1a08"/></g>
-  <g filter="url(#tool)" text-anchor="middle" font-family="'Palatino Linotype',Palatino,'URW Palladio L',P052,'Book Antiqua',Georgia,serif" font-weight="700" fill="url(#text)"><text x="270" y="494" font-size="55" letter-spacing="3">Wizard Hands</text></g>
+  <g filter="url(#tool)" text-anchor="middle" font-family="'Palatino Linotype',Palatino,'URW Palladio L',P052,'Book Antiqua',Georgia,serif" font-weight="700" fill="url(#text)"><text x="270" y="494" font-size="46" letter-spacing="2">Spellbound Vale</text></g>
   <g filter="url(#drop)"><g filter="url(#old)"><use href="#corner" transform="translate(30 0) scale(.94 1)"/><use href="#corner" transform="matrix(-1 0 0 1 528 0)"/><use href="#corner" transform="translate(30 608) scale(.94 -1)"/><use href="#corner" transform="matrix(-1 0 0 -1 528 608)"/></g></g>
 </svg>

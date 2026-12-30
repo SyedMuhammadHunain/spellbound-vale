@@ -69,7 +69,7 @@ export const SKY_NAMES = {
 };
 
 export const BOOK = {
-  title: 'Wizard Hands',
+  title: 'Spellbound Vale',
   lead: 'Your hand, your magic.',
   pages: { play: 'Play', quests: 'Quests', spells: 'Spells', controls: 'Controls', settings: 'Settings' },
   withCamera: 'Play with camera',

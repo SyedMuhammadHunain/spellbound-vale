@@ -1,4 +1,4 @@
-# Spec: Wizard Hands — V1
+# Spec: Spellbound Vale — V1
 
 Status: approved. The details are in their own files: the land in
 [SPEC-open-world.md](SPEC-open-world.md), the garden at its middle in
