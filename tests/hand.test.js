@@ -50,10 +50,25 @@ test('with the wand her thumb lies on it, all fingers close around it, and she s
   const { position, quaternion } = hand.wand.object;
   const along = new THREE.Vector3(0, 1, 0).applyQuaternion(quaternion);
   const fromWand = (joint) => { const way = joint.clone().sub(position); return way.addScaledVector(along, -way.dot(along)).length(); };
-  assert.ok(fromWand(hand.joints[4]) < 0.055, `thumb ${fromWand(hand.joints[4])}`);
-  for (const tip of [8, 12, 16, 20]) assert.ok(fromWand(hand.joints[tip]) < 0.065, `joint ${tip} ${fromWand(hand.joints[tip])}`);
-  const seen = (joint) => joint.clone().add(hand.wrist).project(new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 10));
-  assert.ok(seen(hand.joints[4]).x < seen(hand.joints[5]).x - 0.02, 'the thumb is beside the knuckles, not behind them');
+  assert.ok(fromWand(hand.shownJoints[4]) < 0.055, `thumb ${fromWand(hand.shownJoints[4])}`);
+  for (const tip of [8, 12, 16, 20]) assert.ok(fromWand(hand.shownJoints[tip]) < 0.065, `joint ${tip} ${fromWand(hand.shownJoints[tip])}`);
+  const seen = (joint) => joint.clone().add(hand.fingertip.parent.position).project(new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 10));
+  assert.ok(seen(hand.shownJoints[4]).x < seen(hand.shownJoints[5]).x - 0.02, 'the thumb is beside the knuckles, not behind them');
+});
+
+test('her hand holds the wand from the right, and the tip is where the spells expect it', () => {
+  const camera = new THREE.PerspectiveCamera();
+  const hand = createHand(camera);
+  for (let i = 0; i < 200; i++) hand.update(1 / 60, NO_HAND, false, 0);
+  camera.updateMatrixWorld(true);
+  const { position, quaternion } = hand.wand.object;
+  const along = new THREE.Vector3(0, 1, 0).applyQuaternion(quaternion);
+  // How far to the right of the wand, at the same height
+  const right = (joint) => joint.x - position.x - ((joint.y - position.y) * along.x) / along.y;
+  assert.ok(right(hand.shownJoints[0]) > 0.1, `wrist ${right(hand.shownJoints[0])}`);
+  for (const tip of [8, 12, 16, 20]) assert.ok(right(hand.shownJoints[tip]) < right(hand.shownJoints[0]) - 0.1, `finger ${tip} comes round from the left`);
+  const tip = hand.fingertip.getWorldPosition(new THREE.Vector3());
+  assert.ok(tip.distanceTo(new THREE.Vector3(0.369, -0.165, -1.708)) < 0.01, `tip ${tip.toArray()}`);
 });
 
 test('every finger has a nail that goes with its last bone', () => {

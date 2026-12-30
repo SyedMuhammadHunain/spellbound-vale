@@ -16,8 +16,10 @@ const GLOW_SCALE = 1.9;
 const WAND_TIME = 0.2; // seconds the wand takes to dissolve, and to come back
 const BARE_FOR = 0.35; // seconds the hand stays bare after a pinch
 const ELBOW = new THREE.Vector3(0.18, -0.75, 0.55); // seen from the wrist
+const HELD_ELBOW = new THREE.Vector3(0.62, -0.5, 0.5); // with the wand: more from the right
+const HELD_SHIFT = new THREE.Vector3(0.134, 0.221, 0.109); // the wrist then, so that the tip is where it always was
 
-const ARM_FLAT = 0.68; // how thick the arm is, compared with how wide
+const ARM_FLAT = 0.74; // how thick the arm is, compared with how wide
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -32,8 +34,11 @@ function makeGrip() {
 }
 const GRIP = makeGrip();
 const middleOf = (from) => GRIP.slice(from, from + 4).reduce((sum, j) => sum.add(j), new THREE.Vector3()).divideScalar(4);
-// Turned around the wand, so that she sees thumb and knuckles and not only the back of the hand
-const TURN = GRIP_TURN.clone().multiply(new THREE.Quaternion().setFromAxisAngle(middleOf(5).sub(middleOf(17)).normalize(), 0.55));
+// Turned around the wand: the hand is on its right, and she sees the thumb on it and the fingers come round from the left
+const wandAxis = middleOf(5).sub(middleOf(17)).normalize();
+const turnedBy = (angle) => GRIP_TURN.clone().multiply(new THREE.Quaternion().setFromAxisAngle(wandAxis, angle));
+const TURN = turnedBy(2.7);
+const HER_TURN = turnedBy(0.55);
 const between = new THREE.Vector3();
 
 function makePinch() {
@@ -110,6 +115,8 @@ export function createLight() {
 // The hand as seen through her eyes. It hangs in front of the camera.
 export function createHand(camera) {
   const joints = GRIP.map((j) => j.clone().applyQuaternion(TURN).multiplyScalar(HAND_SIZE));
+  // The same hand without the turn and the place of this view: the girl's own hand follows it, see girl.js
+  const herJoints = GRIP.map((j) => j.clone().applyQuaternion(HER_TURN).multiplyScalar(HAND_SIZE));
   const small = joints.map((j) => j.clone()); // the same in metres, as the skin wants them
   const skin = createSkin();
   skin.scale.setScalar(HAND_SIZE);
@@ -127,8 +134,7 @@ export function createHand(camera) {
   const pinch = new THREE.Vector3();
   const elbow = new THREE.Vector3();
   const cloth = new THREE.Vector3();
-  const [wide, out, armTurn] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()];
-  const smallElbow = ELBOW.clone().divideScalar(HAND_SIZE);
+  const arm = new THREE.Vector3(); // to the elbow
   let kick = 0;
   let raisedFor = 0;
   let isRaised = false;
@@ -144,8 +150,10 @@ export function createHand(camera) {
   let castTime = MOVE_TIME;
   const base = REST_WRIST.clone(); // where the wrist is, without the move of a spell
   const shift = new THREE.Vector3();
+  const wrist = REST_WRIST.clone();
   const sway = new THREE.Euler();
   const wanted = new THREE.Quaternion();
+  const hers = new THREE.Quaternion();
   const held = new THREE.Quaternion(); // how the hand with the wand is turned
 
   return {
@@ -154,8 +162,9 @@ export function createHand(camera) {
     fingertip,
     glow,
     light: glow.light,
-    joints,
-    wrist: group.position,
+    shownJoints: joints,
+    joints: herJoints,
+    wrist, // hers too: without HELD_SHIFT
     get isBare() { return isBare; },
     get wandShare() { return wand.share; }, // how much of the wand is there
     // Is the hand doing something? Otherwise it just hangs at her side in the other view.
@@ -213,8 +222,12 @@ export function createHand(camera) {
       shift.set(0, 0, 0);
       sway.set(0, 0, 0);
       casting?.(castAge / castTime, shift, sway);
-      group.position.copy(base).add(shift);
-      wanted.setFromEuler(sway).multiply(held).multiply(TURN);
+      wrist.copy(base).add(shift);
+      group.position.copy(wrist).addScaledVector(HELD_SHIFT, wand.share);
+      arm.lerpVectors(ELBOW, HELD_ELBOW, wand.share);
+      wanted.setFromEuler(sway).multiply(held);
+      hers.copy(wanted).multiply(HER_TURN);
+      wanted.multiply(TURN);
 
       joints.forEach((joint, i) => {
         if (!isBare) target.copy(GRIP[i]).applyQuaternion(wanted);
@@ -224,9 +237,11 @@ export function createHand(camera) {
           target.set(root.x - j.x, root.y - j.y, j.z - root.z);
         } else target.copy(ownPose[i]);
         joint.lerp(target.multiplyScalar(HAND_SIZE), follow);
+        if (!isBare) target.copy(GRIP[i]).applyQuaternion(hers).multiplyScalar(HAND_SIZE);
+        herJoints[i].lerp(target, follow);
         small[i].copy(joint).divideScalar(HAND_SIZE);
       });
-      placeBones(skin, small, smallElbow);
+      placeBones(skin, small, elbow.copy(arm).divideScalar(HAND_SIZE));
       if (!isBare) wand.layIn(joints.slice(5, 9), joints.slice(17, 21));
 
       target.copy(joints[8]);
@@ -238,13 +253,10 @@ export function createHand(camera) {
       const { charge = 0 } = this.magic;
       glow.update(dt, { ...this.magic, at: tipNow.copy(fingertip.position).add(group.position), charge: Math.max(charge, kick) });
 
-      elbow.copy(group.position).add(ELBOW);
+      elbow.copy(group.position).add(arm);
       wraps.position.copy(group.position);
-      // Along the arm, and as flat as the hand lies
-      cloth.copy(ELBOW).negate().normalize();
-      wide.subVectors(small[17], small[5]).projectOnPlane(cloth).normalize();
-      wraps.quaternion.setFromRotationMatrix(armTurn.makeBasis(wide, cloth, out.crossVectors(wide, cloth)));
-      stretch(sleeve, elbow, cloth.copy(ELBOW).setLength(0.085).add(group.position));
+      wraps.quaternion.setFromRotationMatrix(skin.skeleton.bones[1].matrix); // the bone of the arm
+      stretch(sleeve, elbow, cloth.copy(arm).setLength(0.085).add(group.position));
     },
   };
 }
