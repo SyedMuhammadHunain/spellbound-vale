@@ -314,22 +314,49 @@ export function createPresence(shares) {
 }
 
 // How much of a plant grows at each point, and of which kind. Kinds must not be blended, so no filter.
-function createGrowthTexture(shares, kinds) {
-  const data = Uint8Array.from({ length: shares.length * 2 }, (_, i) => (i % 2 ? kinds[i >> 1] : shares[i >> 1] * 255));
+export function createGrowthTexture(shares, kinds) {
+  const data = new Uint8Array(shares.length * 2);
+  for (let n = 0; n < shares.length; n++) {
+    data[n * 2] = shares[n] * 255;
+    data[n * 2 + 1] = kinds[n];
+  }
   const texture = createTexture(data, MAP_SIZE, THREE.RGFormat, THREE.UnsignedByteType);
   texture.minFilter = texture.magFilter = THREE.NearestFilter;
   texture.unpackAlignment = 1;
   return texture;
 }
+// The share at a place, from 0 to 1, as the graphics chip reads it
+export const shareAt = ({ image: { data } }, x, z) => (data[mapIndex(x, z) * 2] ?? 0) / 255;
 
-export function createPlants(scene, { heights, colors, grass, flowers, flowerKinds, crowns, ...others }, wind, pictures) {
-  const paints = new Uint8Array(MAP_SIZE * MAP_SIZE * 4);
+// Makes of the maps of the land what is kept of them. It stands alone so that nothing below holds on to the maps
+// themselves: all of them are 40 MB.
+function readMaps({ heights, colors, grass, flowers, flowerKinds, crowns, ...others }) {
+  const plants = { flowers, ...others };
+  const paints = new Uint8Array(grass.length * 4);
+  const ups = new Uint16Array(grass.length * 2); // heights and crowns
   const blossomColors = BLOSSOM_COLORS.map((c) => new THREE.Color(c)); // seen from afar
   const color = new THREE.Color();
   for (let n = 0; n < grass.length; n++) {
-    color.fromArray(colors, n * 3).lerp(blossomColors[flowerKinds[n]], (flowerKinds[n] < PICTURED ? flowers : others[FLOWER_NAMES[flowerKinds[n]]])[n] * 0.13).convertLinearToSRGB();
-    paints.set([color.r * 255, color.g * 255, color.b * 255, grass[n] * 255], n * 4);
+    const kind = flowerKinds[n];
+    color.fromArray(colors, n * 3).lerp(blossomColors[kind], (kind < PICTURED ? flowers : others[FLOWER_NAMES[kind]])[n] * 0.13).convertLinearToSRGB();
+    paints[n * 4] = color.r * 255;
+    paints[n * 4 + 1] = color.g * 255;
+    paints[n * 4 + 2] = color.b * 255;
+    paints[n * 4 + 3] = grass[n] * 255;
+    ups[n * 2] = THREE.DataUtils.toHalfFloat(heights[n]);
+    ups[n * 2 + 1] = THREE.DataUtils.toHalfFloat(crowns[n]);
   }
+  const grassy = Uint8Array.from(grass, (share) => (share > NO_GRASS ? 1 : 0));
+  return {
+    paints, ups, grassy,
+    grownWith: ({ plant }) => plant && createGrowthTexture(plants[plant], flowerKinds),
+    presenceOf: ({ plant }) => createPresence(plant ? plants[plant] : grassy),
+  };
+}
+
+// landMap: see createLandMap in land.js
+export function createPlants(scene, landMap, wind, pictures) {
+  const { paints, ups, grassy, grownWith, presenceOf } = readMaps(landMap);
   const scarMap = { value: null };
   const meadow = createMeadow((start, count) => {
     scarMap.value.addUpdateRange(start, count);
@@ -338,7 +365,7 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   scarMap.value = createTexture(meadow.scars, SCAR_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
   weather.snowMap.value = scarMap.value;
   const uniforms = {
-    heightMap: { value: createTexture(Uint16Array.from({ length: heights.length * 2 }, (_, i) => THREE.DataUtils.toHalfFloat((i % 2 ? crowns : heights)[i >> 1])), MAP_SIZE, THREE.RGFormat, THREE.HalfFloatType) },
+    heightMap: { value: createTexture(ups, MAP_SIZE, THREE.RGFormat, THREE.HalfFloatType) },
     colorMap: { value: createTexture(paints, MAP_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.SRGBColorSpace) },
     scarMap,
     time: wind.time,
@@ -347,14 +374,14 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
   const plantUniforms = { ...uniforms, pressedMap: { value: pressed.texture } };
   landHeights.value = uniforms.heightMap.value;
 
-  const plants = { flowers, ...others };
-  const fields = FIELDS.map((look) => {
-    const growth = look.plant && createGrowthTexture(plants[look.plant], flowerKinds);
-    const isNear = createPresence(look.plant ? plants[look.plant] : grass.map((share) => (share > NO_GRASS ? share : 0)));
-    const growsAt = look.plant ? (x, z) => plants[look.plant][mapIndex(x, z)] ?? 0 : (x, z) => (hasGrass(grass, x, z) ? 1 : -1);
-    return createField(look, growth, growsAt, isNear, pictures[look.picture], plantUniforms, wind.storm);
+  const growths = FIELDS.map(grownWith);
+  const presences = FIELDS.map(presenceOf);
+  const fields = FIELDS.map((look, i) => {
+    const growth = growths[i];
+    const growsAt = growth ? (x, z) => shareAt(growth, x, z) : (x, z) => (hasGrass(grassy, x, z) ? 1 : -1);
+    return createField(look, growth, growsAt, presences[i], pictures[look.picture], plantUniforms, wind.storm);
   });
-  const bushes = FIELDS.flatMap(({ plant, leafColor, height }, i) => (leafColor ? [{ field: fields[i], shares: plants[plant], color: new THREE.Color(leafColor), height }] : []));
+  const bushes = FIELDS.flatMap(({ leafColor, height }, i) => (leafColor ? [{ field: fields[i], growth: growths[i], color: new THREE.Color(leafColor), height }] : []));
   scene.add(...fields);
   const ahead = new THREE.Vector3();
   let drawn = 0;
@@ -365,8 +392,8 @@ export function createPlants(scene, { heights, colors, grass, flowers, flowerKin
 
     // The bush she touches: { x, z, size, color, height }, or null. Cut and burnt ones do not count.
     bushAt(place, near) {
-      for (const { field, shares, color, height } of bushes) {
-        const growsAt = (x, z) => (meadow.heightAt(x, z) < 0.6 ? 0 : shares[mapIndex(x, z)]);
+      for (const { field, growth, color, height } of bushes) {
+        const growsAt = (x, z) => (meadow.heightAt(x, z) < 0.6 ? 0 : shareAt(growth, x, z));
         const bush = field.visible && field.find(place, near, growsAt);
         if (bush) return { ...bush, color, height: height * bush.size };
       }

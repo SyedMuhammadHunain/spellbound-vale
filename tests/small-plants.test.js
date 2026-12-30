@@ -5,7 +5,7 @@ import { HOUSES, LAND_CELL, LAND_SIZE, noise, pondAt, PONDS, regionAt, shoreDist
 import { createLandMap, MAP_SIZE } from '../src/land.js';
 import { bushesAt, cloverAt, earsAt, fineAt, FLOWER_NAMES, flowersAt, mushroomsAt, pebblesAt, PICTURED } from '../src/meadow.js';
 import { pathAt } from '../src/paths.js';
-import { createPresence, FIELDS, findPlant, hasGrass, isLeftOut, keepGrowing } from '../src/plants.js';
+import { createGrowthTexture, createPresence, FIELDS, findPlant, hasGrass, isLeftOut, keepGrowing, shareAt } from '../src/plants.js';
 import { wallDistance } from '../src/walls.js';
 
 const places = [];
@@ -69,6 +69,19 @@ test('a field is only drawn where one of its plants is near', () => {
   const isNear = createPresence(shares);
   assert.ok(isNear(100, -40, 10) && isNear(80, -40, 25) && isNear(100, -20, 25));
   assert.ok(!isNear(0, 0, 45) && !isNear(100, 60, 45) && !isNear(-400, -400, 45));
+});
+
+test('what is kept of the maps tells how much grows at a place as closely as the shader sees it', () => {
+  const shares = new Float32Array(MAP_SIZE * MAP_SIZE);
+  const at = (x, z) => Math.round((z + LAND_SIZE / 2) / LAND_CELL) * MAP_SIZE + Math.round((x + LAND_SIZE / 2) / LAND_CELL);
+  shares[at(100, -40)] = 0.5;
+  shares[at(0, 20)] = 1;
+  const growth = createGrowthTexture(shares, new Uint8Array(shares.length).fill(3));
+  assert.ok(Math.abs(shareAt(growth, 100, -40) - 0.5) < 1 / 255);
+  assert.equal(shareAt(growth, 0, 20), 1);
+  assert.equal(shareAt(growth, 40, 40), 0);
+  assert.equal(shareAt(growth, 0, LAND_SIZE * 2), 0, 'outside the land nothing grows');
+  assert.equal(growth.image.data[at(100, -40) * 2 + 1], 3);
 });
 
 test('three grasses: ears in patches of the open land, fine grass on the hills, and only ears reach above the knee', () => {
