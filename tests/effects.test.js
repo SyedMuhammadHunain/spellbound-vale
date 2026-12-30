@@ -207,3 +207,23 @@ test('nobody else in the game makes a light of their own', () => {
   const makers = readdirSync('src').filter((file) => file.endsWith('.js') && /new THREE\.(Point|Spot|RectArea)Light/.test(readFileSync(`src/${file}`, 'utf8')));
   assert.deepEqual(makers, ['effects.js']);
 });
+
+test('a big fire near a lantern has the lamp, and the lantern gets it back when the fire is out', () => {
+  const scene = new THREE.Scene();
+  const effects = createEffects(scene, undefined, new THREE.Color('#4d639c'));
+  const [camp, blaze] = [new THREE.Vector3(-20, 4, 0), new THREE.Vector3(20, 0, 0)];
+  const pass = (seconds, isBurning) => {
+    for (let i = 0; i < seconds * 60; i++) {
+      effects.lantern(camp, '#ffb45a', 22);
+      if (isBurning) effects.fireLight(blaze, 40);
+      effects.update(1 / 60);
+    }
+  };
+  pass(1, false);
+  assert.ok(effects.lamp.position.distanceTo(camp) < 1);
+  pass(4, true);
+  assert.ok(effects.lamp.position.distanceTo(blaze) < 4 && effects.lamp.intensity > 40, `${effects.lamp.intensity}`);
+  pass(4, false);
+  assert.ok(effects.lamp.position.distanceTo(camp) < 1);
+  assert.equal(effects.lamp.intensity, 22);
+});

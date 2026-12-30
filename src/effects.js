@@ -100,7 +100,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
   const dragon = createDragonView(scene);
   const hole = createHoleView(scene);
   const fire = { place: new THREE.Vector3(), power: 0, wanted: 0 }; // the big fire that has the lamp
-  const lantern = { place: new THREE.Vector3(), color: '', wanted: 0 }; // a steady lamp of some place, when nothing is brighter
+  const lantern = { place: new THREE.Vector3(), color: '', wanted: 0, hasLamp: false }; // a steady lamp of some place, when nothing is brighter
   let glare = 0;
   let flashes = []; // seconds since each of the last flashes of lightning
   const velocity = new THREE.Vector3();
@@ -191,6 +191,7 @@ export function createEffects(scene, storm, daylight, eyes = null) {
 
     // Hung high, a light reaches far without turning the ground below it white.
     light(point, color, power, height = 1) {
+      lantern.hasLamp = false;
       flash.position.copy(point);
       flash.position.y += height;
       flash.color.set(color);
@@ -484,10 +485,14 @@ export function createEffects(scene, storm, daylight, eyes = null) {
       flash.intensity *= Math.exp(-dt * 7);
       glare *= Math.exp(-dt * DAZZLE_PACE);
       // It swells and sinks slowly, so that it never flickers
-      fire.power = flash.intensity > fire.power + 5 ? 0 : fire.power + (fire.wanted - fire.power) * Math.min(1, dt * 3);
+      const isFlashing = !lantern.hasLamp && flash.intensity > fire.power + 5; // a spell, which goes before a fire
+      fire.power = isFlashing ? 0 : fire.power + (fire.wanted - fire.power) * Math.min(1, dt * 3);
       fire.wanted = 0;
       if (fire.power > flash.intensity) effects.light(fire.place, '#ff8a3a', fire.power, 2.5);
-      if (lantern.wanted > flash.intensity) effects.light(lantern.place, lantern.color, lantern.wanted, 0);
+      if (lantern.wanted > flash.intensity) {
+        effects.light(lantern.place, lantern.color, lantern.wanted, 0);
+        lantern.hasLamp = true;
+      }
       lantern.wanted = 0;
       lightning.update(dt);
       marks.update(dt);
